@@ -776,7 +776,8 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
   };
   const finding = value(startFind(start));
   value(registerTeamText(finding, observationText(contents)));
-  for (const type of ["note", "jot", ...(options.deeds === true ? ["deed"] : [])]) value(registerTeamText(finding, noteText(type)));
+  for (const type of ["note", "jot", ...(options.deeds === true ? ["deed"] : [])])
+    value(registerTeamText(finding, noteText(type)));
   if (options.bare !== true) {
     const paged = <T>(all: readonly T[], after: string | null, limit: number) => {
       const from = Number(after ?? 0);
