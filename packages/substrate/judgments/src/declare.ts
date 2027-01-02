@@ -119,6 +119,7 @@ export const JUDGMENT_FORMS: readonly C.JudgmentForm[] = Object.freeze(["decisio
 export const REPORTERS_MAX = 20 as const;
 export const NUMBER_MAX = 100 as const;
 export const DESCRIPTION_MAX = 300 as const;
+export const KIND_NOT_LISTED = "kind_not_listed" as const;
 export const CITED_TEXT_MAX = 100_000 as const;
 export const LINK_KINDS: readonly C.LinkKind[] = Object.freeze([
   "interprets",

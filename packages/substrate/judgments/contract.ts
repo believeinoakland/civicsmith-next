@@ -74,6 +74,7 @@ import {
   JUDGMENT_KINDS as JUDGMENT_KINDSImpl,
   JUDGMENTS_PACKAGE as JUDGMENTS_PACKAGEImpl,
   judgmentsIn as judgmentsInImpl,
+  KIND_NOT_LISTED as KIND_NOT_LISTEDImpl,
   LINK_KINDS as LINK_KINDSImpl,
   linkJudgment as linkJudgmentImpl,
   NUMBER_MAX as NUMBER_MAXImpl,
@@ -269,18 +270,19 @@ export const judgmentDetail: (
 // ---- proceedings ----
 
 /** A proceeding's facet as read: the proceeding's entity; its forum, an organisation; its number as the forum writes
- *  it; its kind, one of the active profiles' proceeding kinds; its neutral description; the caption as a citable
- *  passage, or `null`; that passage again where its place in its document could not be told when it was recorded, as
- *  the core states it (`PlaceUndetermined`; empty where no caption is answered); its label, composed on each read from the forum's
- *  current label (organisations'), the number and the description, and never stored; and who recorded it and when. The
- *  number and the description count as read where the caption lies. To a caller who may not see that document all three
- *  are answered as if there were none: the caption `null`, the number and the description empty and left out of the
- *  label, with nothing said of it. So they are to everybody once that document is expunged, or from when the file they
- *  were read in gave way while it stays, until a member corrects the facet. A number or a description recorded with no
- *  caption is everybody's; and one that the facet already gave, in the same words, before it was recorded with this
- *  caption stays, throughout, for whoever may see where it was read then. In either case `removed` tells
- *  whoever may see that document, or could as it was expunged, that something read there went, and the day, and nobody
- *  else (`removedNotes` of `kernel/passages`); it is empty otherwise. A caption may also be added as the entity's alias. */
+ *  it; its kind, one of the active profiles' proceeding kinds, or `KIND_NOT_LISTED`; its neutral description; the
+ *  caption as a citable passage, or `null`; that passage again where its place in its document could not be told when
+ *  it was recorded, as the core states it (`PlaceUndetermined`; empty where no caption is answered); its label,
+ *  composed on each read from the forum's current label (organisations'), the number and the description, and never
+ *  stored; and who recorded it and when. The number and the description count as read where the caption lies. To a
+ *  caller who may not see that document all three are answered as if there were none: the caption `null`, the number
+ *  and the description empty and left out of the label, with nothing said of it. So they are to everybody once that
+ *  document is expunged, or from when the file they were read in gave way while it stays, until a member corrects the
+ *  facet. A number or a description recorded with no caption is everybody's; and one that the facet already gave, in
+ *  the same words, before it was recorded with this caption stays, throughout, for whoever may see where it was read
+ *  then. In either case `removed` tells whoever may see that document, or could as it was expunged, that something
+ *  read there went, and the day, and nobody else (`removedNotes` of `kernel/passages`); it is empty otherwise. A
+ *  caption may also be added as the entity's alias. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 // canon:tnxf4b — The removal of cited material is never silent
@@ -306,13 +308,19 @@ export type ProceedingFacet = {
 export const NUMBER_MAX: 100 = NUMBER_MAXImpl;
 /** The longest description, in characters. */
 export const DESCRIPTION_MAX: 300 = DESCRIPTION_MAXImpl;
+/** The kind of a proceeding whose own kind the team's places don't list, or for which they list none: a member's
+ *  statement of just that, never one taken where nothing was chosen. What it is stands in the description. */
+// canon:g518jn — A fact the profile does not supply is answered undetermined, never by a default
+// canon:p3dmzw — A proceeding is registered with its forum, number, kind and parties by role, and labeled neutrally
+export const KIND_NOT_LISTED: "kind_not_listed" = KIND_NOT_LISTEDImpl;
 
 /** The entity is not of kind `proceeding`. */
 export type NotAProceeding = "not_a_proceeding";
 /** The forum is no entity of an organisation's kind (an institution, a body or an office). */
 // canon:4w0qyr — A forum is an organization: a court, a commission, a grand jury, an auditor
 export type ForumNotAnOrganisation = "forum_not_an_organisation";
-/** The kind is none of the active profiles' proceeding kinds, or the profiles disagree on it and it is withheld. */
+/** The kind is none of the active profiles' proceeding kinds, nor `KIND_NOT_LISTED`, or the profiles disagree on it and
+ *  it is withheld. */
 // canon:g518jn — A fact the profile does not supply is answered undetermined, never by a default
 export type ProceedingKindUnknown = "proceeding_kind_unknown";
 /** The proceeding already has a facet; correct it instead. */
