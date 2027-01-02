@@ -9,7 +9,13 @@ export type Answered = {
   readonly papers: readonly Pick<RecordPaper, "id" | "title" | "isMeetingDay">[];
   readonly lines: readonly PaperSentence[];
 };
-export type Beside = { readonly document: string; readonly title: string; readonly page: PageRead };
+/** `isBetween`: it only lies between two pages that were read. */
+export type Beside = {
+  readonly document: string;
+  readonly title: string;
+  readonly page: PageRead;
+  readonly isBetween: boolean;
+};
 
 /** The most pages left out between two that were read which come in, and how many such places are looked at. */
 const GAP = 3;
@@ -35,11 +41,12 @@ export async function pagesBeside(
   const hits = read.map(hitOf);
   const byId = new Map(papers.map((paper) => [paper.id, paper] as const));
   const beside = new Map<string, Beside>();
-  const put = (document: string, pages: readonly PageRead[]): void => {
+  const put = (document: string, pages: readonly PageRead[], isBetween = false): void => {
     for (const page of pages) {
       const key = keyOf({ document, place: page.place });
       const title = byId.get(document)?.title;
-      if (title !== undefined && !had.has(key) && !beside.has(key)) beside.set(key, { document, title, page });
+      if (title !== undefined && !had.has(key) && !beside.has(key))
+        beside.set(key, { document, title, page, isBetween });
     }
   };
   /** One page of a paper, from the look at the page `by`, which brings those beside that too. */
@@ -85,6 +92,6 @@ export async function pagesBeside(
   const isNamed = (document: string): boolean => lines.some(({ paper }) => paper === document);
   const ordered = gaps.sort((one, other) => Number(isNamed(other.document)) - Number(isNamed(one.document)));
   for (const { document, from, many } of ordered.slice(0, GAPS))
-    put(document, await around({ document, place: pageAt(many === GAP ? from + 1 : from) }));
+    put(document, await around({ document, place: pageAt(many === GAP ? from + 1 : from) }), true);
   return [...beside.values()];
 }
