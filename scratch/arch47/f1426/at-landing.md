@@ -1,9 +1,9 @@
 # Item 1426 at its landing: the steps in order
-Drafted against 184b7757a7, on the drafts for 116820915 (scratch/arch46/f1426). Nothing was folded, raised or closed.
+Drafted against f2ce735ea6, on the drafts for 116820915 (scratch/arch46/f1426). Nothing was folded, raised or closed.
 
 **Before its ci**
-1. Port takes the three mends of open.md into the description, and ruling 29's word. Arch decides open.md, "Left", 1: one sentence of edge/words.
-2. Main, with 1418 in it, is taken in once 1418 has landed. Then types, and what is due made anew against main: slice/assistant, found/ai-jobs and edge/words changed by the mends and were in it before.
+1. The description has the mends of open.md. Nothing is left to decide before the suites.
+2. Main, with 1418 in it, is taken in once 1418 has landed. Then types, and due.mjs anew against main. On 1418's head 7007eb29aa 15 are due, in this order: fleet/agent, found/ai-jobs, intake/interpretation, slice/answer-check, slice/assistant, edge/words, ui/ai, ui/find, ui/intake, ui/projects; ui/question, app/plane, ui/document, ui/case; and in ci alone fleet/ai-tester.
 3. Nothing is folded before ci. **No title changes,** so `package-keys` isn't run for the folds.
 
 **After the merge, one call at a time**

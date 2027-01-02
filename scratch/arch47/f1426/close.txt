@@ -1,6 +1,6 @@
 nwqfmwbyp,n0h9wmna3,n69k9gkve,n30maq06q,nq3ftmqwz,ngmd09t0a
 
-# The first line is for `canon notices-done`: six, all to close. Each was read with its newest part (looked at again on 2 January 2027: none has a newer one) and held against 184b7757a7 by reading; nothing was run for it. Paths under packages/.
+# The first line is for `canon notices-done`: six, all to close. Each was read with its newest part (looked at again on 2 January 2027: none has a newer one) and held against f2ce735ea6 by reading; nothing was run for it. Paths under packages/.
 nwqfmwbyp: found/ai-jobs src/sentences.ts showsCell, isRow (linesIn). Asked "where the text shows that they are rows": met. Rows of a Word table have nb4kv94qp; rows of words alone have none (open.md).
 n0h9wmna3: found/ai-jobs src/unasked.ts partsIn, two steps as takeAll goes; both forms of the notice in test/beside-a-recipe.test.ts; VERSION 5.
 n69k9gkve: intake/interpretation src/own-day.ts; app/plane src/compose.ts:2941. A policy's day, which the notice names too, isn't told, by a ruling: it is the day on which the policy takes effect.
