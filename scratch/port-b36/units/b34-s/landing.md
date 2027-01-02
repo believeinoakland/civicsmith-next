@@ -184,7 +184,7 @@ Two of `kernel/provenance`: nbazc03t2, nms45spe3. And two comments that said oth
 
 nbdjf6v51 (`kernel/authority`), the leak itself, is met in each read that it names, and stays open: it also asks for what an open project's own work tells of a limited paper, which is T's.
 
-Raised and open: NOTICE_AREA (`ui/document`, a rectangle flagged to be covered is told by its page alone), nase7ffj5 (`ui/subjects`, the duty's page) and nd9mchpzk (`slice/understanding`, a question that a hypothesis names).
+Raised and open: n5q042jw6 (`ui/document`, its last point: a rectangle flagged to be covered is told by its page alone), nase7ffj5 (`ui/subjects`, the duty's page) and nd9mchpzk (`slice/understanding`, a question that a hypothesis names).
 
 ### What was tested
 - Each part wrote small test files of its own, 44 in all, each run by itself and green; some ran once again, after a reader's finding had changed what they test. One old file, `ui/document` keeping, ran with its change.

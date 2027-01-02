@@ -3,3 +3,10 @@
 - 14:39 S's pass-over mend BUILT 6a178a63d (also: covered later bars all; a batch of two kinds); READER going (read-10.md). Trees: sm-b35-s; sm-b36-flow = S b778199c2b + arch48-ai (flow's branch); sm-b34-cases. GOING: builder of types + piece 2 on claude/sm-b36-flow; drawer of piece 1's rest (b36-read-on/); reader of sm-b34-cases (b36-cases/read-1.md). NEXT once the types are pushed: piece 3 A (claude/sm-b36-picks) and B (claude/sm-b36-menus). Arch's 4a-4c paper taken over: b36-flow4/.
 - 14:40 RAISED: the three of 1435 (pageShowsText, needsPdfWorker, PagesRead), intake/review suggestHeldCapture and slice/contradiction holdRecommendation (turned-down things that come back, weight 4).
 - 14:40 ARCH #49's reading of S: b34-s/arch-49.md; its mends 1-5 being BUILT by read-10's worker (left-10.md), then ONE new reader, then the head to Arch. Arch: pieces 4a-4c ours after S, 4c last; then types for piece 1 and 4.
+- 14:47 PIECE 1 paper drawn (b36-read-on/); for-arch sent; BLIND READER going.
+- 14:47 ARCH answered piece 1 (b36-read-on/arch-answers.md): all five yes.
+- 14:48 TYPES of 2+3 pushed 2d79e52977. Trees sm-b36-picks (piece 3 A), sm-b36-menus (piece 3 B) stand on it, wait for a free slot.
+- 14:49 CASES read SOUND (b36-cases/read-1.md, pr.md), head 1299c2f12; its mends read by me. Arch asked on bb3f8baad. Joins the flow after piece 2. Piece 3 A going (sm-b36-picks); B waits for names.md.
+- 14:53 ARCH, CHANGE OF ORDER: after P1, 1426+P2+S (+B2 if ready) land as ONE joint with one run; no suite AND no test file of S runs before the joint stands. Answered: T changes only RunBearers (credentials) and ActReader (provenance), left with T; flow no kernel item. Offered to make the joint.
+- 14:53 PIECE 1 read blind READY (b36-read-on/paper-read.md, 380 lines): types, A after pieces 2+3 pushed exchange/former/jobs, B after 2+3 in ui/ai.
+- 14:54 ARCH: bb3f8baad yes; sm-b34-cases 1299c2f12 goes into the JOINT, which PORT #54 makes (P1,P2,B2,1426,S,cases); we name S's head and have somebody read what the joining wrote in S's packages. Port told. Piece 3 B going (sm-b36-menus).

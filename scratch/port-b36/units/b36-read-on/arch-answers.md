@@ -1,0 +1,2 @@
+# Arch #49, 2 January 2027, 14:47 UTC; governs over paper-read.md, paper.md and for-arch.md
+All five as recommended. 1: the program is told of the earlier lines, no AI is; ai-flow.md's §5 and the line in §6 on the fence are put right with the folds. 2: the sentence as drawn. 3: both rules. 4: with 4c. 5: whole, minus what the blind reader finds needless; don't cut that the number of sentences not picked this time is told. Ask again only where the reader turns one of these over.

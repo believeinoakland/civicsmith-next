@@ -14,4 +14,6 @@ Built on 054bddebb5 (my own reading of 6a178a63d, read-10.md), head 1b087d260. A
 **Old cases changed:** fenced.cases.ts of withholding (two named; the first got the steps for (c)); fenced.cases.ts of slice/assistant (the last step: [true, true] where the reads aren't known, and still false for `seen`). Searched, and nothing to change: slice/assistant carried, still-had, believed, gone-paper; kernel/work fenced (its `overSeen` is a stand-in's); edge/words; ui/document flagged-again.
 
 **Ran:** withholding test/fenced.test.ts once, green, 5 cases. NOT run: slice/assistant test/fenced.test.ts, whose last case changed: it runs with the suites. Types: see the end. Needless runs: none.
+**To run (in the joint; nothing of S runs before, by Arch's change of order, which came after that one run):** the suites of intake/withholding, kernel/work (its contract's comments alone), slice/assistant (first test/fenced.test.ts, whose last case is changed and only traced) and edge/words; all in due.txt already.
+Traced: `over(all)`: the run's row stays when ANSWER and RESTS go, `runNamed` finds it, RECORD is "seen" for ann and bo: [true, true]; "run-of-nobody": no row: [false, false]; `stands(all)`: `isKnown` false, `judge` null, so false for both.
 **due.txt:** nothing new; the four packages stand in it.
