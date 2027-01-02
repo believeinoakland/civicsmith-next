@@ -4,7 +4,6 @@ import type { Id, Instant, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, WouldRefuse } from "@civicsmith/kernel-ops";
 import {
   type Actor,
-  askHold,
   askHoldOf,
   type ExpungeGround,
   expunge,
@@ -175,18 +174,19 @@ async function asked<T extends object>(
   const whole = { form: "whole" } as const;
   const every = () => heldIn(state, item);
   const project = projectOf(state, ctx, item);
+  const ofProject = {
+    over: { form: "bundle", bundle: project as OneBundle["bundle"] },
+    ground: ground.ground,
+  } as const;
   const rests = project === null ? null : resting(state, ctx, item);
-  if (project !== null && rests === null)
-    return askHold(store, { form: "bundle", bundle: project as OneBundle["bundle"] }, (hold) => work(hold, every));
+  if (project !== null && rests === null) return askHoldOf(store, ofProject, (hold) => work(hold, every));
   // The project's own hold covers them too.
   const asking = { over: whole, ground: ground.ground, about: project === null ? [] : [project as Id<string>] };
   if (project === null || rests === "told" || ground.ground !== "confidential")
     return askHoldOf(store, asking, (hold) => work(hold, every));
   const done = await askHoldOf(store, asking, (hold) => (hold.stands === false ? work(hold, every) : null));
   if (done !== null) return done;
-  return askHold(store, { form: "bundle", bundle: project as OneBundle["bundle"] }, (hold) =>
-    work(hold, () => toldIn(state, ctx, item)),
-  );
+  return askHoldOf(store, ofProject, (hold) => work(hold, () => toldIn(state, ctx, item)));
 }
 
 /** What an expunging would be refused for now. */

@@ -3,7 +3,7 @@
 import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { focusOf } from "@civicsmith/kernel-record";
-import { type Actor, askHold, type ExpungeGround, expunge, type Row, sql } from "@civicsmith/kernel-store";
+import { type Actor, askHoldOf, type ExpungeGround, expunge, type Row, sql } from "@civicsmith/kernel-store";
 import { OPERATIONS_PAGE_MAX } from "@civicsmith/slice-standing-acts";
 import type * as C from "../contract.ts";
 import { SECOND_LOOK_NOTE_MAX } from "./declare.ts";
@@ -153,7 +153,8 @@ export async function expungeNotesRun(state: State, ctx: CallContext, { item, gr
   const projects = focusOf(record, item.id as Id<string>);
   const isToldApart = item.kind === "document" || (projects.ok && projects.value.length > 0);
   const over = isToldApart ? (item.id as Id<string>) : null;
-  return askHold(store, over === null ? { form: "whole" } : { form: "bundle", bundle: over }, (hold) =>
+  const what = over === null ? ({ form: "whole" } as const) : ({ form: "bundle", bundle: over } as const);
+  return askHoldOf(store, { over: what, ground: ground.ground }, (hold) =>
     state.transact(ctx, (tx) => {
       const refused = judge();
       if (!refused.ok) return refused;

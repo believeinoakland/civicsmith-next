@@ -6,7 +6,7 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import { beginsWithAddress } from "@civicsmith/kernel-provenance";
 import {
   type Actor,
-  askHold,
+  askHoldOf,
   type ExpungeGround,
   expunge,
   type GroundIncomplete,
@@ -127,7 +127,7 @@ export async function expungeRun(
   const project = textOrNull<Id<string>>(first.value.row.project);
   // A project's own words are covered by a hold on that project, or on the whole team.
   const over = project === null ? ({ form: "whole" } as const) : ({ form: "bundle", bundle: project } as const);
-  return askHold(state.given.store, over, (hold) =>
+  return askHoldOf(state.given.store, { over, ground: args.ground.ground }, (hold) =>
     state.transact(ctx, (tx): Done => {
       const again = judge();
       if (!again.ok) return again;

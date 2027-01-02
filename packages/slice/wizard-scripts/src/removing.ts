@@ -4,7 +4,7 @@
 import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { Actor, ExpungeGround, HoldAnswer, Row, TableDeclaration, Transaction } from "@civicsmith/kernel-store";
-import { askHold, askHoldOf, expunge, sql } from "@civicsmith/kernel-store";
+import { askHoldOf, expunge, sql } from "@civicsmith/kernel-store";
 import { askedToForget, type WordsForgetter } from "@civicsmith/kernel-work";
 import type * as C from "../contract.ts";
 import { type ArgsOf, note } from "./acts.ts";
@@ -149,7 +149,7 @@ export async function expungeRun(state: State, ctx: CallContext, args: ArgsOf<ty
   const { project } = first.value;
   const over =
     project === null ? ({ form: "whole" } as const) : ({ form: "bundle", bundle: project as Id<string> } as const);
-  return askHold(state.given.store, over, (hold) =>
+  return askHoldOf(state.given.store, { over, ground: ground.ground }, (hold) =>
     state.transact(ctx, (tx) => {
       const named = judge();
       if (!named.ok) return named;
