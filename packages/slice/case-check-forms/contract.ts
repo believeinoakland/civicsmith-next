@@ -190,7 +190,8 @@ export type ConflictStated = Exclude<ToDisclose["standing"], "unseen"> | "record
 
 /** What stands for a contradiction where a finding of the case cites a duty and something that not all the project may see
  *  says otherwise than the project's own papers of whether the duty was owed, or when: that its law or order began later,
- *  had ended or gave way, or that what set it running was on another day or was called off. The case states that as `record_not_shown` too, and none of the publisher's words stand beside it. */
+ *  had ended or gave way, or that what set it running was on another day or was called off; or of whether an exception
+ *  excused it. The case states that as `record_not_shown` too, and none of the publisher's words stand beside it. */
 // canon:w6sevv — A conflict with a hidden project that remains at publication is stated and highlighted, never naming it
 // canon:xpbt1b — What would fall due after its source ended is no longer owed
 export type EndUnshown = Branded<string, "EndUnshown">;

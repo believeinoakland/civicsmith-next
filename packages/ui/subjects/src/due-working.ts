@@ -273,14 +273,20 @@ const extendedNotes = ({ notes, extension }: Trace): Trace["notes"] =>
 
 /** How it was worked out, whichever way it was; `cited` is the passage that states a stated day, and `doubt` what is said
  *  where a passage wasn't found to give a day that it goes by, or where this can't be told. Where it was found not to
- *  (`isUnfound`), that alone is said, and not whose day it is. */
+ *  (`isUnfound`), that alone is said, and not whose day it is. Nothing falls due of a prohibition. */
 export function workedOut(
   told: DueTold,
   {
     cited = null,
     doubt = null,
     isUnfound = false,
-  }: { readonly cited?: ViewPart; readonly doubt?: ViewPart; readonly isUnfound?: boolean } = {},
+    isOfProhibition = false,
+  }: {
+    readonly cited?: ViewPart;
+    readonly doubt?: ViewPart;
+    readonly isUnfound?: boolean;
+    readonly isOfProhibition?: boolean;
+  } = {},
 ): View {
   const basis = whoseSaid(told, isUnfound);
   const doubted = doubt === null ? null : layout("note", doubt);
@@ -295,7 +301,8 @@ export function workedOut(
     );
   if ("refused" in told)
     return together(basis === null ? null : paragraph(basis), doubted, undetermined(said("screen.due-date.not-read")));
-  const due = together(strong(said("screen.due-date.falls-due")), gapless, dueSaid(told.due, notesOf(told)), doubted);
+  const word = isOfProhibition ? "screen.due-date.its-day" : "screen.due-date.falls-due";
+  const due = together(strong(said(word)), gapless, dueSaid(told.due, notesOf(told)), doubted);
   if (told.basisKind === "dependency")
     return list(
       [

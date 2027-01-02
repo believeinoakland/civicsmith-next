@@ -736,7 +736,9 @@ export const lastOfficeAct: (organisations: Organisations) => number = lastOffic
 // ---- reads of lines and structure ----
 
 /** Takes a line, and answers it, as the call's sight allows; a member's declared tie only to its own sight
- *  (`LineEnd`). */
+ *  (`LineEnd`). A bound set by an event that is lost to the call, withdrawn for it before another was joined into it
+ *  (`eventLost` of `substrate/time`), has an empty `event` and no `at`: it is stated, and can't be told, and the event is
+ *  named nowhere. So it is in every read of lines. */
 export const readLine: Op<{ readonly line: string }, Line, ArgumentsMalformed | LineUnknown, "look"> = readLineImpl;
 
 /** Takes an entity, the kinds (or `null` for all), the direction (from it, to it, or both), whether withdrawn lines

@@ -5,7 +5,7 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import type { DueDate } from "@civicsmith/substrate-calendar";
 import { concernsWithdrawn } from "@civicsmith/substrate-money";
 import { type EventId, eventOf, eventWithdrawn, isDayUnfound } from "@civicsmith/substrate-time";
-import type { InForceRead, Occurrence, standsOn } from "../contract.ts";
+import type { EvidenceAsk, InForceRead, Occurrence, standsOn } from "../contract.ts";
 import { answerFrom, attestedIn, factIn, portionsIn, triggerFrom } from "./behind.ts";
 import { matchCame } from "./came.ts";
 import { liesOf } from "./condition-read.ts";
@@ -19,10 +19,12 @@ import {
   dueOf,
   eventRests,
   eventTrigger,
+  evidenceFor,
   factDate,
   governingMatch,
-  isByWithdrawn,
   matchDate,
+  mayDecide,
+  ruleOf,
   setOffOn,
   timedFromTrigger,
 } from "./occurrences.ts";
@@ -181,7 +183,7 @@ export function standsOnRead(
     if (!("nothingOwed" in due) && match?.exception == null) takeLines(trigger);
     if (!("nothingOwed" in due) && !isByMatch(state, ctx, occurrence)) {
       const { met, reason } = occurrence;
-      const mayCount = evidence.filter((one) => one.current && one.when !== null && one.meets !== false);
+      const mayCount = evidence.filter(mayDecide);
       const first = countedOf(evidence);
       // One that isn't judged by the duty's own rule decides nothing until the duty was due. Which of several did, or was
       // still to come, the occurrence doesn't tell, so each of them then counts.
@@ -194,9 +196,13 @@ export function standsOnRead(
               ? [first]
               : [];
       take(counted.map(({ calculation }) => calculation));
-      // One that would say that the duty was met, but for an event withdrawn, says so to whoever sees that event still.
-      for (const { calculation, withdrawn = [] } of mayCount.filter(isByWithdrawn)) {
-        take([calculation]);
+      // One that would say that the duty was met, but for an event withdrawn, says so to whoever sees that event still. Of
+      // one that is withheld the events alone; it is asked anew, since the occurrence tells neither that nor every event.
+      const its = { trigger, due: occurrence.due as unknown as EvidenceAsk["due"], rule: ruleOf(fields) };
+      const ask = { obligation, version: Number(held.row.version), occurrence: occurrence.key, ...its };
+      for (const { calculation, withheld, withdrawn = [] } of evidenceFor(state, ctx, ask).evidence.filter(mayDecide)) {
+        if (withdrawn.length === 0) continue;
+        if (withheld !== true) take([calculation]);
         takeEvents(withdrawn);
       }
     }

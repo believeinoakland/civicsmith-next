@@ -211,6 +211,13 @@ class Reading {
   };
 }
 
+/** The documents that show what a case says of a cited duty beside what it rests on: that its law or order ended, and the
+ *  exception that excused it. */
+// canon:xpbt1b — What would fall due after its source ended is no longer owed
+// canon:qv9g37 — An exception that lawfully discharges a duty is held with it
+const shownBeside = (leg: CaseLeg): readonly Material["sha256"][] =>
+  "occurrence" in leg ? [...(leg.occurrence.ended?.shownIn ?? []), ...(leg.occurrence.excused?.shownIn ?? [])] : [];
+
 const at = ({ finding, place }: LegAt, material: Material["sha256"] | null = null): Place => ({
   finding: finding.key,
   leg: place,
@@ -810,8 +817,7 @@ const JUDGES: Readonly<Record<DocumentCheck, (reading: Reading) => readonly Plac
       if ("version" in leg && captures.length === 0) return documents.has(leg.target.document) ? [] : [at(one)];
       if (("standard" in leg || "occurrence" in leg || "connection" in leg) && captures.length === 0) return [at(one)];
       // canon:xpbt1b — What would fall due after its source ended is no longer owed
-      const shown = "occurrence" in leg ? (leg.occurrence.ended?.shownIn ?? []) : [];
-      return [...new Set([...captures, ...shown])]
+      return [...new Set([...captures, ...shownBeside(leg)])]
         .filter((capture) => {
           const material = lists.materials.get(capture);
           // A capture listed as another document's is not the document the leg says it rests on.
@@ -1028,11 +1034,11 @@ const JUDGES: Readonly<Record<DocumentCheck, (reading: Reading) => readonly Plac
               .filter(isKept)
               .map(({ sha256: material }) => at(one, material)),
       ),
-      // What shows that a duty's law ended is told of its words, though the leg doesn't rest on it.
+      // What shows that a duty's law ended, or excused it, is told of its words, though the leg doesn't rest on it.
       ...legs.flatMap((one) =>
-        "occurrence" in one.leg
-          ? (one.leg.occurrence.ended?.shownIn ?? []).filter((shown) => kept.has(shown)).map((shown) => at(one, shown))
-          : [],
+        shownBeside(one.leg)
+          .filter((shown) => kept.has(shown))
+          .map((shown) => at(one, shown)),
       ),
       ...doc.chain.filter(isAlone).map(({ key }) => ({ finding: key })),
       ...doc.calculations.flatMap((one) =>

@@ -169,13 +169,29 @@ export const whenWords = (say: Say, when: DateTime | null): string =>
   when === null ? say("label.undetermined") : say("label.when_in_zone", { when: when.value, zone: when.zone });
 
 /** When a duty is due, before that day and after it; of one whose law or order ended first, that it did and on what day;
- *  and of any other that has no day, both reasons there may be, since the case doesn't state which. */
+ *  and of any other that has no day, both reasons there may be, since the case doesn't state which. What an office may not
+ *  do is never due: that its law or order ended is said of it, and else nothing (`null`). */
 // canon:xpbt1b — What would fall due after its source ended is no longer owed
-export function dueWords(say: Say, { due, ended }: Pick<CitedOccurrence, "due" | "ended">): string {
-  if (ended !== undefined)
-    return say(ended.exact ? "label.due_ended" : "label.due_ended_latest", { day: ended.lastDay });
+export function dueWords(
+  say: Say,
+  { due, ended, forbidden }: Pick<CitedOccurrence, "due" | "ended" | "forbidden">,
+): string | null {
+  if (ended !== undefined) {
+    const over = forbidden ? "label.forbidden_ended" : "label.due_ended";
+    return say(ended.exact ? over : `${over}_latest`, { day: ended.lastDay });
+  }
+  if (forbidden) return null;
   return due === null ? say("label.due_none") : say("label.due", { due: whenWords(say, due) });
 }
+/** That a member held a duty, or what an office may not do, to be excused by an exception that is held with it; `null` of
+ *  any other. */
+// canon:qv9g37 — An exception that lawfully discharges a duty is held with it
+export const excusedWords = (say: Say, { excused }: Pick<CitedOccurrence, "excused">): string | null =>
+  excused === undefined
+    ? null
+    : excused.exception === null
+      ? say("label.excused_untold")
+      : say("label.excused", { exception: excused.exception });
 
 /** One amount with the unit or the currency it is in, as a reader and a sentence write it. */
 function amountWords(signed: string, { unit, currency }: Figure): string {
@@ -796,18 +812,25 @@ function restsOn(teller: Teller, leg: CaseLeg): { readonly target: string; reado
   }
   if ("occurrence" in leg) {
     const { occurrence, target } = leg;
+    const { duty, owedBy: by, owedTo: to, forbidden } = occurrence;
     const shown = occurrence.ended?.shownIn ?? [];
+    const [due, excused] = [dueWords(say, occurrence), excusedWords(say, occurrence)];
+    const cited = occurrence.excused?.shownIn ?? [];
     return {
       target: say("label.on_occurrence", {
         occurrence: target.occurrence,
         obligation: target.obligation,
-        duty: occurrence.duty,
+        duty: forbidden ? say("label.forbidden", { by, duty }) : duty,
       }),
       under: [
         list([
-          say("label.owed", { by: occurrence.owedBy, to: occurrence.owedTo ?? say("label.not_stated") }),
-          dueWords(say, occurrence),
+          ...(forbidden ? [] : [say("label.owed", { by, to: to ?? say("label.not_stated") })]),
+          ...(forbidden && to !== null ? [say("label.forbidden_toward", { to })] : []),
+          ...(forbidden ? [say("label.forbidden_set_off", { what: forbidden.setOff })] : []),
+          ...(due === null ? [] : [due]),
           ...(shown.length === 0 ? [] : [say("label.ended_shown", { documents: teller.documents(shown) })]),
+          ...(excused === null ? [] : [excused]),
+          ...(cited.length === 0 ? [] : [say("label.excused_shown", { documents: teller.documents(cited) })]),
           heldIn(occurrence.heldIn),
         ]),
       ],

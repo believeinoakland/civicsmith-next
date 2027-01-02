@@ -2259,6 +2259,7 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **1396** [What a case, a letter, a docket and a file say is so, and nobody learns by them what they may not](rulings/1396.md). 1 January 2027, a session, under Bob's delegation
 - **1397** [An owner who knows what put a breach right is sent to the letter that leaves it out, and an office is named by its published number wherever Civicsmith states what the evidence shows](rulings/1397.md). 1 January 2027, a session, under Bob's delegation
 - **1398** [After an act the page says that it is being read again, leaving asks before something is lost, a tick tells which person is meant, and a button's mark says what the act really weighs](rulings/1398.md). 1 January 2027, a session, under Bob's delegation
+- **1399** [A letter goes out only as its writer has looked at it, and an edition's owners are told of every outcome that the team stands by no longer, or that its record leaves undetermined](rulings/1399.md). 2 January 2027, a session, under Bob's delegation
 - **1401** [No more walks for now: the interface to AI models and the open notices come first, for a clean build](rulings/1401.md). 1 January 2027, Bob
 - **1402** [Addresses, phone numbers and email addresses that an investigation needs are kept in the record, and published only where they are public already and material to the case](rulings/1402.md). 1 January 2027, Bob
 - **1403** [A member may not call a person or an office corrupt, a liar, a crook or the like in a conclusion, a bias statement in force, or words that leave the team](rulings/1403.md). 1 January 2027, Bob
@@ -2278,6 +2279,11 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **1419** [The session decides the order of the landings; the AI part of B3 goes before B2](rulings/1419.md). 1 January 2027, Bob
 - **1420** [Haiku is asked the next trial first, on the subscription; what it shows is mended, and only then is Opus asked](rulings/1420.md). 1 January 2027, Bob
 - **1421** [An AI may read whatever in the record isn't marked confidential, and a published case unless it is marked otherwise; the work done in a project kept from AI stays closed to it](rulings/1421.md). 1 January 2027, Bob
+- **1422** [A project that isn't hidden can be read by an AI, as can any other of the team's work](rulings/1422.md). 1 January 2027, Bob
+- **1423** [An AI sees what whoever it belongs to can see: a member's AI what the member can, a project's what the project can, the team's what the team can](rulings/1423.md). 1 January 2027, Bob
+- **1424** [A lawyer's file of locked copies waits a day after the administrator's yes, and whoever placed the hold and every administrator can stop it](rulings/1424.md). 1 January 2027, Bob
+- **1425** [Every member may read the work of a project that isn't hidden; joining is needed only to act in it](rulings/1425.md). 1 January 2027, Bob
+- **1427** [What tells who a source is stays closed to every AI, a member's own too](rulings/1427.md). 2 January 2027, Bob
 
 ### Leaning, not yet firm
 

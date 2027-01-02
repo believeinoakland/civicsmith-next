@@ -1000,13 +1000,30 @@ export const OUTSIDE_SCREEN_WORDS = {
     en: "It isn't stated what would overturn this finding. It was published without that by",
   },
   "screen.published.fell-due": { en: "Due" },
+  "screen.published.due-none": {
+    en: "No day is given on which it was due: none could be determined, or it never fell due.",
+  },
   "screen.published.due-ended": {
     en: "The law or the order behind it ended on {day}, before this fell due, so it was no longer owed.",
   },
   "screen.published.due-ended-latest": {
     en: "The law or the order behind it ended on {day} at the latest, before this fell due, so it was no longer owed.",
   },
+  "screen.published.forbidden-to": { en: "Forbidden to" },
+  "screen.published.forbidden-toward": { en: "That it isn't done is owed to" },
+  "screen.published.forbidden-set-off": { en: "What sets it off:" },
+  "screen.published.forbidden-ended": {
+    en: "The law or the order behind it ended on {day}, so it was forbidden no more.",
+  },
+  "screen.published.forbidden-ended-latest": {
+    en: "The law or the order behind it ended on {day} at the latest, so it was forbidden no more.",
+  },
   "screen.published.ended-shown": { en: "That it ended is shown by:" },
+  "screen.published.excused": { en: "A member of the team says that an exception excused this:" },
+  "screen.published.excused-shown": { en: "That exception is cited from:" },
+  "screen.published.excused-untold": {
+    en: "A member of the team says that an exception excused this. No document of the case shows that exception.",
+  },
   "screen.published.file-archive": { en: "Part {n} of its case file" },
   "screen.published.file-check": { en: "Check a file you hold" },
   "screen.published.file-check-means": {
@@ -1125,7 +1142,7 @@ export const OUTSIDE_SCREEN_WORDS = {
     en: "Left out of the timeline by its owners, though it bears on a claim of this case:",
   },
   "screen.published.left_out-end": {
-    en: "Leg {leg} of finding {finding} rests on a duty whose law or order ended. What shows that isn't in this case:",
+    en: "Leg {leg} of finding {finding} rests on an obligation whose law or order ended. What shows that isn't in this case:",
   },
   "screen.published.left_out-others_aside": {
     en: "Something suggested against a claim of this case was set aside.",
@@ -1444,7 +1461,7 @@ export const OUTSIDE_SCREEN_WORDS = {
     en: "Worked out by list {list}, version {version} ({sha256}), with the calendar of {place} ({place_sha256}). Both are in the case file, and anybody can work it out again.",
   },
   "screen.published.rule-teams_word": {
-    en: "These are the team's word: that the rule stood so; that the office belonged that day to the body whose records the questions ask for; that each document is about this act or about another, and of the kind said; that the days read are the ones meant; that a sum of money said to be another one is; that a record was read through, and words that a machine read were checked; that a copy was had from the body itself, or was given to the team by it, or an unnamed source's document is genuine, where that is said; and that the team holds nothing else by which a question would read otherwise.",
+    en: "These are the team's word: that the rule stood so; that the office belonged that day to the body whose records the questions ask for; that each document is about this act or about another, and of the kind said; that the days read are the ones meant; that a sum of money said to be another one is; that a record was read through, and words that a machine read were checked; that a copy was had from the body itself, or an unnamed source's document is genuine, where that is said; and that the team holds nothing else by which a question would read otherwise.",
   },
   "screen.published.against-had_to_follow": { en: "Against: {office}. What it had to do, by {cited_as}: {words}" },
   "screen.published.against-compared_with": {

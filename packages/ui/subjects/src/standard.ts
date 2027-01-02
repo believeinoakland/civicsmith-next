@@ -563,8 +563,10 @@ const wentOf = ({ removed, period }: Norm): readonly RemovedFrom[] => [
   ...removed,
   ...[period.start, period.end].flatMap((bound) => (bound.stated ? [] : bound.removed)),
 ];
+/** A bound as it is said; `null` where none is stated. One stated at an event that was lost to the member is no such bound: it
+ *  reads as it did once that event was withdrawn, but leads to none. */
 const boundSaid = (bound: Bound, names: Names): View | null => {
-  if (!bound.stated) return null;
+  if (!bound.stated) return bound.withdrawn === true ? said("screen.explore.an-event") : null;
   if ("date" in bound) return dateShown(dateOf(bound.date as never) ?? bound.date.value);
   return eventNamed(names, bound.event);
 };
@@ -575,10 +577,11 @@ const heldFor = ({ start, end }: Pick<Norm["period"], "start" | "end">, names: N
 
 /** Why it was in force, or wasn't, or can't be told. */
 // canon:z17m3g — "In force on this date?" has four answers, each with its reason
-function whyInForce(
+export function whyInForce(
   { given: { answer, reason }, more }: NonNullable<Reads["inForce"]>,
   days: NormRead["knownThrough"],
   { memory: { path }, readings }: Pick<StandardView, "memory" | "readings">,
+  { id, period }: Pick<Norm, "id" | "period">,
 ): View {
   const names = namesFrom(more);
   const each = (ids: readonly string[]): readonly View[] =>
@@ -636,6 +639,13 @@ function whyInForce(
       );
     }
     if ("versionsCover" in reason) return inLine(said("screen.standard.versions-cover"), ...each(reason.versionsCover));
+    // One that goes by an event lost to the member, whose day can't be told, and no other version, is unsettled by that.
+    if (
+      "noVersionDecides" in reason &&
+      reason.noVersionDecides.every((one) => one === id) &&
+      [period.start, period.end].some((bound) => !bound.stated && bound.withdrawn === true)
+    )
+      return said("screen.standard.event-undated");
     if ("noVersionDecides" in reason)
       return inLine(said("screen.standard.no-version"), ...each(reason.noVersionDecides));
     if ("provisionWithdrawn" in reason) return said("screen.standard.provision-withdrawn");
@@ -698,7 +708,7 @@ function onADay(view: StandardView, { given: { norm, portions, knownThrough } }:
                   ),
                 ),
                 beneath: [
-                  whyInForce(whole, knownThrough, view),
+                  whyInForce(whole, knownThrough, view, norm),
                   removedSaid(told.removed ?? [], view.liking.language),
                   told.version === null || told.version === norm.id
                     ? null

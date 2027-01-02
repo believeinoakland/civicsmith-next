@@ -255,12 +255,12 @@ export type CitedStandard = {
   readonly heldIn: readonly Sha256Hex[];
 };
 
-/** One occurrence of an obligation a leg rests on: the duty in words, who owes it and to whom, when it is due as held,
- *  before that day or after it (`null` where that is undetermined, or the passage cited was found not to give it, and where it never fell due: its law or order ended
- *  first, or its event was canceled), and the documents of the case its rule and its starting date are held in. `ended`:
- *  that its law or order ended before it fell due, so that `due` is `null`: the last day in force, a local day
- *  (YYYY-MM-DD), `exact`, or the latest it may be; and the documents of the case that show it, none where what shows it
- *  isn't in the case, which then names it as left out. Left out where it didn't end first, or that may not be told. */
+/** One occurrence of an obligation a leg rests on: the duty, who owes it and to whom, the day it is due as held (`null`
+ *  where undetermined, not found in its passage, or never due), and the case's documents that hold its rule and start.
+ *  `ended`: its law or order ended first, so `due` is `null`: the last day in force, `exact`, or the latest it may be;
+ *  and what shows it, none where left out. Absent where it didn't, or can't be told. `forbidden`: what
+ *  `owedBy` may not do, never owed or due; `setOff`: what sets it off. `excused`: a member said so, by this exception,
+ *  `null` where no document shows it. */
 // canon:xpbt1b — What would fall due after its source ended is no longer owed
 // canon:78563s — The complete edition has no length limit and is ordered so a reader can stop early
 export type CitedOccurrence = {
@@ -270,6 +270,8 @@ export type CitedOccurrence = {
   readonly due: DateTime | null;
   readonly heldIn: readonly Sha256Hex[];
   readonly ended?: { readonly lastDay: string; readonly exact: boolean; readonly shownIn: readonly Sha256Hex[] };
+  readonly forbidden?: { readonly setOff: string };
+  readonly excused?: { readonly exception: string | null; readonly shownIn: readonly Sha256Hex[] };
 };
 
 /** A derived connection a leg rests on: its two ends by name, the relationship in words, who asserts it and in what
@@ -288,7 +290,7 @@ export type CitedConnection = {
  *  content, the version cited and the passages relied on; for a published finding, its edition; for a standard, an
  *  occurrence or a derived connection, what it is. A question is stated by its own finding in the chain, and a
  *  calculation among the case's calculations. A derived connection's target gives its as-of date as a day alone, which
- *  is all its id is made from; an instant there is refused, since the finding's own signed text holds the target. */
+ *  is all its id is made from; an instant there is refused: the finding's signed text holds the target. */
 // canon:2ydqg7 — A derived connection has a deterministic id from its kind, ends, as-of date and method
 // canon:sxt8qr — What a leg may rest on, and nothing else
 // canon:gmvnb7 — Each citation states the document version it was made against, or "undetermined"
@@ -323,7 +325,7 @@ export type CaseLeg = LegRests & {
 };
 
 /** Whether a finding's grounds share an origin, as the case may say it: the answer, and for each pair that does, the
- *  kinds of thing they share; `not_stated` in place of any kind that would tell a reader something of a withheld source
+ *  kinds of thing they share; `not_stated` for any kind that would tell a reader something of a withheld source
  *  or of a member credited to the team or the project. */
 // canon:sbcvxz — The system says whether the grounds of a basis share an origin upstream
 // canon:wf89sa — Only the source's identity is withheld, labeled "Withheld" with the reason

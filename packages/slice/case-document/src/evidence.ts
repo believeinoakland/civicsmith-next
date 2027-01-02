@@ -37,6 +37,7 @@ import {
   countsWords,
   creditWords,
   dueWords,
+  excusedWords,
   figureCounts,
   figureIn,
   figureWords,
@@ -596,14 +597,25 @@ function reading(document: CaseDocument) {
       ];
     }
     if ("occurrence" in leg) {
-      const { duty, owedBy, owedTo, due } = leg.occurrence;
+      const { duty, owedBy, owedTo, due, forbidden, excused } = leg.occurrence;
+      const spared = excusedWords(say, leg.occurrence);
+      const dated = due === null ? dueWords(say, leg.occurrence) : whenWords(say, due);
       return [
         leg.target.occurrence,
         leg.target.obligation,
         duty,
         owedBy,
         ...(owedTo === null ? [] : [owedTo]),
-        due === null ? dueWords(say, leg.occurrence) : whenWords(say, due),
+        ...(forbidden
+          ? [
+              say("label.forbidden", { by: owedBy, duty }),
+              forbidden.setOff,
+              say("label.forbidden_set_off", { what: forbidden.setOff }),
+            ]
+          : []),
+        ...(dated === null ? [] : [dated]),
+        ...(spared === null ? [] : [spared]),
+        ...(excused === undefined || excused.exception === null ? [] : [excused.exception]),
       ];
     }
     if ("connection" in leg) {

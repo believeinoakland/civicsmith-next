@@ -10,7 +10,7 @@ export const Cases = casesObject({
   // canon:n8z056 — A line carries validity in the common form; a missing end date is "not stated", never "current"
   // canon:8ghvb1 — Undetermined is a first-class answer
   // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
-  "a line stays whose end was withdrawn for somebody once another event is joined into that, with its end not stated, naming neither":
+  "a line stays whose end was withdrawn for somebody once another event is joined into that, with an end that is stated and can't be told, naming neither":
     async (s) => {
       const w = await world(s);
       const { bo } = w.ctx;
@@ -35,9 +35,9 @@ export const Cases = casesObject({
 
       w.clock.advance(60_000);
       await wrote(w, mergeEvents, { keep: departure, absorb: other, reason: "They are one." });
-      assert.equal(await holder(), "end_unstated");
+      assert.equal(await holder(), "line_undetermined");
       const after = await read();
-      assert.equal(after.valid.valid.to, null);
+      assert.deepEqual(after.valid.valid.to, { event: "", edge: "start", at: null });
       assert.ok(![departure, other].some((one) => JSON.stringify(after).includes(one)));
     },
 });

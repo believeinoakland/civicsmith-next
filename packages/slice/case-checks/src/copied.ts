@@ -331,12 +331,21 @@ function legCut(leg: Leg, unlooked: ReadonlySet<string>): Leg {
   }
   // Whom and what these name was read there.
   if ("occurrence" in leg) {
-    const { ended, ...occurrence } = leg.occurrence;
-    const { owedTo, heldIn } = occurrence;
-    if (!heldIn.some((document) => unlooked.has(String(document))))
-      return ended?.shownIn.some((document) => unlooked.has(String(document))) ? { ...leg, occurrence } : leg;
+    const { ended, excused, ...occurrence } = leg.occurrence;
+    const { owedTo, heldIn, forbidden } = occurrence;
+    const isIn = (documents: readonly unknown[] = []) => documents.some((document) => unlooked.has(String(document)));
+    // That it was excused names nobody, and without it the copy would say that it was owed, or forbidden, all the same.
+    const spared = excused && { excused: { ...excused, exception: excused.exception && NOTHING_GIVEN } };
+    if (!isIn(heldIn)) {
+      const its = isIn(excused?.shownIn) ? spared : excused && { excused };
+      return { ...leg, occurrence: { ...occurrence, ...(ended && !isIn(ended.shownIn) && { ended }), ...its } };
+    }
     const none = { duty: NOTHING_GIVEN, owedBy: NOTHING_GIVEN, owedTo: owedTo === null ? null : NOTHING_GIVEN };
-    return { ...leg, occurrence: { ...none, due: null, heldIn } };
+    // That it is a prohibition names nobody, and without it the copy would say that somebody owes it.
+    return {
+      ...leg,
+      occurrence: { ...none, due: null, heldIn, ...(forbidden && { forbidden: { setOff: NOTHING_GIVEN } }), ...spared },
+    };
   }
   if ("connection" in leg) {
     const { heldIn } = leg.connection;
