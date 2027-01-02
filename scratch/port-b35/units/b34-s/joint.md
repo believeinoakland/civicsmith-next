@@ -28,3 +28,21 @@ These were read before origin/main moved to f123c615a (1418's fold, documents) a
 
 ## Due
 due.txt: 150 folders, by due.mjs (the whole answer: due-full.txt). None of those that never run here is among them. B3's part makes some of them due by itself.
+
+# The rest of the search (Port B #35's worker, 2 January 2027, at 07ee3a0e3f; by reading, no test ran)
+**Mended: nothing.** No old case was found that would surely fail; the branch has no new commit. Types of all that differs and stands on it: 123 ran, 0 failed (234 tasks). biome ci: clean.
+Main moved on while this was read: its commits since f123c615a are not taken in.
+
+**How it was judged.** Each package's src diff was read whole, and what it does for a run all of whose reads are seen, and for a sight without `readsOnly`, held against before: there the answers are the same, but for the lines below. So the old cases searched were those that set `reads`, `blind` or `seesRuns`, those on what differs below, raw SQL, lists and counts, and hand-made sights. Cases that do none of that were not read line by line.
+
+**Searched, nothing untrue found**
+- ties, time, bias, intake/review: their worlds say "all seen"; no case beside words and fenced sets it otherwise. Raw SQL touches no table of proposals. Callers of `telling` and `toldTo` read whole rows.
+- withholding at c4998f1eb: every case that flags or passes over (redacting, flags, held-places, placed, cutting) traced number by number; redacting's changed 1 and 4 are right. No other package's tests flag.
+- contradiction: each caller of `seesRecommendation` gives by, machine and at. hidden, holding and leaving by their recommendations and positions alone; free-words (bereft, blind) traced.
+- content: a member's mark of a run's passage, and a run's cite of a member's, in passages, searching and states; declared (readings are made from the tables). Lists elsewhere (citing moves, find, case-checks, registers) see what they did.
+- kernel/record: order of refusals (restriction, restrict), startup (a hold ends it already), the statement without `readsOnly`. record-declared, ops, authority, provenance, kernel/work (told, taken), credentials' sights.
+- The rest with a changed src: capture, gathering, interpretation (S's lines alone), calendar, office-acts, analysis-proposals, obligation-forms, sweeps, the thirteen of `own_work`, find, network, docket, docket-inbox, follow-readings, question-keeping, project-stances, understanding, watches, ui/feed routing, ui/document, ui/intake, ui/projects, edge/words' tests, tools/world*.
+- Old cases that the parts changed and never ran: sweeps free-words (the two new lines), office-acts words, kernel/work told, ties and review words: traced, they hold. interpretation, money, norm-binding, organisations words: their change alone ("gone" for `false`) was read.
+- The new small cases of parts 3 and 4: read, each ran green on its own branch; what was joined since changes none of them (project-stances question-gone now gets "gone" for `false`: still "withheld").
+
+**Not searched:** contradiction-acts beyond its free-words (they hold), filings, steps, action-dates, register-imports, determinations, case-drafts (the other worker's); what came of 1426 alone, interpretation's own-day among it; obligations' and analysis-proposals' words cases, which keep `false`, only by their constants.
