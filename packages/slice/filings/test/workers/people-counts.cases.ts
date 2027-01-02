@@ -11,9 +11,8 @@ import { entity } from "@civicsmith/world/substrate-entities";
 import { obligationsOf } from "@civicsmith/world/substrate-obligations";
 import { preparedOf } from "@civicsmith/world-actions";
 import { DRAFTS_FORGETTERS } from "@civicsmith/world-drafts";
-import { beforeApproving } from "../../contract.ts";
 import { findingOf, mark } from "./cited.ts";
-import { approve, prepare, refusals, revise } from "./saying.ts";
+import { approve, approving, prepare, refusals, revise } from "./saying.ts";
 import { opened, world } from "./world.ts";
 
 /** The applicants of a list by their race, counted by a member. */
@@ -60,8 +59,7 @@ export const Cases = casesObject({
         const { text } = await prepare(w, await opened(w, office), words, { marks });
         return { text, said };
       };
-      const stays = async (text: string) =>
-        (await w.done("ann", beforeApproving, { text })).stays.map(({ sentence }) => sentence);
+      const stays = async (text: string) => (await approving(w, text, "ann")).stays.map(({ sentence }) => sentence);
 
       const mine = await letter(await byRace(w, (await bring(w, rows(15))).bytes), 15);
       assert.deepEqual(await refusals(w, mine.text), [{ code: "sentence_small_count", sentences: [four], blanks: [] }]);

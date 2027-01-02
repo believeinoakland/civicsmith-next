@@ -13,9 +13,9 @@ import { stateInCase } from "@civicsmith/world/stated-cases";
 import { timeOf } from "@civicsmith/world/substrate-time";
 import { followedLater, type OneOfEach, oneOfEach } from "@civicsmith/world-actions/cases";
 import { canceled } from "@civicsmith/world-determinations/cases";
-import { beforeApproving, beforePreparing } from "../../contract.ts";
+import { beforePreparing } from "../../contract.ts";
 import { carrying, foundOf, statementsOpened } from "./cited.ts";
-import { approve, OWN, prepare, readAs, refusals, revise } from "./saying.ts";
+import { approve, approving, OWN, prepare, readAs, refusals, revise } from "./saying.ts";
 import { factsOf, opened, words, world } from "./world.ts";
 
 const LETTER = "We write about the contract. {{statement}} Please answer us.";
@@ -133,12 +133,12 @@ export const Cases = casesObject({
       const { document, piece } = await canceled(w, { on: "2026-08-04", by: one.office });
       await nobodyGave(w, document);
       await limit(w, document, [DUES]);
-      const page = async () => [await w.done("bo", beforeApproving, { text }), await readAs(w, text, "bo")];
+      const page = async () => [await approving(w, text, "bo"), await readAs(w, text, "bo")];
       const was = await page();
       await linked(w, one, piece);
       assert.deepEqual(await page(), was);
 
-      const { refusedFor, otherwise } = await w.done("ann", beforeApproving, { text });
+      const { refusedFor, otherwise } = await approving(w, text, "ann");
       const told = otherwise.map(({ norm, portion, putRight }) => [norm, portion, putRight]);
       assert.deepEqual([refusedFor, told], [[], [[one.norm, null, true]]]);
       const inPacket = rulesToldOtherwise(factsOf(w), await w.as("ann"), [], action, ["statement"]);

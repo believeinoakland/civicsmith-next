@@ -18,7 +18,6 @@ import { oneOfEach } from "@civicsmith/world-actions/cases";
 import { countsOf } from "@civicsmith/world-stances/like-cases";
 import {
   askForFilings,
-  beforeApproving,
   expungeFromFilings,
   FILINGS_PACKAGE,
   openFilingsProposals,
@@ -31,6 +30,7 @@ import { citesStand } from "../../src/sentences.ts";
 import { keepSending } from "../../src/write.ts";
 import { codes, findingOf, judged, letter, mark, readBy, stating } from "./cited.ts";
 import { stateOf, writing } from "./kept.ts";
+import { approving } from "./saying.ts";
 import { actionsOf, opened, words, world, wrote } from "./world.ts";
 
 const resting = (determination: string) => ({ rests: [{ on: { determination }, as: "rests_on" }] }) as never;
@@ -392,7 +392,7 @@ export const Cases = casesObject({
       ],
     );
     const waits = async (who: Who) =>
-      (await w.done(who, beforeApproving, { text })).refusedFor
+      (await approving(w, text, who)).refusedFor
         .filter(({ code }) => code === "sentence_unresolved")
         .flatMap(({ sentences }) => sentences);
     assert.deepEqual([await waits("bo"), await waits("cy")], [["You took it.", "You kept it."], ["You kept it."]]);

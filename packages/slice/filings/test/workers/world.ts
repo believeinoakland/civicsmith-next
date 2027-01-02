@@ -55,6 +55,11 @@ export const templatesOf = starter("slice-filing-templates", (w) => {
     }),
   );
 });
+/** The headings of the tables declared from a document that a call sees, which a test says, since the root alone gives them. */
+export const headingsOf = starter(
+  "the headings of tables",
+  (): { of: (ctx: CallContext, document: string) => readonly string[] } => ({ of: () => [] }),
+);
 /** What the record gives for a letter, beneath the letters. */
 export const factsOf = starter("slice-filing-facts", (w) => {
   const own = w.holds(FILING_FACTS_PACKAGE);
@@ -83,6 +88,7 @@ export const factsOf = starter("slice-filing-facts", (w) => {
     likeCases: likeCasesOf(w),
     // Which documents were public is known where a test's world has what forgets their copies, and else of none.
     ...(DRAFTS_FORGETTERS.every((one) => w.forgetters.includes(one)) && { renditions: renditionsOf(w) }),
+    tableHeadings: (ctx, document) => headingsOf(w).of(ctx, document),
     obligations: obligationsOf(w),
     entities: entitiesOf(w),
     organisations: organisationsOf(w),
@@ -119,8 +125,6 @@ export const filingsOf = starter("slice-filings", (w) => {
       holds: holdsOf(w),
       determinations: determinationsOf(w),
       sources: sourcesOf(w),
-      // Which documents were public is known where a test's world has what forgets their copies, and else of none.
-      ...(DRAFTS_FORGETTERS.every((one) => w.forgetters.includes(one)) && { renditions: renditionsOf(w) }),
       stances: stancesOf(w),
       inquiries: inquiriesOf(w),
       importing: importingOf(w),

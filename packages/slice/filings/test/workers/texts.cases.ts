@@ -16,7 +16,6 @@ import { entity } from "@civicsmith/world/substrate-entities";
 import { oneOfEach } from "@civicsmith/world-actions/cases";
 import {
   approveText,
-  beforeApproving,
   expungeFromFilings,
   FILINGS_PACKAGE,
   holdNotice,
@@ -88,7 +87,7 @@ export const Cases = casesObject({
       const stale = { text, seen: first };
       assert.equal(await w.refused("ann", reviseText, { ...stale, states: says("Another.") }), "text_moved");
       assert.equal(
-        await w.refused("ann", approveText, { ...stale, credit: { level: "team" }, stays: [] }),
+        await w.refused("ann", approveText, { ...stale, credit: { level: "team" }, stays: [], details: [] }),
         "text_moved",
       );
       assert.deepEqual(
@@ -109,7 +108,7 @@ export const Cases = casesObject({
       const { seen } = await readAs(w, text);
       const closed = [
         await w.refused("ann", reviseText, { text, seen, states: says("Another.") }),
-        await w.refused("ann", approveText, { text, seen, credit: { level: "team" }, stays: [] }),
+        await w.refused("ann", approveText, { text, seen, credit: { level: "team" }, stays: [], details: [] }),
         await w.refused("ann", takeBackApproval, { text, version: 1, reason: words("No.") }),
       ];
       assert.deepEqual(closed, ["text_sent", "text_sent", "text_sent"]);
@@ -245,7 +244,7 @@ export const Cases = casesObject({
     const laws = [{ law: null, level: "local", citation: words("§ 4"), norm: null }] as never;
     await changed(w, action, "laws", { laws });
     assert.equal(
-      await w.refused("ann", approveText, { text, seen, credit: { level: "team" }, stays: [] }),
+      await w.refused("ann", approveText, { text, seen, credit: { level: "team" }, stays: [], details: [] }),
       "text_moved",
     );
     assert.equal((await readAs(w, text)).basisMoved, true);
@@ -254,7 +253,13 @@ export const Cases = casesObject({
     await changed(w, action, "laws", { laws: [] });
     assert.deepEqual(await told(w, "ann"), [[text, "approved_basis_moved"]]);
     assert.equal(
-      await w.refused("ann", approveText, { text, seen, credit: { level: "name", name: "ann" }, stays: [] }),
+      await w.refused("ann", approveText, {
+        text,
+        seen,
+        credit: { level: "name", name: "ann" },
+        stays: [],
+        details: [],
+      }),
       "accepted",
     );
   },
@@ -294,11 +299,10 @@ export const Cases = casesObject({
       const credit = { level: "team" } as const;
       const answers = [
         await w.refused("bo", readOutgoing, { text: unknown, version: null }),
-        await w.refused("bo", beforeApproving, { text: unknown }),
-        await w.refused("bo", approveText, { text: unknown, seen, credit, stays: [] }),
+        await w.refused("bo", approveText, { text: unknown, seen, credit, stays: [], details: [] }),
         await w.refused("bo", prepareText, { action: hidden, purpose: OWN, states: says(PLEASE) }),
       ];
-      assert.deepEqual(answers, ["text_unknown", "text_unknown", "text_unknown", "action_unknown"]);
+      assert.deepEqual(answers, ["text_unknown", "text_unknown", "action_unknown"]);
       const page = { project: null, unsent: false, after: null, limit: 10 };
       const lists = [
         await w.done("bo", texts, { ...page, action: hidden }),
@@ -386,6 +390,7 @@ export const Cases = casesObject({
           seen: (await readAs(w, text)).seen,
           credit: { level: "name", name: "bo" },
           stays: [],
+          details: [],
         }),
         "credit_not_yours",
       );

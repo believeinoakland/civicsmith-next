@@ -3,8 +3,8 @@
 import { type Id, parseId } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { ACTION_TEXT_MAX, type ActionHeld } from "@civicsmith/slice-action";
-import { TEMPLATE_ID } from "@civicsmith/slice-filing-templates";
 import type { BlankFilled } from "@civicsmith/slice-filing-facts";
+import { TEMPLATE_ID } from "@civicsmith/slice-filing-templates";
 import { FILINGS_MAX } from "@civicsmith/slice-filings";
 import { type HoldFromAsked, type PressureListed, pressureSeen } from "@civicsmith/slice-litigation-holds";
 import { gate } from "@civicsmith/slice-project-stances";

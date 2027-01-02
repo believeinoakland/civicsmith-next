@@ -4,9 +4,9 @@ import assert from "node:assert/strict";
 import { expungeDocument } from "@civicsmith/intake-withholding";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { oneOfEach } from "@civicsmith/world-actions/cases";
-import { beforeApproving, FILINGS_PACKAGE, lettersQuoting, reviseText } from "../../contract.ts";
+import { FILINGS_PACKAGE, lettersQuoting, reviseText } from "../../contract.ts";
 import { mark } from "./cited.ts";
-import { approve, prepare, readAs, says } from "./saying.ts";
+import { approve, approving, prepare, readAs, says } from "./saying.ts";
 import { opened, world } from "./world.ts";
 
 const UNLAWFUL = { ground: "unlawful_to_hold" } as const;
@@ -56,7 +56,7 @@ export const Cases = casesObject({
       assert.deepEqual([after.approvedBy, after.approvals[0]?.file, await item()], [[], null, 0]);
       const first = (await readAs(w, text, "ann", 1)).words.words;
       assert.ok(first?.includes("“{{quoted_a}} [by anybody] {{quoted_b}}”"), String(first));
-      const { refusedFor } = await w.done("ann", beforeApproving, { text });
+      const { refusedFor } = await approving(w, text, "ann");
       assert.ok(refusedFor.some(({ code }) => code === "passage_removed"));
       const states = says(left, {});
       assert.equal(await w.refused("ann", reviseText, { text, seen: after.seen, states }), "blank_unknown");

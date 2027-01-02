@@ -19,7 +19,13 @@ export const Cases = casesObject({
     const author = async () => (await readAs(w, text)).approvals.map(({ stamp }) => stamp.author);
     const { seen } = await readAs(w, text);
     const credit = { level: "cover", name: "Heron" } as const;
-    const { approval } = await w.done("ann", approveText, { text, seen, credit, stays: await staying(w, text) });
+    const { approval } = await w.done("ann", approveText, {
+      text,
+      seen,
+      credit,
+      stays: await staying(w, text),
+      details: [],
+    });
     assert.deepEqual([approval.stamp.author, await author()], [credit, [credit]]);
     assert.deepEqual(w.keeps(FILINGS_PACKAGE, "Heron"), []);
     // To a teammate, who reads whose approval it is, it is said that she went by her cover and not by which.

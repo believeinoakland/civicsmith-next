@@ -28,6 +28,11 @@ import { likeCasesOf } from "@civicsmith/world-stances/like-cases";
 import { FILING_FACTS_PACKAGE, startFilingFacts } from "../../contract.ts";
 import { actionsOf, datesOf, keepingOf } from "./family.ts";
 
+/** The headings of the tables declared from a document that a call sees, which a test says, since the root alone gives them. */
+export const headingsOf = starter(
+  "the headings of tables",
+  (): { of: (ctx: CallContext, document: string) => readonly string[] } => ({ of: () => [] }),
+);
 export const factsOf = starter("slice-filing-facts", (w) => {
   const own = w.holds(FILING_FACTS_PACKAGE);
   const { authority } = w;
@@ -55,6 +60,7 @@ export const factsOf = starter("slice-filing-facts", (w) => {
     likeCases: likeCasesOf(w),
     // Which documents were public is known where a test's world has what forgets their copies, and else of none.
     ...(DRAFTS_FORGETTERS.every((one) => w.forgetters.includes(one)) && { renditions: renditionsOf(w) }),
+    tableHeadings: (ctx, document) => headingsOf(w).of(ctx, document),
     obligations: obligationsOf(w),
     entities: entitiesOf(w),
     organisations: organisationsOf(w),

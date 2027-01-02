@@ -387,7 +387,8 @@ export const REFUSED_WORDS = {
   "refusal.fact.act": "Act",
   "refusal.fact.bar": "What keeps it back",
   "refusal.fact.contact": "Reads as an address or a phone number",
-  "refusal.fact.detail": "Reads as an address, a phone number or an email address, or is the name of a document with one in it",
+  "refusal.fact.detail":
+    "Reads as an address, a phone number or an email address, or is the name of a document with one in it",
   "refusal.fact.case": "Case",
   "refusal.fact.edition": "Edition",
   "refusal.fact.entry": "Entry of the docket",

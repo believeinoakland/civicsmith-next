@@ -9,10 +9,10 @@ import { bring } from "@civicsmith/world/intake-capture";
 import { paragraph } from "@civicsmith/world/slice-content";
 import { daysReadOf } from "@civicsmith/world/substrate-time";
 import { type OneOfEach, oneOfEach } from "@civicsmith/world-actions/cases";
-import { beforeApproving, beforePreparing } from "../../contract.ts";
+import { beforePreparing } from "../../contract.ts";
 import { beforeEvent, meetingIn } from "./cited.ts";
 import { datesOf } from "./family.ts";
-import { OWN, prepare, readAs } from "./saying.ts";
+import { approving, OWN, prepare, readAs } from "./saying.ts";
 import { opened, words, world } from "./world.ts";
 
 /** What a case says of whether the passage of a document gives the day of a date: that can't be told, until it does. */
@@ -37,7 +37,7 @@ const promised = (document: string, on = "2027-01-15") => ({
 });
 /** The codes by which a member's approval would be refused. */
 const refused = async (w: World, text: string, who: Who = "ann") =>
-  (await w.done(who, beforeApproving, { text })).refusedFor.map(({ code }) => code);
+  (await approving(w, text, who)).refusedFor.map(({ code }) => code);
 
 export const Cases = casesObject({
   // canon:8ghvb1 — Undetermined is a first-class answer

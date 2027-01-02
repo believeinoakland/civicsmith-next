@@ -547,6 +547,7 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
     "slice/understanding",
     "substrate/organisations",
   ],
+  detail_unknown: ["slice/case-evidence"],
   document_limited: ["slice/follow-readings", "slice/operations"],
   document_not_in_use: [
     "substrate/calendar",
@@ -761,6 +762,7 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
   rows_over: ["substrate/money", "substrate/organisations"],
   rule_unknown: ["substrate/calendar", "substrate/obligations"],
   secrets_unready: ["intake/file-tools", "kernel/members"],
+  sentence_small_count: ["slice/filings"],
   set_unknown: ["slice/bias"],
   sign_in_paused: ["kernel/credentials", "kernel/members"],
   signature_refused: ["intake/review"],

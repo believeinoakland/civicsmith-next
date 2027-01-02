@@ -3,8 +3,8 @@
 import assert from "node:assert/strict";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { entity } from "@civicsmith/world/substrate-entities";
-import { approveText, beforeApproving } from "../../contract.ts";
-import { approve, prepare, readAs, revise } from "./saying.ts";
+import { approveText } from "../../contract.ts";
+import { approve, prepare, readAs, revise, approving as told } from "./saying.ts";
 import { opened, words, world } from "./world.ts";
 
 export const Cases = casesObject({
@@ -16,13 +16,13 @@ export const Cases = casesObject({
       const figure = "The repair cost $90,000.";
       const { text } = await prepare(w, action, `${figure} Please answer us.`);
       const asked = async (who: "ann" | "bo") => {
-        const { refusedFor, stays } = await w.done(who, beforeApproving, { text });
+        const { refusedFor, stays } = await told(w, text, who);
         return [refusedFor, stays.map(({ sentence, missing, said }) => [sentence, missing, said?.words ?? null])];
       };
       assert.deepEqual(await asked("ann"), [[], [[figure, "$90,000", null]]]);
       const approving = async (stays: readonly { sentence: string; why: ReturnType<typeof words> }[]) => {
         const { seen } = await readAs(w, text);
-        return w.refused("ann", approveText, { text, seen, credit: { level: "team" }, stays });
+        return w.refused("ann", approveText, { text, seen, credit: { level: "team" }, stays, details: [] });
       };
       const why = words("The clerk read it out to me.");
       assert.equal(await approving([]), "sentence_stay_unsaid");
