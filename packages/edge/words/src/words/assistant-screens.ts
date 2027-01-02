@@ -51,9 +51,9 @@ export const ASSISTANT_SCREEN_WORDS = {
   "screen.assistant.no-page-read": {
     en: "No page was read for this, so nothing here answers it. That doesn't show that there is nothing.",
   },
-  "screen.assistant.nothing-found-for": { en: "Not answered here, or not wholly:" },
+  "screen.assistant.nothing-found-for": { en: "The AI found no whole answer to this:" },
   "screen.assistant.part-untold": {
-    en: "A part of what you asked isn't answered here, or not wholly. The AI didn't say in your words which part.",
+    en: "The AI found no whole answer to a part of what you asked, and didn't say in your words which part.",
   },
   "screen.assistant.ask-to-write": {
     en: "If you wanted something written, ask again and begin with what to do, such as “Write” or “Summarize”.",

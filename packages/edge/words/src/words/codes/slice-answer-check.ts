@@ -32,7 +32,7 @@ export const answerCheck = vocabulary<Met>()({
 export const answerCheckAnswerSearchedAnswers = vocabulary<Codes<At<AnswerCheck.AnswerSearched, "answers">>>()({
   all: "The AI found a sentence for each part. It may have missed one.",
   some: "The AI found no whole answer to a part of what you asked, by the pages that were read.",
-  none: "None of the pages that were read answers this.",
+  none: "The AI found no sentence that answers this in the pages that were read.",
 });
 /** By what another sentence is proved to give another thing. That the two are of one thing is only the AI's word, so it isn't said. */
 export const answerCheckAnswerSearchedDifferBy = vocabulary<Codes<At<AnswerCheck.AnswerSearched, "differBy">>>()({
