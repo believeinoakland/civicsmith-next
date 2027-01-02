@@ -13,7 +13,8 @@ import {
   proposeCitable,
   readContent,
 } from "../../contract.ts";
-import { type CallerName, everyRow, id, value, type World, world } from "./support.ts";
+import { pdf, SCAN } from "./made.ts";
+import { type CallerName, everyRow, fakeOcr, id, value, type World, world } from "./support.ts";
 
 const PARA = (para: number) => ({ kind: "doc-para", ref: `¶${para + 1}`, para });
 const THREE = "The council met on Tuesday.\n\nIt approved the lease by 5 to 2.\n\nNobody asked why.\n";
@@ -90,6 +91,22 @@ export const Cases = casesObject({
       assert.equal(value(await cite(w.contents, await w.as("ann"), document, PARA(2))).address, third);
       assert.deepEqual(await listed(w, document, "bo"), [first, second, third]);
     },
+  // canon:0ksj1k — When a capture is read again, a reference keeps pointing at the content it pointed at
+  "one of an earlier reading is the team's too, once a member uses its place as it reads now": async (state, env) => {
+    const ocr = fakeOcr();
+    const w = await world(state, env, { ocr });
+    w.here.blind.add("bo RUN-1");
+    ocr.say("page 0", ["The fee is 40"]);
+    const document = id(await w.read(pdf([SCAN])));
+    const page = { kind: "pdf-page", ref: "page 1", page: 0 };
+    const before = value(await cite(w.contents, await w.as("run"), document, page)).address;
+    ocr.state.engine = { ...ocr.state.engine, version: "9.9.9" };
+    await w.again(document, [0]);
+    assert.deepEqual(await listed(w, document, "bo"), []);
+    const now = value(await cite(w.contents, await w.as("ann"), document, page)).address;
+    assert.notEqual(now, before);
+    assert.deepEqual([...(await listed(w, document, "bo"))].sort(), [before, now].sort());
+  },
   // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
   // canon:ymz66d — Content is never rewritten, and is removed only when its record is purged
   "which run marked a passage goes with its document, expunged or purged": async (state, env) => {
