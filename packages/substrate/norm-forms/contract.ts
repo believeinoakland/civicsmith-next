@@ -132,13 +132,15 @@ export type Copy = {
 
 /** One bound of a version's period: a date, at its precision, resting on a cited passage or an enactment event; or
  *  not stated, which reads "not stated in the record", never "always", with `removed`, that one was read in a file that
- *  gave way (`Norm`), empty where none was. */
+ *  gave way (`Norm`), empty where none was. `withdrawn`, absent but there: one is stated, at an event of which all that the
+ *  call saw was withdrawn as another was joined into it (`eventLost` of `substrate/time`), which is named nowhere; whether
+ *  that bound has come can't be told. */
 // canon:wa4gnv — Period, of a version
 // canon:yvha88 — What a period rests on is recorded: a cited passage, or an enactment event
 export type PeriodBound =
   | { readonly stated: true; readonly date: AsJson<DateTime>; readonly cites: CitedPassage }
   | { readonly stated: true; readonly event: EventId }
-  | { readonly stated: false; readonly removed: readonly RemovedNote[] };
+  | { readonly stated: false; readonly removed: readonly RemovedNote[]; readonly withdrawn?: true };
 
 /** When a version was in force: its start and its end. */
 export type Period = { readonly start: PeriodBound; readonly end: PeriodBound };
@@ -266,7 +268,8 @@ export type ProvisionForce = {
  *  (an incorporation's edition), its parts withheld as `NamedDetail` says; its grade on the connection scale; the
  *  proposal it takes up or `null`; who recorded it, when and why; and its withdrawal or `null`. Where the call may not
  *  see one of its ends, the passage cited or the event it takes effect at, it is neither answered, counted nor
- *  applied. */
+ *  applied. A temporal relation with no `effective` takes effect at an event that was lost to the call, as a period's bound
+ *  is `withdrawn`: when isn't told. */
 // canon:hn20wy — A temporal relation cites the amending passage with its effective date or enactment event; a referential one cites the referring passage
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 // canon:gqk82v — Relations between norms are cited, graded claims, walked only in the one bounded exploration
@@ -289,13 +292,13 @@ export type Relation = {
 };
 
 /** An override: a portion of one norm displacing a portion of another until an event or a later revision of its own
- *  key, with the passage that says so. */
+ *  key, with the passage that says so; `withdrawn`, until an event that was lost to the call, as a period's bound is. */
 // canon:q8750j — A portion another norm overrides on the date is answered overridden, naming the overriding norm and portion
 export type Override = {
   readonly id: FactId;
   readonly by: { readonly norm: NormId; readonly path: PortionPath };
   readonly target: { readonly norm: NormId; readonly path: PortionPath };
-  readonly until: { readonly event: EventId } | { readonly revision: true };
+  readonly until: { readonly event: EventId } | { readonly revision: true } | { readonly withdrawn: true };
   readonly cites: CitedPassage;
   readonly author: Actor;
   readonly at: Instant;

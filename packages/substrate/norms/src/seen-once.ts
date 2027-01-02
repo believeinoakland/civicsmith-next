@@ -28,7 +28,7 @@ export function seenOnce(state: NormsState, ctx: CallContext): Sees & { readonly
     document,
     passage: (one) => document(one.document),
     event: (id, at) =>
-      state.seesEvent(ctx, id, at) ||
+      state.tellsBy(ctx, id, at) ||
       knownBy(time, ctx, id as Id<string>, at).some((documents) => documents.every(document)),
   };
 }
