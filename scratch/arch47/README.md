@@ -1,5 +1,5 @@
 # Arch #47's drafts (2 January 2027)
-- f1426/ (branch claude/arch47-ai-drafts): folds, ruling, index, summary, close, open of item 1426 by its head f2ce735ea6, on arch46/f1426; at-landing.md first. Four mends went into the code with it, and the description has them (open.md).
+- f1426/ (branch claude/arch47-ai-drafts): folds, ruling, index, summary, close, open of item 1426 by its head 4eef89922b, on arch46/f1426; at-landing.md first. Five mends went into the code with it, and the description has them (open.md).
 Older ones: scratch/arch46/README.md on this same branch.
 - fp1/: folds, ruling, index, summary, close, open of P1 with 1409's email half (item 1428), by 577d836cbc, on f1418's final drafts; at-landing.md first. Order: f1418's folds, P1's merge and folds, then f1411's 1 to 5, whose drafts take into-1411.json first. One thing goes back to Port: open.md, 8.
 - f1418/: folds, ruling, index, summary, close, open of item 1418 by its final head 7007eb29aa, on the canon after 1399's folds. Port B's mends are right; the steps are in at-landing.md. fp1/ has taken them.

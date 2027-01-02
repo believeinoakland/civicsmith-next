@@ -1,5 +1,5 @@
-# Item 1426 at f2ce735ea6, held against its description (38 rulings) and the canon, by reading alone
-Lines are those of f2ce735ea6, under packages/. Weight as Port counts it (5 the heaviest). Nothing was raised, folded or closed. Two test files were run once each, those that the mends changed.
+# Item 1426 at 4eef89922b, held against its description (42 rulings) and the canon, by reading alone
+Lines are those of 4eef89922b, under packages/. Weight as Port counts it (5 the heaviest). Nothing was raised, folded or closed. Two test files were run once each, those that the mends changed.
 
 ## Mended in this reading (c250abc5c8, 184b7757a7, f2ce735ea6)
 1. **found/ai-jobs src/differ-by.ts, weight 3: proofs that weren't.** $1,200,000 beside $1,198,500 (ruling 35 says "further apart than rounding could bring them", and only "$1.2 million" was held so); $950 beside $950,000 where the one stands under "in thousands" and the AI didn't name that heading; "$2 hundred thousand ($200,000)" and "$4 1/2 million ($4,500,000)", read as $2 hundred and $4; "~$900"; and in one line alone "$75 a month, or $900 a year" and a table's row, though the contract asks for one unit and the ruling calls a row the AI's word. An amount and another in brackets behind it stay proved, whatever they are for.
@@ -9,6 +9,13 @@ Lines are those of f2ce735ea6, under packages/. Weight as Port counts it (5 the 
 4. **The same file :35 and assistant-screens.ts:54 to 57, weight 2: the AI's judgment told as a fact.** "None of the pages that were read answers this.", "Not answered here, or not wholly:" and "A part of what you asked isn't answered here ..." now say that the AI found no such sentence, or no whole answer.
 
 The description has taken all four, ruling 29's word and the fold of `24z7dk`.
+
+## Rulings 39 to 42 (27e93cf874), read as somebody new
+- **Mended, weight 4, slice/assistant src/searching.ts `repeats`:** a page counted as a copy though it differed in a name or in a "not" or "shall", bore "DRAFT" or "$40" on a line of its own (lines up to 12 characters weren't looked at), or lacked a sentence that the other edition had; and its lines could stand scattered over many pages.
+- **Mended, weight 1, src/paper-pages.ts `pagesOf`:** at a paper's last page one page more could be read than was held back for.
+- **Sight: no new road.** Every page goes by `recordLooks` to the door, in the run's own sight, is judged for keep-away after it is read, and is kept with its paper, so that a limit takes it away again. A paper unseen is refused before its pages are counted (intake/text src/reading.ts:86 to 95).
+- **"A page that no paper has":** refused as `place_outside` with the number of pages and not the last one's (found/passages src/bounds.ts, `page`). Where a file's pages aren't counted it answers empty, and nothing more is read.
+- **Bounds and end:** each loop ends by the paper's end, a refusal, the room or the run's rest. The old cases, those on looks counted among them, were read against it: none should fail.
 
 ## Left, none holds the landing back
 1. **A mark is lost where a line goes beneath another or is "named at first"** (found/ai-jobs src/from-record.ts `takenAlong`), weight 1. A line that gives a thing in two ways itself stands there without it. The contract says so of groups; ruling 30 doesn't say it.
