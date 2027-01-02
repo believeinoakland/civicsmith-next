@@ -549,8 +549,8 @@ export type SharedAlready = "shared_already";
 
 /** Takes limited documents, 1 to 200 and none twice, projects, at least one and none twice, and a reason, and shares
  *  each with those projects besides the ones it is limited to: from then on their members see it as those of the first
- *  do, with all that `OpeningTells` names, and so do whoever else sees those projects in full, such as every
- *  administrator a discoverable one. It is kept from the assistant where any of its projects keeps its material from AI.
+ *  do, with all that `OpeningTells` names, and nobody else: not an administrator who reads a project without having
+ *  joined it. It is kept from the assistant where any of its projects keeps its material from AI.
  *  An archive goes with every limited document that a file of it is held as, and any document with the limited redacted
  *  copies that the caller holds and sees, made from it or from such a file; a file or a copy named by itself goes alone.
  *  A part kept of a register's file goes by itself alone. Each keeps its own projects beside those named. A project named that a document has already is passed over; the
