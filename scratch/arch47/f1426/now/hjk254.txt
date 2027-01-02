@@ -1,0 +1,11 @@
+hjk254  rule · settled   The assistant never reads material under a keep-away limit
+  in: Common ground › The parties › The assistant › What the assistant may never do
+  why: A team or project that keeps material from AI must be able to rely on it.
+  | The assistant never reads material under a keep-away limit.
+  overlay: kzpkr3 Design requirements
+  overlay: jxeg92 Principles
+  implements ← fte9vh `slice/run-kinds`: what the assistant may be asked, and what each kind of run may use
+  see ← a6fgd0 A scanned page that seems to hold a table is read by the team's AIs too, unless an administrator turns that off
+  see ← g5djq7 Keep-away and privacy checks
+  group z0zmbm What the assistant may never do: Each of these is an act only a member can stand behind, or a reach the machine must not have. The acts reserved to members and the reaches denied to the machine: concluding, accepting, writing a reason, choosing the question, capturing, traveling on a member's token, inferring cause, looking beyond the member's question, reading kept-away material.
+  last change: cg57pfhas 2026-12-18 (delegated) Population wave 1: spec 11, What the assistant may never do, into The assistant (bhn84k)

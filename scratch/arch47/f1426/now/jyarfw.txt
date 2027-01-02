@@ -1,0 +1,54 @@
+jyarfw  screen · settled   The assistant panel
+  in: Experience › Screens › Dock frame
+  | Docked beside the screen it serves; runs on whichever account serves the member, the team's key or the member's own, and says which.
+  | 
+  | **Acts:** Ask the assistant to work on this; Ask; Suggest; Stop the run.
+  | 
+  | **It must show:**
+  | - What it understood, before anything is created.
+  | - For each wizard step, the surface that owns the step, why it is needed and how it serves the request.
+  | - Refusals of rules in the system's words; checks against the member's objective marked advisory.
+  | - Where an answer bears on an act already set beside a rule, what Civicsmith states of it, as it reads when it is shown, apart from the assistant's words.
+  | - 'The assistant did this, at <member>'s request'.
+  | - A running indicator to teammates, not the reasoning; one running-session surface for all AI features.
+  | - That the capability is unavailable, when no credential resolves; never silently degraded.
+  | - A panel docked beside the surface it serves: at the side on wide screens, at the bottom on narrow ones; the member may switch edges, and the choice is remembered.
+  | - Expandable by a draggable divider and an 'expand' control, always leaving some of the surface visible; it shrinks back by itself when a wizard step needs the member to act; one click restores the default.
+  | - A wizard step highlights the real control; the member performs every act on the real surface.
+  | 
+  | **It must never show or do:**
+  | - Never commit directly; never a shortcut past pre-flight, reason or receipt.
+  | - Never write the member's reason; show the reasoning, never the sentence.
+  | - Never choose the question or set project defaults silently.
+  | - Never appear to conclude, accept, attest or grade by assertion.
+  | - Never say whether a rule was followed, except as an AI's proposal, marked as one, with all the evidence for and against and a member's agreement still to be asked. The evidence decides it, and Civicsmith states it.
+  | - Never float over the work; never fill in or press a control for the member.
+  overlay: kzpkr3 Design requirements
+  overlay: jxeg92 Principles
+  overlay: 338g2k The parties
+  overlay: hy0e10 The record
+  meets → zjwnw1 A request to the assistant is to find, to create or to act, each with its own ceremony
+  meets → wekg40 A surface may render a refusal it received from the system, and never computes one
+  meets → 33xz5s Every act has four beats: choose, see what it will refuse, author the reason, get a receipt
+  meets → 1s6kfb Every capability works fully without the assistant, and the assistant is never silently degraded
+  meets → b1km44 From a team's self-identification the machine may propose project defaults, never set them silently
+  meets → e65sq5 Only the assistant's checks against the member's own objective are advisory, and they say so
+  meets → 5em39g The assistant is docked beside the screen it serves, and some of the work always stays visible
+  meets → 5sn82d The assistant never writes a member's reason, and tells why it thought there was one only to a member who may see what that rests on
+  meets → ajqk7f The assistant panel docks and never floats
+  meets → mfaaxz The path to publication: release, stand behind, ground, conclude, accept, ratify, then publish
+  meets → 0c1qrv The record names which account paid; when no account resolves, the capability says it is unavailable
+  meets → 41emm8 The wizard opens the surface that owns each step, never a copy, and says what, why and how it serves
+  meets → 00kyqw The wizard's guide rings the real control, and a labeled draft has a dashed edge
+  see → w98yh3 That a rule was broken or followed may be proposed, by an AI or a member, with all the evidence for and against, and it counts for nothing until a member agrees
+  implements ← fwe55q `ui/ai`: the screens by which a team, a project and a member set up and use AI
+  part_of ← tg4pp1 Once switched on, the assistant requests captures and suggests documents, versions and questions
+  part_of ← yqsc3s Once switched on, the member asks the assistant to walk a wizard, plan one, or draft a translation
+  part_of ← ej0xnp The assistant answers only from what the team holds
+  part_of ← w4erjg The member accepts or rejects each suggestion; the assistant never concludes, signs or sends
+  part_of ← tbyxyz The member asks it to find, read, answer or check; it answers as "I"
+  part_of ← 6wbqws The member opens the assistant panel beside the work
+  part_of ← 6er8fv The member sees the daily limit they set, and when they have reached it
+  see ← 145c0n A run is asked for and followed on the assistant panel or on Ask, and each thing it proposes is decided on where that kind of thing is kept
+  group 5xx2kz Dock frame:  Screens of the dock frame, beside the work it serves: the assistant panel, and what it shows when the AI cannot go on. A wizard's guide docks in the same place.
+  last change: ctsdcmajh 2026-12-29 (delegated) Harvest map §6 item 1179 (Bob, 29 December 2026, typed in chat to Arch #30): "We should record what we've learned about speech to text capabilities, but not plan on adding that to the product at this point." How far it reaches is the session's reading, for him to overturn.

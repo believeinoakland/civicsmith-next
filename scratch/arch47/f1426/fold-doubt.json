@@ -1,0 +1,21 @@
+{
+ "reason": "Harvest map §6 item 1426: an AI's own mark that the program can't prove is shown as the AI's word, as built in the pull request of that item. A session's reading of this entry, under Bob's delegation; none of it his words, and he is told.",
+ "source": "docs/harvest/HARVEST-MAP.md §6 item 1426",
+ "owes": {
+  "24z7dk": []
+ },
+ "ops": [
+  {
+   "op": "edit",
+   "key": "24z7dk",
+   "body": "The program puts right what it can prove and mend. Only what it can prove but not mend goes back: a sentence that doesn't exist, two answers that clash, a figure that its source doesn't have. What goes back says what stands, names the one fault with both things that clash, and asks for the smallest change. The AI may keep its answer by naming the sentence that shows it.\n\nA doubt that the program can't prove changes nothing, sends nothing back and isn't shown to a member. What an AI itself marks, such as that two sentences or one alone give a thing in two ways, is no such doubt: where the program can prove it neither right nor wrong it isn't sent back, and a member is shown it as what the AI says.\n\nSo a wrong judgment that breaks no rule of form, such as an exception overlooked, isn't caught. What protects the member is that each point stands beside the sentences it rests on, and that every document looked at is listed.",
+   "note": "A mark that one sentence gives a thing in two ways went back to the AI though nothing proved it wrong, and the entry could be read as forbidding to show such a mark at all (item 1426)"
+  },
+  {
+   "op": "source",
+   "key": "24z7dk",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 1426"
+  }
+ ]
+}

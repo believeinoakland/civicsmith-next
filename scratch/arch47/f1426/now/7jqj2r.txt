@@ -1,0 +1,19 @@
+7jqj2r  rule · settled   An expunging reaches live state and what comes after, not past editions
+  in: Common ground › The record › Expunging
+  why: A published edition pins what it published; a correction is stated by a later edition.
+  | An expunging reaches live state, future exports and future editions. "Past published editions stand and a later edition states the correction." There is one exception, for cause. A document that is unlawful to possess is destroyed in the published edition, and the edition stays.
+  | 
+  | A later edition states an act, a cause, an outcome, a cure or a harm addressed only while something the record still holds, and that counts in the project, shows it. Where another held document still shows it, it is stated from that one. Else it is left out, and whoever prepares the case is told that what showed it was removed for good, and to bring in another that shows it. They are never told that another member might see more.
+  | 
+  | Once something that came from an entry of a public source was expunged, nothing more is written by itself from that entry, even when the source changes it. Other entries are read as before, what else came from that entry stays, and a member may still record it by hand.
+  overlay: kzpkr3 Design requirements
+  overlay: jxeg92 Principles
+  because → 17htym Publication is one-way
+  implements ← gas6th `kernel/store`: the database handle, and a handle per package
+  see ← 693q64 A document in a published case that must be destroyed is destroyed alone, and the edition stays, with a note of what was done and why
+  see ← mtb4xp A published edition is deleted whole only where a court order names the whole edition, and a later edition can say why
+  see ← te0cnm An obligation adopted from the text of a norm or a contract stays once the team's copy of that text is expunged
+  see ← xr88q9 What Civicsmith filled into a letter from a document goes once that document is expunged
+  see ← t5w5rx What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
+  group hh252g Expunging:  How a record is removed, and what remains of it.
+  last change: cpb75vxv4 2026-12-27 (delegated) Harvest map §6 item 1085, by the session under Bob's delegation (item 243), asked for by Port #29 with unit 6b-2 (ny2tzx20h): what a later edition of a case may still state once a document that showed it was removed for good. Not on main yet.

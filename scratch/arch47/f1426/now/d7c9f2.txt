@@ -1,0 +1,11 @@
+d7c9f2  rule · settled   The observation log records where a search went, and is never a transcript
+  in: Common ground › The parties › The assistant › How a run starts, is bounded and resumes
+  why: Where the machine looked is part of what was searched; what was said is not.
+  | The observation log records where a search went. It is never a transcript.
+  overlay: kzpkr3 Design requirements
+  overlay: jxeg92 Principles
+  implements ← sxt6bn `slice/run-web`: the open web in a run of the assistant's
+  see ← xsbbax A machine's look for a run is recorded under the run, and its "present" with nothing named is indeterminate
+  see ← gnj4dd The log is not a transcript, a measure of the system's cost, a capture, or a record of a member's browsing
+  group 7xqse6 How a run starts, is bounded and resumes: A run is the unit in which the machine works; bounding and recording it is how its work can be trusted and checked. Who starts a run, what it records, how its bounds and steps work, how it resumes, and what is kept of a conversation.
+  last change: ce94w18hn 2026-12-18 (delegated) Population wave 1: spec 11, How a run starts, is bounded and resumes, into The assistant (bhn84k)

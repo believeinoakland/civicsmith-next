@@ -1,0 +1,14 @@
+59mdhw  rule · settled   Every account's owner can set usage limits on it, and they bind that account only
+  in: Common ground › The parties › The assistant › Accounts, limits and cost › Which account pays
+  why: Whoever pays for an account should control what it spends, without binding anyone else's account.
+  | Every account's owner can set usage limits on it, for everyone together or for each member. An account's limits are the limits of that account only: when the project's account is used, the project's limits apply; when a member's own account is used, the member's; when the team's account is used, the team's.
+  overlay: kzpkr3 Design requirements
+  overlay: jxeg92 Principles
+  see → fhxaxx The paying account is the project's if it has one, else the member's own, else the team's
+  see → avjdqm When an account's limit or a member's budget on it is used up, the member's work goes on with the next account available to them
+  see ← qbsdjh A member may lend their own API account to projects they have joined, with their own limit on it
+  see ← a6fgd0 A scanned page that seems to hold a table is read by the team's AIs too, unless an administrator turns that off
+  see ← 0d89fp The built-in AI stops at the free daily amount until an administrator agrees to pay and sets a limit
+  see ← pt2ag7 The owner of a project's or the team's AI account can give each member a budget on it for a day or a month
+  group m86s9q Which account pays: The payer must be predictable, and a member's own subscription stays the member's. The order in which accounts pay, what happens at a limit, ordered lists of accounts, and the limits on a member's personal subscription.
+  last change: cx2qq5ssr 2026-12-22 (delegated) Budgets for each member on project and team AI accounts, a member's ranking of the accounts available to them, and work going on with the next one (Bob, harvest map §6 item 344).

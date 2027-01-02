@@ -1,0 +1,13 @@
+24z7dk  rule · settled   Only what the program can prove wrong and can't put right goes back to an AI
+  in: Common ground › The parties › The assistant › How Civicsmith asks an AI to write or judge
+  why: Told of a mere doubt, an AI gives up right answers far oftener than it mends wrong ones.
+  | The program puts right what it can prove and mend. Only what it can prove but not mend goes back: a sentence that doesn't exist, two answers that clash, a figure that its source doesn't have. What goes back says what stands, names the one fault with both things that clash, and asks for the smallest change. The AI may keep its answer by naming the sentence that shows it.
+  | 
+  | A doubt that the program can't prove changes nothing, sends nothing back and isn't shown to a member.
+  | 
+  | So a wrong judgment that breaks no rule of form, such as an exception overlooked, isn't caught. What protects the member is that each point stands beside the sentences it rests on, and that every document looked at is listed.
+  overlay: kzpkr3 Design requirements
+  overlay: jxeg92 Principles
+  implements ← 18vwa4 `found/ai-exchange`: the rounds of an exchange with an AI, its codes, and the reading of replies
+  group 9mfang How Civicsmith asks an AI to write or judge:  What passes between Civicsmith and an AI over a piece of writing or judging: what the program does and what is left to the AI, how an answer is read and coded, when it goes back, when it ends, and which jobs are asked so. How the assistant looks through the record with its tools isn't part of it.
+  last change: c101qb38a 2026-12-31 (delegated) Harvest map §6 item 1327 (Bob, 31 December 2026, typed in chat to Arch #37, on qp4ncvqsr: "Everything you’re recommending"): the new way of asking an AI is built into the product for three jobs, by the design in docs/engineering/slices/port/owed/ai-exchange-first-jobs.md, which rests on items 1307, 1310, 1311, 1314 to 1316 and 1325. No team is offered the jobs so until the rules an AI is told are final. Evidence for and against a claim, and working from a table, are held and aren't in it. The names of the packages and the division among the entries are the session's.

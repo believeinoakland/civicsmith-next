@@ -1,0 +1,10 @@
+qg3bg3  rule · settled   An estimate is shown before an AI act and the actual cost after
+  in: Common ground › The parties › The assistant › Accounts, limits and cost › Disclosure, estimates and who sees cost
+  why: A member decides with the cost in view, and sees what it really was.
+  | Before an AI act an estimate is shown, and after it the actual cost. Where a plan reports no money cost the cost reads "not measurable in money", never $0; a newly listed AI shows "no estimate yet" until measured. Spend against each limit, alerts at levels the owner sets, and what a move to another account would add are shown too.
+  overlay: kzpkr3 Design requirements
+  overlay: jxeg92 Principles
+  meets ← jg6v82 Test an AI that isn't listed
+  meets ← 7h7gk4 When the AI can't go on
+  group jn5aqq Disclosure, estimates and who sees cost: A member must know where their material goes and what work will cost before it is done; a payer must be able to manage what it pays for. What a member is told before first use, the provider's terms, the estimate and actual cost of each act, and who sees whose use and cost.
+  last change: cykjyara9 2026-12-19 (delegated) Population wave 7 (rulings, product): the 27 October rulings log on lane/ai-design, K5429-K5489, recorded as sources on the assistant's entries that already state them; four rows that named the wrong ruling are removed

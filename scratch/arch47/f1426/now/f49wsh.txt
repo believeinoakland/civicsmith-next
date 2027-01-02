@@ -1,0 +1,11 @@
+f49wsh  rule · settled   A dated fact is drawn out only for a capture a member cites or requests
+  in: The dimensions › Time and events › Dated facts and events › Dated facts
+  | A dated fact is drawn out only for a capture a member cites or requests. It is seen by whoever may see the document. What it was drawn for is told only to a caller who may see that citation or request.
+  overlay: kzpkr3 Design requirements
+  overlay: jxeg92 Principles
+  overlay: p3t6zb Shared rules
+  overlay: 338g2k The parties
+  overlay: hy0e10 The record
+  see → 25zm7h Extraction of facts is targeted, never a sweep of every reading
+  group vwb0ck Dated facts:  What a document states about its own dates, the closed list of kinds, and when a dated fact is drawn out.
+  last change: czgqgm3fq 2026-12-22 (delegated) Reading a document: when it can be cited, what a second reading replaces, what is said of pictures, and who sees what was drawn from it. Decided by the session under Bob's delegation (harvest map §6 items 208 and 243), recorded as item 325.
