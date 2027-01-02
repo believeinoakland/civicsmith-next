@@ -16,7 +16,8 @@ import { must } from "./values.ts";
 
 // ---- who sees a document ----
 
-/** Whether the call may see a document, or could as it last was, by a project that the caller has joined; `null` where a purge left nothing by which to tell. */
+/** Whether the call may see a document, or could as it last was, by a project that the caller has joined; `null` where a
+ *  purge left nothing by which to tell. */
 export function seesDocument(state: State, ctx: CallContext, document: string): boolean | null {
   const { record } = state.given;
   const named = document as Id<string>;

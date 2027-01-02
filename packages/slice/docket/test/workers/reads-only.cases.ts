@@ -15,6 +15,7 @@ export const Cases = casesObject({
     await w.limit(document, [TIPS]);
     const ground = { ground: "confidential" } as const;
     await w.done("ann", expungeDocument, { document, ground, reason: "It may not be held." });
+    await w.settle();
     const bo = await w.as("bo");
     const reads = { ...bo, sight: { ...bo.sight, readsOnly: [TIPS] } };
     const seen = [bo, reads, await w.as("dee")].map((ctx) => seesDocument(State.of(w.docket), ctx, document));

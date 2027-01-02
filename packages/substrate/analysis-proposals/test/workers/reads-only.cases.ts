@@ -12,7 +12,7 @@ export const Cases = casesObject({
       const w = await world(s);
       const { ann } = w.ctx;
       const chosen = { tables: [], documents: [captured(w, true)], facts: [], calculations: [] };
-      const ask = { recipe: { question: "What was spent on the ports?", ...chosen } };
+      const ask = { recipe: { question: "How many were closed?", ...chosen } };
       await wrote(w, askForAnalysis, { project: PROJECT_A, ask });
       const held = w.requests.at(-1)?.ask;
       const reads = { ...ann, sight: { ...ann.sight, readsOnly: [PROJECT_A] } };

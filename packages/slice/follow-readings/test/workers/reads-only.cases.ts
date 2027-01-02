@@ -1,5 +1,6 @@
 // Who could see a paper that is gone, of which a look tells: whoever had joined its project, and nobody who only read it.
 import assert from "node:assert/strict";
+import { keepBrowser } from "@civicsmith/intake-fetch";
 import { expungeDocument } from "@civicsmith/intake-withholding";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { documentSight, State } from "../../src/state.ts";
@@ -11,6 +12,7 @@ export const Cases = casesObject({
   "a paper that is gone counts as seen by who joined its project, and not by who only reads it": async (state, env) => {
     const w = world(state, env);
     w.fill();
+    for (const who of ["ann", "bo"]) keepBrowser(w.fetching, await w.as(who));
     const document = await handed(w, "bo", null, "The register, in confidence.", [TIPS]);
     const ground = { ground: "confidential" } as const;
     await w.done("ann", expungeDocument, { document, ground, reason: "It may not be held." });

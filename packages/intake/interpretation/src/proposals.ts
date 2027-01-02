@@ -54,8 +54,8 @@ type Purpose = C.PartsToInterpret["for"];
 // ---- asking for one ----
 
 /** What a request concerns, by which whoever works on it knows over what: the project it is for; or, where its question
- *  and the document are both limited to projects, the first that the caller has joined and that sees both; or else whichever of the two
- *  is limited, the question where neither is. */
+ *  and the document are both limited to projects, the first that the caller has joined and that sees both; or else
+ *  whichever of the two is limited, the question where neither is. */
 // canon:4d7cme — A run names its context: a question, a project, or the team's record alone
 function concernedBy(state: State, ctx: CallContext, { document, for: purpose }: C.ReadingWork): Id<string> {
   if (purpose?.project != null) return purpose.project;

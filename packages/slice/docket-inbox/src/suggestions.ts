@@ -31,9 +31,9 @@ type Seeable = { readonly document: Id<string>; readonly over: string | null };
 /** The most documents `intake/capture` tells of at once. */
 const FACTS = 200;
 /** Those of at most 200 that the call may see: it sees the document, as that is limited now, by a project that the caller
- *  has joined, and, of one made in a run over a hidden project, that project. One whose document is held no longer, as until the consumer takes the
- *  suggestion too, is seen as that document last was, so that whoever finds its words unlawful to hold can remove
- *  them. */
+ *  has joined, and, of one made in a run over a hidden project, that project. One
+ *  whose document is held no longer, as until the consumer takes the suggestion too, is seen as that document last was,
+ *  so that whoever finds its words unlawful to hold can remove them. */
 // canon:3b8zze — A question the assistant surfaced in a run over a hidden project is seen only there until a member's act opens it to the team
 function suggestionsSeen<S extends Seeable>(state: State, ctx: CallContext, all: readonly S[]): readonly S[] {
   const { projects, keptAway = [] } = ctx.sight;
