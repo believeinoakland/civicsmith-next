@@ -265,7 +265,9 @@ export const startCredentials: (
  *  whoever reads the sweep is told, and which is only ever one that the whole team may see; and that a request for work
  *  isn't with that member, or can't be given to them, with no reason. And it looks whether a member who may ask for a
  *  litigation hold's locked copies, or did, sees that hold (`holdFor` of `slice/held-copies`), which whoever is told of
- *  the asking learns by how it stands. */
+ *  the asking learns by how it stands; and, as such copies are first downloaded for a lawyer, of every active member
+ *  whether they may see something that stayed out of the file, and as a member downloads a file of their own, what
+ *  (`asMember` there), which that member alone is told. */
 // canon:xrdpye — A member's standing question that runs without a member's act only reads
 // canon:1y40v2 — Without the assistant: "Find and count", the team's own templates, and standing questions that still run
 // canon:ync1qf — No bearer token in a member's name reaches the ops; a member acts through their own signed-in session
@@ -276,7 +278,7 @@ export type AwayCredentials = (member: Actor) => AwayCredential;
  *  the package that keeps standing questions, `slice/case-preparation`, which keeps prepared cases and what their owners
  *  agreed to, and `intake/source-parts`, which locks each member's part of a team's copy, and no other; the root itself
  *  uses it to answer `heldLater` of `intake/gathering` for the member behind a sweep, `mayBeAsked` of `ui/feed` for a
- *  member a request for work is with, and `holdFor` of `slice/held-copies` for a member who may ask for locked copies. */
+ *  member a request for work is with, and `holdFor` and `asMember` of `slice/held-copies`. */
 // canon:xrdpye — A member's standing question that runs without a member's act only reads
 export const awayCredentials: (root: CredentialsRoot) => AwayCredentials = awayCredentialsImpl;
 

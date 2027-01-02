@@ -8,9 +8,9 @@ export const PATHS: Paths = Object.freeze({
   signInPage: "/api/sign-in-page",
 });
 
-// The door of a file for a lawyer is built and stays shut: `"lawyers_file"` as a last line of this list opens it. That
-// waits until `slice/held-copies` tells the members who may see a source that a file was made, which Bob's ruling asks of
-// the same file (harvest map §6 item 1366).
+// The doors of the two files for a lawyer are built and stay shut: `"lawyers_file"` and `"my_lawyers_file"` at the end of
+// this list open them, both at once, since whoever may see a source is told of the one that they can make the other
+// (harvest map §6 item 1366).
 // canon:m99y27 — A source's records leave the team only in a complete copy, locked with the passphrases of the members who may see them
 export const FILE_KINDS: readonly (keyof FileAskedOf)[] = Object.freeze([
   "original",

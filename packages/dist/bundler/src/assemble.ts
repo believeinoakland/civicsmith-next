@@ -23,6 +23,7 @@ import type {
   ReleaseGiven,
   WorkerRefused,
 } from "../contract.ts";
+import { FILE_REFUSED_WORDS } from "./file-refused.ts";
 import { malformedIn } from "./form.ts";
 import { browserImages, IMAGE_NAMES, PACKAGES, programImages, publishedImages } from "./images.ts";
 import { interfaceFiles } from "./interface.ts";
@@ -125,6 +126,7 @@ async function builtMain(given: ReleaseGiven, stated: Stated, packages: string) 
     list: given.list ?? { text: "", signature: "" },
     listKeys: AI_LIST_KEYS,
     feedWords: FEED_WORDS,
+    fileRefusedWords: FILE_REFUSED_WORDS,
   };
   const entry = [
     `import { mainProgram } from "@civicsmith/app-plane";`,

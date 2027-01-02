@@ -82,7 +82,10 @@ export const LOCKED_COPIES_REFUSALS = {
     "You can't download this yet. It is ready 24 hours after you make it.",
     "Make it if you haven't, or come back then.",
   ],
-  file_part_unknown: ["The file has no such part.", "Each part says how many there are. Choose one of those."],
+  file_part_unknown: [
+    "The file has no such part.",
+    "If you have downloaded every part before this one, you have the whole file.",
+  ],
 } as const satisfies Readonly<Record<string, RefusalPair>>;
 
 export const LOCKED_COPIES_ITEMS = {

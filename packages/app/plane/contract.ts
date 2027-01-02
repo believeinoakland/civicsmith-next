@@ -13,9 +13,11 @@ import type { OcrBinding } from "@civicsmith/fleet-ocr-worker";
 import type { PdfWorkerBinding } from "@civicsmith/fleet-pdf-worker";
 import type { ProgramsBinding } from "@civicsmith/fleet-provider-programs";
 import type { SheetWorkerBinding } from "@civicsmith/fleet-sheet-worker";
+import type { ResolveCode } from "@civicsmith/kernel-credentials";
 import type { JsonValue, Refused } from "@civicsmith/kernel-grammar";
 import type { Target } from "@civicsmith/kernel-ops";
 import type { SignedList } from "@civicsmith/slice-ai-catalog";
+import type { lawyersFile, myLawyersFile } from "@civicsmith/slice-held-copies";
 import type { CheckerBuild, FeedWords } from "@civicsmith/slice-public-read";
 import type { HostingSearch } from "@civicsmith/slice-web-search";
 import type { OwnCivicsmith } from "@civicsmith/tool-team-copy";
@@ -47,6 +49,33 @@ export type Release = {
   readonly list: SignedList;
   readonly listKeys: readonly string[];
   readonly feedWords: FeedWords | null;
+  /** What a browser is told in words where a file for a lawyer isn't given; `null` while there are none, when it is told
+   *  by the code as any other is. */
+  readonly fileRefusedWords: FileRefusedWords | null;
+};
+
+type RefusalOf<F extends (...given: never) => Promise<unknown>> = Extract<
+  Awaited<ReturnType<F>>,
+  { readonly ok: false }
+>["code"];
+/** Every code by which a part of a file for a lawyer isn't given, or the member's own (`FileAskedOf`). */
+export type FileRefusedCode =
+  | RefusalOf<typeof lawyersFile>
+  | RefusalOf<typeof myLawyersFile>
+  | ResolveCode
+  | RequestMalformed
+  | OriginRefused
+  | PathUnknown
+  | BeingPutBack
+  | NotStarted
+  | Failed;
+/** The words of the page that such a refusal is: its heading; of each code what is so, and what to do; and the way back to
+ *  the screen of litigation holds. */
+// canon:ktanx7 — Refusals teach: what is wrong, why, in the member's own terms
+export type FileRefusedWords = {
+  readonly title: string;
+  readonly codes: Readonly<Record<FileRefusedCode, readonly [says: string, next: string]>>;
+  readonly back: string;
 };
 
 // ---- what an installation gives ----
@@ -248,7 +277,10 @@ export type Asked =
  *  from 1, of the locked file that a taking makes for a lawyer (`slice/held-copies`), for whoever asked for it: always to
  *  save and never to show, with no length said beforehand. Its bytes are made as they go, each download's anew, and the
  *  last of them go only once the fingerprint of all is kept with the download; where that fails, or anything else, the
- *  file breaks off. One that broke off is whole to nobody: it opens to nothing.
+ *  file breaks off. One that broke off is whole to nobody: it opens to nothing. `my_lawyers_file` is the same of a
+ *  member's own file, for that member alone, and is saved by the same name, so that no name tells that it is one. Both are
+ *  followed as a link, so that a browser which asks for a page is told a refusal of either on one, in words
+ *  (`Release.fileRefusedWords`), and every other caller as of any file.
  *
  *  Whatever is given runs nothing, loads nothing and sends nothing: a browser is told so beside its bytes, and only a page
  *  that Civicsmith wrote itself is styled, by what stands in it. */
@@ -266,10 +298,11 @@ export type FileAskedOf = {
   readonly copy: { readonly document: string; readonly copy: string };
   readonly imported_edition: { readonly imported: string; readonly edition: number };
   readonly lawyers_file: { readonly taking: string; readonly part: number };
+  readonly my_lawyers_file: { readonly file: string; readonly part: number };
 };
 
-/** The kinds of file that are given, in the order above. `lawyers_file` isn't among them yet, and asked for it answers
- *  `path_unknown`: no such file leaves a team before the members who may see what stayed out of it are told of it. */
+/** The kinds of file that are given, in the order above. The two for a lawyer aren't among them yet, and
+ *  asked for they answer `path_unknown`. */
 // canon:m99y27 — A source's records leave the team only in a complete copy, locked with the passphrases of the members who may see them
 export const FILE_KINDS: readonly (keyof FileAskedOf)[] = FILE_KINDSImpl;
 

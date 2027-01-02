@@ -8,7 +8,14 @@ import type { AwayCredentials } from "@civicsmith/kernel-credentials";
 import type { Outcome, Sha256Hex } from "@civicsmith/kernel-grammar";
 import { admitCaller, type CallContext } from "@civicsmith/kernel-ops";
 import { type FileStore, fileSize, readFile } from "@civicsmith/kernel-store";
-import { gaveWhole, type HeldCopies, type HeldCopiesStart, lawyersFile } from "@civicsmith/slice-held-copies";
+import {
+  gaveWhole,
+  type HeldCopies,
+  type HeldCopiesStart,
+  type LawyersPart,
+  lawyersFile,
+  myLawyersFile,
+} from "@civicsmith/slice-held-copies";
 import { type LitigationHolds, litigationHoldOf } from "@civicsmith/slice-litigation-holds";
 import type { FileAskedOf } from "../contract.ts";
 
@@ -34,14 +41,22 @@ export function heldFiles(stores: readonly FileStore[]): HeldCopiesStart["files"
   };
 }
 
+/** The context of a member who is away, by which it is looked at what they may see; `null` of one who has left. */
+// canon:xrdpye — A member's standing question that runs without a member's act only reads
+export const memberAway =
+  (ops: Parameters<typeof admitCaller>[0], away: AwayCredentials): HeldCopiesStart["asMember"] =>
+  async (member) => {
+    const theirs = await admitCaller(ops, away(member));
+    return theirs.ok ? theirs.value : null;
+  };
 /** A hold as a member sees it in a session of their own, looked at while they are away. One who has left sees none. */
 // canon:yw3b6b — A hidden project answers as an id that names nothing
 export const holdSeenBy =
   (ops: Parameters<typeof admitCaller>[0], away: AwayCredentials, holds: LitigationHolds): HeldCopiesStart["holdFor"] =>
   async (member, hold) => {
-    const theirs = await admitCaller(ops, away(member));
-    if (!theirs.ok) return null;
-    const seen = litigationHoldOf(holds, theirs.value, hold);
+    const theirs = await memberAway(ops, away)(member);
+    if (theirs === null) return null;
+    const seen = litigationHoldOf(holds, theirs, hold);
     return seen.ok ? seen.value : null;
   };
 
@@ -84,18 +99,17 @@ export async function* givenWhole(
   yield* waiting;
 }
 
-/** Opens a part for the member who asked for it, or refuses by the package's own code. The release's page is read first:
+/** Opens a part for the member whom it is for, or refuses by the package's own code. The release's page is read first:
  *  that a part was given is recorded, and told, as it is opened. No length is said beforehand, since none is known, and
  *  nothing between may change the bytes, or their fingerprint would be another's. */
 // canon:yeq2a5 — `slice/held-copies`: a litigation hold's locked copies, taken out for a lawyer
 // canon:91ph0h — `found/lawyer-file`: the sealed file for a lawyer, and the page that opens it
-export async function openLawyersFile(
+async function opensPart<K extends string>(
   { copies, locks, page, team }: LawyersGiven,
-  ctx: CallContext,
-  asked: FileAskedOf["lawyers_file"],
+  opens: () => Promise<Outcome<LawyersPart, K>>,
 ) {
   const shell = await page();
-  const opened = await lawyersFile(copies, ctx, asked);
+  const opened = await opens();
   if (!opened.ok) return opened;
   const { taking, part, download, lock, entries } = opened.value;
   // A member is named by their handle: Civicsmith keeps no other name of theirs but a cover, which stands beside the
@@ -115,8 +129,16 @@ export async function openLawyersFile(
       bytes,
       size: null,
       mediaType: "application/octet-stream",
+      // A member's own is called the same: a name that said so would tell whoever sees it that something was theirs alone.
       saveAs: `lawyers-file-part-${part}.html`,
       unchanged: true,
     },
   } as const;
 }
+/** A part of the team's file, for whoever asked for the taking. */
+export const openLawyersFile = (given: LawyersGiven, ctx: CallContext, asked: FileAskedOf["lawyers_file"]) =>
+  opensPart(given, () => lawyersFile(given.copies, ctx, asked));
+/** A part of a member's own file, for that member. */
+// canon:m99y27 — A source's records leave the team only in a complete copy, locked with the passphrases of the members who may see them
+export const openMyLawyersFile = (given: LawyersGiven, ctx: CallContext, asked: FileAskedOf["my_lawyers_file"]) =>
+  opensPart(given, () => myLawyersFile(given.copies, ctx, asked));

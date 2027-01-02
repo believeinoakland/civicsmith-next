@@ -43,7 +43,7 @@ import {
 } from "@civicsmith/slice-restore";
 import type { FileAskedOf, PlaneCode, Release, Told } from "../contract.ts";
 import type { Instance } from "./compose.ts";
-import { openLawyersFile } from "./lawyers-file.ts";
+import { openLawyersFile, openMyLawyersFile } from "./lawyers-file.ts";
 import { FILE_KINDS, PATHS } from "./paths.ts";
 
 /** The headers the entry puts what only the platform knows under, having taken away any the request brought. */
@@ -508,6 +508,7 @@ const FILES: Files = {
     return { ok: true, value: { bytes, size: page.length, mediaType: HTML, saveAs: null, writtenHere: true } };
   },
   lawyers_file: ({ lawyers }, ctx, asked) => openLawyersFile(lawyers, ctx, asked),
+  my_lawyers_file: ({ lawyers }, ctx, asked) => openMyLawyersFile(lawyers, ctx, asked),
 };
 
 const isText = (value: unknown): boolean => typeof value === "string";
@@ -531,6 +532,7 @@ const FIELDS: {
   copy: { document: isText, copy: isText },
   imported_edition: { imported: isText, edition: isCounted },
   lawyers_file: { taking: isText, part: isCounted },
+  my_lawyers_file: { file: isText, part: isCounted },
 };
 
 const isAsked = (kind: keyof FileAskedOf, asked: unknown): boolean =>

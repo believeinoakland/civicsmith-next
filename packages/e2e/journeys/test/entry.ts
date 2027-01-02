@@ -19,6 +19,7 @@ const release: Release = {
   list: { text: "", signature: "" },
   listKeys: [],
   feedWords: null,
+  fileRefusedWords: null,
 };
 
 const { Store, worker, AssistantDesk } = mainProgram(release);

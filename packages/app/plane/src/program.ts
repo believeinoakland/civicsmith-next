@@ -10,6 +10,7 @@ import type { Installed, MainProgram, Release, StoreObject } from "../contract.t
 import type { AlarmStorage } from "./bound.ts";
 import { compose, type Instance } from "./compose.ts";
 import { answer, FROM, refused } from "./door.ts";
+import { inWords } from "./file-refused.ts";
 import { PATHS } from "./paths.ts";
 
 /** The object's state, as far as this program uses it. */
@@ -258,8 +259,9 @@ export const mainProgram = (release: Release): MainProgram => ({
       const asked = new URL(request.url);
       if (env.ASSETS !== undefined && !isObjects(asked))
         return guarded(await env.ASSETS.fetch(request), asked.pathname, env);
+      const worded = (said: Response) => inWords(release.fileRefusedWords, request, said);
       const object = objectOf(env);
-      if (object === null) return refused("not_started");
+      if (object === null) return worded(refused("not_started"));
       const headers = new Headers(request.headers);
       for (const name of Object.values(FROM)) headers.delete(name);
       const { country } = (request as { readonly cf?: { readonly country?: unknown } }).cf ?? {};
@@ -267,10 +269,10 @@ export const mainProgram = (release: Release): MainProgram => ({
       if (source !== null) headers.set(FROM.source, source);
       if (typeof country === "string") headers.set(FROM.country, country);
       try {
-        return await object.fetch(new Request(request, { headers }));
+        return await worded(await object.fetch(new Request(request, { headers })));
       } catch (error) {
         log("object_unreached", { path: pathLogged(request) }, error);
-        return refused("failed");
+        return worded(refused("failed"));
       }
     },
     async scheduled(_controller, env) {

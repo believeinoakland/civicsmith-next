@@ -85,8 +85,9 @@ export const Cases = casesObject({
       picture: [{ item: "x", place: {} }, { document }],
       copy: [{ item: "x", copy: "x" }, { document }],
       imported_edition: [{ imported: "x" }, { imported: "x", edition: "1" }, { imported: "x", edition: 0 }],
-      // It isn't among `FILE_KINDS`, so that nothing is read of what is asked.
+      // They aren't among `FILE_KINDS`, so that nothing is read of what is asked.
       lawyers_file: [],
+      my_lawyers_file: [],
     };
     for (const [kind, each] of Object.entries(lacking))
       for (const one of each) assert.deepEqual(await refusal(await fileOf(ask, kind, one)), malformed, kind);
@@ -182,6 +183,7 @@ export const Cases = casesObject({
       copy: [{ document, copy: "0".repeat(64) }, "document_unknown"],
       imported_edition: [{ imported: "IMPT-none", edition: 1 }, "import_unknown"],
       lawyers_file: [{ taking: "LTAKE-none", part: 1 }, "taking_unknown"],
+      my_lawyers_file: [{ file: "LTAKE-none", part: 1 }, "own_file_unknown"],
     };
     for (const kind of FILE_KINDS) {
       const [one, code] = unknown[kind];

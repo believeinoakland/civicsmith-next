@@ -926,7 +926,7 @@ import { governmentReader } from "./governments.ts";
 import { aloneIn, casesOf, hasPublished, publishedRemoved, removedFrom, wasTextSent } from "./holds.ts";
 import { figureReader, limitReader } from "./in-figures.ts";
 import { clauseReader, dayGiven, dayReader, namesReader, statedReader } from "./in-text.ts";
-import { heldFiles, holdSeenBy, type LawyersGiven } from "./lawyers-file.ts";
+import { heldFiles, holdSeenBy, type LawyersGiven, memberAway } from "./lawyers-file.ts";
 import { LIBRARY } from "./library.ts";
 import { limitedLooks, looksTested } from "./limited-looks.ts";
 import {
@@ -1685,11 +1685,11 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
   // What a part holds is put back in this order, so that each finds what it rests on; the last four rest on
   // nothing locked.
   // canon:m99y27 — A source's records leave the team only in a complete copy, locked with the passphrases of the members who may see them
-  const [fromInbox, fromSources] = [inboxLocked(inbox), sourcesLocked(sources)];
+  const [fromInbox, fromSources, fromPeople] = [inboxLocked(inbox), sourcesLocked(sources), peopleLocked(people)];
   for (const owner of [
     fromInbox,
     fromSources,
-    peopleLocked(people),
+    fromPeople,
     captureLocked(capturing),
     reviewLocked(reviewing),
     provenanceLocked(provenance),
@@ -2766,9 +2766,12 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       stances,
       copies: kept(nameLockedReader(bound.store, HELD_COPIES_PACKAGE.name, HELD_COPIES_READS)),
       // canon:m99y27 — A source's records leave the team only in a complete copy, locked with the passphrases of the members who may see them
-      givers: [fromInbox.givenBy, fromSources.givenBy],
+      givers: [fromInbox, fromSources],
+      linked: [fromPeople],
       files: heldFiles([filesOf("captured"), filesOf("imported")]),
       holdFor: holdSeenBy(ops, away, litigation),
+      asMember: memberAway(ops, away),
+      activeMembers: activeMembersReader(members),
     }),
   );
   const dates = kept(
