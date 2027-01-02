@@ -1,4 +1,37 @@
-# The joint of P1: every new or changed case file, and whether it ran (claude/br-p1-u7 at 94ca01a353, 2 January 2027)
+# The first runs, lowest package first (claude/br-p1-u7, 2 January 2027; every file below exists)
+Each is packages/<package>/test/<name>.test.ts, and goes first by `pnpm -w once test/<name>.test.ts` in its package's folder. The number is the package's place by dependencies alone: whatever a package rests on has a smaller one. None has run since its last change. Item 1418's own files aren't here: they are Port B's (section 8). What the sections below say of who traced each still holds, but where this table differs in a name, the table is right.
+
+| Place | Package | Files |
+|---|---|---|
+| 10 | slice/case-document | words-of-places, duty-ended |
+| 11 | slice/case-judging | claim-word, which-words |
+| 18 | slice/export | beneath |
+| 20 | slice/review-copies | claim-covered, review-copies |
+| 21 | slice/renditions | unseen-signs |
+| 23 | slice/contradiction | beneath-side |
+| 23 | slice/docket | names-nobody |
+| 24 | slice/contradiction-acts | year-unfound |
+| 24 | slice/docket-signing | borne-out-owed, listed-otherwise, address-told |
+| 27 | slice/norm-answers | joined-behind, named-by-papers, joined-lost, joined-word, told-joined, joined-named |
+| 29 | slice/case-checks | forbidden, joined-behind-bound, borne-out-told, joined-gone, joined-kept, office-alike, beneath-side, beneath-covered, outcome-over, own-words, email-told, address-kept, author-address |
+| 31 | slice/determinations | gone-since, papers-gone, lost-since |
+| 32 | slice/breach-effects | act-gone, joined-own, withdrawn-removed |
+| 33 | slice/success-records | borne-out-again, gone-unseen, told-until, listed-joined, edition-says, outcomes-over, rules-over, outcome-removed, withdrawn-joined |
+| 38 | slice/filing-facts | gone-letter, joined-letter |
+| 39 | slice/filings | positions, looked-unknowing |
+| 40 | slice/counsel-packets | event-withdrawn |
+| 43 | app/plane | program |
+| 43 | edge/words | bound, say |
+| 45 | ui/published | days-told, place-told, by-address |
+| 46 | ui/case | borne-out, claim-word, docket-small, way-to-paper, ops, cite-told, duty-ended, docket, docket-word, docket-sent-messages, listed-back, office-apart |
+| 46 | ui/matter | act-gone, not-known |
+| 46 | ui/projects | entries-untrue |
+
+- slice/review-copies has no covering.test.ts: its cases `covering` run by **review-copies.test.ts**, with `states`, `removing` and `keeping`.
+- found/jurisdictions details isn't here, since it passed (section 2), nor are the seven of app/plane that are 1418's.
+- **slice/case-facts, slice/case-words and tool/case-checker** have no new file; their suites are due by their changed src. They come before slice/case-document, but for tool/case-checker.
+
+## The joint of P1: who traced each new or changed case file (begun at 94ca01a353)
 "Traced": each act held against its op's refusals, each id and each expected answer, by a reader who didn't write it, as their file says. Files: read-*.md here, br-1409/read-*.md. Paths from packages/.
 
 ## 1. Never run, P1's own
@@ -53,3 +86,15 @@ slice/filings looked-unknowing (its first case, six lines more); slice/counsel-p
 - **Not one of P1's own never-run files is turned** by what 1418 changed since.
 - **First too, if mend B is made:** ui/matter not-known (its case on what a phase can wait for; lines 82 and 88 change), beside act-gone. Mend A (slice/case-checks said.ts, cited.ts) turns no case and has none of its own.
 - Both mends are made when main is taken in, before the first run.
+
+## 9. By the label of a prohibition, and 1418's head (2 January, cb7423c347; account-forbidden.md; traced by its writer alone)
+- **slice/case-checks forbidden** (new: test/forbidden.test.ts, test/workers/forbidden.cases.ts): first, by `once`.
+- slice/case-document duty-ended: one sentence of it changed ("an obligation whose law or order ended").
+- **slice/case-facts' whole suite is due now too**, since its contract changed; no other package comes in by that (Arch's count, open.md 8).
+- ui/matter not-known: mend B is made (lines 82 and 88). Mend A is taken back, since 1418 itself no longer gives such a connection.
+- 1418's new since a1602ab30e, Port B's, due with its own list and not P1's: substrate/obligations prohibition-matched, substrate/organisations event-lost (changed), ui/subjects prohibition.
+
+
+## 10. By the last reader (2 January, 4b0caa997c; read-forbidden.md)
+- slice/case-checks forbidden: its first case traced by me, and changed by me in four lines (`setOff`, one sentence more); its second case, on a prohibition that an event sets off, is mine, traced by its writer alone.
+- Changed src, no case turned: slice/case-document, slice/case-judging (accusing.ts), slice/case-words, edge/words, tool/case-checker, ui/published, ui/case. All were due already.
