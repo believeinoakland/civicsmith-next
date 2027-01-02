@@ -122,11 +122,13 @@ export const MATCHED_UNHELD = {
   },
 } as const;
 /** What sets off what an office may not do, where that is an event: one canceled or put off, by which nothing is known to
- *  have been forbidden; one that stands in no document of the case; and where it can't be told. */
+ *  have been forbidden; one that stands in no document of the case; one that the project's own papers don't tell; and where
+ *  a day can't be told. */
 export const SETS_OFF = {
   unheld: (event: string) => `${event}, and so it isn't known to have been set off`,
   undocumented: (event: string) => `${event}, which stands in no document of the case`,
   untold: "not known from this case",
+  untoldEvent: "an event of which this case says no more, and so it isn't known from it to have been set off",
 } as const;
 /** Which of the two a reader finds in no document of the case, in whole or in part. */
 export const UNDOCUMENTED = {

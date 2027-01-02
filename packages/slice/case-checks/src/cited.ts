@@ -361,8 +361,8 @@ export async function occurrenceStated(
 /** What sets off what an office may not do: the day that its own words or a recurrence give, or the event, by its kind, its
  *  day and the bodies it concerns, and that it was canceled or put off, where it was. An event that the project's own papers
  *  tell is stated by these, beside the conflict with a record not shown where another paper tells it otherwise, unless the
- *  end of its law or its day is in such a conflict already (`endOwn`). Of one that they don't tell nothing is said unless
- *  the case has every paper by which the call knows it, as of an event that met a duty (`connectionBehind`). */
+ *  end of its law or its day is in such a conflict already (`endOwn`). Of one that they don't tell the case says no more
+ *  than that, whoever asks: else it would turn on which papers they see, and no mark of it would tell that it moved. */
 // canon:8ghvb1 — Undetermined is a first-class answer
 // canon:w6sevv — A conflict with a hidden project that remains at publication is stated and highlighted, never naming it
 function setOffSaid(
@@ -375,16 +375,14 @@ function setOffSaid(
   const { state, project, endsApart } = making;
   const { time } = state.given;
   const own = ownSightOfRules(state, project);
-  const isOfProject = eventListed(time, own, by.ref as Id<string>) !== null;
-  const papers = eventDocuments(time, isOfProject ? own : making.ctx, by.ref);
-  const carried = papers.ok ? papers.value.filter((one) => making.stated(one) !== null) : [];
-  const isWhole = papers.ok && carried.length > 0 && carried.length === papers.value.length;
-  const event = isOfProject || isWhole ? eventSaid(making, by.ref, at, isOfProject) : null;
-  if (event === null) return SETS_OFF.untold;
-  const standing = carried.length > 0 ? event.words : SETS_OFF.undocumented(event.words);
+  const event = eventListed(time, own, by.ref as Id<string>) === null ? null : eventSaid(making, by.ref, at, true);
+  if (event === null) return SETS_OFF.untoldEvent;
+  const papers = eventDocuments(time, own, by.ref);
+  const isCarried = papers.ok && papers.value.some((one) => making.stated(one) !== null);
+  const standing = isCarried ? event.words : SETS_OFF.undocumented(event.words);
   const words = event.isUnheld ? SETS_OFF.unheld(event.words) : standing;
   const isSaid = endsApart.some(({ key, question }) => key === endKey(target) && question === at.question);
-  if (isOfProject && !isSaid) eventApartKept(making, at, { obligation: target.obligation, event: by.ref }, words);
+  if (!isSaid) eventApartKept(making, at, { obligation: target.obligation, event: by.ref }, words);
   return words;
 }
 
@@ -519,6 +517,8 @@ export const citedAgain = (making: Making, { question, leg }: At): void =>
   making.want({ want: "cited_again", finding: question as never, leg });
 /** What a case states of a cited duty: whether its law or order had ended, what set it running, and the day it was due. */
 type DutyStated = { readonly ended: boolean } & Pick<Parameters<typeof dutyApart>[2], "by" | "due">;
+/** No change is recorded after it. */
+const LAST_DAY = "9999-12-31";
 /** Keeps how a thing that the record derives stood, by which it is known later to stand so. */
 function derivedPinned(
   making: Making,
@@ -567,17 +567,18 @@ export function derivedMark(
     // Of what an office may not do the case says whom that event concerns, too.
     const isForbidden = held.ok && held.value.fields.modality === "prohibition";
     const concerned = set !== null && isForbidden ? [set.concerns] : [];
-    // Only where it is so, as above. Of one whose law ended, or whose event was called off, nothing is owed for that.
+    // Only where it is so, as above. Of one whose law ended before it was due, or whose event was called off, nothing is
+    // owed for that. By the last change that is known at all, so that no day that passes makes it another.
     const known = stateKnownOn(
       given.obligations,
       own,
       obligation as ObligationId,
       target.occurrence as OccurrenceKey,
-      today,
+      LAST_DAY,
     );
-    const isNothingOwed = known.ok && known.value?.state === "discharged" && known.value.cause !== "source_changed";
-    const isExcused =
-      isNothingOwed && set?.status !== "canceled" && dutyEnded(given.obligations, own, obligation, today) === null;
+    const last = known.ok && known.value?.state === "discharged" ? known.value : null;
+    const isOfSource = last?.cause === "source_changed" || last?.derivation.sourceEnded !== undefined;
+    const isExcused = last !== null && !isOfSource && set?.status !== "canceled";
     return marked([dutyStands(obligation), over, ...its, ...concerned, ...(isExcused ? ["excused"] : [])]);
   }
   const { read } = connectionOf(state, project, target);
