@@ -27,3 +27,13 @@ At 14581373c6. "Will pass" = every act held against its op's parser and refusals
 | edge/words bound | every new code of a contract against its words or lists | will pass, least read | act_gone, office_alike, outcome_borne_out, stated_borne_out, edition_names_nobody, email have words; Pair, DetailPlace, LateDisclosure, FixedLabel, FixedWordKey are listed | none |
 | ui/published days-told, place-told, by-address | all | will pass | each sentence held against its key's English and the order of nodes | none |
 | ui/matter act-gone, not-known; ui/projects entries-untrue | all | will pass | `isOfLost`; `isSince` leaves out what is borne out | none |
+| ui/case borne-out, claim-word, way-to-paper, docket-small, cite-told | all | will pass | each asked key held against the branch that draws it, and each refused one against where else it is drawn | none |
+| ui/case ops, docket, docket-word, docket-sent-messages, listed-back, duty-ended, office-apart | changed lines alone | will pass | `before: null` is the new field of `EntryTold`; days written out by `dayWithin` | none |
+
+**The unread rule, for all files:** outside slice/breach-effects act-gone no case awaits an outcome over an act's paper laid nowhere: a hidden one is limited to DUES while the determination is of TIPS, where it counts for nothing (`countsHere`); success-records `onePaper`, filing-facts `written` lay theirs before both questions; gone-unseen 5 alone leaves one unread, and asks for the act alone.
+**The two mends:** 14581373c6 decides gone-unseen 1, 2, 5 and gone-letter 1, which would have failed before it. d0bb2007b1 turns none of these.
+Nothing was mended by this worker; no commit, no type check, no test.
+
+**How close each was read.** Act by act, in src: breach-effects, gone-unseen, told-until, borne-out-again, listed-joined, withdrawn-joined, gone-letter, joined-letter, looked-unknowing 1, event-withdrawn. By their changed lines and the changed src beneath, the older acts being as on main: edition-says, outcomes-over, rules-over, outcome-removed, looked-unknowing 2, edge/words, and the ui files that main has too.
+**Least sure:** edge/words bound (what the compiler and its parser find wasn't followed, only codes against lists; SAME_CONDITION not checked for `edition_names_nobody`); docket-small's `listed(7)` (that `isToPlace` holds of a listing taken back is taken from its comment, not read); that `wasTold` finds `TURNED` noted before the removal (gone-unseen 4, told-until) rests on the consumer's round at `settle`, read in before.ts alone.
+Settled since: `isToPlace` does hold of a listing taken back (docket-filing.ts:91), and `edition_names_nobody` is declared by slice/docket alone, so SAME_CONDITION needs no row.
