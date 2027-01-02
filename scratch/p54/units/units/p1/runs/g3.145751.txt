@@ -13,3 +13,14 @@ ran and passed: packages/slice/filings/test/date-unfound.test.ts
 ran and passed: packages/slice/filings/test/day-unfound.test.ts
 ran and passed: packages/slice/filings/test/cure-beside.test.ts
 ran and passed: packages/slice/filings/test/free-words.test.ts
+ran and passed: packages/slice/filings/test/given.test.ts
+ran and passed: packages/slice/filings/test/harm-read-on.test.ts
+ran and passed: packages/slice/filings/test/imported.test.ts
+ran and passed: packages/slice/filings/test/left-words.test.ts
+ran and passed: packages/slice/filings/test/looked-again.test.ts
+ran and passed: packages/slice/filings/test/expunging.test.ts
+ran and passed: packages/slice/filings/test/name-left-out.test.ts
+ran and passed: packages/slice/filings/test/open-points.test.ts
+ran and passed: packages/slice/filings/test/opinion.test.ts
+ran and passed: packages/slice/filings/test/moved-and-spared.test.ts
+ran and passed: packages/slice/filings/test/own-words.test.ts
