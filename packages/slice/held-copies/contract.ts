@@ -36,15 +36,14 @@
 // One thing is told beside: that something stayed out which tells of a source, to each member who may see that, by the rule
 // on a member's own file. One who has a part in the taking is told it as any other member is, of what they may see and no more.
 
-// Rule: when every member is told. Two accounts may be one person's. So where, of those who are told of each step, nobody is
-// left but who asked and who agreed, every other active member is told that a file for a lawyer is being made, from which day
-// to which it can be downloaded, and, if it was, that it was stopped (`copies_for_team`, `copies_for_team_stopped`).
+// Rule: when every member is told. Two accounts may be one person's. So where, of those who are told of each step, nobody who
+// counts is left but who asked and who agreed, every other active member is told that a file for a lawyer is being made,
+// from which day to which it can be downloaded, and, if it was, that it was stopped (`copies_for_team`,
+// `copies_for_team_stopped`).
 //
-// | Counted as told, if they are so now | And were so 30 days before the asking |
-// |---|---|
-// | whoever placed the hold, an active member | a member then, and without a break since |
-// | each administrator | one without a break since then |
-//
+// Only administrators count, each who is one now and was one 30 days before the asking, without a break since. Whoever
+// placed the hold is told of each step and doesn't count by that: an administrator can make a link by which whoever has it
+// chooses a new password for any member who doesn't administer, and so can hold that member's account and keep them out.
 // Of whom the record doesn't tell it, as in a copy put back without who did what, none is counted.
 //
 // Every member is told where fewer than two are counted, as one person may be behind both acts, or where nobody is but the
@@ -58,8 +57,7 @@
 //
 // It says nothing of who asked or agreed, why, or for which dispute, to one who may see the hold either. Nor that the file was
 // downloaded: how many parts were would tell how much is locked. That it is told at all shows one who knows this rule that
-// nobody else of long standing administers the team, or placed the hold; whoever administers can be read in the members'
-// list. Who has a part reads the steps themselves, and isn't told this beside.
+// nobody else of long standing administers the team; whoever administers can be read in the members' list. Who has a part reads the steps themselves, and isn't told this beside.
 //
 // Each who is told can stop it (`stopToldFile`), by an id that names no taking, and reads nothing more of it by that. One
 // member does so once for a hold, counting any stop of theirs of a taking of it, whatever part they had in that: else one
@@ -186,7 +184,6 @@ import type {
   AdministratorSinceReader,
   CustodyReader,
   DemandKindUnlisted,
-  LastDepartureReader,
   MemberSinceReader,
   MemberThenReader,
 } from "@civicsmith/kernel-members";
@@ -281,9 +278,9 @@ export type HeldFiles = {
  *  document and what a member may see of a source; `linked`, what people offers so, by which it is told who reads a link;
  *  the files; `holdFor`, a hold as a member would see it in a session of their own, or `null`; `asMember`, the context of
  *  a member who is away, by which it is asked what they may see and nothing else, `null` for one who isn't admitted; who
- *  administers and who is active, since when each member is one and administers, who was one just before something went,
- *  and when each last left; the kinds of lawful demand that the team's jurisdiction lists; the zone the team is in,
- *  `null` where none is stated, and days are then those of UTC; the clock and the randomness. */
+ *  administers and who is active, since when each member is one and administers, and who was one just before something
+ *  went; the kinds of lawful demand that the team's jurisdiction lists; the zone the team is in, `null` where none is
+ *  stated, and days are then those of UTC; the clock and the randomness. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 export type HeldCopiesStart = {
   readonly store: PackageStore;
@@ -304,7 +301,6 @@ export type HeldCopiesStart = {
   readonly activeMembers: ActiveMembersReader;
   readonly memberSince: MemberSinceReader;
   readonly memberThen: MemberThenReader;
-  readonly lastDeparture: LastDepartureReader;
   readonly administratorSince: AdministratorSinceReader;
   readonly demandKinds: DemandKindReader;
   readonly zone: () => string | null;

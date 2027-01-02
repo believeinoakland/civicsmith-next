@@ -129,23 +129,18 @@ export const goesOn = (stands: C.TakingStands): boolean =>
  *  very instant at which the one that it lacked is back. */
 export const mayStop = (stands: C.TakingStands): boolean => goesOn(stands) || stands === "suspended";
 
-/** Whether every member is told of a taking, since of those who are told of its steps nobody is left but who asked and who
- *  agrees: the contract's rule "when every member is told". It is asked anew at each look, by who is there now and was
- *  there long before the asking: so nobody who joins turns it, and somebody who leaves does. */
+/** Whether every member is told of a taking, since no administrator of long standing is left but who asked and who agrees:
+ *  the contract's rule "when every member is told". It is asked anew at each look, by who administers now and did long
+ *  before the asking: so nobody who is made one turns it, and one who goes does. */
 // canon:y830vm — An administrator's powers beyond membership, and nothing else
-export function isTeamTold({ given }: State, { asked, placedBy }: Held, agreedBy: Actor): boolean {
-  const by = instantAt(Date.parse(asked.at) - KNOWN_FOR, "millisecond");
-  // One who was brought back since is as new as an account just made, whether they had left by then or only after it:
-  // whoever brought them back may be them.
-  const placer = [placedBy].filter((one) => {
-    const left = given.lastDeparture(one);
-    return given.activeMember(one) && given.memberThen(one, by) && (left === null || Date.parse(left) < Date.parse(by));
-  });
-  const administrators = given.custody().administrators.filter((one) => {
+export function isTeamTold({ given }: State, { asked }: Held, agreedBy: Actor): boolean {
+  const by = Date.parse(asked.at) - KNOWN_FOR;
+  // Whoever placed the hold isn't among them by that: a link for a new password, made by one administrator, puts a plain
+  // member's account in that one's hands, and keeps the member out of it.
+  const known = given.custody().administrators.filter((one) => {
     const since = given.administratorSince(one);
-    return since !== null && Date.parse(since) < Date.parse(by);
+    return since !== null && Date.parse(since) < by;
   });
-  const known = [...new Set([...placer, ...administrators])];
   // Where neither of the two is among them, one alone may be behind both.
   return known.length < 2 || known.every((one) => one === asked.by || one === agreedBy);
 }
