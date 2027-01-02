@@ -19,3 +19,5 @@ The suites of slice/find, slice/network, slice/project-stances, slice/understand
 ## Open
 - The older sentence that says "the whole team can see it, unless you keep it to that project below" (`screen.add.account-apart-project`) stands above the note for who hasn't joined; the note beneath corrects it.
 - ui/document: while the member's own projects are read, a waiting line stands where the act was at once.
+
+After the first reading: slice/project-stances test/question-gone.test.ts ran once, green; types of it and of edge/words green. Its contract changed in comments alone. `account-apart-project` under Open is mended.

@@ -27,3 +27,5 @@ Packages: slice/find, slice/network, slice/project-stances, slice/understanding,
 **Notices met:** `nbdjf6v51`: its search, counts and lists of who is told are met here; what is left of it is the fence (S2) and T.
 
 **Old cases:** one brought up to date, ui/document keeping.test.ts: a document opened from a project is offered to be kept to it only once it is known that the member has joined it. Searched besides: administrators in tasks and checks (ann owns every project there), the words changed (no test holds one), sights compared whole.
+
+**After the first reading:** a question that left the record with an AI's words is answered "untold" (`thingsSeen`) and isn't open to all. *Tradeoff:* whoever could see it reads that something is left out, in place of "gone". `share_with_projects` and `limited-says` say "here" too, and `account-apart-project` promises no choice to who hasn't joined.

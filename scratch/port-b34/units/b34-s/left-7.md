@@ -39,3 +39,9 @@ slice/content `test/fenced.test.ts`, once, green. No needless run.
 ## Not proved by a case
 - content: a search by words, and a walk over pieces whose place isn't known yet, go through the same `isTold`; by reading.
 - A run that is told of another run's passage is noted as having read what that one had (`runReads`); by reading.
+
+## Types
+All above content, sweeps, office-acts, tools/world and world-docket: 232 tasks, 0 failed (a first run failed on sweeps alone, a name given twice in its test support). money, norm-binding, organisations, interpretation and following passed in that first run and haven't changed since.
+
+## Callers not yet looked through
+None, but by reading alone: whole suites were not run, and contradiction and withholding are part 6's.
