@@ -64,7 +64,8 @@ test("a replaced sentence stands first beneath the one that replaces it, and is 
   inTurn(one.drawn[0] ?? "", withNumber("sentence-place", 1), NEW, key("replaces-this"), OLD);
   inTurn(one.drawn[0] ?? "", OLD, withNumber("read-with-number", 1), NOTE);
   assert.ok(!one.drawn[0]?.includes(key("read-with")));
-  assert.deepEqual(one.said, [NEW, SAID, OLD, NOTE]);
+  // An AI sees no number: what stands behind the old fee would be read as said of that.
+  assert.deepEqual(one.said, [NEW, NOTE, SAID, OLD]);
 
   // Over the second old one the sentence above is the first old one.
   const two = read([NEW, OLD, OLDER], {
