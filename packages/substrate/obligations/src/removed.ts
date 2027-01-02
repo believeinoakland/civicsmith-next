@@ -28,7 +28,7 @@ import { areGone, fieldsOf, type Held, passagesOf, seenBy, seenHeld, textsGone, 
 import { matchedRemoved, oneEach, usesRemoved } from "./matched.ts";
 import { governingOf } from "./matches.ts";
 import { itemOf, matchedTo } from "./named.ts";
-import { matchSeen } from "./occurrences.ts";
+import { isProhibition, matchSeen } from "./occurrences.ts";
 import { datedBeside, type EventBeside, entityIds, eventSeen, forceOf, idsIn, type Rests } from "./rests.ts";
 import { canonical, json, text, textOrNull } from "./shapes.ts";
 import { type ObligationsState, seesProject } from "./state.ts";
@@ -358,14 +358,15 @@ export function relationshipsRemoved(
   if (node.startsWith("DUT-")) {
     const held = seenHeld(state, ctx, node);
     if (held === null) return [];
-    const met = isAsked(metBy)
-      ? matchedTo(state, ctx, held).flatMap(({ rows, corrects }) => {
-          const governs = governingOf(rows, (one) => matchSeen(state, ctx, one), corrects);
-          // One taken back met it no more, so nothing of it is missed.
-          const back = new Set(rows.flatMap((row) => (row.taken_back === null ? [] : [Number(row.taken_back)])));
-          return governs.takenBack === null ? governs.read.filter(({ seq }) => !back.has(Number(seq))) : [];
-        })
-      : [];
+    const met =
+      isAsked(metBy) && !isProhibition(fieldsOf(held))
+        ? matchedTo(state, ctx, held).flatMap(({ rows, corrects }) => {
+            const governs = governingOf(rows, (one) => matchSeen(state, ctx, one), corrects);
+            // One taken back met it no more, so nothing of it is missed.
+            const back = new Set(rows.flatMap((row) => (row.taken_back === null ? [] : [Number(row.taken_back)])));
+            return governs.takenBack === null ? governs.read.filter(({ seq }) => !back.has(Number(seq))) : [];
+          })
+        : [];
     return [
       ...met.flatMap((row) => (row.event === null ? [] : matchedRemoved(state, ctx, row))),
       ...(isAsked(usedIn) ? usesRemoved(state, ctx, node) : []),

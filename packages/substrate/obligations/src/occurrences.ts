@@ -214,6 +214,9 @@ export const isOwed = ({ modality }: Pick<ObligationFields, "modality">): boolea
 /** Whether it is a duty, which alone falls due: what may not be done is owed on no day. */
 export const isDuty = ({ modality }: Pick<ObligationFields, "modality">): boolean => modality === "duty";
 
+/** Whether it says what must not be done, which nothing meets. */
+export const isProhibition = ({ modality }: Pick<ObligationFields, "modality">): boolean => modality === "prohibition";
+
 /** How an instance of a prohibition stands, by no day, match or calculation: nothing shows whether it was kept. */
 // canon:8ghvb1 — Undetermined is a first-class answer
 const KEPT_UNTOLD = {
@@ -983,7 +986,7 @@ export function deriveOccurrence(
     [days, dueOn].some((on) => on !== null && reader.withdrawn(on));
   // canon:gswtca — An obligation may state limits for an amount, and then only an event within them sets it running
   const by = (reader: SourceForce, lies: Lies | null, byDates: ReturnType<typeof datesBy>) => {
-    const isUntoldKept = fields.modality === "prohibition" && byDates.state !== "discharged";
+    const isUntoldKept = isProhibition(fields) && byDates.state !== "discharged";
     const { state: stands, ...met } = isUntoldKept ? { ...byDates, ...KEPT_UNTOLD } : byDates;
     const { read: inForce, holds: held } = reader(days ?? { earliest: today, latest: today });
     const holds = days === null ? "yes" : held;
