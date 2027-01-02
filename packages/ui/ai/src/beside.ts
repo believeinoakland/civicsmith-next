@@ -9,6 +9,7 @@ import {
   type Ask,
   called,
   identifier,
+  link,
   look,
   type Phrase,
   type Reading,
@@ -106,7 +107,21 @@ export function named(id: string, names: Names, known: Known, words?: View): Vie
   const address = held !== undefined && "document" in held ? held.document.address : null;
   return thing({ kind, id, name, card: [name, ...(address === null ? [] : [identifier(address)])] });
 }
+/** A published case by the edition that was read, or by itself where none is named, which leads to its public page: an
+ *  address fixed for good by `slice/public-read`'s `publicPath`. `null` for an id of anything else. */
+// canon:t5sg25 — A citation names an edition, and is never silently redirected
+export function publishedNamed(id: string): View | null {
+  const [at, edition] = /^CASE-[\w-]+(?:\/editions\/([1-9]\d*))?$/.exec(id) ?? [];
+  if (at === undefined) return null;
+  const words: Phrase =
+    edition === undefined
+      ? codeWord("basis", "published_case")
+      : { key: "screen.assistant.published-edition", values: { edition: Number(edition) } };
+  return link(`/public/cases/${at}`, said(words));
+}
 function unopened(id: string, names: Names): View {
+  const published = publishedNamed(id);
+  if (published !== null) return published;
   const held = names[id];
   if (held !== undefined && "event" in held) return said(codeWord("time", held.kind));
   return said(UNOPENED[id.split("-")[0] ?? ""] ?? "screen.assistant.a-thing");
