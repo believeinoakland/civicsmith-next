@@ -32,9 +32,10 @@ import {
   readingOf,
   waysShown,
   whyCodes,
+  whyWord,
 } from "./answer-shown.ts";
 import { dateShown } from "./dates.ts";
-import { handedForm, handedShown } from "./handed.ts";
+import { handedForm, handedShown, mayAgreeTo } from "./handed.ts";
 import { layFound, layingForm, layingPresses, layThis, mendingPress } from "./laying.ts";
 import { mayLay, questionPlace } from "./laying-seen.ts";
 import { leavingDocument, leavingLaid, leavingOutForm } from "./leaving-out.ts";
@@ -62,7 +63,8 @@ import { documentNamed, type Piece, pieceShown, plain } from "./things.ts";
 // ---- how it reads ----
 
 /** Why it isn't known, in full; one that no document can answer says that nobody answers it, and how it can be read. */
-function whyNotKnown({ rule, question: { form, question } }: Of, read: Read): readonly View[] {
+function whyNotKnown({ rule, question: asked }: Of, read: Read): readonly View[] {
+  const { form, question } = asked;
   if (form.takes === "judgment") {
     const states = workedOut(rule)?.worked.states;
     const days =
@@ -74,7 +76,7 @@ function whyNotKnown({ rule, question: { form, question } }: Of, read: Read): re
   }
   if (form.takes === "open")
     return [said("screen.matter.left-open-by-list"), ...(form.ways.length === 0 ? [] : [list(form.ways.map(called))])];
-  return whyCodes(read);
+  return whyCodes(read, asked);
 }
 
 // ---- what was laid ----
@@ -216,7 +218,11 @@ function countedAs({ rule, question }: Of, { laid }: Laid): readonly View[] {
   const unread = gave.flatMap(({ sentences: all }) => all);
   return [
     ...gave.flatMap(({ why, lacks }) => [
-      paragraph(said("screen.matter.gave-nothing"), space, said(codeWord("rule-questions", why))),
+      paragraph(
+        said("screen.matter.gave-nothing"),
+        space,
+        said(whyWord(why, { laid: question.laid, reads: { ...read, gave } })),
+      ),
       ...(lacks === undefined ? [] : [lackingShown(lacks, read.reads === "not_known")]),
     ]),
     ...(unread.length === 0
@@ -394,7 +400,13 @@ function lawSays({ rule: { list: by }, question }: Of): readonly View[] {
   );
 }
 
-/** One question whole. One that isn't known stands open; each other folds, and so does every question of a rule whose
+/** Whether something in a question waits for this reader: a paper that another member vouched for, to which they may agree.
+ *  Of a rule whose answers are withheld nothing tells which question is concerned, so that isn't told either. */
+// canon:g7b99s — That something wasn't done counts as shown only where the record for it is complete for those days
+export const waitsIn = (of: Of): boolean =>
+  !isWithheld(of.rule) && of.question.laid.some((laid) => mayAgreeTo(of, laid));
+/** One question whole. One that isn't known stands open, and so does one in which something waits for the reader, which its
+ *  title says; each other folds, and so does every question of a rule whose
  *  answers are withheld, so that nothing tells which of them is concerned. That nothing was laid is said only where
  *  nothing at all is withheld of the rule. */
 // canon:cyhzyr — Matter
@@ -440,11 +452,17 @@ export function questionShown(of: Of): View {
       ? null
       : small(naming("screen.matter.laid-removed", dateShown(question.removed))),
   );
-  if (read?.reads === "not_known")
-    return together(subsection({ key: "screen.matter.question", values: { asks } }, body), form);
-  const title: Phrase =
-    read === null
+  const title: Exclude<Phrase, string> =
+    read === null || read.reads === "not_known"
       ? { key: "screen.matter.question", values: { asks } }
       : { key: "screen.matter.question-reads", values: { asks, reads: { key: `screen.matter.reads-${read.reads}` } } };
+  if (waitsIn(of)) {
+    const wanted = { key: "screen.matter.handed-wanted" } as const;
+    return together(
+      subsection({ key: "screen.matter.question-waits", values: { question: title, wanted } }, body),
+      form,
+    );
+  }
+  if (read?.reads === "not_known") return together(subsection(title, body), form);
   return together(fold(`question ${ruleKey(rule)} ${question.question}`, title, body), form);
 }

@@ -62,7 +62,16 @@ import { publishedForm } from "./published-form.ts";
 import { whatTheTeamDoes } from "./pursued.ts";
 import { ruleShown } from "./rule.ts";
 import { isTold } from "./rule-seen.ts";
-import { actNamed, before, howItStands, outcomesInLine, restsShown, theActShown, whoSet } from "./standing.ts";
+import {
+  actNamed,
+  before,
+  eventWithdrawn,
+  howItStands,
+  outcomesInLine,
+  restsShown,
+  theActShown,
+  whoSet,
+} from "./standing.ts";
 import { whatGotBetter } from "./successes.ts";
 
 // ---- an act being set beside its rules ----
@@ -193,7 +202,11 @@ function shown(view: MatterView, known: Known): View {
       outcomesInLine(known),
     ),
     whoSet(known),
-    judged.withheld ? small(said("screen.projects.some-withheld")) : null,
+    judged.act.withdrawn === true
+      ? layout("note", eventWithdrawn(judged.act.event))
+      : judged.withheld
+        ? small(said("screen.projects.some-withheld"))
+        : null,
     mayAnew ? layout("acts", replacing(view, known)) : null,
     howItStands(known),
     // Of an event that isn't named to the reader any more, as once another was joined into it, no page is there to go to.

@@ -93,7 +93,7 @@ test("where an office is said to have given the paper already, it is shown and t
   });
 });
 
-// canon:t624x6 — A team of one
+// canon:t624x6 — A team of one sees none of the membership apparatus
 test("in a team of one, and of a source that isn't named, the page says why nobody can vouch for a paper, and offers nothing", () => {
   const alone = matterOf({ ...NOTHING, closed: "team_of_one" });
   const unnamed = matterOf({ ...NOTHING, closed: "source_unnamed" });

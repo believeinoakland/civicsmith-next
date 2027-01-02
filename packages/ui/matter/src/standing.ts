@@ -14,6 +14,7 @@ import {
   list,
   moment,
   origin,
+  type Phrase,
   row,
   said,
   section,
@@ -41,13 +42,31 @@ export const ruleOf = (things: Things, { norm, portion }: Pick<Rule, "norm" | "p
 
 // ---- the heading ----
 
+/** What stands in the place of something that a withdrawal keeps from the reader, how a rule reads, its day, whom it binds
+ *  and an ending: that it is withheld; or, of an act whose event was withdrawn for them, that. Whether something else is
+ *  hidden as well is told by neither: it goes by what the call is told of the event alone. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export const untoldOf = ({ withdrawn }: Pick<Judged["act"], "withdrawn">): View =>
+  withdrawn === true ? said("screen.matter.since-withdrawn") : gap("withheld");
+const eventAt = (id: string, name: Phrase): View => thing({ kind: "event", id, name: said(name), card: [] });
+/** That the act's event was withdrawn, as recorded by mistake, with the way to its page, where it can be brought back. */
+export const eventWithdrawn = (event: Judged["act"]["event"]): View =>
+  sentences(
+    said("screen.matter.event-withdrawn"),
+    event === null ? null : eventAt(String(event), "screen.matter.open-event"),
+  );
+
 /** The act: what kind of event it was, whose act, and when. */
 export const actNamed = ({ judged: { act }, things }: Known): View => {
   const event = act.event === null ? null : things.read("event", String(act.event));
   return line(
-    act.event === null ? gap("withheld") : eventNamed(things, String(act.event), String(act.office)),
+    act.event === null
+      ? gap("withheld")
+      : act.withdrawn === true
+        ? eventAt(String(act.event), "screen.explore.an-event")
+        : eventNamed(things, String(act.event), String(act.office)),
     entityNamed(things, String(act.office)),
-    event?.is === "read" ? whenIt(event.value) : null,
+    act.withdrawn !== true && event?.is === "read" ? whenIt(event.value) : null,
   );
 };
 
@@ -78,15 +97,15 @@ export const outcomeWord = (reads: NonNullable<Rule["reads"]>, part: Part, isPas
  *  beneath, so where that can't be read no outcome is given here either. */
 // canon:mc3h9x — The evidence decides whether a norm was followed; Civicsmith states what it shows, and neither a member nor an AI decides it
 // canon:e2accy — A determination is worked out anew when what it rests on changes, and reads "undetermined" while something it needs has fallen away
-export const outcomeOf = (judged: Pick<Judged, "standing">, one: Rule): View =>
+export const outcomeOf = (judged: Pick<Judged, "act" | "standing">, one: Rule): View =>
   whereStated(judged, one, (reads) => outcomeWord(reads, partOf(one)));
 /** What `told` says of how a rule reads; or, where no outcome can be given here, why. */
 function whereStated(
-  { standing }: Pick<Judged, "standing">,
+  { act, standing }: Pick<Judged, "act" | "standing">,
   one: Rule,
   told: (reads: NonNullable<Rule["reads"]>) => View,
 ): View {
-  if (isWithheld(one)) return gap("withheld");
+  if (isWithheld(one)) return untoldOf(act);
   if (standing.is === "undetermined") return undetermined(said("screen.matter.since-fell"));
   if (one.reads === null) return strong(said("screen.matter.none-stated"));
   if (one.says === null) return strong(said("screen.matter.says-unread"));
@@ -209,10 +228,7 @@ export function theActShown(view: MatterView, { judged: { act, norms }, things }
           event === null
             ? gap("withheld")
             : withdrawn === true
-              ? sentences(
-                  thing({ kind: "event", id: String(event), name: said("screen.explore.an-event"), card: [] }),
-                  said("screen.matter.event-withdrawn"),
-                )
+              ? sentences(eventAt(String(event), "screen.explore.an-event"), said("screen.matter.event-withdrawn"))
               : line(
                   eventNamed(things, String(event), String(office)),
                   read?.is === "read" ? whenIt(read.value) : null,

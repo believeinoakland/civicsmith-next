@@ -350,7 +350,7 @@ export function wouldRead({ view, rule, question }: Of, made: LayingMade | Looki
         unread.length === 0 ? null : layout("note", said("screen.matter.read-by-eye")),
         ...unread.map((one) => layout("passage", written(one))),
         paragraph(naming("screen.matter.then-question", then === null ? gap("withheld") : strong(readingOf(then)))),
-        ...(then?.reads === "not_known" ? whyCodes(then).map((one) => small(one)) : []),
+        ...(then?.reads === "not_known" ? whyCodes(then, null).map((one) => small(one)) : []),
         unsaid.length === 0
           ? null
           : paragraph(

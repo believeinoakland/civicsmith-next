@@ -1131,20 +1131,30 @@ const saysOf = ({ lists, publicAt }: PhotoRead["marks"][number]): View | null =>
       ? said("screen.document.photo-listed")
       : null;
 
-/** Where an area lies in the photo. */
-const edgeFields = (): readonly View[] => [
+/** Where an area lies in the photo, with how large that is, by which its edges are read off it: its copy tells that, once
+ *  there is one. Until then that the page may draw the photo smaller is said. */
+const edgeFields = ({ copy }: Pick<PhotoRead, "copy">): readonly View[] => [
   layout("small", said("screen.document.area-says")),
+  layout(
+    "small",
+    copy.is === "made" && copy.copy.width !== null && copy.copy.height !== null
+      ? said({
+          key: "screen.document.area-size",
+          values: { width: copy.copy.width, height: copy.copy.height },
+        })
+      : said("screen.document.area-unsized"),
+  ),
   layout("columns", ...SIDES.map((side) => field({ name: `area-${side}`, label: SIDE_WORDS[side], takes: "number" }))),
 ];
 /** An area to be covered, and why. */
-const areaFields = (): readonly View[] => [
+const areaFields = (read: Pick<PhotoRead, "copy">): readonly View[] => [
   field({
     name: "area-shows",
     label: "screen.document.area-shows",
     takes: { one: SHOWS.map((value) => ({ value, words: said(codeWord("renditions", value)) })) },
     choices: "plain",
   }),
-  ...edgeFields(),
+  ...edgeFields(read),
   field({
     name: "area-why",
     label: "screen.document.area-why",
@@ -1166,13 +1176,13 @@ export function homeMarked(document: string, { typed }: Pick<Given, "typed">) {
 /** Marking one: a case shows the photo as it is all the same, and a docket covers it there; but not in a response, which
  *  goes on a docket as it was sent. */
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
-const forDocket = (document: string): View =>
+const forDocket = (document: string, read: Pick<PhotoRead, "copy">): View =>
   fold(
     "photo-docket",
     "screen.document.photo-docket",
     form(
       layout("note", said("screen.document.photo-docket-says")),
-      ...edgeFields(),
+      ...edgeFields(read),
       act(OPS.markPhoto, { on: document, args: (given) => homeMarked(document, given) }),
     ),
   );
@@ -1245,16 +1255,16 @@ export function photo(
                 });
               }),
             ),
-        publicBy?.by === "member" && isCoverable ? forDocket(document) : null,
+        publicBy?.by === "member" && isCoverable ? forDocket(document, shown) : null,
         publicBy !== null || checked === "private_list"
           ? null
           : form(
               ...(hasMark
                 ? isCoverable
-                  ? [fold("photo-more", "screen.document.photo-more", layout("stack", ...areaFields()))]
+                  ? [fold("photo-more", "screen.document.photo-more", layout("stack", ...areaFields(shown)))]
                   : []
                 : [
-                    ...(isCoverable ? areaFields() : []),
+                    ...(isCoverable ? areaFields(shown) : []),
                     field({
                       name: "photo-nothing",
                       label: isCoverable ? "screen.document.photo-or" : "screen.document.photo-look",
@@ -1411,6 +1421,33 @@ const lettersLosing = ({ readings }: DocumentView): View =>
     layout("small", said("screen.document.remove-letters-unseen")),
   );
 
+/** Once a removal was refused for a hold: the holds that this reader sees on a project that the document is limited to, each
+ *  by who placed it and when, which leads to it. Of a hold that can't be read here nothing is said, since it may be one on
+ *  a project that the reader doesn't see; the way to all they may see stands above. */
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+function holdsOnIt({ readings: { holdsOn }, memory: { isHeldBack } }: DocumentView): View | null {
+  if (!isHeldBack || holdsOn.is !== "read") return null;
+  const all = holdsOn.value.each.flatMap((one) => (one.is === "read" ? one.value.items : []));
+  return all.length === 0
+    ? null
+    : together(
+        paragraph(said("screen.document.holds-on")),
+        layout(
+          "sheet",
+          ...all.map(({ hold, by, at }) =>
+            row({
+              key: `hold-${hold}`,
+              words: link(
+                `${HOLDS}/${encodeURIComponent(hold)}`,
+                together(said({ key: "screen.document.hold-by", values: { member: by } }), space, moment(at)),
+              ),
+            }),
+          ),
+        ),
+      );
+}
+
 function away({ document, state: stands }: HeldDocument, view: DocumentView): View {
   return together(
     stands !== "verified" || !view.offers(OPS.retireDocument)
@@ -1463,7 +1500,9 @@ function away({ document, state: stands }: HeldDocument, view: DocumentView): Vi
                 return "missing" in ground ? ground : { document, ground, reason: given.reason };
               },
               then: ({ written: expunged }) => view.remember({ expunged }),
+              refused: ({ code }) => view.remember({ isHeldBack: code === "hold_in_place" }),
             }),
+            holdsOnIt(view),
           ),
         ),
   );

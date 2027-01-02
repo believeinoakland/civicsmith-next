@@ -148,6 +148,7 @@ export function cureForm(view: MatterView, known: Known, one: Rule, may: boolean
           by: null,
           later: null,
           passage: null,
+          isNoCure: false,
         }),
     }),
   );
@@ -169,7 +170,7 @@ function linking(view: MatterView, made: CureMade, known: Known, one: Rule): Vie
           { value: "undone", words: said("screen.matter.cure-undone") },
         ],
         stands: made.by,
-        choose: (value) => remake({ by: value === "undone" ? "undone" : "followed", looking: null }),
+        choose: (value) => remake({ by: value === "undone" ? "undone" : "followed", looking: null, isNoCure: false }),
       }),
       made.by === "followed" ? laterToChoose(view, made, known, one) : null,
       made.by === "undone" ? undoneToChoose(view, made) : null,
@@ -195,9 +196,14 @@ function linking(view: MatterView, made: CureMade, known: Known, one: Rule): Vie
             return { ...to, cure: { undone: { document, address } } };
           },
           then: () => view.remember({ open: null }),
+          refused: ({ code, facts }) => {
+            if (code === "not_a_cure")
+              remake({ isNoCure: facts?.some((one) => MENDED_THERE.has(one.code ?? "")) === true });
+          },
         }),
         leavingForm(view),
       ),
+      made.isNoCure ? wantedThere(made) : null,
     ),
   );
 }
@@ -214,7 +220,7 @@ function daysOn(things: Things, event: Judged["act"]["event"]): ReturnType<typeo
 function laterToChoose(view: MatterView, made: CureMade, known: Known, rule: Rule): View {
   const own = known.judged.act.event;
   const remake = remakeOf(view, made);
-  if (made.later !== null) return chosenRow("later", made.later.shown, () => remake({ later: null }));
+  if (made.later !== null) return chosenRow("later", made.later.shown, () => remake({ later: null, isNoCure: false }));
   return layout(
     "stack",
     strong(said("screen.matter.cure-acts")),
@@ -259,6 +265,29 @@ function laterToChoose(view: MatterView, made: CureMade, known: Known, rule: Rul
     }),
   );
 }
+/** The way to the timeline of the act's office: who wrote, sent or signed a document is recorded there, and which of two acts
+ *  came first. */
+const toTimeline = (made: CureMade): View =>
+  layout(
+    "links",
+    linkBeside(
+      screenAddress(AT.timeline, { subject: made.office }),
+      withIcon("timeline", said("screen.matter.cure-to-timeline")),
+    ),
+  );
+/** Why a link was refused, where something recorded on the timeline may mend it: whose the document is, and which came
+ *  first. What came before the act, or doesn't read that the rule was followed, is mended by nothing there. */
+const MENDED_THERE: ReadonlySet<string> = new Set(["not_the_office", "order_untold"]);
+/** Beneath a link that was refused for one of these: what may be recorded first, and where; of the office's own document,
+ *  from which. */
+// canon:vs0tsj — Compliance is restored by a cure that a member links: a later act of the office determined compliant, or its own undoing of the act
+const wantedThere = (made: CureMade): View =>
+  layout(
+    "stack",
+    small(said(made.by === "undone" ? "screen.matter.cure-record-from" : "screen.matter.cure-record-order")),
+    made.by === "undone" && made.passage !== null ? made.passage.shown : null,
+    toTimeline(made),
+  );
 /** Choosing what shows the act undone; and, since it counts only once the record tells whose the document is and its day,
  *  the way to where that is recorded. */
 // canon:vs0tsj — Compliance is restored by a cure that a member links: a later act of the office determined compliant, or its own undoing of the act
@@ -267,15 +296,9 @@ const undoneToChoose = (view: MatterView, made: CureMade): View =>
     "stack",
     small(said("screen.matter.cure-undone-help")),
     small(said("screen.matter.cure-who-signed")),
-    layout(
-      "links",
-      linkBeside(
-        screenAddress(AT.timeline, { subject: made.office }),
-        withIcon("timeline", said("screen.matter.cure-to-timeline")),
-      ),
-    ),
+    toTimeline(made),
     made.passage !== null
-      ? chosenRow("undone", made.passage.shown, () => remakeOf(view, made)({ passage: null }))
+      ? chosenRow("undone", made.passage.shown, () => remakeOf(view, made)({ passage: null, isNoCure: false }))
       : choosingPiece(view, made, remakeOf(view, made), {
           slot: "undone",
           label: "screen.matter.look-undone",

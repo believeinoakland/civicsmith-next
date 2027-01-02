@@ -131,6 +131,8 @@ export type Reads = {
   readonly wentForGood: Answer<"removalTold">;
   /** The letters that hold words of it, as far as the member sees them, and what the action of each is called. */
   readonly letters: With<Answer<"lettersQuoting">, Answer<"readAction">>;
+  /** Once a removal was refused for a hold: those that stand on each project it is limited to, as far as the member sees. */
+  readonly holdsOn: With<HeldDocument, Answer<"litigationHolds">>;
   /** Who watches its address, as far as the member sees; and what each act on it needs of them. */
   readonly watches: WithProjects<Answer<"watches">>;
   /** The team's setting on asking a public archive to save what a watch brings in. */
@@ -231,6 +233,8 @@ export type Memory = {
   readonly translated: Answer<"translateContent"> | null;
   /** What came of removing it for good, which nothing here can answer afterwards. */
   readonly expunged: Answer<"expungeDocument"> | null;
+  /** Whether the last removal was refused since a litigation hold covers it. */
+  readonly isHeldBack: boolean;
   /** Whether a public archive is asked to save what the watch being set up brings in. */
   readonly save: ArchiveSaveChoice;
   /** Whether the member asked here for a watch and was told of one they may not see: that the address is watched. */
@@ -320,6 +324,7 @@ export const BEGINS: Memory = {
   attested: null,
   translated: null,
   expunged: null,
+  isHeldBack: false,
   save: "team_setting",
   watchUnseen: false,
   lookedNow: false,

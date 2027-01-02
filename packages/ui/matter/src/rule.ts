@@ -9,7 +9,6 @@ import {
   day,
   facts,
   fold,
-  gap,
   layout,
   list,
   moment,
@@ -27,13 +26,13 @@ import {
   type ViewPart,
 } from "@civicsmith/ui-shell";
 import { besideDone } from "./again.ts";
-import { daysSaid, type Of } from "./answer-shown.ts";
+import { daysSaid, type Of, whyWord } from "./answer-shown.ts";
 import { askingForm, askingPress } from "./asking.ts";
 import { dateShown, fromUntil } from "./dates.ts";
 import { editionSays } from "./edition-says.ts";
 import { figureText } from "./figures.ts";
 import { missingPlace, questionPlace } from "./laying-seen.ts";
-import { hasMoved, type Known, type MatterView } from "./matter-seen.ts";
+import { hasMoved, type Judged, type Known, type MatterView } from "./matter-seen.ts";
 import type { Answer } from "./ops.ts";
 import {
   asText,
@@ -49,9 +48,9 @@ import {
   wentFrom,
   wordsOf,
 } from "./parts.ts";
-import { questionForm, questionShown, waysToLay } from "./question.ts";
+import { questionForm, questionShown, waitsIn, waysToLay } from "./question.ts";
 import { hadKey, isWithheld, type Rule, ruleKey, workedOut } from "./rule-seen.ts";
-import { otherDays, outcomeOf, outcomeWord, ruleOf } from "./standing.ts";
+import { otherDays, outcomeOf, outcomeWord, ruleOf, untoldOf } from "./standing.ts";
 import { isTelling } from "./telling-seen.ts";
 import {
   documentNamed,
@@ -77,8 +76,8 @@ type Missing = Undetermined["missing"][number];
  *  withheld says so. */
 // canon:k1g17w — A determination reads each norm it names as in force at the date of the act
 // canon:z17m3g — "In force on this date?" has four answers, each with its reason
-function forceOf(things: Things, { norm, portion, inForce }: Rule): View {
-  if (inForce === null) return gap("withheld");
+function forceOf(things: Things, act: Judged["act"], { norm, portion, inForce }: Rule): View {
+  if (inForce === null) return untoldOf(act);
   const { answer, reason } = inForce;
   const names = (ids: readonly unknown[]): View => joined(ids.map((id) => normNamed(things, String(id))));
   const because = ((): View => {
@@ -171,9 +170,9 @@ export const whyUntold = (reason: InForce["reason"]): Phrase =>
 /** Whether it binds the office. One that it is recorded as outside of doesn't. One that is only compared with says that a member's declaration alone makes it so, which
  *  doesn't settle whether it binds. */
 // canon:np67qm — The binding answer is binds, benchmark or undetermined, each naming what it rests on
-const bindsOf = (things: Things, norm: string, binds: Rule["binds"]): View =>
+const bindsOf = (things: Things, act: Judged["act"], norm: string, binds: Rule["binds"]): View =>
   binds === null
-    ? gap("withheld")
+    ? untoldOf(act)
     : binds.answer === "undetermined"
       ? undetermined(said(codeWord("norm-binding", binds.why)))
       : binds.answer === "binds"
@@ -369,11 +368,15 @@ function missingShown(view: MatterView, known: Known, one: Rule, mayAct: boolean
     // Each in a sheet of its own, so that the form of one stands beneath it.
     ...all.flatMap(({ needs, why, days, calls }, nth) => {
       const asked = one.asked.filter((each) => isSame(each.needs, needs));
+      const question =
+        typeof needs === "string" || !("question" in needs)
+          ? null
+          : (one.answers.find((each) => each.question === needs.question) ?? null);
       const { ways, form } = mayAct ? mended(view, known, one, needs) : { ways: null, form: null };
       const wanted = row({
         key: `missing-${nth}`,
         words: strong(needed(one, needs)),
-        beneath: why.length === 0 ? null : line(...why.map((code) => said(codeWord("rule-questions", code)))),
+        beneath: why.length === 0 ? null : line(...why.map((code) => said(whyWord(code, question)))),
         says: layout(
           "stack",
           days.length === 0 ? null : paragraph(said("screen.matter.missing-days"), space, daysSaid(days)),
@@ -537,6 +540,10 @@ export function ruleShown(view: MatterView, known: Known, one: Rule, mayAct: boo
       hasMoved(view, judged, one) ? small(changed("screen.matter.changed-while-open")) : null,
       isLayered
         ? together(
+            // What waits in it for the reader, whom a To-do led here, is said outside what folds.
+            answers.some((question) => waitsIn({ view, known, rule: one, question, mayAct }))
+              ? paragraph(strong(said("screen.matter.handed-wanted")))
+              : null,
             fold(`meanwhile ${ruleKey(one)}`, "screen.matter.meanwhile", evidence),
             mayAct ? formOpen(view, known, one) : null,
           )
@@ -546,8 +553,8 @@ export function ruleShown(view: MatterView, known: Known, one: Rule, mayAct: boo
         : fold(`words ${ruleKey(one)}`, "screen.matter.its-words", words),
       rowsShown(view, things, one),
       facts([
-        ["screen.matter.in-force-then", forceOf(things, one)],
-        ["screen.matter.whom-it-binds", bindsOf(things, String(one.norm), binds)],
+        ["screen.matter.in-force-then", forceOf(things, judged.act, one)],
+        ["screen.matter.whom-it-binds", bindsOf(things, judged.act, String(one.norm), binds)],
       ]),
       undoneOf(things, one),
       wentFrom(view, [...(inForce?.removed ?? []), ...(binds?.removed ?? [])]),
