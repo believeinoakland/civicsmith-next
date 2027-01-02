@@ -33,7 +33,7 @@ import type { GraphRead } from "./person-graph.ts";
 import type { Relations } from "./person-stated.ts";
 
 /** The places of the page where a passage is chosen, and those where somebody or something is. */
-export type SourceKey = "state" | "tie" | "claim-a" | "claim-b" | "outside" | "duty" | "names" | "sector";
+export type SourceKey = "state" | "tie" | "claim-a" | "claim-b" | "outside" | "duty" | "names" | "sector" | "number";
 export type WhomKey = "state" | "tie" | "claim" | "outside";
 /** The lists of the page that are read a page at a time. */
 export type ListKey =
@@ -50,7 +50,7 @@ export type ListKey =
 
 /** The forms of the page. */
 export type FormKey =
-  "state" | "tie" | "claim" | "alias" | "body" | "register" | "remove" | "outside" | "names" | "sector";
+  "state" | "tie" | "claim" | "alias" | "body" | "register" | "remove" | "outside" | "names" | "sector" | "number";
 
 /** What is chosen of a duty being entered: the rule that asks it, the kind of event that sets it off, what says by when
  *  it is due, and the deadline rule where one of the places' does. Each is empty until it is chosen. */
@@ -136,6 +136,8 @@ export type More = {
   readonly events: Named<Page<Event> & Removed>;
   readonly graph: GraphRead;
   readonly who?: WhoTold;
+  /** The same entity, with the names of the documents that its published numbers were read from. */
+  readonly numbers?: Named<Entity>;
   readonly facts?: Named<readonly PersonFact[]>;
   readonly identity?: IdentityRead;
   /** Every claim that names this record, of whichever kind, with those withdrawn. */
