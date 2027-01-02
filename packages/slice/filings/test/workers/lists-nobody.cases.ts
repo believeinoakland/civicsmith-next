@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import type { Who } from "@civicsmith/world";
 import { entity } from "@civicsmith/world/substrate-entities";
-import { approveText, FILINGS_PACKAGE } from "../../contract.ts";
+import { approveText, FILINGS_PACKAGE, type ListSaid } from "../../contract.ts";
 import { findingOf, mark } from "./cited.ts";
 import { approve, approving, prepare, readAs, staying } from "./saying.ts";
 import { column, columnsOf, opened, world } from "./world.ts";
@@ -29,19 +29,21 @@ export const Cases = casesObject({
       told(contests);
       const list = { document, marked: false, columns: [{ heading: "Race", first: CONTESTS.slice(0, 5) }] };
       const { refusedFor, lists } = await approving(w, text);
-      assert.deepEqual([refusedFor, lists], [[], [{ ...list, maySayNobody: true }]]);
+      assert.deepEqual([refusedFor, lists], [[], [{ ...list, maySay: "nobody" }]]);
       assert.deepEqual((await approving(w, text, "bo")).lists, []);
 
-      const refused = async (documents: readonly string[], who: Who = "ann") => {
+      const refused = async (documents: readonly string[], who: Who = "ann", is: ListSaid = "nobody") => {
         const { seen } = await readAs(w, text, who);
         const stays = await staying(w, text, who);
-        const listsNobody = documents.map((one) => ({ document: one, why }));
+        const listsNobody = documents.map((one) => ({ document: one, says: is, why }));
         const states = { text, seen, credit: { level: "team" }, stays, details: [], listsNobody } as const;
         const answer = await w.ask(who, approveText, states);
         return answer.ok ? "approved" : [answer.code, "items" in answer ? answer.items : undefined];
       };
       assert.deepEqual(await refused([]), ["exhibit_lists_people", [document]]);
       assert.deepEqual(await refused([document, document]), ["list_unknown", [document]]);
+      // Its values name no race, so that it holds figures is no word for it.
+      assert.deepEqual(await refused([document], "ann", "figures"), ["list_unknown", [document]]);
       // To one who doesn't see the table it is no list, and nothing is asked of it.
       assert.deepEqual(await refused([document], "bo"), ["list_unknown", [document]]);
 
@@ -49,16 +51,16 @@ export const Cases = casesObject({
         (await w.items("ann", FILINGS_PACKAGE)).some(({ summary }) => summary.code === "approved_lists_people");
       await approve(w, text, "bo");
       assert.equal(await isTold(), true);
-      await approve(w, text, "ann", [{ document, why }]);
+      await approve(w, text, "ann", [{ document, says: "nobody", why }]);
       assert.equal(await isTold(), false);
       const said = async (who: Who) =>
         (await readAs(w, text, who)).approvals.map(({ by, listsNobody }) => [
           String(by),
-          listsNobody.map((one) => [one.document, one.why.words]),
+          listsNobody.map((one) => [one.document, one.says, one.why.words]),
         ]);
       assert.deepEqual(await said("ann"), [
         ["bo", []],
-        ["ann", [[document, why.words]]],
+        ["ann", [[document, "nobody", why.words]]],
       ]);
       assert.deepEqual(await said("bo"), [
         ["bo", []],
@@ -70,7 +72,7 @@ export const Cases = casesObject({
 
       told(column("Race", [...CONTESTS, "Hispanic"]));
       const named = await approving(w, text);
-      assert.deepEqual(named.lists, [{ ...list, maySayNobody: false }]);
+      assert.deepEqual(named.lists, [{ ...list, maySay: null }]);
       assert.deepEqual(named.refusedFor, [
         { code: "exhibit_lists_people", sentences: [], blanks: [], documents: [document] },
       ]);

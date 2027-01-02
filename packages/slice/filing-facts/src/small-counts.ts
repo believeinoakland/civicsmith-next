@@ -9,6 +9,7 @@ import { photoSaid, wasPublic } from "@civicsmith/slice-renditions";
 import { calculationForCase, gradeFactsOf } from "@civicsmith/substrate-analysis";
 import { whatItTells } from "@civicsmith/substrate-like-cases";
 import type * as C from "../contract.ts";
+import { areFigures } from "./figures.ts";
 import { Eyes } from "./sight.ts";
 import type { State } from "./state.ts";
 
@@ -67,13 +68,24 @@ export const listsPeople: typeof C.listsPeople = (sight, document) => {
   const isFact = all.length === 0 ? () => false : factReader(state);
   const columns = all.filter(({ heading }) => isFact(heading));
   const marked = renditions !== undefined && photoSaid(renditions, document).lists === true;
-  return marked || columns.length > 0 ? { marked, columns } : null;
+  return marked || columns.length > 0 ? { marked, columns, declared: all } : null;
 };
 /** How many values of a column are shown. */
 const FIRST = 5;
 /** A value is read as a heading is, since a heading may be the value itself, as "Hispanic" over yes and no. */
-export const columnRead: typeof C.columnRead = async (sight, { values }) => {
-  const all = (await values()) ?? [];
+export const columnRead: typeof C.columnRead = async (sight, { declared }, { table, values }) => {
+  const { state } = Eyes.of(sight);
+  const all = [...new Set((await values())?.map((one) => one.trim()))].filter((one) => one !== "");
   if (all.length === 0) return null;
-  return { first: all.slice(0, FIRST), named: all.some(factReader(Eyes.of(sight).state)) };
+  const reads = personHeading(state.given.profiles().view);
+  const beside = await Promise.all(
+    declared
+      .filter((one) => one.table === table)
+      .map(async (one) => ({
+        heading: one.heading,
+        says: reads?.(one.heading) ?? null,
+        cells: await one.values(),
+      })),
+  );
+  return { first: all.slice(0, FIRST), named: all.some(factReader(state)), figures: areFigures(beside) };
 };

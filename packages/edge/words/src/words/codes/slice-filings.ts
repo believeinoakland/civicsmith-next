@@ -46,6 +46,7 @@ type Met = Codes<
   | Extract<At<Filings.Approval, "stamp.author.level">, "cover">
   | At<AnswerOf<typeof Filings.compareCopy>, "same">
   | At<Filings.DetailTold, "is">
+  | Filings.ListSaid
 >;
 
 /** What nobody meets, each with why (`UnmetWhy`). */
@@ -113,6 +114,9 @@ export const filings = vocabulary<Met, typeof UNMET>()({
   street_address: "Reads as a street address",
   email: "Reads as an email address",
 
+  nobody: "It lists nobody",
+  figures: "These are figures, and no list of people",
+
   words: "Words",
   reason: "Reason",
   why: "Why it reads so",
@@ -123,7 +127,7 @@ export const filings = vocabulary<Met, typeof UNMET>()({
   signatories: "Signatures of partners",
   signed_account: "Your account of how they signed",
   stays: "Why it stays as it is",
-  lists_nobody: "Why it lists nobody",
+  lists_nobody: "Why it is no list of people",
 });
 
 /** How one of Civicsmith's statements in a text stands, and why none can be given. */

@@ -55,7 +55,7 @@ import {
 /** What an act did, and the slots in which each gives words: a version of a text also `fill.<blank>`,
  *  `mark.<mark>.why` and `mark.<mark>.reason.<reason>`, and `stays.<blank>.<place>` for a passage of a blank that was
  *  emptied for another's sake, which no page shows; and an approval `stays_why.<place>`, why a sentence stays, and
- *  `lists_nobody.<place>`, why an exhibit lists nobody. */
+ *  `lists_nobody.<place>`, why an exhibit is no list of people. */
 export type Did = "text_written" | "approved" | "approval_taken_back" | "sent" | "signed_by_partner";
 export const SLOTS = Object.freeze({
   text_written: ["words"],
@@ -434,9 +434,13 @@ export type ApprovalHeld = {
   /** The documents that the file may call by a name that holds a detail of somebody, each with a print of that name
    *  (`details.ts`); `null` for an approval given before that was asked. */
   readonly named: Readonly<Record<string, string>> | null;
-  /** The exhibits of which its approver said that they list nobody, each with a print of every column that told them
+  /** The exhibits of which its approver said that they are no lists of people, which of the two they said, and a print of every column that told them
    *  otherwise (`lists.ts`), in the order of the slots that say why. */
-  readonly nobody: readonly { readonly document: Id<string>; readonly columns: readonly string[] }[];
+  readonly nobody: readonly {
+    readonly document: Id<string>;
+    readonly says: C.ListSaid;
+    readonly columns: readonly string[];
+  }[];
   readonly takenBack: C.FilingsActId | null;
   readonly state: ApprovalState;
 };

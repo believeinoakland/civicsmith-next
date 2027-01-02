@@ -146,7 +146,7 @@ export const COVERED = table(
  *  stamp's digest of its file goes with the words, and the fingerprint of those and the print are then kept under a
  *  secret (`MARK_KEY`), since it may be sent yet; and `named`, the documents that its file may call by a name in which a
  *  home address or the like stands, each with a print of that name under a secret, `NULL` of one given before that was
- *  asked; and `nobody`, the exhibits that its approver said list nobody, each with such a print of every column whose
+ *  asked; and `nobody`, the exhibits that its approver said are no lists of people, each with which of the two they said and such a print of every column whose
  *  heading told them otherwise. A stamp by the author's cover says so and not which: with the act's
  *  author beside it a copy of the team's record would pair the two. Which it was is asked of the roster at each read. */
 // canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
