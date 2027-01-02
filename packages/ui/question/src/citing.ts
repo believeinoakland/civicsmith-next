@@ -405,6 +405,8 @@ const ofDuty = (view: QuestionView, question: string, obligation: string, name: 
     ];
     return [
       wentFrom(view, question, went),
+      // Said whatever there is, since by turns it would tell that something is hidden.
+      layout("small", said("screen.subject.stands-by")),
       all.length === 0
         ? layout("small", said("screen.question.no-times"))
         : choose(

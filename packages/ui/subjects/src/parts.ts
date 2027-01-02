@@ -816,7 +816,12 @@ export const inOrder = (value: unknown): string =>
 /** A quiet sentence. */
 export const note = (word: Phrase): View => layout("note", said(word));
 
-// ---- what is overdue ----
+// ---- how a duty stands ----
+
+/** By what it is told how a duty, or a step of a flow, stands. It is said wherever one is told, to everybody alike and
+ *  whatever it says: standing only where something is hidden, it would tell that something is. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export const standsBy = (): View => note("screen.subject.stands-by");
 
 /** What is said beside anything overdue: that it was noticed, and that this asks a question and finds nobody at fault. */
 // canon:5wvpvb — "Overdue" raises a question, shown as "Noticed" with its derivation, and never asserts a violation

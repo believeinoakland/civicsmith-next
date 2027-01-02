@@ -120,6 +120,7 @@ import {
   proceedingAt,
   removedSaid,
   standardAt,
+  standsBy,
   thisMinute,
   timelineOf,
   today,
@@ -1103,7 +1104,7 @@ export const dueDate: Screen<Reads, Memory> = {
                     note("screen.due-date.power"),
                     layout("links", link(powerAt(subject), withIcon("standard", said("screen.due-date.to-power")))),
                   )
-                : ofDuty(view, subject, within),
+                : together(standsBy(), ofDuty(view, subject, within)),
               held !== null
                 ? isPower
                   ? null
