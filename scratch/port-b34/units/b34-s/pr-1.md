@@ -27,4 +27,5 @@ Packages: kernel/ops, kernel/authority, kernel/provenance. Branch claude/sm-b34-
 - `72kdx3`: who sees a limited paper: members of the projects named, administrators not besides. Done by parts 1 and 2 together. Owes: none.
 - `xchknf`: the administrator's row, "but for its limited papers": with part 2; the rest waits for T.
 - `86wenk` (fold 3): nothing of it is done; only the field stands.
-- Notices: the clause at `recordReceipt` closes `nbazc03t2` and `nms45spe3`; `nbdjf6v51` closes only with part 2. Read each against its notice at the pull request (not read here).
+- Notices, read against the code: `nbazc03t2` and `nms45spe3` close. Provenance goes on writing the row of every undetermined authority, and the inbox makes no task of one whose receipt came `in_person` (`isOwnRecord`, ui/feed tasks.ts); the comment of `recordReceipt` now says so, and what was handed on, sent or downloaded is still asked about. `nbdjf6v51`: see part 2.
+- Who must act is stated in docs/engineering/slices/port/owed/b34-sight-limits.md.
