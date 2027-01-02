@@ -20,7 +20,6 @@ slice/success-records withdrawn-since
 slice/litigation-holds locks
 slice/filing-facts figures
 slice/filing-facts lists-people
-slice/held-copies shapes
 slice/held-copies two-members
 slice/held-copies goes-in
 slice/held-copies fingerprint

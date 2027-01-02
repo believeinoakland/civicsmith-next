@@ -31,7 +31,6 @@ slice/litigation-holds locks
 slice/filing-facts figures
 slice/filing-facts lists-people
 # L1, L3; told-later, cleared-knock: joint
-slice/held-copies shapes
 slice/held-copies two-members
 slice/held-copies goes-in
 slice/held-copies fingerprint

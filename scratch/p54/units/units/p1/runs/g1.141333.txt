@@ -66,3 +66,12 @@ test at ../../../tools/workers-test/suite.ts:124:17
     [cause]: undefined
   }
 FAILED: packages/slice/success-records/test/withdrawn.test.ts
+FAILED: 177 tasks in 12.6 minutes
+  171 had passed before (171 from the shared cache, 0 from this machine's)
+  6 ran, 0 failed
+  slowest: @civicsmith/slice-escalation#test 446 s, @civicsmith/slice-success-records#test:whole 183 s, @civicsmith/slice-case-signing#test:publishing 175 s, @civicsmith/slice-case-signing#test:beside 129 s, @civicsmith/slice-case-signing#test 128 s, @civicsmith/slice-action-keeping#test 95 s
+  48 new passes kept for everyone, by Cloudflare's API
+  1 passes not kept: something they rest on changed while they ran, or isn't declared
+  failed, file by file (above): @civicsmith/slice-success-records#test
+  the whole output: .turbo/check-1798899226035.log
+ ELIFECYCLE  Command failed with exit code 1.

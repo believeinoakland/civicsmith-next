@@ -102,7 +102,11 @@ Open: `nb37g643z`, `nv8hqpgxx`, `ng976mh7s`, `n9kwmdb60`, `n83s5dtva` (its secon
 - After a purge, by which the record doesn't tell when an act's paper went, nobody was told any more which acts had said a cause, so nobody could remove those words for good (`slice/determinations`, this landing's own). Who knew the act is told so again, as on `main`, and never the words. *So a member who knew the act and hadn't been told "not followed" can gather that it once read so.*
 
 ### Runs
-(For the lander: how many files ran, which failed and why, and how many runs were needless. By the writing of this page no case of P1 had run, but for one file of item 1409: found/jurisdictions test/details.test.ts, 7 of 7.)
+One list, on two machines, each file once by the shared record. Six files failed at their first run, each run again once its cause was mended:
+- four of the 73 new files: `named-by-papers` (slice/norm-answers), `gone-since` (slice/determinations) and `borne-out-again` (slice/success-records) by true flaws, all mended here; `act-gone` (slice/breach-effects) by its own made-up paper;
+- two older ones: `cause` (slice/determinations) by a flaw of this landing's own, mended; `withdrawn` (slice/success-records), which held the order of two lines that this landing changes: a determination whose place another took is asked of still where not all of the project are told of the other.
+
+Needless runs: two, `act-gone` and `withdrawn`, each a case that reading could have put right.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 

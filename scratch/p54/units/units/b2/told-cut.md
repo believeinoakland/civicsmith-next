@@ -217,3 +217,9 @@ In `clocks`, `actions`:
 - purpose
   - OLD: Asks the system to capture a public address you found word for word in what was fetched in this run or in a document you read, or one made from such an address by changing only a date or a short number. The system fetches it; read what came of it with capture_requests. Where the team already holds the same data in a later or more final state, nothing is asked for and you are told which document has it: tell your member, who may bring the other in with a reason.
   - NEW: Asks the system to capture a public address you found word for word in what this run fetched or a document you read, or one that differs from such an address only in a date or a short number. The system fetches it; read what came of it with capture_requests. Where the team holds the same data in a later or more final state, nothing is asked for and you are told which document has it: tell your member, who may bring the other in with a reason.
+
+## Way 1, done (2 January 2027, on Arch's word; commit ee2d2928b6)
+Arch has read and agreed to all other texts of a52879a48c. slice/find src/model-uses.ts alone; no op, argument or parser changed.
+- `search`: `within` no longer names "A selection a member holds; the assistant holds none.", nor `only` "What the caller watches: nothing, for the assistant." `count` and the counting of values share the one text of an ask, so they lost the two too: no AI is given either of these two ops.
+- `find_in_this` and `browse` keep theirs as they were. Neither can use a selection or what is watched either, but that wasn't decided; `browse` is asked by the program alone.
+**Counted again by told.mjs: ask 73.5, check 74.6;** case_account 69.7, extract 69.4, investigate 63.7, draft 58.3, explain_rule 57.5, explore 57.2. The comment in app/plane src/tools.ts and the owed page say so.

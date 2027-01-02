@@ -14,3 +14,8 @@
 - ARCH: yes to the plain rule (folds: say the way round by removing others). P1 passed there: the 11 incl. determinations, action, litigation-holds, action-dates, filing-facts; running there edge/words, app/plane, ui/*, dist/installer. Asked Arch: told-cut.md + search option.
 - ARCH: yes to told-cut whole and to search's two options out (joiner does it). P1's needless count: TWO (act-gone; withdrawn's first run, by Arch's word).
 - 14:55 B2 HEADINGS SETTLED b80bc291dd (read by me); joiner afd9 takes judge b86e3abf80, acts 7b80c743eb, headings. P2 traps reader runs (units/p2/traps.md). Port B's 1517 on main (take in after P1's list). RUNNING: P1 group 1.
+- PORT B IS #36 now (session_018BhcecL7iAcuTd7mCjezAG). P2 traps, first part: nothing wrong; P1's commits since 977ebaacb9 must be in P2 before its first run; reader goes on with the rest.
+- ARCH: all its P1 suites passed, dist/installer to ci. Left: my groups. Then main in, PR, merge26, tell Arch.
+- B2 JOINT WHOLE a4e3993177 (judge, acts, headings in); last reader running (read-join-2.md). Ask Arch sometime: find_in_this, browse still name a selection/watched to an AI.
+- 15:00 P2 traps read whole; held-copies shapes test taken out (31b69559ed, head of P2). P2 needs P1's head first.
+- 15:05 B2 SETTLED claude/br-b2-joint 9a89afe3d0 (last commit read by me). Waits for P2 on main. P1 group 1 PASSED, group 2 runs. STARTED papers of the two small landings: units/removal-question (nascd1dx1, item 1439), units/limit-confirm (nvcdx4787).
