@@ -17,11 +17,13 @@ export class TypeValue {
   readonly name: ObjectTypeName;
   readonly kind: IdKind<string>;
   readonly schemas: readonly TypeSchema[];
+  readonly limit: BundleType["limit"];
 
-  constructor(name: ObjectTypeName, kind: IdKind<string>, schemas: readonly TypeSchema[]) {
+  constructor(name: ObjectTypeName, kind: IdKind<string>, schemas: readonly TypeSchema[], limit: BundleType["limit"]) {
     this.name = name;
     this.kind = kind;
     this.schemas = schemas;
+    this.limit = limit;
     Object.freeze(this);
   }
 
@@ -72,6 +74,7 @@ function machineOf(given: GivenMachine): Outcome<StateMachine, StateMalformed | 
   );
 }
 
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export function declareBundleType(
   name: ObjectTypeName,
   kind: IdKind<string>,
@@ -80,6 +83,7 @@ export function declareBundleType(
     readonly headings: readonly Heading[];
     readonly machine: GivenMachine;
   }[],
+  limit?: "own_work",
 ): Outcome<BundleType, StateMalformed | StateUnlisted | SchemasOutOfOrder> {
   if (schemas.length === 0 || !schemas.every((schema, i) => schema.version === i + 1)) {
     return refuse("schemas_out_of_order");
@@ -92,5 +96,5 @@ export function declareBundleType(
       Object.freeze({ version: schema.version, headings: Object.freeze([...schema.headings]), machine: machine.value }),
     );
   }
-  return accept(new TypeValue(name, kind, Object.freeze(made)) as unknown as BundleType);
+  return accept(new TypeValue(name, kind, Object.freeze(made), limit ?? "in_confidence") as unknown as BundleType);
 }
