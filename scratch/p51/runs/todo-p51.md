@@ -48,3 +48,4 @@
 - 00:5x P2 L2 BUILT anew: claude/br-p2-l2 c4448a6285: noble 2.4.0 all three (August 2026, before the rewriting; no audit covers 2.4.0 itself; npm's advisories name no flaw, GitHub's and osv.dev's lists couldn't be reached), L1's five changes, fingerprint. To be READ by #52: e78b1f8b6b, c4448a6285 (ec5b3436ad was read by me). Not to land before L1, J and A do their part (fingerprint.md); L3 gives `making`; nobody has opened the page in a browser. ALL WORKERS BUT THE HANDOVER'S HAVE ENDED.
 - 01:0x 1399: ALL GROUPS PASSED 00:56, no failure; looked-at.md in; PR 1500 open, merge26.sh runs. At MERGED: lines to Arch #47 (nine needless runs) and Port B #34 (and correct: 12 packages, not 27).
 - 01:02 1399 MERGED (1500, d7a096b356). Arch #47, Port B #34 told. Handover PR opened; then #52 is started by #51.
+- 01:0x Handover MERGED (1501). Port #52 started by #51. Hourly task deleted. Port #51 ends.
