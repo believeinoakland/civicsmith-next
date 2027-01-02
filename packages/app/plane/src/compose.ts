@@ -372,6 +372,7 @@ import {
 } from "@civicsmith/slice-contradiction-acts";
 import {
   actionOfPacket,
+  COUNSEL_PACKETS_ITEMS,
   COUNSEL_PACKETS_PACKAGE,
   COUNSEL_PACKETS_TYPES,
   packetsResting,
@@ -2819,6 +2820,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       ...common,
       record: recordOf(COUNSEL_PACKETS_PACKAGE, COUNSEL_PACKETS_TYPES),
       work: workOf(COUNSEL_PACKETS_PACKAGE, [THEORIES_WORK]),
+      items: itemsOf(COUNSEL_PACKETS_PACKAGE, COUNSEL_PACKETS_ITEMS),
       ...{ facts, filings, actions, stances, inquiries, reading, publication, contents, norms, time, calendar },
       holds: litigation,
       determinations: determining,

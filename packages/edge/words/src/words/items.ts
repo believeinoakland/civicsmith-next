@@ -728,6 +728,13 @@ export const ITEMS = {
         "A letter of this project is approved and not recorded as sent. One of its exhibits reads as a list of people by race, sex, age or the like, by the heading of a column or by what a member said of a photo, and isn't known to have been public. Whoever approved it may not be able to see that. Such a list doesn't go outside your team: a list that was public may, or figures in its place. Look at the letter before it goes out. Only owners of the letter's project who can see it are told of this here. If you ask for the letter to wait, its writer can tell that there is a reason.",
     },
   },
+  packet_small_count: {
+    name: "A packet for a lawyer that says a number under ten",
+    says: {
+      packet_small_count:
+        "A packet for a lawyer in this project says a number under ten, and something it is about rests on a count you can see that goes, or may go, by people's race, sex, age or the like, from a list that isn't known to have been public. Whoever made the packet may not be able to see that count. Outside your team such a number is given as “fewer than ten”. You can say so in a next version. You can't take this version's file out, since you can see the count: a member who joined the project and can't see it can. Only owners of the project who can see the count are told of this here. If you ask for the packet to wait, its writer can tell that there is a reason.",
+    },
+  },
   action_date_reminder: {
     name: "A reminder you asked for",
     says: { reminder: "You asked to be reminded of this." },

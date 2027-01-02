@@ -218,6 +218,7 @@ export function keepApproval(
     readonly named: string;
     readonly nobody: readonly {
       readonly document: Id<string>;
+      readonly says: C.ListSaid;
       readonly columns: readonly string[];
       readonly why: string;
     }[];
@@ -235,7 +236,7 @@ export function keepApproval(
     });
   }
   for (const [place, { why }] of of.nobody.entries()) act.gives(nobodySlot(place), why);
-  const nobody = JSON.stringify(of.nobody.map(({ document, columns }) => ({ document, columns })));
+  const nobody = JSON.stringify(of.nobody.map(({ why: _why, ...one }) => one));
   const { matterStake, ...stamp } = of.stamp;
   act.gives("file", of.file);
   if (matterStake !== null) act.gives("stake", matterStake.says);

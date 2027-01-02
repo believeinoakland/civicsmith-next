@@ -8,7 +8,7 @@
 // rests on moved, by their own sight: who approved it may not see that, and is then told nothing by it. And an owner who sees
 // a count of people by race or the like beneath a small number that it says is told of that, which would have stood in the
 // way of an approval by somebody who sees it; and so is one who sees that an exhibit of it lists people so, unless an approver
-// said that it lists nobody.
+// said that it is none.
 import type { Id } from "@civicsmith/kernel-grammar";
 import { declareItemKind, type Item, type ItemProducerSpec } from "@civicsmith/kernel-notice";
 import type { CallContext, ForeignCode } from "@civicsmith/kernel-ops";
@@ -80,7 +80,7 @@ async function toldOf(
   // canon:rh116q — Outside the team, a group of fewer than ten people is given as "fewer than ten"
   const isSmall = await saysSmallCount(eyes, of.version);
   // canon:wg6dga — Outside the team, a person's race, ethnicity, sex, age or the like in a comparison is given only anonymized, as aggregated figures, or both, but for a person whom a case names with a reason
-  // Nor where somebody who approved it said of all that the owner sees there that it lists nobody: that stands on its page.
+  // Nor where somebody who approved it said of all that the owner sees there that it is none: that stands on its page.
   const isListing = printedWith(eyes, of).exhibits.some(({ piece }) => listsStill(eyes, piece.document, good));
   const own = { approved_rests_moved: moved, approved_small_count: isSmall, approved_lists_people: isListing };
   return ([0, 1, 2, 3, 4] as const).flatMap((place) => {

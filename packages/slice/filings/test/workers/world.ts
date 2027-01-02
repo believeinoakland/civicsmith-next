@@ -55,9 +55,10 @@ export const templatesOf = starter("slice-filing-templates", (w) => {
     }),
   );
 });
-/** A column as the root would give it: its heading, and what stands beneath it, `null` where that can't be read. */
+/** A column as the root would give it, all of one table: its heading, and every cell beneath it, `null` where they can't be
+ *  read. */
 export const column = (heading: string, values: readonly string[] | null = null): ColumnDeclared => ({
-  ...{ key: `${heading} ${values?.join()}`, heading },
+  ...{ key: `${heading} ${values?.join()}`, table: "the table", heading },
   values: async () => values,
 });
 /** The columns of the tables declared from a document that a call sees, which a test says, since the root alone gives them. */

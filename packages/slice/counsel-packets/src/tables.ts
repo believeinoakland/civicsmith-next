@@ -36,13 +36,15 @@ export const PACKET = table(
   { key: ["packet"], bundleColumn: "packet" },
 );
 /** A version, which is one act. `n` is the order in which every version of every packet was made. `counsel` says that
- *  somebody was named, `brief` whether the briefing is `own` words or a `template`'s. */
+ *  somebody was named, `brief` whether the briefing is `own` words or a `template`'s; `taken_out`, 1 once its file was taken
+ *  out, by which a To-do of the owners ends, and never by whom or when. */
 export const VERSION = table(
   "version",
   (t) => [
     sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, packet TEXT NOT NULL, version INTEGER NOT NULL, act TEXT NOT NULL UNIQUE, side TEXT NOT NULL, counsel INTEGER NOT NULL, challenged INTEGER NOT NULL, brief TEXT, template TEXT, template_version INTEGER, by_actor TEXT NOT NULL, at TEXT NOT NULL, UNIQUE (packet, version))`,
   ],
   { key: ["packet", "version"], bundleColumn: "packet" },
+  [(t) => [sql`ALTER TABLE ${t} ADD COLUMN taken_out INTEGER`]],
 );
 /** What a version pins: why (`why`), in which place of its list, under which statement, norm or determination (`under`),
  *  the thing by its id, what names it, a piece's address sealed, whose it was then and how it stood, part by part

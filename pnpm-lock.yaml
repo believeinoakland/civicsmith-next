@@ -7934,6 +7934,9 @@ importers:
       '@civicsmith/kernel-grammar':
         specifier: workspace:*
         version: link:../../kernel/grammar
+      '@civicsmith/kernel-notice':
+        specifier: workspace:*
+        version: link:../../kernel/notice
       '@civicsmith/kernel-ops':
         specifier: workspace:*
         version: link:../../kernel/ops
@@ -8055,9 +8058,6 @@ importers:
       '@civicsmith/kernel-members':
         specifier: workspace:*
         version: link:../../kernel/members
-      '@civicsmith/kernel-notice':
-        specifier: workspace:*
-        version: link:../../kernel/notice
       '@civicsmith/slice-action-keeping':
         specifier: workspace:*
         version: link:../action-keeping

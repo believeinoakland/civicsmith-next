@@ -488,10 +488,11 @@ const inPanel = ({ kind, detail, homes }: Item, names: readonly string[]): View 
 };
 
 /** The same for a kind of item that names no act, though one is waited for: a text somebody approved and did not send, and
- *  one of which an owner knows more than it says. */
+ *  one of which an owner knows more than it says; and a packet for a lawyer that says a number of few people. */
 const NAMELESS: Readonly<Record<string, (item: Item) => string | null>> = {
   approved_told_otherwise: onAction("start-and-send"),
   approved_unsent: onAction("start-and-send"),
+  packet_small_count: ({ subject }) => page("brief-counsel", subject.id),
 };
 
 // ---- an item's acts ----
