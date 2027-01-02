@@ -72,6 +72,9 @@
     },
     {
       "path": "../../ui/shell"
+    },
+    {
+      "path": "../../found/lawyer-file"
     }
   ]
 }

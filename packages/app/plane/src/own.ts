@@ -139,6 +139,12 @@ import {
 } from "@civicsmith/slice-follow-readings";
 import { FOLLOWING_PACKAGE, FOLLOWING_READINGS, type Following, followingRebuild } from "@civicsmith/slice-following";
 import { GUIDES_PACKAGE, GUIDES_READINGS, type Guides, guidesRebuild } from "@civicsmith/slice-guides";
+import {
+  HELD_COPIES_PACKAGE,
+  HELD_COPIES_READINGS,
+  type HeldCopies,
+  heldCopiesRebuild,
+} from "@civicsmith/slice-held-copies";
 import { IMPORT_PACKAGE, IMPORT_READINGS } from "@civicsmith/slice-import";
 import { IMPORT_ARRIVALS_PACKAGE, IMPORT_ARRIVALS_READINGS } from "@civicsmith/slice-import-arrivals";
 import { IMPORT_KEEPING_PACKAGE, IMPORT_KEEPING_READINGS } from "@civicsmith/slice-import-keeping";
@@ -407,6 +413,7 @@ export const PACKAGES: readonly PackageDeclaration[] = [
   CASE_PREPARATION_PACKAGE,
   CASE_SIGNING_PACKAGE,
   LITIGATION_HOLDS_PACKAGE,
+  HELD_COPIES_PACKAGE,
   ACTION_DATES_PACKAGE,
   ESCALATION_PACKAGE,
   FILING_TEMPLATES_PACKAGE,
@@ -523,6 +530,7 @@ export const READINGS: readonly OwnerReadings[] = [
   CASE_PREPARATION_READINGS,
   CASE_SIGNING_READINGS,
   LITIGATION_HOLDS_READINGS,
+  HELD_COPIES_READINGS,
   ACTION_DATES_READINGS,
   ESCALATION_READINGS,
   FILING_TEMPLATES_READINGS,
@@ -668,6 +676,7 @@ export const rebuildsOf = (made: {
   readonly journal: ProjectJournal;
   readonly preparing: Preparing;
   readonly litigation: LitigationHolds;
+  readonly lockedCopies: HeldCopies;
   readonly dates: ActionDates;
   readonly filings: Filings;
   readonly packets: CounselPackets;
@@ -726,6 +735,7 @@ export const rebuildsOf = (made: {
   projectJournalRebuild(made.journal),
   casePreparationRebuild(made.preparing),
   litigationHoldsRebuild(made.litigation),
+  heldCopiesRebuild(made.lockedCopies),
   actionDatesRebuild(made.dates),
   filingsRebuild(made.filings),
   counselPacketsRebuild(made.packets),

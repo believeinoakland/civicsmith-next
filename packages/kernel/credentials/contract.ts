@@ -263,7 +263,11 @@ export const startCredentials: (
  *  a more final document of what a link of its run names, and for a member who has a request for work, or is to be
  *  given one, whether they may see all it names. What is found is told to that member alone, but such a document, which
  *  whoever reads the sweep is told, and which is only ever one that the whole team may see; and that a request for work
- *  isn't with that member, or can't be given to them, with no reason. */
+ *  isn't with that member, or can't be given to them, with no reason. And it looks whether a member who may ask for a
+ *  litigation hold's locked copies, or did, sees that hold (`holdFor` of `slice/held-copies`), which whoever is told of
+ *  the asking learns by how it stands; and, as such copies are first downloaded for a lawyer, of every active member
+ *  whether they may see something that stayed out of the file, and as a member downloads a file of their own, what
+ *  (`asMember` there), which that member alone is told. */
 // canon:xrdpye — A member's standing question that runs without a member's act only reads
 // canon:1y40v2 — Without the assistant: "Find and count", the team's own templates, and standing questions that still run
 // canon:ync1qf — No bearer token in a member's name reaches the ops; a member acts through their own signed-in session
@@ -273,8 +277,8 @@ export type AwayCredentials = (member: Actor) => AwayCredential;
 /** Takes credentials' hold, and returns what makes the credential of a member away, for the composition root to give
  *  the package that keeps standing questions, `slice/case-preparation`, which keeps prepared cases and what their owners
  *  agreed to, and `intake/source-parts`, which locks each member's part of a team's copy, and no other; the root itself
- *  uses it to answer `heldLater` of `intake/gathering` for the member behind a sweep, and `mayBeAsked` of `ui/feed` for
- *  a member a request for work is with. */
+ *  uses it to answer `heldLater` of `intake/gathering` for the member behind a sweep, `mayBeAsked` of `ui/feed` for a
+ *  member a request for work is with, and `holdFor` and `asMember` of `slice/held-copies`. */
 // canon:xrdpye — A member's standing question that runs without a member's act only reads
 export const awayCredentials: (root: CredentialsRoot) => AwayCredentials = awayCredentialsImpl;
 

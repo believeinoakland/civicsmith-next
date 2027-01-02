@@ -371,7 +371,8 @@ export type BindingUnmet = "binding_unmet";
 export type KeyholderRefused = "keyholder_refused";
 
 /** Why a release could not be made. Where a script was not built, `program` names it: a program of the release, one of the
- *  two that a person runs, or `interface`. */
+ *  two that a person runs, `interface`, or `lawyers-page`, which isn't built either where somebody else's package in it has
+ *  no licence beside it (`build_failed`). */
 export type AssemblyRefused =
   | Refused<GivenMalformed, { readonly field: string }>
   | Refused<ListRefused>
@@ -382,8 +383,9 @@ export type AssemblyRefused =
 
 /** Makes a release from this checkout: every script bundled, the keyholder by its own package's build and no other way;
  *  the interface, which is its program, the files of the look at their own addresses, and the one page every address of
- *  its screens is answered with; the checker of a case and the program that keeps a team's copy put among its files; and
- *  every file named in one statement. It signs nothing and reads no key. The same source and the same things given make the same files,
+ *  its screens is answered with; the checker of a case, the program that keeps a team's copy, and the page by which a
+ *  lawyer opens a locked file, with the whole licences of what others wrote in it, put among its files; and every file
+ *  named in one statement. It signs nothing and reads no key. The same source and the same things given make the same files,
  *  byte for byte, in whatever folder the checkout stands. It writes nothing but a folder of its own in the machine's place for
  *  passing files, which it removes. */
 // canon:q4ey8r — A release names its version, the main program's hash and size, and one entry per fleet member copied from the member's own manifest

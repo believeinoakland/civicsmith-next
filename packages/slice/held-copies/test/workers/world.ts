@@ -53,6 +53,7 @@ import {
   HELD_COPIES_READS,
   type HeldEntry,
   lawyersFile,
+  myLawyersFile,
   startHeldCopies,
   type TakingId,
 } from "../../contract.ts";
@@ -183,7 +184,8 @@ export const heldCopiesOf = starter("slice-held-copies", (w) => {
       ...{ store: own.store, ops: own.ops, record: own.record(), items: own.items(HELD_COPIES_ITEMS) },
       ...{ holds, actions: actionsOf(w), stances: stancesOf(w) },
       copies: value(nameLockedReader(w.store, HELD_COPIES_PACKAGE.name, HELD_COPIES_READS)),
-      givers: [inboxLocked(inboxOf(w)).givenBy, sourcesLocked(sourcesOf(w)).givenBy],
+      givers: [inboxLocked(inboxOf(w)), sourcesLocked(sourcesOf(w))],
+      linked: [],
       files: {
         sizeOf: async (digest) => {
           const said = SAID.get(w)?.get(digest);
@@ -200,8 +202,11 @@ export const heldCopiesOf = starter("slice-held-copies", (w) => {
         const read = litigationHoldOf(holds, await w.as({ away: name }), hold);
         return read.ok ? read.value : null;
       },
+      asMember: (name) => w.as({ away: name }),
       custody: alikeOf(w).custody,
       activeMember: w.authority.activeMember,
+      activeMembers: () => [...w.here.members].flatMap(([name, { active }]) => (active ? [name as Actor] : [])).sort(),
+      demandKinds: w.demandKinds,
       zone: () => "America/Halifax",
       clock: w.clock,
       randomness: w.randomness,
@@ -279,6 +284,9 @@ export const lockOf = (w: World) => partLocks(w.randomness).drawn();
 /** A part of the file, asked for by a member. */
 export const partFor = async (w: World, who: Who, taking: TakingId | string, part = 1) =>
   lawyersFile(heldCopiesOf(w), await w.as(who), { taking, part });
+/** A part of a member's own file. */
+export const ownPartFor = async (w: World, who: Who, file: string, part = 1) =>
+  myLawyersFile(heldCopiesOf(w), await w.as(who), { file, part });
 /** All that a part holds, with each file's bytes as a text. */
 export async function read(entries: AsyncIterable<HeldEntry>) {
   const copies: Extract<HeldEntry, { is: "copy" }>[] = [];

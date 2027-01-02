@@ -1633,6 +1633,9 @@ export const ACTION_SCREEN_WORDS = {
 
   // Litigation hold and Hold notice (`ui/action`).
   "screen.hold.a-case": { en: "A case" },
+  "screen.hold.file-refused": { en: "There is no file to download here" },
+  "screen.hold.file-refused-again": { en: "Go back, and try again in a few minutes." },
+  "screen.hold.file-refused-back": { en: "Go back to the page about litigation holds and files for a lawyer" },
   "screen.hold.an-action": { en: "An action" },
   "screen.hold.ask": { en: "Ask about this" },
   "screen.hold.ask-help": { en: "Such as: who sent it, and has the same been done to others?" },

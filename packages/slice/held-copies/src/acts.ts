@@ -38,7 +38,7 @@ async function askersOf(state: State, ctx: CallContext, { hold, by }: Litigation
 }
 /** Whether a call may act on what a hold is on, and isn't let in only to look. Whoever sees a case may hold it. */
 // canon:zvg7vw — Any member who can see an action, entry, case or project may place a litigation hold on it with a reason, and release it the same way
-function mayAct(state: State, ctx: CallContext, { on }: LitigationHold): boolean {
+export function mayAct(state: State, ctx: CallContext, { on }: LitigationHold): boolean {
   if ("case" in on) return true;
   if ("action" in on) return sightOf(state.given.actions, ctx, "entry" in on ? on.entry : on.action) === "sees";
   const into = gate(state.given.stances, ctx, on.project);

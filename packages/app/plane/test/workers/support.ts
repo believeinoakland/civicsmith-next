@@ -21,9 +21,11 @@ export const RELEASE: Release = {
   },
   checkerAt: "/release/check-case.mjs",
   interfaceBuildAt: "/release/build.txt",
+  lawyersPageAt: "/release/lawyers-page.txt",
   list: { text: "", signature: "" },
   listKeys: [],
   feedWords: null,
+  fileRefusedWords: null,
 };
 
 export const { Store, worker, AssistantDesk } = mainProgram(RELEASE);

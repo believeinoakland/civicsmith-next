@@ -95,12 +95,18 @@ importers:
       '@civicsmith/found-civil-time':
         specifier: workspace:*
         version: link:../../found/civil-time
+      '@civicsmith/found-formats-container':
+        specifier: workspace:*
+        version: link:../../found/formats-container
       '@civicsmith/found-id-spaces':
         specifier: workspace:*
         version: link:../../found/id-spaces
       '@civicsmith/found-jurisdictions':
         specifier: workspace:*
         version: link:../../found/jurisdictions
+      '@civicsmith/found-lawyer-file':
+        specifier: workspace:*
+        version: link:../../found/lawyer-file
       '@civicsmith/found-part-locks':
         specifier: workspace:*
         version: link:../../found/part-locks
@@ -314,6 +320,9 @@ importers:
       '@civicsmith/slice-guides':
         specifier: workspace:*
         version: link:../../slice/guides
+      '@civicsmith/slice-held-copies':
+        specifier: workspace:*
+        version: link:../../slice/held-copies
       '@civicsmith/slice-import':
         specifier: workspace:*
         version: link:../../slice/import
@@ -656,6 +665,9 @@ importers:
       '@civicsmith/found-formats-container':
         specifier: workspace:*
         version: link:../../found/formats-container
+      '@civicsmith/found-lawyer-file':
+        specifier: workspace:*
+        version: link:../../found/lawyer-file
       '@civicsmith/found-signatures':
         specifier: workspace:*
         version: link:../../found/signatures

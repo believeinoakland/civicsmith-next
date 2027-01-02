@@ -238,6 +238,7 @@ import { arm, bindSchedulerPackage, parsePhase, registerConsumer } from "@civics
 import {
   fileKey,
   nameExporter,
+  nameLockedReader,
   nameRestorer,
   type PackageDeclaration,
   registerHoldCheck,
@@ -452,6 +453,12 @@ import {
   startFollowing,
 } from "@civicsmith/slice-following";
 import { GUIDE_WORK_KINDS, GUIDES_PACKAGE, registerRulesCheck, startGuides } from "@civicsmith/slice-guides";
+import {
+  HELD_COPIES_ITEMS,
+  HELD_COPIES_PACKAGE,
+  HELD_COPIES_READS,
+  startHeldCopies,
+} from "@civicsmith/slice-held-copies";
 import { IMPORT_PACKAGE, outcomesAccepted, startImport } from "@civicsmith/slice-import";
 import {
   IMPORT_ARRIVALS_PACKAGE,
@@ -920,9 +927,19 @@ import { governmentReader } from "./governments.ts";
 import { aloneIn, casesOf, hasPublished, publishedRemoved, removedFrom, wasTextSent } from "./holds.ts";
 import { figureReader, limitReader } from "./in-figures.ts";
 import { clauseReader, dayGiven, dayReader, namesReader, statedReader } from "./in-text.ts";
+import { heldFiles, holdSeenBy, type LawyersGiven, memberAway } from "./lawyers-file.ts";
 import { LIBRARY } from "./library.ts";
 import { limitedLooks, looksTested } from "./limited-looks.ts";
-import { checkerOf, fleetOf, ownHosts, ownNetwork, partsProbe, redactorOf, sheetEngine } from "./outside.ts";
+import {
+  checkerOf,
+  fleetOf,
+  lawyersPageOf,
+  ownHosts,
+  ownNetwork,
+  partsProbe,
+  redactorOf,
+  sheetEngine,
+} from "./outside.ts";
 import { PACKAGES, PLANE_PACKAGE, PLANE_PROJECTS, READINGS, RESTING, rebuildsOf } from "./own.ts";
 import { plansReaders, shortReader } from "./planning.ts";
 import { casesStating, heldCasesOf, preparationsWorked } from "./prepared.ts";
@@ -1655,6 +1672,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
   kept(registerPeopleExpunged(people, peopleHolds.scheduler));
   kept(registerPeopleItems(people, itemsOf(PEOPLE_PACKAGE, PEOPLE_ITEMS)));
   kept(registerStatedReader(people, statedReader(text, common.view)));
+  const locks = partLocks(randomness);
   const parts = kept(
     startSourceParts({
       ...holds(SOURCE_PARTS_PACKAGE),
@@ -1662,16 +1680,17 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       away,
       activeMember: common.activeMember,
       activeMembers: activeMembersReader(members),
-      locks: partLocks(randomness),
+      locks,
     }),
   );
   // What a part holds is put back in this order, so that each finds what it rests on; the last four rest on
   // nothing locked.
   // canon:m99y27 — A source's records leave the team only in a complete copy, locked with the passphrases of the members who may see them
+  const [fromInbox, fromSources, fromPeople] = [inboxLocked(inbox), sourcesLocked(sources), peopleLocked(people)];
   for (const owner of [
-    inboxLocked(inbox),
-    sourcesLocked(sources),
-    peopleLocked(people),
+    fromInbox,
+    fromSources,
+    fromPeople,
     captureLocked(capturing),
     reviewLocked(reviewing),
     provenanceLocked(provenance),
@@ -2737,6 +2756,25 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       }),
     }),
   );
+  const lockedCopies = kept(
+    startHeldCopies({
+      ...holds(HELD_COPIES_PACKAGE),
+      ...common,
+      record: recordOf(HELD_COPIES_PACKAGE),
+      items: itemsOf(HELD_COPIES_PACKAGE, HELD_COPIES_ITEMS),
+      holds: litigation,
+      actions,
+      stances,
+      copies: kept(nameLockedReader(bound.store, HELD_COPIES_PACKAGE.name, HELD_COPIES_READS)),
+      // canon:m99y27 — A source's records leave the team only in a complete copy, locked with the passphrases of the members who may see them
+      givers: [fromInbox, fromSources],
+      linked: [fromPeople],
+      files: heldFiles([filesOf("captured"), filesOf("imported")]),
+      holdFor: holdSeenBy(ops, away, litigation),
+      asMember: memberAway(ops, away),
+      activeMembers: activeMembersReader(members),
+    }),
+  );
   const dates = kept(
     startActionDates({
       ...holds(ACTION_DATES_PACKAGE),
@@ -2785,6 +2823,12 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     }),
   );
   const facts = startFilingFacts({
+    // `tableColumns` goes here, its one place, and is empty: each column of the tables that a call sees declared from a
+    // document, by its table's key and its own place, with its heading. `values()` has to give the different values of
+    // every row, and `null` where not all can be read, since a list whose first rows name nobody may name somebody further
+    // down. `substrate/datasets` offers no reader of the columns yet, and until it does an exhibit that lists people is
+    // known by a member's mark on a photo alone.
+    // canon:wg6dga — Outside the team, a person's race, ethnicity, sex, age or the like in a comparison is given only anonymized, as aggregated figures, or both, but for a person whom a case names with a reason
     ...common,
     ...holds(FILING_FACTS_PACKAGE),
     record: recordOf(FILING_FACTS_PACKAGE),
@@ -2807,7 +2851,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       ...{ templates, norms, time, entities, organisations, withholding },
       holds: litigation,
       determinations: determining,
-      ...{ sources, renditions },
+      sources,
       texts: text,
       profiles: jurisdiction,
     }),
@@ -3274,6 +3318,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     journal,
     preparing,
     litigation,
+    lockedCopies,
     dates,
     filings,
     packets,
@@ -3342,6 +3387,14 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
   assertAsked(bound.asked());
   kept(registerRoute(bound.work, memberRoute(feed)));
 
+  /** What the team is called in a file for a lawyer: its display name, which never stands without its slug. */
+  // canon:j4vjy6 — A display name is the team's own words, never in signed material, always shown with the slug
+  const teamCalled = (): string => {
+    const [name, slug] = [displayNameOf(publicRead), team() ?? installedAs];
+    return name === null ? slug : `${name} (${slug})`;
+  };
+  const lawyers: LawyersGiven = { copies: lockedCopies, locks, page: lawyersPageOf(env, release), team: teamCalled };
+
   works = () => !restorationUnderway(restoring) && common.custody().administrators.length > 0;
   return {
     ops,
@@ -3357,6 +3410,8 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     views,
     renditions,
     importing,
+    /** What gives out a part of a file for a lawyer. */
+    lawyers,
     /** What a passage of a letter sent is taken out by, and the context that sees the whole record. */
     withholding,
     whole: common.whole,

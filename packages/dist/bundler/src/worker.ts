@@ -13,7 +13,7 @@ const endingOf = (name: string) => name.slice(name.lastIndexOf(".")) as keyof ty
 /** Where the bundler is told to put what it makes. Nothing is written there. */
 const OUT = "/release";
 
-type Made = BuildResult<{ write: false; metafile: true }>;
+export type Made = BuildResult<{ write: false; metafile: true }>;
 
 /** Bundles, writing nothing, and answers what the bundler said where the source does not. */
 export async function bundled(
@@ -26,6 +26,16 @@ export async function bundled(
     return { ok: false, code: "build_failed", said: String(failure instanceof Error ? failure.message : failure) };
   }
 }
+
+/** What a script for a browser would still fetch: the bundler leaves an address on the web as it stands, and the page's
+ *  policy would then keep it from loading. */
+export const outsideOf = ({ metafile }: Made): readonly string[] => [
+  ...new Set(
+    Object.values(metafile.outputs).flatMap(({ imports }) =>
+      imports.filter(({ external }) => external).map(({ path }) => path),
+    ),
+  ),
+];
 
 /** Writes a script's last characters outside ASCII as escapes, or answers what stands around one that has none.
  *

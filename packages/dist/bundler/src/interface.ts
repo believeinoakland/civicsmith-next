@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { ASSETS, assetFile } from "@civicsmith/ui-assets";
 import { pageHtml } from "@civicsmith/ui-shell";
 import type { WorkerRefused } from "../contract.ts";
-import { bundled } from "./worker.ts";
+import { bundled, outsideOf } from "./worker.ts";
 
 /** The folder of the interface's program, and the script a page starts it by. */
 const PROGRAM = "program";
@@ -44,12 +44,8 @@ export async function interfaceFiles(
     outdir: out,
   });
   if (!result.ok) return { ...result, program: "interface" };
-  // The bundler leaves an address on the web as it stands, and the page's policy would then keep it from loading.
-  const outside = Object.values(result.made.metafile.outputs).flatMap(({ imports }) =>
-    imports.filter(({ external }) => external).map(({ path }) => path),
-  );
-  if (outside.length > 0)
-    return { ok: false, code: "import_unmet", imports: [...new Set(outside)], program: "interface" };
+  const outside = outsideOf(result.made);
+  if (outside.length > 0) return { ok: false, code: "import_unmet", imports: outside, program: "interface" };
   const files = new Map<string, Uint8Array>();
   for (const { path, contents } of result.made.outputFiles) files.set(path.slice(out.length + 1), contents);
   for (const { name, address } of ASSETS) files.set(address.slice(1), new Uint8Array(await readFile(assetFile(name))));

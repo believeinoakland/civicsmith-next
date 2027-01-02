@@ -468,6 +468,15 @@
     },
     {
       "path": "../../slice/plans"
+    },
+    {
+      "path": "../../found/formats-container"
+    },
+    {
+      "path": "../../found/lawyer-file"
+    },
+    {
+      "path": "../../slice/held-copies"
     }
   ]
 }

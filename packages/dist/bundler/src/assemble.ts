@@ -23,10 +23,12 @@ import type {
   ReleaseGiven,
   WorkerRefused,
 } from "../contract.ts";
+import { FILE_REFUSED_WORDS } from "./file-refused.ts";
 import { malformedIn } from "./form.ts";
 import { browserImages, IMAGE_NAMES, PACKAGES, programImages, publishedImages } from "./images.ts";
 import { interfaceFiles } from "./interface.ts";
 import { builtKeyholder } from "./keyholder.ts";
+import { lawyersPage } from "./lawyers-page.ts";
 import {
   IMAGES,
   INTERFACE,
@@ -51,6 +53,8 @@ const OWN = "release/";
 const CHECKER = `${OWN}check-case.mjs`;
 const TEAM_COPY = `${OWN}team-copy.mjs`;
 const BUILD = `${OWN}build.txt`;
+/** Plain text to whoever asks for it there: it is a page only as a part of a file for a lawyer. */
+const LAWYERS_PAGE = `${OWN}lawyers-page.txt`;
 
 const HERE = "dist/bundler";
 const NODE = "22";
@@ -102,6 +106,8 @@ async function builtMain(given: ReleaseGiven, stated: Stated, packages: string) 
   if (!checker.ok) return checker;
   const teamCopy = await nodeProgram("team-copy", packages);
   if (!teamCopy.ok) return teamCopy;
+  const forLawyers = await lawyersPage(packages);
+  if (!forLawyers.ok) return forLawyers;
   const own = (path: string, bytes: Uint8Array): Part => ({ path: `${INTERFACE}/${path}`, kind: "interface", bytes });
   const checkerPart = own(CHECKER, checker.bytes);
   const release: Release = {
@@ -116,9 +122,11 @@ async function builtMain(given: ReleaseGiven, stated: Stated, packages: string) 
     },
     checkerAt: `/${CHECKER}`,
     interfaceBuildAt: `/${BUILD}`,
+    lawyersPageAt: `/${LAWYERS_PAGE}`,
     list: given.list ?? { text: "", signature: "" },
     listKeys: AI_LIST_KEYS,
     feedWords: FEED_WORDS,
+    fileRefusedWords: FILE_REFUSED_WORDS,
   };
   const entry = [
     `import { mainProgram } from "@civicsmith/app-plane";`,
@@ -141,6 +149,7 @@ async function builtMain(given: ReleaseGiven, stated: Stated, packages: string) 
     checkerPart,
     own(TEAM_COPY, teamCopy.bytes),
     own(BUILD, utf8(given.notes.version)),
+    own(LAWYERS_PAGE, forLawyers.bytes),
     { path: MAKING, kind: "making" as const, bytes: json(makingOf(given)) },
     ...partsOf(worker.value),
   ];

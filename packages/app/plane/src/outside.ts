@@ -172,6 +172,21 @@ export const checkerOf = (env: Installed, { checker, checkerAt }: Release): Chec
   },
 });
 
+/** Where the sealed pages go in the page by which a lawyer opens a file (the form of `found/lawyer-file`). */
+const SEALED_HERE = "<!--sealed-->";
+/** Reads that page from among the interface's files, which may be another release's. It throws where it isn't there, for
+ *  which the platform may answer the first page in its place. */
+// canon:91ph0h — `found/lawyer-file`: the sealed file for a lawyer, and the page that opens it
+export const lawyersPageOf =
+  (env: Pick<Installed, "ASSETS">, { lawyersPageAt }: Pick<Release, "lawyersPageAt">) =>
+  async (): Promise<string> => {
+    const answer = await env.ASSETS?.fetch(new Request(`https://assets.local${lawyersPageAt}`));
+    const page = answer?.ok === true ? await answer.text() : "";
+    if (page.split(SEALED_HERE).length !== 2)
+      throw new Error("app/plane: the page for a lawyer is not among the interface's files");
+    return page;
+  };
+
 /** A build as a file states it: one word. */
 const BUILD = /^[\w.+/-]{1,100}$/u;
 

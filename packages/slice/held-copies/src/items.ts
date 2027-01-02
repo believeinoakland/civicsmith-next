@@ -1,12 +1,21 @@
 // What members are told of a taking: a To-do for the administrators who can agree, and a Status for each step to everyone
 // who has a part in it. Each is worked out at every reading, under the caller's own sight.
-import type { Instant } from "@civicsmith/kernel-grammar";
+import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import { declareItemKind, type Item, type ItemProducerSpec } from "@civicsmith/kernel-notice";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { Actor } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
-import { agreeToLockedCopies, openTakings, PACKAGE_NAME, stopLockedCopies } from "./declare.ts";
-import { factsOf, hasPart, holdSeen, projectOf } from "./sight.ts";
+import {
+  agreeToLockedCopies,
+  makeMyLawyersFile,
+  myLawyersFiles,
+  openTakings,
+  PACKAGE_NAME,
+  stopLockedCopies,
+  stopMyLawyersFile,
+} from "./declare.ts";
+import { mayStopOwn, type OwnDid, ownOf, ownStands } from "./own.ts";
+import { factsAnew, factsOf, hasPart, holdSeen, projectOf } from "./sight.ts";
 import type { State } from "./state.ts";
 import { type Did, type Held, mayStop, standsNow, takingsHeld } from "./states.ts";
 import { accept, must } from "./values.ts";
@@ -34,15 +43,29 @@ const TOLD = must(
   }),
   "the kind of item for a step of a taking",
 );
-export const HELD_COPIES_ITEMS: typeof C.HELD_COPIES_ITEMS = Object.freeze([WANTED, TOLD] as const);
+const OWN_TOLD = must(
+  declareItemKind<C.OwnFileToldCode>({
+    ...base,
+    name: "own_lawyers_file",
+    id: "held-copies-3",
+    says: ["own_file_offered", "own_file_made", "own_file_downloaded", "own_file_stopped"],
+    class: "status",
+  }),
+  "the kind of item for a member's own file",
+);
+export const HELD_COPIES_ITEMS: typeof C.HELD_COPIES_ITEMS = Object.freeze([WANTED, TOLD, OWN_TOLD] as const);
 
 type Raised = { readonly at: Instant; readonly item: Item };
 /** What an item says of the taking it is about: by its id alone, and the project only to who sees the hold and may name
  *  that. */
 // canon:yw3b6b — A hidden project answers as an id that names nothing
 // canon:2bsz3c — No answer names material the member may not see, and the bell counts the member's open items
-function about(state: State, ctx: CallContext, held: Held) {
-  const thing = { kind: "locked_copies_taking", id: held.taking };
+function about(
+  state: State,
+  ctx: CallContext,
+  held: Held,
+  thing: { readonly kind: string; readonly id: Id<string> } = { kind: "locked_copies_taking", id: held.taking },
+) {
   const hold = holdSeen(state, ctx, held.hold);
   const project = hold === null ? null : projectOf(state, hold);
   const isNamed =
@@ -123,6 +146,48 @@ async function told(state: State, ctx: CallContext): Promise<readonly Raised[]> 
   });
 }
 
+const OWN_SAYS: Readonly<Record<OwnDid, C.OwnFileToldCode>> = {
+  made: "own_file_made",
+  downloaded: "own_file_downloaded",
+  stopped: "own_file_stopped",
+};
+/** To a member alone: that a file was made for a lawyer, from which something stayed out that they may see; and each step of
+ *  a file of their own, so that one made in their name is seen by them. Nobody else is told of either, nor that anybody
+ *  was: it would tell who may see a source. */
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+async function toldOwn(state: State, ctx: CallContext): Promise<readonly Raised[]> {
+  if (ctx.class !== "interface") return [];
+  const look = { op: myLawyersFiles, on: null } as const;
+  const all = await Promise.all(
+    ownOf(state, ctx.caller).map(async (own) => ({ own, ...ownStands(state, own, await factsAnew(state, own.held)) })),
+  );
+  return all.flatMap(({ own, stands }) => {
+    const { file, held, member, toldAt, deeds } = own;
+    const raised = (key: string, code: C.OwnFileToldCode, at: Instant, act: Item["options"][number] | null): Raised => {
+      const said = { code, values: {} } as const;
+      const item: Item<C.OwnFileToldCode> = {
+        ...about(state, ctx, held, { kind: "own_lawyers_file", id: file }),
+        kind: OWN_TOLD,
+        key,
+        summary: said,
+        detail: said,
+        door: [act ?? look],
+        options: act === null ? [] : [look],
+        raised: { at },
+        deadline: null,
+        addressed: [{ to: "member", member }],
+      };
+      return { at, item };
+    };
+    const stop = mayStopOwn(own, stands) ? ({ op: stopMyLawyersFile, on: null } as const) : null;
+    const make = stands === "offered" ? ({ op: makeMyLawyersFile, on: null } as const) : null;
+    return [
+      raised(file, "own_file_offered", toldAt, make),
+      ...deeds.map(({ act, did, at }) => raised(act, OWN_SAYS[did], at, stop)),
+    ];
+  });
+}
+
 const orderOf = ({ at, item }: Raised): string => `${at} ${item.key}`;
 /** Each kind is raised by a producer of its own, since what keeps one item from being shown keeps back all that its
  *  producer gave. A position is the order of the last item answered, all of which its reader was told. */
@@ -132,6 +197,7 @@ export const producers = (state: State): readonly ItemProducerSpec[] =>
     [
       ["locked_copies_wanted", WANTED, wanted],
       ["locked_copies_told", TOLD, told],
+      ["own_lawyers_file", OWN_TOLD, toldOwn],
     ] as const
   ).map(([name, kind, raise]) => ({
     name,

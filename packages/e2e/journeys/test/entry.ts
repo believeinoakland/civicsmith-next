@@ -15,9 +15,11 @@ const release: Release = {
   },
   checkerAt: "/release/check-case.mjs",
   interfaceBuildAt: "/release/build.txt",
+  lawyersPageAt: "/release/lawyers-page.txt",
   list: { text: "", signature: "" },
   listKeys: [],
   feedWords: null,
+  fileRefusedWords: null,
 };
 
 const { Store, worker, AssistantDesk } = mainProgram(release);
