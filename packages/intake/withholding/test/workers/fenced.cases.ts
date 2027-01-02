@@ -65,9 +65,9 @@ export const Cases = casesObject({
       assert.equal(await flag("bo", on(1, "A name.")), 0);
       assert.equal(await flag("assistant", on(1, "")), 0);
 
-      // What a member did with a place is done with each flag on it, and no machine brings it up again.
+      // What a member passes over ends where they are told of it, and no machine brings it up again.
       assert.equal(await passOver("bo", 3), 1);
-      assert.deepEqual([await told("ann"), await told("bo")], [both.slice(1), [[4, "A name."]]]);
+      assert.deepEqual([await told("ann"), await told("bo")], [both, [[4, "A name."]]]);
       assert.equal(await flag("assistant", on(0, "")), 0);
     },
 
@@ -195,29 +195,34 @@ export const Cases = casesObject({
       assert.deepEqual([await told("ann"), await told("bo")], [[[1, "confidential_source"]], [[2, "contact"]]]);
       assert.equal(await passOver(2), 1);
       assert.deepEqual(await told("bo"), [[1, null]]);
+      // Flagging it himself as the very kind that is kept from him, and passing that over, doesn't tell him that it is.
+      assert.equal(await flag("bo", on(0, "A guess.", "confidential_source")), 1);
+      assert.deepEqual(await told("bo"), [[3, "confidential_source"]]);
+      assert.equal(await passOver(3), 1);
+      assert.deepEqual([await told("ann"), await told("bo")], [[[1, "confidential_source"]], [[1, null]]]);
       assert.equal(await passOver(1), 1);
       assert.deepEqual(await told("bo"), []);
       // His next is numbered after the last flag, though it is kept that he looked.
       assert.equal(await flag("bo", on(1, "A name.", "identity")), 1);
-      assert.deepEqual(await told("bo"), [[3, "identity"]]);
+      assert.deepEqual(await told("bo"), [[4, "identity"]]);
       // His own at that place is told and passed over as any other, and leaves what he isn't told of.
       assert.equal(await flag("bo", on(0, "Her number.", "contact")), 1);
       assert.deepEqual(await told("bo"), [
-        [3, "identity"],
-        [4, "contact"],
+        [4, "identity"],
+        [5, "contact"],
       ]);
-      assert.equal(await passOver(4), 1);
+      assert.equal(await passOver(5), 1);
       assert.deepEqual(
         [await told("ann"), await told("bo")],
         [
           [
             [1, "confidential_source"],
-            [3, "identity"],
+            [4, "identity"],
           ],
-          [[3, "identity"]],
+          [[4, "identity"]],
         ],
       );
-      assert.equal(w.keeps("candidate"), 5);
+      assert.equal(w.keeps("candidate"), 6);
     },
 
   "that a member looked at a place alone is no reason that opening the document would tell": async (state, env) => {

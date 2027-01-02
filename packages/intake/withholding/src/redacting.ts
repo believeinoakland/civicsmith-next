@@ -141,21 +141,21 @@ const notInUse = (seen: Seen) =>
     ...(seen.heldFrom === null ? {} : { heldFor: seen.heldFrom }),
   });
 
-/** Ends what stands flagged in a document and is meant, one that the member isn't told of too. What was passed over and is
- *  covered after all counts as covered, so that no machine brings that place up for another kind. */
+/** Ends what stands flagged in a document and is meant. What was passed over and is covered after all counts as covered,
+ *  so that no machine brings that place up for another kind. */
 function end(
   state: State,
   tx: Transaction,
   ctx: CallContext,
   document: string,
-  isMeant: (removal: C.Removal) => boolean,
+  isMeant: (one: Candidate) => boolean,
   as: "passed" | "taken",
 ): void {
-  for (const { candidate, removal } of candidatesOf(state, document))
-    if (isMeant(removal))
+  for (const one of candidatesOf(state, document))
+    if (isMeant(one))
       runIn(
         tx,
-        sql`UPDATE ${CANDIDATE} SET state = ${as}, ended_by = ${ctx.caller}, ended_at = ${state.instant()} WHERE document = ${document} AND candidate = ${candidate} AND (state = 'open' OR (state = 'passed' AND ${as} = 'taken'))`,
+        sql`UPDATE ${CANDIDATE} SET state = ${as}, ended_by = ${ctx.caller}, ended_at = ${state.instant()} WHERE document = ${document} AND candidate = ${one.candidate} AND (state = 'open' OR (state = 'passed' AND ${as} = 'taken'))`,
       );
 }
 
@@ -170,9 +170,11 @@ export async function passOverRun(
     if (refused !== null) return refuse(refused);
     if (!isSeen(state, ctx, document)) return refuse("document_unknown");
     const passed = flaggedTold(state, ctx, document).filter((one) => candidates.includes(one.candidate));
-    // A flag there of a kind that the member wasn't shown may be for what they can't know of: it stands for who can.
+    // A flag there that is kept from the member stands for who can be told of it, one of the same kind too: the place comes
+    // next whatever its kind is, for else whoever flags it as one kind after another and passes that over would find it out.
     const shown = new Set(passed.map(({ removal }) => ofKind(removal)));
-    end(state, tx, ctx, document, (removal) => shown.has(ofKind(removal)), "passed");
+    const whole = new Set(wholeTold(state, ctx, candidatesOf(state, document)).map(({ candidate }) => candidate));
+    end(state, tx, ctx, document, (one) => whole.has(one.candidate) && shown.has(ofKind(one.removal)), "passed");
     // Only who was shown the place alone looked at what is kept from them: after a kind they were shown, the place comes next.
     const lines = passed.filter(({ removal }) => removal.class === null);
     lookedAt(state, tx, ctx, document, new Set(lines.map(({ removal }) => placeOf(removal))));
@@ -208,20 +210,25 @@ const madeBy = (row: Row) => ({
  *  looked at it. */
 // canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
 function flaggedTold(state: State, ctx: CallContext, document: string): readonly Flagged[] {
-  const told = proposalsTold(state.given.work, ctx, FLAG_FREE_WORDS);
   const alone = placesAlone(state, ctx);
   const held = candidatesOf(state, document);
-  const whole = held.flatMap(({ state: stands, removal, candidate, row }): Flagged[] => {
-    const one = stands === "open" ? told(madeBy(row), { proposal: removal as unknown as JsonValue }) : null;
-    return one === null
-      ? []
-      : [{ candidate, byAssistant: row.by_assistant === 1, removal: one.proposal as unknown as C.Removal }];
-  });
+  const whole = wholeTold(state, ctx, held);
   const looked = lookedBy(ctx, held);
   const kept = held.flatMap((one) => (looked.has(ofKind(one.removal)) ? [] : (alone(one) ?? [])));
   const places = new Map<string, Flagged>();
   for (const one of [...whole, ...kept]) if (!places.has(placeOf(one.removal))) places.set(placeOf(one.removal), one);
   return [...places.values()].sort((a, b) => a.candidate - b.candidate);
+}
+/** The open flags that are there for the call, each with its kind, of several on one place too. */
+// canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
+function wholeTold(state: State, ctx: CallContext, held: readonly Candidate[]): readonly Flagged[] {
+  const told = proposalsTold(state.given.work, ctx, FLAG_FREE_WORDS);
+  return held.flatMap(({ state: stands, removal, candidate, row }): Flagged[] => {
+    const one = stands === "open" ? told(madeBy(row), { proposal: removal as unknown as JsonValue }) : null;
+    return one === null
+      ? []
+      : [{ candidate, byAssistant: row.by_assistant === 1, removal: one.proposal as unknown as C.Removal }];
+  });
 }
 /** The places at which the caller looked so, each with the kind of a flag that was kept from them there. */
 const lookedBy = (ctx: CallContext, held: readonly Candidate[]): ReadonlySet<string> =>
@@ -446,7 +453,7 @@ export async function redactRun(state: State, ctx: CallContext, sent: Redacting)
     );
     // What a member covers is covered whatever it was flagged for.
     const places = new Set(args.removals.map(placeOf));
-    end(state, tx, ctx, args.document, (removal) => places.has(placeOf(removal)), "taken");
+    end(state, tx, ctx, args.document, ({ removal }) => places.has(placeOf(removal)), "taken");
     return accept(redactionHeld(state, ctx, redaction));
   });
   if (done.ok) await armCapture(given.capturing);

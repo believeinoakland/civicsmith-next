@@ -34,7 +34,8 @@
 //                                       nor, by a machine, at one that a member took, or passed over for that kind
 //      open               -> taken      `redactDocument` removes that very place
 //      passed             -> taken      the same
-//      open               -> passed     `passOverCandidates`, of each kind that the member was shown at that place
+//      open               -> passed     `passOverCandidates`, of each kind that the member was shown at that place, where
+//                                       they are told of the flag
 //      none               -> looked_at  the same, of a place told alone, once for each kind of the flags there that are kept
 //                                       from the member: it says that they looked, to them alone, and stops nobody
 //      any                -> the same   a machine's reason goes (`forgetFlagWords`), and the place stays

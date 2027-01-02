@@ -943,8 +943,8 @@ export const redactionsOf: Op<
 > = redactionsOfImpl;
 
 /** Takes a flagged document and candidates a member looked at and will not redact, 1 to 1,000, and passes them over,
- *  whoever flagged the same places too for the same class. A flag there of a class that the member wasn't shown stands
- *  for whoever is told of it, and they are told of it next: with its class where they may be, and else by its place alone.
+ *  whoever flagged the same places too for the same class, where the member is told of that. A flag there of another class
+ *  stands and is told next, and so does one that is kept from them, of whatever class, told by its place alone.
  *  Of a place told alone passing over ends no flag: it isn't told them so again for the classes kept from them there.
  *  `passed` counts those that the member is told of. Admitted to a session of a member who holds contribute. */
 // canon:jxjkb9 — A machine may flag candidates for redaction; carrying it out and approving it are a member's acts
