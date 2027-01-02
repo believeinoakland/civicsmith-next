@@ -5,6 +5,7 @@ import { declareItemKind, type Item, type ItemProducerSpec } from "@civicsmith/k
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { Actor } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
+import { dayOf } from "./acts.ts";
 import {
   agreeToLockedCopies,
   makeMyLawyersFile,
@@ -13,11 +14,14 @@ import {
   PACKAGE_NAME,
   stopLockedCopies,
   stopMyLawyersFile,
+  stopToldFile,
+  toldFiles,
 } from "./declare.ts";
 import { mayStopOwn, type OwnDid, ownOf, ownStands } from "./own.ts";
 import { factsOf, hasPart, holdSeen, ownFacts, projectOf } from "./sight.ts";
 import type { State } from "./state.ts";
 import { type Did, type Held, mayStop, standsNow, takingsHeld } from "./states.ts";
+import { toldTo } from "./team-told.ts";
 import { accept, must } from "./values.ts";
 
 const base = { owner: PACKAGE_NAME, aboutBody: false, machineWork: false } as const;
@@ -38,7 +42,14 @@ const TOLD = must(
     ...base,
     name: "locked_copies_told",
     id: "held-copies-2",
-    says: ["copies_asked", "copies_agreed", "copies_downloaded", "copies_stopped"],
+    says: [
+      "copies_asked",
+      "copies_agreed",
+      "copies_downloaded",
+      "copies_stopped",
+      "copies_for_team",
+      "copies_for_team_stopped",
+    ],
     class: "status",
   }),
   "the kind of item for a step of a taking",
@@ -124,7 +135,7 @@ async function told(state: State, ctx: CallContext): Promise<readonly Raised[]> 
   const all = await Promise.all(
     mine.map(async (held) => ({ held, on: mayStop(standsNow(state, held, await factsOf(state, held)).stands) })),
   );
-  return all.flatMap(({ held, on }) => {
+  const steps = all.flatMap(({ held, on }) => {
     const look = { op: openTakings, on: null } as const;
     const members = [...new Set<Actor>([held.placedBy, held.asked.by])].sort();
     return held.deeds.map(({ act, did, by, at }): Raised => {
@@ -143,6 +154,32 @@ async function told(state: State, ctx: CallContext): Promise<readonly Raised[]> 
       };
       return { at, item };
     });
+  });
+  return [...steps, ...toTeam(state, ctx)];
+}
+
+/** To every other member, where nobody would be told but who asked and who agreed: that a file for a lawyer is being made,
+ *  and when it can be downloaded; and that it was stopped. By whom, why and for which dispute isn't said, nor how often it
+ *  was downloaded, and that to who may see the hold too; what it is about has an id that names no taking. */
+// canon:yw3b6b — A hidden project answers as an id that names nothing
+function toTeam(state: State, ctx: CallContext): readonly Raised[] {
+  return toldTo(state, ctx).flatMap(({ file: { file, from, until, may }, agreedAt, stoppedAt }) => {
+    const thing = { kind: "lawyers_file", id: file } as const;
+    const look = { op: toldFiles, on: null } as const;
+    const raised = (key: string, code: C.CopiesToldCode, at: Instant): Raised => {
+      const said = { code, values: { from: dayOf(state, from), until: dayOf(state, until) } } as const;
+      const item: Item<C.CopiesToldCode> = {
+        ...{ kind: TOLD, key, subject: { ...thing, title: null }, instances: [], case: null },
+        ...{ basis: { rests: [thing], derivation: null }, summary: said, detail: said },
+        ...{ door: [may.stop ? { op: stopToldFile, on: null } : look], options: may.stop ? [look] : [] },
+        ...{ raised: { at }, deadline: null, addressed: "all_who_see" },
+      };
+      return { at, item };
+    };
+    return [
+      raised(`${file}.team`, "copies_for_team", agreedAt),
+      ...(stoppedAt === null ? [] : [raised(`${file}.team-stopped`, "copies_for_team_stopped", stoppedAt)]),
+    ];
   });
 }
 

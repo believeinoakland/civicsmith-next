@@ -60,13 +60,14 @@ export const LAWYERS_PAGE = {
   "hold.unchosen":
     "All the locked copies of that time that Civicsmith still had are here, or in the other parts if there are any, but for what stayed out, as said below. Nobody read them or chose among them for this file, and some may have nothing to do with the dispute.",
   "own.what":
-    "{by} made this file on {day}. It has what they themselves may see of the things that stayed out of the team's file for a lawyer. A file that a stranger left with the team, and that the team set aside, was never checked for anything harmful: if there is one in here, open it with care.",
+    "{by} made this file on {day}. It has what they themselves may see of the things that stayed out of the team's file for a lawyer. What a project itself wrote about a source, in a note or a step for example, is never in such a file, whether or not there is any. A file that a stranger left with the team, and that the team set aside, was never checked for anything harmful: if there is one in here, open it with care.",
   days: "The days in here are by the clock of {zone}.",
   "counts.stayed_out":
     "Things that stayed out because they came from a person, or may tell who a source of the team is, or how something came to the team: {count}. Ask the team's members about them: one who may see such a thing may be able to hand it to you in a locked file of their own. But what a project itself wrote about a source, in a note or a step for example, no member can hand over that way. So more may exist than you are given, and a court may have to be told so.",
   "counts.giver_unknown":
     "Documents in here of which nobody had recorded who gave them to the team: {count}. A person may have given such a document.",
-  "counts.unread": "Some things that were removed could not be read as they are kept, and aren't in here.",
+  "counts.unread":
+    "Some records of removed things aren't in here. Either they can't be read as they are kept, or Civicsmith never gives such records out: keys, for example, who was credited for a document, or whose a cover name is. This file doesn't tell which. Ask the team's members about them.",
   remover: "This file doesn't tell who removed a thing.",
   unsafe:
     "Civicsmith doesn't say that a file in here is safe to open. Take the care you would with one from a stranger.",

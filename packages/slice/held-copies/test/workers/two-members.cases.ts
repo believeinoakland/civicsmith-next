@@ -32,6 +32,8 @@ export const Cases = casesObject({
   "one member asks and another agrees, a day passes, every administrator is told of each step and nobody else learns of the hold":
     async (state, env) => {
       const w = world(state, env);
+      // Fay administers too, and has for long: so somebody is told besides the two whose acts they are.
+      w.here.members.set("fay", member({ administers: true }));
       const hold = await placed(w, MINE);
       assert.deepEqual((await w.done("eve", openTakings, {})).takings, []);
       assert.equal(await w.refused("ann", askForLockedCopies, { hold, reason: " " }), "text_malformed");

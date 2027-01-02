@@ -6,6 +6,8 @@ What is left of it. The rest stands in the pull request's description.
 - **No real team takes a lawyer's file out before landing S** (`nbdjf6v51`; ai-sight.md): until then an administrator is told of a paper limited to an open project that they never joined, and can have it in a file of their own.
 - **The three packages of noble cryptography are pinned to 2.4.0,** below what their author supports for ciphers and hashes (2.5.0). Whoever looks after dependencies looks at advisories for the three by hand. A newer version is another decision: the inside of the cipher and the hash was written anew in December 2026, and no audit covers it.
 - **Whoever can't see a hold can still gather a little of when it stood:** whoever remembers which discarded messages went when, or reads on a document's page the day it was removed, knows that a hold stood then, as there is a copy of it. It can't be kept from a member who may hand the thing over (Bob, `qtfmgtd6r`).
+- **Two accounts of one person that were both made long before can still take a file out with nobody else told.** Every member is told where nobody else would be, and an administrator of under 30 days, or whoever placed the hold and wasn't a member 30 days before, doesn't count; an account made an administrator a month ahead does. Each member who is so told can stop it, one time for a hold.
+- **Who came into a project only after a source's document went from it can have that in a file of their own,** as `slice/held-copies` rules it; who joined the team only after it went can't.
 - **How long a taking's download takes isn't known.** Each part walks everything that is locked twice, and asks of every active member what they may see.
 - A letter calls a document by a name and learns by another answer whether it may (`nv5agv80e`).
 - `slice/filings` has some 700 bytes left in its contract: the next item there needs a cut first.
@@ -20,6 +22,7 @@ What is left of it. The rest stands in the pull request's description.
 - `intake/sources` `markPaidResult` -> none: its comment.
 - `intake/withholding` `expungeDocument` -> none: its comment; who was told of a dispute is asked now, and the shell puts the question wherever the act is refused as `hold_unknown`.
 - `kernel/credentials` `AwayCredentials`, `awayCredentials` -> none: their comments name one use more.
+- `kernel/members` `MemberThenReader`, `memberThenReader`, `AdministratorSinceReader`, `administratorSinceReader` -> none: new; `app/plane` gives both to `slice/held-copies` here.
 - `slice/aspirations` `expungeFromAspirations` -> none: its comment.
 - `slice/breach-effects` `BreachEffectsStart`, `undoingOf`, `isUndoingBefore` -> none: `named` may be left out, and `app/plane` gives it here; `shownIn` is gone, which `slice/success-records` alone read.
 - `slice/case-checks` `OutcomeOver` -> none: `not_after` is new; `slice/success-records` gives it and `edge/words` says it here, and `ui/case` draws it by its word.

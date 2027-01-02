@@ -90,13 +90,21 @@ const ON_HOLD: readonly string[] = [
   "own_lawyers_file",
 ];
 /** The page of Litigation hold where an item is answered: that of the hold it is about, or of a hold's locked copies under way
- *  for a lawyer, or of the reader's own file for one; or, of a legal threat, that of the
+ *  for a lawyer, or of the reader's own file for one, or one that every member is told of; or, of a legal threat, that of the
  *  action or the case it came to, or of its project; or of every hold and threat, where it has none of these. */
 // canon:zmnsc2 — Every dashboard has three tiers, keeps the rail, and passes two tests
 function holdOf(item: Item): string {
   const { subject, instances, basis, homes } = item;
   const all = [subject, ...instances, ...basis.rests, ...homes.cases];
-  const on = ["litigation_hold", "locked_copies_taking", "own_lawyers_file", "action", "case", "project"]
+  const on = [
+    "litigation_hold",
+    "locked_copies_taking",
+    "own_lawyers_file",
+    "lawyers_file",
+    "action",
+    "case",
+    "project",
+  ]
     .map((is) => all.find(({ kind }) => kind === is))
     .find((one) => one !== undefined);
   return screenAddress(AT.hold, { subject: on === undefined ? null : String(on.id) });

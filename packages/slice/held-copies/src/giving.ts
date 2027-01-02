@@ -13,7 +13,7 @@ import { type Copied, countsOf, FILES_ALONE, goesIn, newTally } from "./goes-in.
 import { ownDeed, ownFor, ownOf, ownStands, tellThem, whoIsTold } from "./own.ts";
 import { factsIn, factsOf, holdSeen, type OwnFacts, ownFacts, takingFor } from "./sight.ts";
 import { add, deed, runIn, State, sessionRefused } from "./state.ts";
-import { areBothThere, type Held, standsNow, takingsHeld } from "./states.ts";
+import { areBothThere, type Held, isTeamTold, standsNow, takingsHeld } from "./states.ts";
 import { DEED, FINGERPRINT, OWN, OWN_DEED } from "./tables.ts";
 import { accept, refuse } from "./values.ts";
 
@@ -212,7 +212,8 @@ export const lawyersFile: typeof C.lawyersFile = async (handle, ctx, asked) => {
     const one = open();
     if (!one.ok) return one;
     tellThem(state, tx, one.value.held, told);
-    const download = deed(state, tx, ctx, one.value.held, "downloaded", { part: args.value.part });
+    const forTeam = isTeamTold(state, one.value.held, one.value.agreed.by);
+    const download = deed(state, tx, ctx, one.value.held, "downloaded", { part: args.value.part, forTeam });
     return accept({ ...one.value, download });
   });
   if (!given.ok) return given;

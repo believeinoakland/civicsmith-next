@@ -108,6 +108,7 @@ const NOUNS: Readonly<Record<string, Phrase>> = {
   escalation: "screen.queue.an-escalation",
   event: "screen.queue.an-event",
   inbox_item: "screen.queue.an-inbox-item",
+  lawyers_file: "screen.hold.take-a-file",
   locked_copies_taking: "screen.hold.take-a-request",
   money_fact: "screen.explore.a-payment",
   norm: "screen.explore.a-rule",

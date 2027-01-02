@@ -37,6 +37,7 @@ import {
 } from "./hold-seen.ts";
 import { holdShown, placeNamed } from "./hold-shown.ts";
 import { oneTaking, takingsUnderWay } from "./hold-taking.ts";
+import { toldFiles } from "./hold-team-told.ts";
 import { AT, asked, isUnread, joined, note, projectNamed, small, space, turning, valueOf, wordsOf } from "./parts.ts";
 
 /** That a hold may stand that the reader isn't shown, which is said whatever they see; and, to an administrator, whom to
@@ -156,7 +157,7 @@ export const litigationHold: Screen<Reads, Memory> = {
   frame: "working",
   title: "screen.hold.title",
   place: "projects",
-  opens: ["litigation_hold", "locked_copies_taking", "own_lawyers_file"],
+  opens: ["litigation_hold", "locked_copies_taking", "own_lawyers_file", "lawyers_file"],
   path,
   memory: EMPTY,
   asks,
@@ -174,6 +175,7 @@ export const litigationHold: Screen<Reads, Memory> = {
     return together(
       head,
       takingsUnderWay(view),
+      toldFiles(view),
       ownFiles(view),
       holdsHere(view),
       threats(view),

@@ -13,7 +13,11 @@ export const LOCKED_COPIES_ACTS = {
   ],
   stop_locked_copies: [
     "Stop it",
-    "The locked copies can't be downloaded any more. What was downloaded already isn't called back. Every administrator, whoever placed the hold and whoever asked are told that you stopped it. Another file can be asked for.",
+    "The locked copies can't be downloaded any more. What was downloaded already isn't called back. Every administrator, whoever placed the hold and whoever asked are told that you stopped it. If every member was told of the file, they are told that it was stopped, and not by whom. Another file can be asked for.",
+  ],
+  stop_told_lawyers_file: [
+    "Stop this file",
+    "The file can't be downloaded any more. What was downloaded already isn't called back. Every administrator, whoever placed the hold and whoever asked for the file are told that you stopped it, and every other member that it was stopped. If it is asked for again you are told again, and you can't stop it a second time: each member can do this one time.",
   ],
   stop_my_lawyers_file: [
     "Stop my file",
@@ -24,11 +28,11 @@ export const LOCKED_COPIES_ACTS = {
 export const LOCKED_COPIES_WARNED_ACTS = {
   agree_to_locked_copies: [
     "Agree that they are taken out",
-    "Every locked copy made since the day the hold was placed goes into one locked file for a lawyer. Nobody chooses among them, and some may have nothing to do with the dispute. The file may leave out what tells who a source is. Whoever asked can download it 24 hours from now, for 7 days. Until they have, it can still be stopped. Every administrator and whoever placed the hold are told.",
+    "Every locked copy made since the day the hold was placed goes into one locked file for a lawyer. Nobody chooses among them, and some may have nothing to do with the dispute. The file may leave out what tells who a source is. Whoever asked can download it 24 hours from now, for 7 days. Until they have, it can still be stopped. Every administrator and whoever placed the hold are told. If fewer than two of these had been with you for 30 days when it was asked for, or only the two of you had, every member of your team is told that a file for a lawyer is being made and when it can be downloaded, but not by whom, why or for which dispute, and each of them can stop it one time. An administrator's 30 days begin when they are made one.",
   ],
   make_my_lawyers_file: [
     "Make my own file for the lawyer",
-    "It has what you may see of the things that stayed out of the team's file, because they may tell who gave your team something. You alone can download it, 24 hours from now, for 7 days. Nobody else is told. A lawyer can open it only with the passphrase that your browser made, and reads all of it, so give it only to the lawyer in this dispute.",
+    "It has what you may see of the things that stayed out of the team's file, because they may tell who gave your team something. What a project itself wrote about a source, in a note or a step for example, is never in such a file, whether or not there is any. You alone can download it, 24 hours from now, for 7 days. Nobody else is told. A lawyer can open it only with the passphrase that your browser made, and reads all of it, so give it only to the lawyer in this dispute.",
   ],
   expunge_from_taking: [
     "Remove this reason for good",
@@ -61,7 +65,7 @@ export const LOCKED_COPIES_REFUSALS = {
   already_agreed: ["An administrator has agreed to this already.", "There is nothing more to do."],
   not_yours_to_stop: [
     "Only an administrator, whoever placed the hold or whoever asked can stop this.",
-    "Tell one of them why it should be stopped.",
+    "Tell one of them why it should be stopped. If you were told yourself that a file is made for a lawyer, as every member is at times, you can stop it there.",
   ],
   not_yours_to_download: ["Only whoever asked for this file can download it.", "Ask them."],
   taking_not_open: [
@@ -71,6 +75,14 @@ export const LOCKED_COPIES_REFUSALS = {
   not_yours_to_remove: [
     "Only somebody with a part in this, or who can work on what the hold is on, can remove the reason.",
     "Ask whoever asked for the copies, or an administrator.",
+  ],
+  told_file_unknown: [
+    "There is no such file for a lawyer that you were told of.",
+    "Go back to Litigation hold, where each that you can stop is shown.",
+  ],
+  stopped_once: [
+    "You have stopped this one time already, and it was asked for again. Each member can stop it one time.",
+    "If it still isn't right, talk about it in your team.",
   ],
   own_file_unknown: ["You have no such file.", "Go back to the list of your own files."],
   own_file_over: [
@@ -106,6 +118,10 @@ export const LOCKED_COPIES_ITEMS = {
       copies_downloaded:
         "{by} downloaded locked copies of a litigation hold, for a lawyer. If that isn't right, you can stop any further download, but not call back this one.",
       copies_stopped: "{by} stopped the taking out of a litigation hold's locked copies for a lawyer.",
+      copies_for_team:
+        "Somebody asked for a locked file for a lawyer, for a legal dispute, and an administrator agreed. It can't be downloaded before {from} or after {until}, nor once it is stopped. If you didn't expect this, talk about it in your team. Each member can stop it one time.",
+      copies_for_team_stopped:
+        "The locked file for a lawyer that was to be downloaded from {from} to {until} was stopped. If any of it was downloaded before, that isn't called back.",
     },
   },
   own_lawyers_file: {

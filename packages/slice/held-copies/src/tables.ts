@@ -39,11 +39,12 @@ export const TAKING = table(
   { key: ["taking"] },
 );
 /** Each act on a taking, in the order done (`Did` of `states.ts`), by whom and when. `from_at` is an agreement's: the
- *  instant from which on copies are taken; `part`, a download's: which part it was. */
+ *  instant from which on copies are taken; `part`, a download's: which part it was; `for_team`, whether every member was
+ *  told as it was done, since nobody else would have been (`isTeamTold` of `states.ts`). */
 export const DEED = table(
   "deed",
   (t) => [
-    sql`CREATE TABLE ${t} (act TEXT NOT NULL, taking TEXT NOT NULL, hold TEXT NOT NULL, did TEXT NOT NULL, by_actor TEXT NOT NULL, at TEXT NOT NULL, from_at TEXT, part INTEGER)`,
+    sql`CREATE TABLE ${t} (act TEXT NOT NULL, taking TEXT NOT NULL, hold TEXT NOT NULL, did TEXT NOT NULL, by_actor TEXT NOT NULL, at TEXT NOT NULL, from_at TEXT, part INTEGER, for_team INTEGER NOT NULL)`,
     sql`CREATE INDEX ${t}_by_taking ON ${t} (taking)`,
   ],
   { key: ["act"] },

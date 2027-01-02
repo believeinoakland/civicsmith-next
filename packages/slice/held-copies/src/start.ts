@@ -11,6 +11,7 @@ import { producers } from "./items.ts";
 import { makeRun, myFilesRun, ownFor, stopOwnRun } from "./own.ts";
 import { takingFor } from "./sight.ts";
 import { State } from "./state.ts";
+import { stopToldRun, toldFilesRun } from "./team-told.ts";
 import { accept, refuse } from "./values.ts";
 
 type Registered = { readonly ok: true } | { readonly ok: false; readonly code: string };
@@ -59,6 +60,8 @@ export const startHeldCopies: typeof C.startHeldCopies = (start) => {
     provide(D.makeMyLawyersFile, PARSE.make, makeRun),
     provide(D.stopMyLawyersFile, PARSE.stopOwn, stopOwnRun),
     provide(D.myLawyersFiles, PARSE.open, myFilesRun),
+    provide(D.toldFiles, PARSE.open, toldFilesRun),
+    provide(D.stopToldFile, PARSE.stopTold, stopToldRun),
     provide(D.expungeFromTaking, PARSE.expunge, expungeRun),
   ];
   for (const one of provided) {
