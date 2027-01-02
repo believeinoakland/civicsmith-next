@@ -16,9 +16,9 @@
 - `slice/docket` `NotNamedInCase` -> none: `edition_names_nobody` is new; `slice/docket-inbox` and `edge/words` have it here.
 - `slice/docket-signing` * -> none: `entry`, `before`, `email` and two codes are new; `ui/case`, `ui/projects` and `edge/words` have them here, and `slice/case-checks` gives `borne_out`.
 - `slice/export` `takeRendering` -> none: a money fact has `beneath`, and two columns, which its description names.
-- `slice/filing-facts` `determinationFor`, `SentenceChecked` -> none: as their comments say; `slice/filings` passes them on.
-- `slice/filings` `PointedOut` -> none: its comment, on quotation marks.
+- `slice/filing-facts` `determinationFor`, `SentenceChecked`, `rulesToldOtherwise` -> none: as their comments say; `slice/filings` and `slice/counsel-packets` pass them on.
+- `slice/filings` `PointedOut`, `beforeApproving` -> none: their comments, on quotation marks and on a cure that stands no more.
 - `slice/norm-answers` `wasTold` -> none: its comment; `eventBehind` is new, asked by `slice/case-checks` here.
-- `slice/renditions` `addressKept`, `PrintedDetail` -> none: comments; more is found in a document that goes out.
+- `slice/renditions` `addressKept`, `PrintedDetail`, `HeadingUnread` -> none: comments; more is found in a document that goes out.
 - `slice/review-copies` * -> none: `ownWords` of `DraftComposer` is new, and `slice/case-checks` gives it here. The rest is comments.
 - `slice/success-records` `CuresBeside` -> none: `apart` is wider, as its comment says.
