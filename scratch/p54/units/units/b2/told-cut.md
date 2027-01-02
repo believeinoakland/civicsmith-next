@@ -223,3 +223,6 @@ Arch has read and agreed to all other texts of a52879a48c. slice/find src/model-
 - `search`: `within` no longer names "A selection a member holds; the assistant holds none.", nor `only` "What the caller watches: nothing, for the assistant." `count` and the counting of values share the one text of an ask, so they lost the two too: no AI is given either of these two ops.
 - `find_in_this` and `browse` keep theirs as they were. Neither can use a selection or what is watched either, but that wasn't decided; `browse` is asked by the program alone.
 **Counted again by told.mjs: ask 73.5, check 74.6;** case_account 69.7, extract 69.4, investigate 63.7, draft 58.3, explain_rule 57.5, explore 57.2. The comment in app/plane src/tools.ts and the owed page say so.
+
+## Afterwards: `find_in_this` and `browse` (Arch's yes)
+Neither tells of a selection any more ("A selection a member holds; the assistant holds none."), nor `browse` of what is watched ("What the caller watches: nothing, for the assistant."). The ops take both as before.
