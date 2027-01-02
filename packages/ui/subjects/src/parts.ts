@@ -99,6 +99,7 @@ export const timelineOf = (ids: readonly string[], flow: string | null = null): 
 export const dueDateOf = (id: string, occurrence: string | null = null): string =>
   screenAddress(AT.dueDate, { subject: id, within: occurrence });
 export const proceedingAt = (id: string): string => screenAddress(AT.proceeding, { subject: id });
+export const projectAt = (id: string): string => screenAddress(["app", "project", ":subject"], { subject: id });
 /** A money trail, one figure, or what the record holds of the money of somebody or something, by the id. */
 export const moneyAt = (id: string): string => screenAddress(AT.money, { subject: id });
 /** A calculation; what one is to be worked out from, by its id; or, by its key, a table read in or a random sample. */

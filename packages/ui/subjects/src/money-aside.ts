@@ -29,6 +29,7 @@ import {
   amountOf,
   askKnown,
   type HeldProposal,
+  isReadOnly,
   type Known,
   latest,
   type MoneyView,
@@ -76,7 +77,9 @@ const actSaid = ({ act: is, reason, by, at }: SetAct): View =>
  *  their own act is told as that, and can't be put in again. */
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 // canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
-export function asideOn({ readings, memory, remember }: MoneyView, acts: readonly SetAct[]): View | null {
+export function asideOn(view: MoneyView, acts: readonly SetAct[]): View | null {
+  const { readings, memory, remember } = view;
+  const readOnly = isReadOnly(view);
   const read: Reading<AsideRead> = atTimes(readings.proposedAside) ?? { is: "waiting" };
   const { given, more } = read.is === "read" ? read.value : { given: { items: [], next: null }, more: {} };
   const ways = pager("proposed-aside", memory.turnedAside, given.next, (turnedAside) => remember({ turnedAside }));
@@ -110,17 +113,18 @@ export function asideOn({ readings, memory, remember }: MoneyView, acts: readonl
             isIn && taken === undefined ? actSaid(stands) : null,
           ),
           ...(taken !== undefined && { taken: { by: called(taken.by), at: taken.at } }),
-          ...(!isIn && {
-            act: layout(
-              "acts",
-              act(OPS.acceptMoneyProposal, {
-                key: id,
-                label: "screen.money.include",
-                args: ({ reason }) => ({ proposal: id, taken: { uptake: "as_proposed" }, reason }) as never,
-                then: () => remember({ beside: memory.beside.filter((one) => one !== inclusion.fact) }),
-              }),
-            ),
-          }),
+          ...(!isIn &&
+            !readOnly && {
+              act: layout(
+                "acts",
+                act(OPS.acceptMoneyProposal, {
+                  key: id,
+                  label: "screen.money.include",
+                  args: ({ reason }) => ({ proposal: id, taken: { uptake: "as_proposed" }, reason }) as never,
+                  then: () => remember({ beside: memory.beside.filter((one) => one !== inclusion.fact) }),
+                }),
+              ),
+            }),
         },
       ];
     }),

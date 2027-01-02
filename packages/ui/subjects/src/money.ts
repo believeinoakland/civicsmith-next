@@ -48,6 +48,7 @@ import {
   isDocument,
   isEvent,
   isFigure,
+  isReadOnly,
   isTrail,
   type Known,
   latest,
@@ -76,6 +77,7 @@ import {
   note,
   pager,
   placeZone,
+  projectAt,
   removedSaid,
   wentIn,
   zoneIn,
@@ -160,24 +162,36 @@ function trailOn(view: MoneyView, set: string, { given: whole, more }: SetRead):
   });
   const readings = ids.slice(0, IN_TRAIL).map((id) => more[id]?.is ?? "waiting");
   const included = read.filter(({ act }) => act?.act === "include");
+  const readOnly = isReadOnly(view);
+  const puttingIn: readonly (readonly [FormName, () => View])[] = [
+    [
+      "read",
+      () =>
+        readFigure(
+          view,
+          zoneOf(view),
+          read.map(({ fact }) => fact),
+          true,
+        ),
+    ],
+    ["bring", () => bringIn(view, set, new Set(ids))],
+  ];
   return together(
+    !readOnly || given.focus === null
+      ? null
+      : layout(
+          "note",
+          said("screen.money.trail-not-joined"),
+          gapless,
+          link(projectAt(given.focus), said("screen.money.to-project")),
+        ),
     actsOn(view, {
       forms: [
-        [
-          "read",
-          () =>
-            readFigure(
-              view,
-              zoneOf(view),
-              read.map(({ fact }) => fact),
-              true,
-            ),
-        ],
-        ["bring", () => bringIn(view, set, new Set(ids))],
+        ...(readOnly ? [] : puttingIn),
         ["start", () => startTrail(view, given.focus)],
         ["checks", () => chooseContract(view)],
       ],
-      primary: "read",
+      primary: readOnly ? "start" : "read",
     }),
     pictureOn(view, included),
     // canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
@@ -381,6 +395,7 @@ export const moneyTrail: Screen<Reads, Memory> = {
           set: askSet(subject, beside),
           proposedAside: askAside(subject, memory.turnedAside),
         }),
+      ...(subject !== null && (isTrail(subject) || isProject(subject)) && { projects: look(OPS.ownProjects, {}) }),
       ...(subject !== null && isFigure(subject) && { fact: askFact(subject) }),
       ...(isOf && {
         entity: look(OPS.readEntity, { entity: subject }),

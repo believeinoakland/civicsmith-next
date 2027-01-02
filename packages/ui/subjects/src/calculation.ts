@@ -41,14 +41,7 @@ import {
   written,
 } from "@civicsmith/ui-shell";
 import { actsOn, askActs, isOfDuty, usesIn } from "./acts-table.ts";
-import {
-  askAboutRemark,
-  askHow,
-  askWhatColumnsHold,
-  focusSent,
-  forWhichProject,
-  whereItWaits,
-} from "./calculation-asking.ts";
+import { askAboutRemark, askHow, askWhatColumnsHold, forWhichProject, whereItWaits } from "./calculation-asking.ts";
 import {
   askColumns,
   askMeasure,
@@ -123,6 +116,7 @@ import {
   vintageOf,
 } from "./calculation-tables.ts";
 import { lookForSource } from "./choosing.ts";
+import { focusSent } from "./joined.ts";
 import type { FactLabels } from "./money-page.ts";
 import { OPS } from "./ops.ts";
 import {
@@ -803,7 +797,7 @@ const overFigures = (reading: CalculationView["readings"]["overFigures"]): Readi
 /** A trail's figures, with its project, which what is worked out from them is then of (`focusSent`). */
 const ofTrail = (view: CalculationView, { included, focus }: MoneySet): From => ({
   money: included.map(({ fact }) => fact),
-  focus: focusSent(view, focus),
+  focus: focusSent(view.readings.projects, focus),
 });
 
 /** The parts of a page that is of no calculation: a table, a trail, a sample, or nothing yet. */

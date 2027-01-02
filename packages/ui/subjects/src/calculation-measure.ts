@@ -23,10 +23,11 @@ import {
   written,
 } from "@civicsmith/ui-shell";
 import { type CellAt, cellText, columnNamed, columnText, type WithCells } from "./acts-cells.ts";
-import { focusSent, whoReads } from "./calculation-asking.ts";
+import { whoReads } from "./calculation-asking.ts";
 import { askedOn, countedOn, endingWord, headingsOf, madeOf, measuredIn, tiedSaid } from "./calculation-behind.ts";
 import { at, line } from "./calculation-fields.ts";
 import { type CalculationView, cleared, isRead } from "./calculation-page.ts";
+import { focusSent } from "./joined.ts";
 import { OPS } from "./ops.ts";
 import { atTimes, calculationAt, menuAtOnce, note } from "./parts.ts";
 import { DECIDED } from "./power-page.ts";
@@ -111,7 +112,7 @@ function termsOf(
 // canon:jszacq — Nothing is preselected, and no reason or justification is ever prefilled
 export function comparing(view: CalculationView, table: string, of: string | null): View {
   const { memory, remember, readings, go } = view;
-  const focus = focusSent(view, of);
+  const focus = focusSent(readings.projects, of);
   const { measuring, tried } = memory;
   const { kind, within, asked } = measuring;
   const isOfGroup = within.length > 0;

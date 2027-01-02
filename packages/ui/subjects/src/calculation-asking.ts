@@ -2,14 +2,11 @@
 // its file, and what a remark on a spreadsheet means. Each request comes to the member, who does the work or starts the
 // assistant on it, and it names what they chose and nothing else.
 
-import type { ProjectStanding } from "@civicsmith/kernel-authority";
 import type { LintKind } from "@civicsmith/substrate-analysis";
 import type { AnalysisAsked } from "@civicsmith/substrate-analysis-proposals";
 import type { Table } from "@civicsmith/substrate-datasets";
 import {
   act,
-  type Choice,
-  called,
   form,
   type Given,
   layout,
@@ -23,27 +20,12 @@ import {
 } from "@civicsmith/ui-shell";
 import { at, line, sourceIn } from "./calculation-fields.ts";
 import type { From } from "./calculation-forms.ts";
-import { type CalculationView, cleared, isRead } from "./calculation-page.ts";
+import { type CalculationView, cleared } from "./calculation-page.ts";
 import { chooseTable } from "./calculation-tables.ts";
+import { projectsOf } from "./joined.ts";
 import { OPS } from "./ops.ts";
 import { AT, atTimes, gapless, menu, note } from "./parts.ts";
 
-const SEES: readonly ProjectStanding["position"][] = ["joined", "owner"];
-/** The member's projects to choose from, each by its name. */
-export const projectsOf = (all: readonly ProjectStanding[]): readonly Choice[] =>
-  all
-    .filter(({ position }) => SEES.includes(position))
-    .map(({ project, name }) => ({ value: project as string, words: called(name) }));
-/** The project that something made from what is of `focus` is made in, as the act is sent: none where the member was read
- *  to take no part in it, since only who does may name it. */
-// canon:j5jjrt — Calculations, tables, frozen sets, draws and workbooks are records of the team, with the project they were made in as focus
-export const focusSent = <P extends string>(view: CalculationView, focus: P | null): P | null =>
-  isOut(view, focus) ? null : focus;
-/** Whether the member was read to take no part in that project. */
-export function isOut({ readings }: CalculationView, focus: string | null): boolean {
-  const own = isRead(atTimes(readings.projects));
-  return focus !== null && own !== null && !projectsOf(own).some(({ value }) => value === focus);
-}
 /** Who will be able to read a calculation made in a project, said before it is made. */
 // canon:x6e7zq — Calculation
 export const whoReads = (sent: string | null): ViewPart =>

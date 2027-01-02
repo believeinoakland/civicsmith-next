@@ -26,7 +26,7 @@ import {
   type ViewPart,
   written,
 } from "@civicsmith/ui-shell";
-import { askWhereItIs, focusSent, whoReads } from "./calculation-asking.ts";
+import { askWhereItIs, whoReads } from "./calculation-asking.ts";
 import { dataFields, dataGiven, UNITS } from "./calculation-data.ts";
 import { at, line, sourceIn } from "./calculation-fields.ts";
 import {
@@ -53,6 +53,7 @@ import {
   TYPES,
 } from "./calculation-page.ts";
 import { chooseTable } from "./calculation-tables.ts";
+import { focusSent } from "./joined.ts";
 import type { FactLabels } from "./money-page.ts";
 import { OPS } from "./ops.ts";
 import {
@@ -566,7 +567,10 @@ export function askedFor(view: CalculationView, from: From, given: Given): Asked
 }
 /** The project that what the form comes to is made in. */
 const focusOf = (view: CalculationView, from: From): Calculation["focus"] =>
-  focusSent(view, standingOf(from)?.focus ?? ("money" in from ? (from.focus as Calculation["focus"]) : null));
+  focusSent(
+    view.readings.projects,
+    standingOf(from)?.focus ?? ("money" in from ? (from.focus as Calculation["focus"]) : null),
+  );
 /** What a trial takes of it: all but what is only written beside a result. */
 export const trialOf = ({
   methodNote: _,

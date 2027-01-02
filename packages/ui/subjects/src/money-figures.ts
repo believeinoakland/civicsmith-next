@@ -35,6 +35,7 @@ import {
   withIcon,
   written,
 } from "@civicsmith/ui-shell";
+import { focusSent } from "./joined.ts";
 import { withdrawnSaid } from "./money-aside.ts";
 import { LEVELS } from "./money-checks.ts";
 import {
@@ -45,6 +46,7 @@ import {
   hasMoved,
   isDocument,
   isEvent,
+  isReadOnly,
   type Known,
   type MoneyView,
   partySaid,
@@ -83,6 +85,7 @@ import {
   inLine,
   moneyAt,
   note,
+  projectAt,
   removedSaid,
   settingAside,
   timelineOf,
@@ -440,7 +443,9 @@ const waitingIn = ({ act: stands, proposed }: Row): string | null => (stands == 
 /** What is done about a figure in a trail: put in or left out; or, of one that waits, the proposal taken up, so that what
  *  became of it is kept with it. */
 // canon:3c03sk — Proposal
-function inTheTrail({ memory, remember }: MoneyView, set: string, row: Row): readonly ViewPart[] {
+function inTheTrail(view: MoneyView, set: string, row: Row): readonly ViewPart[] {
+  if (isReadOnly(view)) return [];
+  const { memory, remember } = view;
   const { fact, act: stands } = row;
   const proposed = waitingIn(row);
   const then = (): void => remember({ beside: memory.beside.filter((one) => one !== fact.id) });
@@ -456,9 +461,10 @@ function inTheTrail({ memory, remember }: MoneyView, set: string, row: Row): rea
   return (["include", "exclude"] as const).map((is) => (stands?.act === is ? null : include(set, fact.id, is, then)));
 }
 /** Setting aside one that waits. */
-function settingAsideIn({ memory, remember, offers }: MoneyView, row: Row): ViewPart {
+function settingAsideIn(view: MoneyView, row: Row): ViewPart {
+  const { memory, remember, offers } = view;
   const proposed = waitingIn(row);
-  if (proposed === null || !offers(OPS.setAsideMoneyProposal)) return null;
+  if (proposed === null || isReadOnly(view) || !offers(OPS.setAsideMoneyProposal)) return null;
   return settingAside(proposed, (reasonIn) =>
     act(OPS.setAsideMoneyProposal, {
       reason: "own",
@@ -483,7 +489,6 @@ const wentOf = ({ fact, adjustments = [], stands }: Row): readonly RemovedFrom[]
 
 const ADD = ["app", "add", ":subject"];
 const DOCUMENT = ["app", "document", ":subject", ":within"];
-const PROJECT = ["app", "project", ":subject"];
 const REQUEST_RECORDS = ["app", "request-records", ":subject"];
 /** What a member who isn't sure of a figure can do next, each where it is done: the office's own copy of the document, or
  *  its record; and a check or a hunch, both in a question that cites the passage. Whoever sees
@@ -493,7 +498,7 @@ const REQUEST_RECORDS = ["app", "request-records", ":subject"];
 export function nextSteps({ readings }: MoneyView, { source, withdrawn }: MoneyFact): ViewPart {
   if (!("passage" in source) || withdrawn !== null) return null;
   const set = atTimes(readings.set);
-  const project = set?.is === "read" ? set.value.given.focus : null;
+  const project = focusSent(readings.projects, set?.is === "read" ? set.value.given.focus : null);
   return fold(
     "sure",
     "screen.money.sure",
@@ -513,7 +518,7 @@ export function nextSteps({ readings }: MoneyView, { source, withdrawn }: MoneyF
         ),
         project === null
           ? link("/app/projects", said("screen.projects.title"))
-          : link(screenAddress(PROJECT, { subject: project }), said("screen.money.in-question")),
+          : link(projectAt(project), said("screen.money.in-question")),
       ),
     ),
   );
@@ -777,7 +782,7 @@ export function figuresOn(
     all.some(({ fact, act: stands, proposed }) => fact.id === id && proposed != null && stands == null);
   /** The same act on every figure picked, with one reason for them all. */
   const each = (picked: readonly string[], is: "include" | "exclude"): ViewPart =>
-    set === null
+    set === null || isReadOnly(view)
       ? null
       : act(OPS.actInSet, {
           key: actKey(`picked-${is}`, picked),

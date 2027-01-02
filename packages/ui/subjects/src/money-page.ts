@@ -1,6 +1,7 @@
 // What the parts of the Money trail share: what it reads and remembers, and what is told of one figure.
 
 import type { HeldDocument } from "@civicsmith/intake-review";
+import type { ProjectStanding } from "@civicsmith/kernel-authority";
 import type { TeamFiscalYear } from "@civicsmith/kernel-instance";
 import type { SearchAnswer } from "@civicsmith/slice-find";
 import type { Entity, EntityKind, Page, Removed } from "@civicsmith/substrate-entities";
@@ -32,8 +33,10 @@ import {
   type ViewPart,
 } from "@civicsmith/ui-shell";
 import { type Found, type Looking, NOWHERE, type Source, type Whom } from "./choosing.ts";
+import { isOut } from "./joined.ts";
 import { OPS } from "./ops.ts";
 import {
+  atTimes,
   type Bundle,
   dateShown,
   entityNamed,
@@ -190,6 +193,8 @@ export type FactsListed = Page<FactListed> & Removed;
 export type Label = { readonly id: string; readonly label: string | null; readonly kind: EntityKind | null };
 export type Reads = {
   readonly set?: SetRead;
+  /** The reader's own projects, by which they take part in the one that a trail is of, or is begun in. */
+  readonly projects?: readonly ProjectStanding[];
   /** Of a trail, what was proposed for it and set aside. */
   readonly proposedAside?: AsideRead;
   readonly fact?: FactAsked;
@@ -231,6 +236,13 @@ export type Reads = {
 };
 
 export type MoneyView = ScreenView<Reads, Memory>;
+/** Whether the trail that the page is of is a project's in which the member takes no part: they read it, and every act in
+ *  it would be refused to them. */
+// canon:7gkfw3 — A trail is a record of the team that may name a project as its focus
+export function isReadOnly({ readings }: MoneyView): boolean {
+  const set = atTimes(readings.set);
+  return isOut(readings.projects, set?.is === "read" ? set.value.given.focus : null);
+}
 
 /** The ids of what this screen is of begin with their kind. */
 export const isTrail = (id: string): boolean => id.startsWith("MSR-");

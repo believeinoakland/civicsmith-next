@@ -50,8 +50,12 @@ export const FIGURE_SCREEN_WORDS = {
     en: "because it could not be read just now whether the words cited for this amount give it",
   },
   "screen.money.parted-by": { en: "Parted from it by {member}" },
+  "screen.money.start-not-joined": {
+    en: "You haven't joined this project, so a trail that you start here is of no project. Every member can read it: its name, your reasons, and its figures as far as they may see them.",
+    protected: true,
+  },
   "screen.money.start-who-sees": {
-    en: "Every member can read a trail: its name, your reasons, and its figures as far as they may see them. This project isn't named to whoever can't see it.",
+    en: "Every member can read a trail: its name, your reasons, and its figures as far as they may see them. One begun in a hidden project is read in that project alone.",
     protected: true,
   },
   "screen.money.sum-not-found": {
@@ -79,6 +83,10 @@ export const FIGURE_SCREEN_WORDS = {
     en: "An event that this figure was tied to was withdrawn. The figure can be parted from it only once that event is brought back, but you can tie it to another event now.",
   },
   "screen.money.tied-by": { en: "Tied by {member}" },
+  "screen.money.to-project": { en: "Open the project" },
+  "screen.money.trail-not-joined": {
+    en: "This trail is of a project that you haven't joined. You can read it. To put a figure in it or leave one out, join the project first.",
+  },
   "screen.money.year-not-found": {
     en: "The words cited for it, as they were read, name another year or day. This one is what a member entered.",
   },

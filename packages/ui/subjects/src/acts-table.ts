@@ -23,10 +23,10 @@ import {
   type ViewPart,
 } from "@civicsmith/ui-shell";
 import { askCells, type CellAt, cellNamed, columnNamed, type WithCells } from "./acts-cells.ts";
-import { focusSent } from "./calculation-asking.ts";
 import { cellSaid } from "./calculation-draw.ts";
 import type { CalculationView } from "./calculation-page.ts";
 import { daysSaid } from "./calculation-tables.ts";
+import { focusSent } from "./joined.ts";
 import { OPS } from "./ops.ts";
 import {
   after,
@@ -169,7 +169,7 @@ function standsSaid(
       act(OPS.freezeUses, {
         key: "again",
         label: "screen.calculation.acts-again",
-        args: () => ({ ...asked, focus: focusSent(view, focus) }),
+        args: () => ({ ...asked, focus: focusSent(view.readings.projects, focus) }),
         then: ({ written: { table } }) => view.go(tableAt(table.key)),
       }),
     ),

@@ -33,8 +33,8 @@ import {
   type ViewPart,
   written,
 } from "@civicsmith/ui-shell";
-import { projectsOf } from "./calculation-asking.ts";
 import { chooseSource } from "./choosing.ts";
+import { projectsOf } from "./joined.ts";
 import { OPS } from "./ops.ts";
 import {
   after,
