@@ -40,6 +40,10 @@ export type Release = {
    *  more, by which a copy reports the build of its interface and its front page as they are, and not as they ought to be. */
   // canon:6hh8mt — Each member has its own version and rolls out on its own, so every verification establishes which build answered
   readonly interfaceBuildAt: string;
+  /** Where the page by which a lawyer opens a locked file is among the interface's files, from its first slash: what
+   *  `lawyersShell` of `found/lawyer-file` made, as a file of plain text, so that no browser draws it at this address. */
+  // canon:91ph0h — `found/lawyer-file`: the sealed file for a lawyer, and the page that opens it
+  readonly lawyersPageAt: string;
   readonly list: SignedList;
   readonly listKeys: readonly string[];
   readonly feedWords: FeedWords | null;
@@ -240,7 +244,11 @@ export type Asked =
  *  copy that would travel with a case (`slice/content`); and `imported_edition`, an edition of another team's case as its
  *  publisher laid it out, drawn here from the facts its signed text states (`importedDocument` of `slice/import`), and
  *  given to a frame of the interface alone, where what stands around it says whose it is and how it was checked: asked
- *  for as anything else, or by a browser that doesn't say as what, it is `request_malformed`.
+ *  for as anything else, or by a browser that doesn't say as what, it is `request_malformed`. `lawyers_file` is a part,
+ *  from 1, of the locked file that a taking makes for a lawyer (`slice/held-copies`), for whoever asked for it: always to
+ *  save and never to show, with no length said beforehand. Its bytes are made as they go, each download's anew, and the
+ *  last of them go only once the fingerprint of all is kept with the download; where that fails, or anything else, the
+ *  file breaks off. One that broke off is whole to nobody: it opens to nothing.
  *
  *  Whatever is given runs nothing, loads nothing and sends nothing: a browser is told so beside its bytes, and only a page
  *  that Civicsmith wrote itself is styled, by what stands in it. */
@@ -257,9 +265,12 @@ export type FileAskedOf = {
   readonly picture: { readonly document: string; readonly place: JsonValue };
   readonly copy: { readonly document: string; readonly copy: string };
   readonly imported_edition: { readonly imported: string; readonly edition: number };
+  readonly lawyers_file: { readonly taking: string; readonly part: number };
 };
 
-/** The kinds of file, in the order above. */
+/** The kinds of file that are given, in the order above. `lawyers_file` isn't among them yet, and asked for it answers
+ *  `path_unknown`: no such file leaves a team before the members who may see what stayed out of it are told of it. */
+// canon:m99y27 — A source's records leave the team only in a complete copy, locked with the passphrases of the members who may see them
 export const FILE_KINDS: readonly (keyof FileAskedOf)[] = FILE_KINDSImpl;
 
 /** The request is not of the form its address takes: its method, its type or its body. */

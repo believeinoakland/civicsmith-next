@@ -43,7 +43,8 @@ import {
 } from "@civicsmith/slice-restore";
 import type { FileAskedOf, PlaneCode, Release, Told } from "../contract.ts";
 import type { Instance } from "./compose.ts";
-import { PATHS } from "./paths.ts";
+import { openLawyersFile } from "./lawyers-file.ts";
+import { FILE_KINDS, PATHS } from "./paths.ts";
 
 /** The headers the entry puts what only the platform knows under, having taken away any the request brought. */
 export const FROM = { source: "civicsmith-source", country: "civicsmith-country" } as const;
@@ -106,6 +107,8 @@ const GUARDS = {
 const WRITTEN_HERE = {
   "content-security-policy": "default-src 'none'; style-src 'unsafe-inline'; sandbox",
 } as const;
+/** What a file carries whose digest is told apart from it: nothing between may press it together or write into it. */
+const UNCHANGED = { "cache-control": "no-store, no-transform" } as const;
 const HTML = "text/html; charset=utf-8";
 
 const STATUS: Readonly<Partial<Record<PlaneCode | PublicRefusal, number>>> = {
@@ -152,6 +155,8 @@ declare const FixedLengthStream: new (size: number) => TransformStream<Uint8Arra
 type Opened = {
   /** Whether it is a page that Civicsmith wrote itself. */
   readonly writtenHere?: true;
+  /** Whether it has to arrive byte for byte as it leaves here. */
+  readonly unchanged?: true;
   readonly bytes: AsyncIterable<Uint8Array>;
   readonly size: number | null;
   readonly mediaType: string;
@@ -502,10 +507,12 @@ const FILES: Files = {
     const bytes = rest(page, page.length, async () => null);
     return { ok: true, value: { bytes, size: page.length, mediaType: HTML, saveAs: null, writtenHere: true } };
   },
+  lawyers_file: ({ lawyers }, ctx, asked) => openLawyersFile(lawyers, ctx, asked),
 };
 
 const isText = (value: unknown): boolean => typeof value === "string";
 const isTextOrNull = (value: unknown): boolean => value === null || isText(value);
+const isCounted = (value: unknown): boolean => Number.isSafeInteger(value) && Number(value) >= 1;
 const WARNINGS: readonly unknown[] = ["own_device", "macros_off"] satisfies FileAskedOf["original"]["confirmed"];
 
 /** What each field a kind of file is asked by must be. A place is judged by the package that reads it. */
@@ -522,7 +529,8 @@ const FIELDS: {
   waiting_view: { item: isText },
   picture: { document: isText, place: (value) => value !== undefined },
   copy: { document: isText, copy: isText },
-  imported_edition: { imported: isText, edition: (value) => Number.isSafeInteger(value) && Number(value) >= 1 },
+  imported_edition: { imported: isText, edition: isCounted },
+  lawyers_file: { taking: isText, part: isCounted },
 };
 
 const isAsked = (kind: keyof FileAskedOf, asked: unknown): boolean =>
@@ -531,7 +539,7 @@ const isAsked = (kind: keyof FileAskedOf, asked: unknown): boolean =>
 async function file(instance: Instance, request: Request, url: URL): Promise<Response> {
   const kind = url.pathname.slice(PATHS.files.length + 1);
   const asked = parsed(url.searchParams.get("asked") ?? "");
-  if (!Object.hasOwn(FILES, kind)) return refused("path_unknown");
+  if (!FILE_KINDS.some((one) => one === kind)) return refused("path_unknown");
   if (request.method !== "GET" || !isAsked(kind as keyof FileAskedOf, asked)) return refused("request_malformed");
   // canon:e7763z — Another team's work is marked wherever it appears, and a finding not recreated never looks like one that was
   // A browser that doesn't say where it will show the page is not given it.
@@ -540,7 +548,9 @@ async function file(instance: Instance, request: Request, url: URL): Promise<Res
   const open = FILES[kind as keyof FileAskedOf] as Files["original"];
   return admitted(instance, request, async (ctx) => {
     const opened = await open(instance, ctx, asked as never);
-    return opened.ok ? fileAnswer(opened.value, opened.value.writtenHere ? WRITTEN_HERE : {}) : told(opened as Told);
+    if (!opened.ok) return told(opened as Told);
+    const { writtenHere, unchanged } = opened.value;
+    return fileAnswer(opened.value, { ...(writtenHere && WRITTEN_HERE), ...(unchanged && UNCHANGED) });
   });
 }
 
