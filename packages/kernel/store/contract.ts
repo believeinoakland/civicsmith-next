@@ -904,8 +904,9 @@ export const registerLocks: (store: Store, judge: LockJudge) => Outcome<true, Lo
  *  say. One object for one act. */
 export type RemovalSaid = { readonly mayTell: boolean };
 /** Registers, once, the reader of what was answered in the call under way, `null` in none of a member's. Only what is
- *  locked keeps it, until it goes. What follows a removal has that one's. Whatever nobody answered for may tell: what the
- *  program removes, and what was locked where no reader is registered, or before answers were kept. */
+ *  locked keeps it, until it goes. What follows a removal has that one's, and may tell where that left no copy. Whatever
+ *  nobody answered for may tell: what the program removes, and what was locked where no reader is registered, or before
+ *  answers were kept. */
 export const registerRemovalSaid: (store: Store, said: () => RemovalSaid | null) => void = registerRemovalSaidImpl;
 
 /** Says, in the commit that lets a file go, which it is, `of` what thing's id, and whether it is that thing's whole file

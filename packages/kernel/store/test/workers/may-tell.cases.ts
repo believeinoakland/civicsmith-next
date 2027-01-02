@@ -7,6 +7,7 @@ import {
   askHoldOf,
   bindPackage,
   type HoldAsking,
+  type LockJudged,
   lockedRemovals,
   nameLockedReader,
   type RemovalSaid,
@@ -29,7 +30,8 @@ const after = (document: string): HoldAsking => ({ ...WHOLE, follows: document a
 const no = (): RemovalSaid => ({ mayTell: false });
 const yes = (): RemovalSaid => ({ mayTell: true });
 
-/** A store whose judge has everything locked, and a call whose answer the case sets once its reader is registered. */
+/** A store whose judge has everything locked until the case says otherwise, and a call whose answer the case sets once its
+ *  reader is registered. */
 function setUp(state: DurableObjectState) {
   const store = storeOver(state);
   const notes = notesTable();
@@ -37,8 +39,10 @@ function setUp(state: DurableObjectState) {
     bindPackage(store, { name: pkg("app-a"), scope: "corpus", tables: [notes], idKinds: [], dependsOn: [] }),
   );
   const reader = value(nameLockedReader(store, pkg("app-a"), []));
-  const now: { said: RemovalSaid | null; stands: boolean } = { said: null, stands: true };
-  value(registerLocks(store, async () => "locked"));
+  const now: { said: RemovalSaid | null; stands: boolean; judged: LockJudged } = {
+    ...{ said: null, stands: true, judged: "locked" },
+  };
+  value(registerLocks(store, async () => now.judged));
   value(registerHoldCheck(store, async () => now.stands));
   const removals = () => lockedRemovals(reader, START, 0, 100).removals;
   let made = 0;
@@ -97,6 +101,32 @@ export const Cases = casesObject({
     const alone = await goes(after("D3"));
     assert.equal(alone.told, alone.removal);
   },
+
+  "what follows is let go by a no of what it follows alone, and not where the call, or what went since, says otherwise":
+    async (state) => {
+      const { store, now, removals, attempt, goes } = setUp(state);
+      registerRemovalSaid(store, () => now.said);
+      // A call's "No" is of its own act, and of D1 nothing tells what was answered.
+      now.said = no();
+      const unknown = await goes(after("D1"));
+      assert.equal(unknown.told, unknown.removal);
+
+      assert.equal((await goes(on("D2"))).told, null);
+      now.said = yes();
+      const said = await goes(after("D2"));
+      assert.equal(said.told, said.removal);
+
+      // A passage of D3 was locked, with a "No"; then all of D3 went for good, with a "Yes", and left no copy.
+      now.said = no();
+      const passage = await goes(on("D3"));
+      now.said = yes();
+      now.judged = "free";
+      value(await attempt(on("D3"), true));
+      now.said = null;
+      now.judged = "locked";
+      assert.equal((await goes(after("D3"))).told, passage.removal);
+      assert.equal(removals().find(({ removal }) => removal === passage.removal)?.told, null);
+    },
 
   "two acts are never one: neither by the number of a commit that was undone, nor by an answer that came while one waited":
     async (state) => {

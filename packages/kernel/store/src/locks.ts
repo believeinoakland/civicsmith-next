@@ -30,9 +30,10 @@ import { columnsOf, Handle, type RootTransaction, type StoreState, Tx, tableExis
 import { type Kept, keptTables } from "./watch.ts";
 
 /** The commits in which something was locked. `told` is 0 where a member answered that what went can't tell who a source
- *  is; where one answered else, or nothing, the number of the act's first such commit; and empty where no member's call
- *  removed it, as in a line of before answers were kept. So only a 0 lets a copy go to a lawyer, and what is missing holds
- *  it back. */
+ *  is, and -1 where they did and something went by the same id since, with no copy and no such answer: then what follows
+ *  has none. Where one answered else, or nothing, it is the number of the act's first such commit; and it is empty where
+ *  nobody was asked, as in a line of before answers were kept. So only these two let a copy go to a lawyer, and what is
+ *  missing holds it back. Who removed something, and on what ground, its tombstone says, and is kept here no second time. */
 export const LOCKED = "store__locked";
 /** The ids a commit's removal was of as a whole: what it was asked over, a member's own thing, or what it follows. */
 export const IDS = "store__locked_ids";
@@ -49,7 +50,7 @@ const WENT = "store__locked_went";
 const TOLD = "store__locked_told";
 
 const SCHEMA = [
-  `CREATE TABLE IF NOT EXISTS ${LOCKED} (n INTEGER PRIMARY KEY AUTOINCREMENT, project TEXT, by_actor TEXT, at TEXT, ground TEXT, told INTEGER)`,
+  `CREATE TABLE IF NOT EXISTS ${LOCKED} (n INTEGER PRIMARY KEY AUTOINCREMENT, project TEXT, at TEXT, told INTEGER)`,
   `CREATE TABLE IF NOT EXISTS ${IDS} (removal INTEGER NOT NULL, id TEXT NOT NULL)`,
   `CREATE INDEX IF NOT EXISTS ${IDS}__by_id ON ${IDS} (id)`,
   `CREATE TABLE IF NOT EXISTS ${ROWS} (n INTEGER PRIMARY KEY AUTOINCREMENT, removal INTEGER, table_name TEXT)`,
@@ -215,11 +216,13 @@ function guard(root: RootTransaction, { physical, table }: Kept): void {
     state.exec(`CREATE TRIGGER ${guardOf(physical, event)} BEFORE ${event} ON ${physical} BEGIN ${copied}; END`);
   going.guarded.add(physical);
 }
+/** Whether the table of what was locked has a place for what was answered, as one made before answers were kept hasn't. */
+export const keepsAnswers = (state: StoreState): boolean => columnsOf(state, LOCKED).includes("told");
 function begin(state: StoreState): number {
   makeTables(state);
   // Tables made before answers were kept have no such column. It is looked for each time, since a commit that added it
   // may have been undone.
-  if (!columnsOf(state, LOCKED).includes("told")) state.exec(`ALTER TABLE ${LOCKED} ADD COLUMN told INTEGER`);
+  if (!keepsAnswers(state)) state.exec(`ALTER TABLE ${LOCKED} ADD COLUMN told INTEGER`);
   return Number(state.exec(`INSERT INTO ${LOCKED} DEFAULT VALUES RETURNING n`)[0]?.n);
 }
 
@@ -299,11 +302,15 @@ export function settleGoing({ store: state, going, attribution, handle, wrote }:
   if (going.destroys) return;
   if (asked.isFree) {
     if (!wrote || asked.ids.length === 0) return;
+    noteUnanswered(state, asked);
     makeTables(state);
     for (const id of asked.ids) noteWent(state, id);
     return;
   }
-  if (!asked.isLocking) return;
+  if (!asked.isLocking) {
+    if (wrote && !asked.isHeld) noteUnanswered(state, asked);
+    return;
+  }
   if (going.removal === null && files.length > 0) going.removal = begin(state);
   const { removal } = going;
   if (removal === null) return;
@@ -315,12 +322,10 @@ export function settleGoing({ store: state, going, attribution, handle, wrote }:
   const told = toldOf(state, going, removal);
   // Written anew, since what was destroyed in the same commit may have taken the line, which had no copy yet.
   state.exec(
-    `INSERT OR REPLACE INTO ${LOCKED} (n, project, by_actor, at, ground, told) VALUES (?, ?, ?, ?, ?, ?)`,
+    `INSERT OR REPLACE INTO ${LOCKED} (n, project, at, told) VALUES (?, ?, ?, ?)`,
     removal,
     handle.project,
-    by ?? attribution.actor,
     at,
-    grounds.has("confidential") ? "confidential" : null,
     told,
   );
   for (const id of asked.ids) state.exec(`INSERT INTO ${IDS} (removal, id) VALUES (?, ?)`, removal, id);
@@ -329,24 +334,28 @@ export function settleGoing({ store: state, going, attribution, handle, wrote }:
   // What is only cleared is told to nobody.
   if (by !== null) tell("confidential", true);
 }
-// What is noted of whether it may tell who a source is. The first of these: of what follows a removal that left a locked
-// copy, as that one's, and if any locked by its id is held back, by the number of the first that is; what the member of
-// the call answered; nothing.
+const BY_ID = `n IN (SELECT removal FROM ${IDS} WHERE id = ?)`;
+// What is noted of whether it may tell who a source is. What follows a removal has that one's answer: held back if any
+// locked by its id is, by the number of the first that is; else let go, unless the call it goes in says that it may tell;
+// and where none is locked by that id, nothing tells what was answered of it, and a call's "No" may be of something else.
 function toldOf(state: StoreState, going: Going, removal: number): number | null {
   const { follows, said } = going.asked;
+  const isNo = said !== null && said.mayTell === false;
   if (follows !== null) {
-    const before = state.exec(
-      `SELECT n, told FROM ${LOCKED} WHERE n IN (SELECT removal FROM ${IDS} WHERE id = ?) ORDER BY n`,
-      follows,
-    );
-    const heldBack = before.find(({ told }) => told !== 0);
-    if (heldBack !== undefined) return Number(heldBack.told ?? heldBack.n);
-    if (before.length > 0) return 0;
+    const [first] = state.exec(`SELECT n, told FROM ${LOCKED} WHERE ${BY_ID} AND told IS NOT 0 ORDER BY n`, follows);
+    if (first !== undefined) return Number(first.told) > 0 ? Number(first.told) : Number(first.n);
+    if (said === null || isNo) return isNamed(state, IDS, follows) ? 0 : null;
   }
   if (said === null) return null;
-  if (said.mayTell === false) return 0;
+  if (isNo) return 0;
   going.isHeldBack = true;
   return state.heldBackAs.get(said) ?? removal;
+}
+// Something goes and leaves no copy, by which what follows it could tell that nobody answered "No" of it; an earlier copy
+// by the same id, as of a passage, would answer in its place.
+function noteUnanswered(state: StoreState, { follows, ids, said }: Asked): void {
+  if (follows !== null || said?.mayTell === false || !areMade(state) || !keepsAnswers(state)) return;
+  for (const id of ids) state.exec(`UPDATE ${LOCKED} SET told = -1 WHERE ${BY_ID} AND told = 0`, id);
 }
 /** Keeps the number that an act's locked copies count under, once a commit of it stands: one that is undone gives its
  *  number back, and the next act would get the same. */

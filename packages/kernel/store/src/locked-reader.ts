@@ -3,7 +3,7 @@
 import { type Id, type Instant, instantAt, type Outcome, type Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { LockedCopy, LockedReader, LockedReaderNamed, LockedRemoval, PackageName, Store } from "../contract.ts";
 import { bytesOfAll, rowOf } from "./engine.ts";
-import { areMade, FILES, IDS, LOCKED, ROWS, VALUES } from "./locks.ts";
+import { areMade, FILES, IDS, keepsAnswers, LOCKED, ROWS, VALUES } from "./locks.ts";
 import { accept, refuse } from "./outcome.ts";
 import { StoreState } from "./state.ts";
 import { type Kept, keptTables } from "./watch.ts";
@@ -56,7 +56,7 @@ export function lockedRemovals(
   // Written as the copies' own instants are, so that the two compare as text. One of a commit still open has none yet.
   const since = instantAt(Date.parse(from), "millisecond");
   const rows = state.exec(
-    `SELECT * FROM ${LOCKED} WHERE n > ? AND at >= ? ORDER BY n LIMIT ?`,
+    `SELECT n, at, project, ${keepsAnswers(state) ? "told" : "NULL AS told"} FROM ${LOCKED} WHERE n > ? AND at >= ? ORDER BY n LIMIT ?`,
     fromOf(after),
     since,
     mostOf(limit),
@@ -70,8 +70,8 @@ export function lockedRemovals(
       files: state
         .exec(`SELECT DISTINCT digest, whose FROM ${FILES} WHERE removal = ?`, Number(n))
         .map(({ digest, whose }) => ({ digest: String(digest) as Sha256Hex, of: String(whose) })),
-      // Only a 0 is a "No". An empty one, or a table that has no such column, counts by itself.
-      told: told === 0 ? null : Number(told ?? n),
+      // Only a 0 or a -1 is a "No". An empty one, or a table that has no such column, counts by itself.
+      told: told === 0 || told === -1 ? null : Number(told ?? n),
     }),
   );
   return { removals, next: removals.at(-1)?.removal ?? fromOf(after) };
