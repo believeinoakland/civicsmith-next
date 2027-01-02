@@ -243,7 +243,7 @@ export function asks(
   const project = projectOf(address);
   const found = lookedFor(memory.looking, now);
   const page = (turned: Turned) => ({ project, after: pageAt(turned), limit: PAGE });
-  const askedIn = (states: readonly ("surfaced" | "open")[], turned: Turned, limit: number) =>
+  const askedIn = (states: readonly ("surfaced" | "open" | "concluded")[], turned: Turned, limit: number) =>
     look(OPS.questions, {
       states,
       about: null,
@@ -264,7 +264,7 @@ export function asks(
     evidence: refreshed(look(OPS.whereEvidenceStands, page(memory.evidenceOn))),
     drawn: look(OPS.stances, { project, states: EVERY_STATE, after: null, limit: MOST }),
     raised: askedIn(["surfaced"], memory.raisedOn, PAGE),
-    askedHere: askedIn(["open"], [], MOST),
+    askedHere: askedIn(["open", "concluded"], [], MOST),
     cases: each(look(OPS.caseReadiness, page(memory.casesOn)), ({ cases }) =>
       cases.items.flatMap((one) =>
         one.case === null ? [] : [look(OPS.docketOwes, { case: one.case, after: null, limit: PAGE })],

@@ -7,6 +7,7 @@ import type { SearchAnswer } from "@civicsmith/slice-find";
 import type { DefinitionRead, Instance, ProgressionNamed } from "@civicsmith/substrate-calendar";
 import type { EntityKind, Page, Removed } from "@civicsmith/substrate-entities";
 import type { DatedFact, Event, EventPutRight, RelationRead, Sequence, Timeline } from "@civicsmith/substrate-time";
+import type { Chosen } from "@civicsmith/ui-apart";
 import {
   type Ask,
   called,
@@ -214,13 +215,15 @@ export type FactAsked =
   | { readonly removed: readonly RemovedFrom[] };
 export type DatedRead = Bundle<Page<{ readonly document: string }> & Removed, Readonly<Record<string, FactAsked>>>;
 export type FlowAsked = { readonly flow: DefinitionRead };
-type Label = { readonly id: string; readonly label: string | null; readonly kind: EntityKind | null };
+export type Label = { readonly id: string; readonly label: string | null; readonly kind: EntityKind | null };
 /** What is read of the links of the events on a line; none are asked for where the line has no event. */
 export type LinksAsked = { readonly links?: Named<readonly RelationRead[]> };
 export type LinksRead = Bundle<Timeline, LinksAsked>;
 export type Reads = {
   readonly line?: Bundle<Timeline, Readonly<Record<string, LineAsked>>>;
   readonly subjects?: readonly Label[];
+  /** What tells those of them apart that share a name, by their ids, while an event of some of them is recorded. */
+  readonly among?: Readonly<Record<string, Reading<Chosen>>>;
   readonly links?: LinksRead;
   /** The one event that the address names and nothing else, with the names of what it rests on, and what is
    *  told of those it names. */

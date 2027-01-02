@@ -99,6 +99,7 @@ export const timelineOf = (ids: readonly string[], flow: string | null = null): 
 export const dueDateOf = (id: string, occurrence: string | null = null): string =>
   screenAddress(AT.dueDate, { subject: id, within: occurrence });
 export const proceedingAt = (id: string): string => screenAddress(AT.proceeding, { subject: id });
+export const projectAt = (id: string): string => screenAddress(["app", "project", ":subject"], { subject: id });
 /** A money trail, one figure, or what the record holds of the money of somebody or something, by the id. */
 export const moneyAt = (id: string): string => screenAddress(AT.money, { subject: id });
 /** A calculation; what one is to be worked out from, by its id; or, by its key, a table read in or a random sample. */
@@ -737,6 +738,9 @@ export function daysOf(value: string): readonly [first: string, last: string] | 
     to === null || to === "unknown" ? "9999" : `${to.on}${"-12-31".slice(to.on.length - 4)}`,
   ];
 }
+/** The last day that `daysOf` gives, as the calendar has it: a month's comes as its 31st. */
+export const realDay = (day: string): string =>
+  day.replace(/-31$/, () => `-${new Date(Date.UTC(Number(day.slice(0, 4)), Number(day.slice(5, 7)), 0)).getUTCDate()}`);
 /** The first and the last whole day of a span, `null` for an end left open; or `null` where they aren't known as days: a
  *  time of a day, a day that is only about then or perhaps, one of several, or an end that isn't known. */
 // canon:8ghvb1 — Undetermined is a first-class answer
@@ -815,7 +819,12 @@ export const inOrder = (value: unknown): string =>
 /** A quiet sentence. */
 export const note = (word: Phrase): View => layout("note", said(word));
 
-// ---- what is overdue ----
+// ---- how a duty stands ----
+
+/** By what it is told how a duty, or a step of a flow, stands. It is said wherever one is told, to everybody alike and
+ *  whatever it says: standing only where something is hidden, it would tell that something is. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export const standsBy = (): View => note("screen.subject.stands-by");
 
 /** What is said beside anything overdue: that it was noticed, and that this asks a question and finds nobody at fault. */
 // canon:5wvpvb — "Overdue" raises a question, shown as "Noticed" with its derivation, and never asserts a violation

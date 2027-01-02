@@ -17,8 +17,8 @@ import {
   type View,
   type ViewPart,
 } from "@civicsmith/ui-shell";
-import { projectsOf } from "./calculation-asking.ts";
 import { askTables, chooseTable } from "./calculation-tables.ts";
+import { projectsOf } from "./joined.ts";
 import { OPS } from "./ops.ts";
 import { atTimes, menu, menuAtOnce, note, tableAt } from "./parts.ts";
 import { askPowers } from "./person-powers.ts";

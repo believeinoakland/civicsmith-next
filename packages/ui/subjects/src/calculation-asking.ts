@@ -2,14 +2,11 @@
 // its file, and what a remark on a spreadsheet means. Each request comes to the member, who does the work or starts the
 // assistant on it, and it names what they chose and nothing else.
 
-import type { ProjectStanding } from "@civicsmith/kernel-authority";
 import type { LintKind } from "@civicsmith/substrate-analysis";
 import type { AnalysisAsked } from "@civicsmith/substrate-analysis-proposals";
 import type { Table } from "@civicsmith/substrate-datasets";
 import {
   act,
-  type Choice,
-  called,
   form,
   type Given,
   layout,
@@ -25,15 +22,15 @@ import { at, line, sourceIn } from "./calculation-fields.ts";
 import type { From } from "./calculation-forms.ts";
 import { type CalculationView, cleared } from "./calculation-page.ts";
 import { chooseTable } from "./calculation-tables.ts";
+import { isOut, projectsOf } from "./joined.ts";
 import { OPS } from "./ops.ts";
 import { AT, atTimes, gapless, menu, note } from "./parts.ts";
 
-const SEES: readonly ProjectStanding["position"][] = ["joined", "owner"];
-/** The member's projects to choose from, each by its name. */
-export const projectsOf = (all: readonly ProjectStanding[]): readonly Choice[] =>
-  all
-    .filter(({ position }) => SEES.includes(position))
-    .map(({ project, name }) => ({ value: project as string, words: called(name) }));
+/** Who will be able to read a calculation, said before it is made from what is of this project, or of none; and that it is
+ *  made in none where the member was read not to have joined that one. */
+// canon:x6e7zq — Calculation
+export const whoReads = ({ readings }: CalculationView, of: string | null): View =>
+  note(isOut(readings.projects, of) ? "screen.calculation.start-not-joined" : "screen.calculation.start-who-sees");
 /** The project a request is for: what is limited to one is read in that one alone. None is chosen for the member. */
 // canon:4d7cme — A run names its context: a question, a project, or the team's record alone
 export function forWhichProject(view: CalculationView): ViewPart {

@@ -52,6 +52,7 @@ import { factsOn, removing } from "./person-facts.ts";
 import { followOn } from "./person-follow.ts";
 import { askGraph, connectionsOn } from "./person-graph.ts";
 import { linesOn, partIn } from "./person-lines.ts";
+import { numbersOn } from "./person-numbers.ts";
 import { keepsKey, ORIGINS, officesIn, officesOn, whoKey } from "./person-offices.ts";
 import { askOutside, outsideOn } from "./person-outside.ts";
 import type {
@@ -178,6 +179,9 @@ function askMore(
       }),
       (all) => askStatedNamed(all.map((one) => one.id)),
     ),
+    numbers: named(look(OPS.readEntity, { entity: id }), ({ identifiers }) => ({
+      documents: identifiers.flatMap(({ basis }) => (basis === null ? [] : [basis.document])),
+    })),
     documents: named(
       look(OPS.concerns, { entity: id, after: after(memory.turned.documents), limit: DOCUMENTS }),
       ({ items }) => ({ documents: items.map(({ document }) => document) }),
@@ -258,7 +262,7 @@ function askMore(
 }
 
 const SOURCES: readonly SourceKey[] = [
-  ...(["state", "tie", "claim-a", "claim-b", "outside", "duty", "names", "sector"] as const),
+  ...(["state", "tie", "claim-a", "claim-b", "outside", "duty", "names", "sector", "number"] as const),
 ];
 const WHOM: readonly WhomKey[] = ["state", "tie", "claim", "outside"];
 
@@ -318,7 +322,7 @@ export const person: Screen<Reads, Memory> = {
     },
     source: {
       ...{ state: NOWHERE, tie: NOWHERE, "claim-a": NOWHERE, "claim-b": NOWHERE, outside: NOWHERE, duty: NOWHERE },
-      ...{ names: NOWHERE, sector: NOWHERE },
+      ...{ names: NOWHERE, sector: NOWHERE, number: NOWHERE },
     },
     whom: { state: NOWHERE, tie: NOWHERE, claim: NOWHERE, outside: NOWHERE },
     law: NOWHERE,
@@ -336,6 +340,7 @@ export const person: Screen<Reads, Memory> = {
     stated: "",
     made: {
       ...{ state: 0, tie: 0, claim: 0, alias: 0, body: 0, register: 0, remove: 0, outside: 0, names: 0, sector: 0 },
+      number: 0,
     },
     unmatched: [],
     elsewhere: [],
@@ -413,6 +418,7 @@ export const person: Screen<Reads, Memory> = {
       dutiesOn(part),
       outsideOn(part),
       linesOn(part, together(factsOn(part), addStatement(part), followOn(part))),
+      numbersOn(part),
       eventsOn(part),
       saysOn(part),
       sameOn(part),

@@ -26,7 +26,7 @@ import {
   type ViewPart,
   written,
 } from "@civicsmith/ui-shell";
-import { askWhereItIs } from "./calculation-asking.ts";
+import { askWhereItIs, whoReads } from "./calculation-asking.ts";
 import { dataFields, dataGiven, UNITS } from "./calculation-data.ts";
 import { at, line, sourceIn } from "./calculation-fields.ts";
 import {
@@ -53,6 +53,7 @@ import {
   TYPES,
 } from "./calculation-page.ts";
 import { chooseTable } from "./calculation-tables.ts";
+import { focusSent } from "./joined.ts";
 import type { FactLabels } from "./money-page.ts";
 import { OPS } from "./ops.ts";
 import {
@@ -561,9 +562,12 @@ export function askedFor(view: CalculationView, from: From, given: Given): Asked
     methodNote: typed("note") || null,
     evidenceOf: again?.evidenceOf ?? [],
     // canon:j5jjrt — Calculations, tables, frozen sets, draws and workbooks are records of the team, with the project they were made in as focus
-    focus: again?.focus ?? ("money" in from ? (from.focus as Calculation["focus"]) : null),
+    focus: focusSent(view.readings.projects, projectOf(from)),
   };
 }
+/** The project of what the form works from. */
+const projectOf = (from: From): Calculation["focus"] =>
+  standingOf(from)?.focus ?? ("money" in from ? (from.focus as Calculation["focus"]) : null);
 /** What a trial takes of it: all but what is only written beside a result. */
 export const trialOf = ({
   methodNote: _,
@@ -689,7 +693,7 @@ export function workOut(
   );
 }
 /** Creating the calculation that the form comes to, with how the member worked it out. */
-function creating(view: CalculationView, from: From): readonly View[] {
+function creating(view: CalculationView, from: From): readonly ViewPart[] {
   const { memory, remember, go } = view;
   const options = {
     label: "screen.calculation.work",
@@ -707,6 +711,7 @@ function creating(view: CalculationView, from: From): readonly View[] {
       takes: "lines",
       ownWords: true,
     }),
+    whoReads(view, projectOf(from)),
     layout(
       "acts",
       act(OPS.createCalculation, {
@@ -750,6 +755,7 @@ export function aWorkbook(view: CalculationView): View {
     sourceIn(view, "workbook", "screen.calculation.workbook-document"),
     line(view, "question", "screen.calculation.question", "screen.calculation.question-help", true),
     periodFields(view),
+    whoReads(view, null),
     layout(
       "acts",
       act(OPS.addWorkbook, {

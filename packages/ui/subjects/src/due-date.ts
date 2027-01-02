@@ -6,7 +6,7 @@ import type { SearchAnswer } from "@civicsmith/slice-find";
 import type { DueAsk, DueProposed } from "@civicsmith/substrate-calendar";
 import type { CitedPassage, Page } from "@civicsmith/substrate-entities";
 import type { NormRead } from "@civicsmith/substrate-norm-binding";
-import type { InForceAnswer } from "@civicsmith/substrate-norms";
+import type { InForceTold } from "@civicsmith/substrate-norms";
 import type {
   EventOutside,
   Obligation,
@@ -118,8 +118,10 @@ import {
   placeSaid,
   powerAt,
   proceedingAt,
+  realDay,
   removedSaid,
   standardAt,
+  standsBy,
   thisMinute,
   timelineOf,
   today,
@@ -176,7 +178,7 @@ type DutyAsked =
   | { readonly ahead: Times }
   | { readonly limit: Known }
   | { readonly norm: NormRead }
-  | { readonly inForce: InForceAnswer }
+  | { readonly inForce: InForceTold }
   | { readonly statuses: StatusesRead }
   | { readonly words: Words };
 type Reads = PlacesRead &
@@ -255,11 +257,8 @@ export function windowOf(trigger: Obligation["fields"]["trigger"], now: () => nu
   const days = trigger.kind === "date" ? daysOf(trigger.date.value) : null;
   return days === null || days[0] === "" || days[1] === "9999"
     ? daysAhead(now, YEARS)
-    : { from: days[0], to: days[1].replace(/-31$/, `-${lastOf(days[1])}`) };
+    : { from: days[0], to: realDay(days[1]) };
 }
-/** The last day of a month, given as its 31st. */
-const lastOf = (day: string): number =>
-  new Date(Date.UTC(Number(day.slice(0, 4)), Number(day.slice(5, 7)), 0)).getUTCDate();
 
 const askBeside = (obligation: string, shown: string | null, now: () => number): Ask<NonNullable<Reads["beside"]>> =>
   bundled(look(OPS.readObligation, { obligation, at: utcDay(now()) }), ({ fields }) => {
@@ -449,6 +448,21 @@ const wentOutside = (all: readonly EventOutside[]): readonly RemovedFrom[] =>
 /** Whether the passage that states a duty's day was found to give it: as its last version has it. */
 const dueInTextOf = ({ versions }: Obligation): boolean | null | undefined => versions.at(-1)?.dueInText;
 
+/** What was recorded against the rule that a duty rests on, or that states its day, and counts no more: of each event the
+ *  page tells by whom, and why. */
+// canon:c8rw4e — The member corrects a wrong match going forward, with notice
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+function undoneSaid(behind: Shown["undone"], ofDay: InForceTold | null): ViewPart {
+  const each = behind?.is === "read" ? behind.value : [];
+  const undone = each.flatMap((one) => (one.is === "read" ? (one.value.undone ?? []) : []));
+  const isUnread = [behind, ...each].some((one) => one?.is === "refused" || one?.is === "unreached");
+  return [
+    wentDates([...undone, ...(ofDay?.undone ?? [])], "screen.due-date.undone-withdrawn"),
+    // canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
+    isUnread ? note("screen.due-date.undone-unread") : null,
+  ];
+}
+
 /** One time a duty falls due, and how that was worked out. */
 // canon:dcj59h — The derivation shown names the source in force, the trigger date, the due date and the search level, for a met occurrence too
 function occurrence(view: DueView, one: Shown, duty: Named<Obligation>, removed: readonly RemovedFrom[]): View {
@@ -462,7 +476,7 @@ function occurrence(view: DueView, one: Shown, duty: Named<Obligation>, removed:
   const counted = dueInText === false ? null : doubtOnDue(one, undefined);
   const windows = [{ from: null, to: null }, windowOf(given.fields.trigger, view.now)];
   const dayLaw = besideOf(view, DAY_LAW_HELD);
-  const dayLawWent = dayLaw?.is === "read" && "inForce" in dayLaw.value ? (dayLaw.value.inForce.removed ?? []) : [];
+  const ofDay = dayLaw?.is === "read" && "inForce" in dayLaw.value ? dayLaw.value.inForce : null;
   return together(
     layout(
       "acts",
@@ -482,7 +496,10 @@ function occurrence(view: DueView, one: Shown, duty: Named<Obligation>, removed:
       windows,
       atTimes(view.readings.happened),
     ),
-    removedSaid([...removed, ...wentOf(one), ...given.passagesRemoved, ...dayLawWent], view.liking.language),
+    removedSaid(
+      [...removed, ...wentOf(one), ...given.passagesRemoved, ...(ofDay?.removed ?? [])],
+      view.liking.language,
+    ),
     section(
       "screen.due-date.how",
       together(
@@ -514,6 +531,7 @@ function occurrence(view: DueView, one: Shown, duty: Named<Obligation>, removed:
           ...lawOfDaySaid(view, given.fields),
           ["screen.due-date.looked-in", said(codeWord("dimension", derivation.level))],
         ]),
+        undoneSaid(one.undone, ofDay),
         workedOut(due, {
           doubt: doubt === null ? counted : inLine(doubt, counted),
           isUnfound: dueInText === false || one.isDueUnfound === true,
@@ -529,7 +547,7 @@ function occurrence(view: DueView, one: Shown, duty: Named<Obligation>, removed:
 
 /** A time it falls due, or an act outside its limits, with what the amounts behind it are called, and the event matched to
  *  the one shown alone. */
-type WithLabels = { readonly [K in "labels" | "matched" | "cited"]: Times[K] | undefined };
+type WithLabels = { readonly [K in "labels" | "matched" | "cited" | "undone"]: Times[K] | undefined };
 type Shown = Occurrence & WithLabels;
 /** The times a duty falls due, those past and those to come, each once; and what of them could not be read. */
 function timesOf({ readings }: DueView): Reading<{
@@ -554,7 +572,10 @@ function timesOf({ readings }: DueView): Reading<{
     every.filter(({ key }, nth) => every.findIndex((one) => one.key === key) === nth);
   const labeled = <T>(of: (times: Times) => readonly T[]): readonly (T & WithLabels)[] =>
     both.flatMap((times) =>
-      of(times).map((one) => ({ ...one, labels: times.labels, matched: times.matched, cited: times.cited })),
+      of(times).map((one) => ({
+        ...one,
+        ...{ labels: times.labels, matched: times.matched, cited: times.cited, undone: times.undone },
+      })),
     );
   return {
     is: "read",
@@ -1083,7 +1104,7 @@ export const dueDate: Screen<Reads, Memory> = {
                     note("screen.due-date.power"),
                     layout("links", link(powerAt(subject), withIcon("standard", said("screen.due-date.to-power")))),
                   )
-                : ofDuty(view, subject, within),
+                : together(standsBy(), ofDuty(view, subject, within)),
               held !== null
                 ? isPower
                   ? null

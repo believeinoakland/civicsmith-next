@@ -69,6 +69,7 @@ import {
   proceedingAt,
   removedSaid,
   standardAt,
+  standsBy,
   thisMinute,
   timelineOf,
   today,
@@ -402,75 +403,78 @@ function ordersOn(view: ProceedingView, id: string): View {
         const owed = labels?.is === "read" && "labels" in labels.value ? labels.value.labels : [];
         return obligations.length === 0
           ? note("screen.proceeding.orders-none")
-          : layout(
-              "sheet",
-              ...obligations.map(({ obligation, obligor, modality, dueInText, occurrences, unread }) => {
-                const act = acts.find((one) => one.id === obligation)?.name?.act;
-                const whose = owed.find((one) => one.id === obligor);
-                // The op tells those that have come: the next one still to come is asked for beside it.
-                const later = more[aheadKey(obligation)];
-                const ahead = later?.is === "read" && "ahead" in later.value ? later.value.ahead : null;
-                const next = ahead?.occurrences.find(({ key }) => !occurrences.some((one) => one.key === key));
-                const due = [...occurrences, ...(next === undefined ? [] : [{ ...next, ...next.derivation }])];
-                return row({
-                  key: obligation,
-                  mark: withIcon("todo"),
-                  words:
-                    act === undefined
-                      ? together(
-                          said(codeWord("obligations", modality)),
-                          ...(names?.is === "read" ? [] : [called(" · "), untoldOf(names)]),
-                        )
-                      : written(act),
-                  beneath: [
-                    whose === undefined
-                      ? untoldOf(labels)
-                      : whose.label === null || whose.kind === null
-                        ? said("screen.subject.no-name")
-                        : entityThing({ id: obligor, label: whose.label, kind: whose.kind }),
-                    // canon:8ghvb1 — Undetermined is a first-class answer
-                    ...due.map((one) =>
-                      inLine(
-                        dueInLine(one.due),
-                        together(
-                          said(codeWord("obligations", one.state)),
-                          one.reason === null ? null : together(gapless, said(codeWord("obligations", one.reason))),
-                        ),
-                        doubtOnDue(one, dueInText),
-                        doubtOnForce(one.state, one.sourceInForce),
-                        endedSaid(one.sourceEnded),
-                        link(dueDateOf(obligation, one.key), said("screen.proceeding.worked-out")),
-                      ),
-                    ),
-                    modality === "power"
-                      ? link(powerAt(obligation), said("screen.due-date.to-power"))
-                      : ahead === null
-                        ? said(
-                            later === undefined || later.is === "waiting"
-                              ? "screen.proceeding.ahead-waiting"
-                              : "screen.proceeding.ahead-unread",
+          : together(
+              standsBy(),
+              layout(
+                "sheet",
+                ...obligations.map(({ obligation, obligor, modality, dueInText, occurrences, unread }) => {
+                  const act = acts.find((one) => one.id === obligation)?.name?.act;
+                  const whose = owed.find((one) => one.id === obligor);
+                  // The op tells those that have come: the next one still to come is asked for beside it.
+                  const later = more[aheadKey(obligation)];
+                  const ahead = later?.is === "read" && "ahead" in later.value ? later.value.ahead : null;
+                  const next = ahead?.occurrences.find(({ key }) => !occurrences.some((one) => one.key === key));
+                  const due = [...occurrences, ...(next === undefined ? [] : [{ ...next, ...next.derivation }])];
+                  return row({
+                    key: obligation,
+                    mark: withIcon("todo"),
+                    words:
+                      act === undefined
+                        ? together(
+                            said(codeWord("obligations", modality)),
+                            ...(names?.is === "read" ? [] : [called(" · "), untoldOf(names)]),
                           )
-                        : due.length > 0
-                          ? null
-                          : together(
-                              said("screen.proceeding.no-day"),
-                              called(" · "),
-                              link(dueDateOf(obligation), said("screen.proceeding.worked-out")),
-                            ),
-                    due.some(({ state: at }) => at === "overdue") ? noticed() : null,
-                    removedSaid(
-                      [
-                        ...occurrences.flatMap((one) => wentOf({ ...one, derivation: one })),
-                        ...(ahead === null
-                          ? []
-                          : [...ahead.removed, ...[...ahead.occurrences, ...ahead.undated].flatMap(wentOf)]),
-                      ],
-                      view.liking.language,
-                    ),
-                    unread.length === 0 ? null : said("screen.due-date.unread"),
-                  ],
-                });
-              }),
+                        : written(act),
+                    beneath: [
+                      whose === undefined
+                        ? untoldOf(labels)
+                        : whose.label === null || whose.kind === null
+                          ? said("screen.subject.no-name")
+                          : entityThing({ id: obligor, label: whose.label, kind: whose.kind }),
+                      // canon:8ghvb1 — Undetermined is a first-class answer
+                      ...due.map((one) =>
+                        inLine(
+                          dueInLine(one.due),
+                          together(
+                            said(codeWord("obligations", one.state)),
+                            one.reason === null ? null : together(gapless, said(codeWord("obligations", one.reason))),
+                          ),
+                          doubtOnDue(one, dueInText),
+                          doubtOnForce(one.state, one.sourceInForce),
+                          endedSaid(one.sourceEnded),
+                          link(dueDateOf(obligation, one.key), said("screen.proceeding.worked-out")),
+                        ),
+                      ),
+                      modality === "power"
+                        ? link(powerAt(obligation), said("screen.due-date.to-power"))
+                        : ahead === null
+                          ? said(
+                              later === undefined || later.is === "waiting"
+                                ? "screen.proceeding.ahead-waiting"
+                                : "screen.proceeding.ahead-unread",
+                            )
+                          : due.length > 0
+                            ? null
+                            : together(
+                                said("screen.proceeding.no-day"),
+                                called(" · "),
+                                link(dueDateOf(obligation), said("screen.proceeding.worked-out")),
+                              ),
+                      due.some(({ state: at }) => at === "overdue") ? noticed() : null,
+                      removedSaid(
+                        [
+                          ...occurrences.flatMap((one) => wentOf({ ...one, derivation: one })),
+                          ...(ahead === null
+                            ? []
+                            : [...ahead.removed, ...[...ahead.occurrences, ...ahead.undated].flatMap(wentOf)]),
+                        ],
+                        view.liking.language,
+                      ),
+                      unread.length === 0 ? null : said("screen.due-date.unread"),
+                    ],
+                  });
+                }),
+              ),
             );
       }),
       layout(

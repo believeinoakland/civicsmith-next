@@ -41,14 +41,7 @@ import {
   written,
 } from "@civicsmith/ui-shell";
 import { actsOn, askActs, isOfDuty, usesIn } from "./acts-table.ts";
-import {
-  askAboutRemark,
-  askHow,
-  askWhatColumnsHold,
-  forWhichProject,
-  projectsOf,
-  whereItWaits,
-} from "./calculation-asking.ts";
+import { askAboutRemark, askHow, askWhatColumnsHold, forWhichProject, whereItWaits } from "./calculation-asking.ts";
 import {
   askColumns,
   askMeasure,
@@ -425,6 +418,14 @@ const doubtOf = ({ engine, status }: Calculation): ViewPart =>
     ? said(`screen.calculation.status-${status}`)
     : null;
 
+/** What a tied cell was compared with: a table's own cells, or a figure that a member entered, which is never told as its
+ *  source's. */
+// canon:mq0fdw — Each bound cell is compared with its source, and a binding that differs is shown as differing, never corrected or refused
+const COMPARED = {
+  table: ["screen.calculation.cells-agree", "screen.calculation.cells-differ"],
+  figure: ["screen.calculation.cells-agree-entered", "screen.calculation.cells-differ-entered"],
+} as const;
+
 /** A member's spreadsheet: what each input cell is tied to and whether they agree, what was found each time it was worked
  *  out again, the usual faults looked for, how it was made, and a second member's check. */
 // canon:4zqt8h — A workbook's grade facts: bound inputs by capture, unbound inputs as testimony, formula results undetermined
@@ -442,6 +443,7 @@ function workbookOn(view: CalculationView, whole: Calculation, { given, names }:
             "sheet",
             ...bindings.map(({ id, sheet, range, source, withdrawn, passagesUndetermined, inText }) => {
               const told = comparisons.find(({ binding }) => binding === id);
+              const [agree, differ] = COMPARED["figure" in source ? "figure" : "table"];
               return row({
                 key: id,
                 mark: withIcon("connection"),
@@ -465,10 +467,8 @@ function workbookOn(view: CalculationView, whole: Calculation, { given, names }:
                   ...(told === undefined
                     ? []
                     : [
-                        said({ key: "screen.calculation.cells-agree", values: { count: told.agree } }),
-                        told.differ === 0
-                          ? null
-                          : said({ key: "screen.calculation.cells-differ", values: { count: told.differ } }),
+                        said({ key: agree, values: { count: told.agree } }),
+                        told.differ === 0 ? null : said({ key: differ, values: { count: told.differ } }),
                         ...told.differing.map(({ cell, held, source: from }) => called(`${cell}: ${held} – ${from}`)),
                       ]),
                 ],
@@ -799,14 +799,8 @@ const overFigures = (reading: CalculationView["readings"]["overFigures"]): Readi
   return asked.is !== "read" ? asked : (asked.value ?? { is: "waiting" });
 };
 
-/** A trail's figures, with its project, which what is worked out from them is then of; but with none where the member was
- *  read to take no part in it, since only who does may name it. */
-// canon:j5jjrt — Calculations, tables, frozen sets, draws and workbooks are records of the team, with the project they were made in as focus
-function ofTrail({ readings }: CalculationView, { included, focus }: MoneySet): From {
-  const own = isRead(atTimes(readings.projects));
-  const isOut = own !== null && !projectsOf(own).some(({ value }) => value === focus);
-  return { money: included.map(({ fact }) => fact), focus: isOut ? null : focus };
-}
+/** A trail's figures, with its project, which what is worked out from them is then of, for whoever has joined it. */
+const ofTrail = ({ included, focus }: MoneySet): From => ({ money: included.map(({ fact }) => fact), focus });
 
 /** The parts of a page that is of no calculation: a table, a trail, a sample, or nothing yet. */
 function begin(view: CalculationView, of: ReturnType<typeof ofAddress>): View {
@@ -831,13 +825,13 @@ function begin(view: CalculationView, of: ReturnType<typeof ofAddress>): View {
               "screen.calculation.work",
               set === null || set.included.length === 0
                 ? note("screen.calculation.trail-empty")
-                : workOut(view, ofTrail(view, set)),
+                : workOut(view, ofTrail(set)),
             ),
             set === null || set.included.length === 0
               ? null
               : together(
                   layout("acts", opens(view, "ask", "screen.calculation.ask")),
-                  memory.form === "ask" ? formsOn(view, ofTrail(view, set)) : null,
+                  memory.form === "ask" ? formsOn(view, ofTrail(set)) : null,
                   askedHere(view, { but: [] }),
                   overThis(view, overFigures(readings.overFigures), "screen.calculation.over-figures"),
                 ),
@@ -909,6 +903,9 @@ const askRests = (calculation: string, { draw, turnedThings, turnedDraws }: Memo
     ]);
   });
 
+/** The forms that name a project, asked for or sent. */
+const IN_PROJECT: ReadonlySet<Memory["form"]> = new Set(["ask", "table", "remarks", "work", "measure"]);
+
 // canon:x6e7zq — Calculation
 export const calculation: Screen<Reads, Memory> = {
   id: "calculation",
@@ -979,7 +976,7 @@ export const calculation: Screen<Reads, Memory> = {
       ...((of.of === "nothing" || form === "ask" || (form === "bind" && memory.tied === "table")) && {
         tables: askTables(memory.turnedTables),
       }),
-      ...((of.of === "trail" || form === "ask" || form === "table" || form === "remarks") && {
+      ...((of.of === "trail" || of.of === "table" || (form !== "" && IN_PROJECT.has(form))) && {
         projects: look(OPS.ownProjects, {}),
       }),
       ...(of.of === "nothing" && {

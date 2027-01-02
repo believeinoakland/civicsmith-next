@@ -38,6 +38,8 @@ export type Reads = {
   readonly named: Beside<Answer<"readProject">, Labels>;
   /** What tells each of those the objective is about, or is to be, from another of the name. */
   readonly apart?: Beside<Answer<"readProject">, Chosen>;
+  /** The same of each that the aspiration opened names, as whoever revises it ticks them. */
+  readonly aimed?: Beside<Answer<"aspirations">, Chosen>;
   /** The flows that its condition asks for, by which their stages are named. */
   readonly flows: Beside<Answer<"readProject">, Answer<"readProgression">>;
   readonly aspirations: Beside<Answer<"aspirations">, Labels>;
@@ -135,6 +137,7 @@ export function asks(
   const project = projectOf(address);
   const found = lookedFor(memory.looking, now);
   const work = look(OPS.readProject, { project });
+  const aspirations = look(OPS.aspirations, { project, members: false, retired: true, after: null, limit: MOST });
   const needs = ({ condition }: Answer<"readProject">) =>
     (condition?.needs ?? []).flatMap((need) => (need.needs === "flow" ? [need] : []));
   return {
@@ -159,10 +162,17 @@ export function asks(
         look(OPS.readProgression, { key, version: null }),
       ),
     ),
-    aspirations: each(
-      look(OPS.aspirations, { project, members: false, retired: true, after: null, limit: MOST }),
-      ({ items }) => labels(items.flatMap(({ entities }) => entities.map(String)).slice(0, 500)),
+    aspirations: each(aspirations, ({ items }) =>
+      labels(items.flatMap(({ entities }) => entities.map(String)).slice(0, 500)),
     ),
+    ...(memory.open !== null &&
+      !isGoal(memory.open) && {
+        aimed: each(aspirations, ({ items }) =>
+          (items.find(({ aspiration }) => aspiration === memory.open)?.entities ?? [])
+            .slice(0, KNOWN)
+            .map((id) => askChosen(String(id), now)),
+        ),
+      }),
     contacts: look(OPS.contacts, { aspiration: null, after: null, limit: MOST }),
     // Which of them this objective serves is told by each goal alone, so as many are read as one read gives.
     goals: look(OPS.goals, { under: null, state: null, after: pageAt(memory.goalsOn), limit: MOST }),

@@ -3,22 +3,27 @@
 
 import { codeWord } from "@civicsmith/edge-words";
 import type { DatedFactKind, EventKind, EventRelationKind, EventStatus, Role } from "@civicsmith/substrate-time";
+import { alikeIn, askChosen, type Chosen, personsToTick } from "@civicsmith/ui-apart";
 import {
+  type Ask,
   act,
   type Choice,
-  called,
+  each,
   field,
   form,
   type Given,
   layout,
   link,
+  look,
   type Missing,
   type Phrase,
   press,
+  type Reading,
   said,
   section,
   state,
   strong,
+  taken,
   together,
   type View,
   type ViewPart,
@@ -36,6 +41,7 @@ import {
   isEvent,
   knownAt,
   knownIn,
+  type Label,
   recorded,
   restsOn,
   type TimelineView,
@@ -305,6 +311,21 @@ const chooseEvent = (view: TimelineView, label: Phrase): View => {
   );
 };
 
+/** How many of one name are told apart. */
+const AMONG_MOST = 20;
+const alikeAmong = (labels: readonly Label[]): readonly string[] =>
+  alikeIn(labels.flatMap(({ id, label }) => (label === null ? [] : [{ id, label, aliases: [] }])))
+    .slice(0, AMONG_MOST)
+    .map(({ id }) => id);
+/** What tells those of a timeline's things apart that share a name. */
+// canon:b2hfhj — There is one entity per person across every role and every source
+export const askAmong = (ids: readonly string[], now: () => number): Ask<Readonly<Record<string, Reading<Chosen>>>> =>
+  taken(
+    each(look(OPS.labelsOf, { ids }), (labels) => alikeAmong(labels).map((id) => askChosen(id, now))),
+    ({ given, each: came }) =>
+      Object.fromEntries(alikeAmong(given).map((id, nth) => [id, came[nth] ?? { is: "waiting" }])),
+  );
+
 // canon:dmcqcw — The member records an event from a cited passage
 function anEvent(view: TimelineView, things: readonly string[]): View {
   const { memory, remember, readings } = view;
@@ -313,13 +334,14 @@ function anEvent(view: TimelineView, things: readonly string[]): View {
   const subjects = atTimes(readings.subjects);
   const several = things.length > 1;
   const labels = subjects?.is === "read" ? subjects.value : [];
-  const about = things.map((id): Choice => {
+  const [among, alike] = [atTimes(readings.among) ?? ({ is: "waiting" } as const), alikeAmong(labels)];
+  const apart = (id: string): Reading<Chosen> | undefined =>
+    among.is === "read" ? among.value[id] : alike.includes(id) ? among : undefined;
+  const about = things.flatMap((id): readonly Choice[] => {
     const event = knownAt(view, id);
+    if (event !== undefined) return [{ value: id, words: eventSaid(event) }];
     const label = labels.find((one) => one.id === id)?.label ?? null;
-    return {
-      value: id,
-      words: event !== undefined ? eventSaid(event) : label === null ? said("screen.subject.no-name") : called(label),
-    };
+    return personsToTick({ given: { persons: [{ person: id, label }] }, each: [apart(id)] }).choices;
   });
   return form(
     menu(

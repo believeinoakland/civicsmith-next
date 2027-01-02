@@ -3,6 +3,7 @@
 // for good.
 
 import { codeWord } from "@civicsmith/edge-words";
+import { type Chosen, personsToTick } from "@civicsmith/ui-apart";
 import {
   act,
   type Choice,
@@ -15,6 +16,7 @@ import {
   type Missing,
   type Phrase,
   press,
+  type Reading,
   row,
   said,
   strong,
@@ -29,6 +31,7 @@ import { questionAt } from "./head.ts";
 import { OPS, type Takes } from "./ops.ts";
 import { documentName, projectNamed, space, untold, valueIn, valueOf } from "./parts.ts";
 import {
+  alikeAmong,
   entitiesOf,
   headKnown,
   knownIn,
@@ -275,16 +278,26 @@ function dividing(view: QuestionView, { given: question, each }: Naming<Question
     const limited = knowingly(view, "divide");
     const persons = naming(view, "divide");
     const labels = toldOf(known, labelsAsk(entitiesOf(question)).key, "labels")?.labels ?? [];
+    const alike = alikeAmong({ of: "labels", labels });
+    const { aboutApart } = view.readings;
+    const among = aboutApart?.is === "read" ? aboutApart.value?.each[0] : aboutApart;
+    const apart = (id: string): Reading<Chosen> | undefined => {
+      const nth = alike.indexOf(id);
+      if (nth < 0) return undefined;
+      return among?.is === "read" ? among.value.each[nth] : (among ?? { is: "waiting" });
+    };
     const subjects = about.map(
       (one): { readonly choice: Choice; readonly subject: { entity: string } | { document: string } } => {
-        if ("entity" in one)
-          return {
-            choice: {
-              value: one.entity,
-              words: plainName(labels.find(({ id }) => id === one.entity)?.label ?? null),
-            },
-            subject: { entity: one.entity },
-          };
+        if ("entity" in one) {
+          const label = labels.find(({ id }) => id === one.entity)?.label ?? null;
+          // canon:b2hfhj — There is one entity per person across every role and every source
+          const told = personsToTick({
+            given: { persons: [{ person: one.entity, label }] },
+            each: [apart(one.entity)],
+          });
+          const [choice = { value: one.entity, words: plainName(null) }] = label === null ? [] : told.choices;
+          return { choice, subject: { entity: one.entity } };
+        }
         const held = toldOf(known, one.document, "document")?.held;
         return {
           choice: {

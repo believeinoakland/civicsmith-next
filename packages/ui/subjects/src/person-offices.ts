@@ -2,11 +2,12 @@
 
 import { codeWord } from "@civicsmith/edge-words";
 import type { Line } from "@civicsmith/substrate-organisations";
-import { whoSaid, whoWent } from "@civicsmith/ui-apart";
+import { alikeIn, labelSaid, whoSaid, whoWent } from "@civicsmith/ui-apart";
 import {
   act,
   type Choice,
   called,
+  identifier,
   layout,
   paragraph,
   type Reading,
@@ -28,6 +29,7 @@ import {
   entityNamed,
   gapless,
   gradeOf,
+  inLine,
   labelIn,
   type Named,
   type Names,
@@ -104,10 +106,24 @@ export function officesOn(part: Part): ViewPart {
     const waiting = asks.some(({ is }) => is === "waiting");
     const cut = asks.some((one) => one.is === "read" && "keeps" in one.value && one.value.keeps.given.next !== null);
     const unnamed = offices.some((office) => names.entity(office) === "unread");
-    const choices = offices.flatMap((office): readonly Choice[] => {
-      const label = labelIn(names, office);
-      return label === null ? [] : [{ value: office, words: called(label) }];
+    const named = offices.flatMap((id) => {
+      const label = labelIn(names, id);
+      return label === null ? [] : [{ id, label, aliases: [] }];
     });
+    // Two vacant ones are told apart by their numbers alone.
+    // canon:b2hfhj — There is one entity per person across every role and every source
+    const alike = new Set(alikeIn(named).map(({ id }) => id));
+    const holds = (office: string): ViewPart => {
+      const who = asked[whoKey(office)] ?? unasked;
+      if (who.is === "read" && "who" in who.value) return whoSaid(who.value.who, labelSaid);
+      return said(who.is === "waiting" ? "screen.subject.who-waiting" : "screen.subject.who-unread");
+    };
+    const choices = named.map(
+      ({ id, label }): Choice => ({
+        value: id,
+        words: alike.has(id) ? inLine(called(label), holds(id), identifier(id)) : called(label),
+      }),
+    );
     return together(
       section(
         "screen.person.offices",
@@ -129,6 +145,7 @@ export function officesOn(part: Part): ViewPart {
                         : who.is === "waiting"
                           ? null
                           : said("screen.subject.who-unread"),
+                      alike.has(office) ? identifier(office) : null,
                       originSaid(origins, office, more.places),
                       who.is === "read" && "who" in who.value
                         ? removedSaid(whoWent(who.value.who), view.liking.language)

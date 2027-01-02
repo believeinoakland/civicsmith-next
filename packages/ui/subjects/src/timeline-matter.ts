@@ -45,6 +45,7 @@ import {
   noticed,
   pager,
   removedSaid,
+  standsBy,
   timelineOf,
 } from "./parts.ts";
 import { opens, sourceOn } from "./timeline-forms.ts";
@@ -257,6 +258,7 @@ function theMatter(view: TimelineView, flow: Definition, { given: instance, name
     section(
       "screen.timeline.steps",
       together(
+        standsBy(),
         layout("sheet", ...instance.stages.map((reading) => stepRow(flow, names, reading, view.liking.language))),
         layout(
           "acts",

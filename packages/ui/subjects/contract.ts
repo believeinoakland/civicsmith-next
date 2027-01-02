@@ -25,7 +25,9 @@ export const people: AnyScreen = defineScreen(peopleImpl);
  *  and whether another record is the same person; with the acts that add to these, withdraw one, or remove one where the
  *  law requires it; and what was removed so, by its kind and its ground, never by what it said. Of an office it says where
  *  it came from; and of an office or a body, its powers and what is asked of it, each entered there by what a rule
- *  says; nobody is asked whether it was done. It opens what a view names as an `entity`. */
+ *  says; nobody is asked whether it was done. Of each it has the published numbers, with the passage each was read from or
+ *  that no document that the reader can see is cited for it, and the acts that add one and take one back. It opens what a
+ *  view names as an `entity`. */
 // canon:27322k — Person
 export const person: AnyScreen = defineScreen(personImpl);
 
@@ -45,7 +47,8 @@ export const timeline: AnyScreen = defineScreen(timelineImpl);
  *  event it is counted from, works one out as the member asks, and records nothing. A member says there which event
  *  met a duty, of which it says who said so, when and why, and withdraws a duty; whether it was in time is worked out,
  *  and nobody is asked. It lists the holidays, hours and zones that a live due date is counted on and somebody has to
- *  confirm. It opens what a view names as an `obligation`. */
+ *  confirm. Of one time it tells each event against a rule behind the duty that counts no more, all that the reader could see
+ *  of it having been withdrawn. It opens what a view names as an `obligation`. */
 // canon:43wr4h — How this date was worked out
 export const dueDate: AnyScreen = defineScreen(dueDateImpl);
 
@@ -73,8 +76,9 @@ export const proceeding: AnyScreen = defineScreen(proceedingImpl);
  *  Beneath stands each figure that was proposed for the trail and set aside, for a member to include all the same.
  *  What a source doesn't state is said to be undetermined, with what would help, and nothing is ever added up. The id of
  *  one figure opens that one; of somebody or something the record follows, every figure of theirs, and of a contract also
- *  what was committed against what was paid; of a project, the trails begun in it. `/app/money` begins a trail. It opens
- *  what a view names as `money` (a figure) or a `money_set`. */
+ *  what was committed against what was paid; of a project, the trails begun in it. `/app/money` begins a trail, and says who
+ *  will read it. One of a project that the reader hasn't joined is read with no act in it. It opens what a view names as
+ *  `money` (a figure) or a `money_set`. */
 // canon:ctghwy — Money trail
 export const moneyTrail: AnyScreen = defineScreen(moneyTrailImpl);
 
@@ -101,6 +105,7 @@ export const standard: AnyScreen = defineScreen(standardImpl);
  *  is or changed, or to set aside, and at the foot what was set aside, for them to take up all the same. It opens what a
  *  view names as a `calculation`. The page of a table of what an office did says what it is of and what it leaves out and
  *  offers no sample of its acts, and there the member compares its acts; a comparison shows which acts count and which don't, and why,
- *  before what it came to. */
+ *  before what it came to. What is worked out from a trail, a comparison or another calculation of a project is made in that
+ *  project by whoever has joined it, and in none by anybody else; and who will read a calculation is said before it is made. */
 // canon:x6e7zq — Calculation
 export const calculation: AnyScreen = defineScreen(calculationImpl);

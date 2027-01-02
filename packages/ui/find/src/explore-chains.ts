@@ -99,14 +99,24 @@ export function sumSaid(view: ExploreView, { id }: Pick<Step, "id">): View {
           : called(dates.value.replace("T", " ")),
   ]);
 }
-/** That a figure wasn't found in the words cited for it, or its year or day wasn't. */
+/** That a figure wasn't found in the words cited for it, or its year or day wasn't; and of one read from another figure,
+ *  that the other's weren't, which is never said of this one. */
 // canon:8ghvb1 — Undetermined is a first-class answer
+// canon:s9p9w3 — Words or a day that a member enters from a passage are held against its text, and told as the document's own only where they were found there
 export function sumDoubted(view: ExploreView, { id }: Pick<Step, "id">): View | null {
   const read = sumsIn(view)(asText(id));
-  const doubts = read.is !== "read" ? undefined : read.value.inText;
+  const { inText, beneath } = read.is === "read" ? read.value : {};
   const all = [
-    doubts?.amount === false ? said("screen.money.amount-not-found") : null,
-    doubts?.period === false ? said("screen.money.year-not-found") : null,
+    inText?.amount === false
+      ? said("screen.money.amount-not-found")
+      : beneath?.amount === false
+        ? said("screen.money.amount-not-found-beneath")
+        : null,
+    inText?.period === false
+      ? said("screen.money.year-not-found")
+      : beneath?.period === false
+        ? said("screen.money.year-not-found-beneath")
+        : null,
   ].filter((one) => one !== null);
   return all.length === 0 ? null : together(called(", "), joined(all));
 }

@@ -111,29 +111,32 @@ const drawing = (project: string, question: string): View =>
 const drawnOn = ({ readings: { drawn } }: ProjectView): readonly string[] =>
   drawn.is === "read" ? drawn.value.items.map(({ question }) => String(question)) : [];
 
-/** What was asked in the project and it doesn't draw on yet: asking and drawing on are two acts, each the member's. */
+/** What was asked in the project and it doesn't draw on yet: asking and drawing on are two acts, each the member's. One
+ *  concluded since can be drawn on all the same; one put off or dismissed can't, and stands on its own page alone. */
 function askedAndNot(view: ProjectView): View | null {
   const { askedHere } = view.readings;
   if ([askedHere, view.readings.drawn].some(({ is }) => is === "refused" || is === "unreached"))
     return layout("small", said("screen.project.asked-here-unread"));
   if (askedHere.is !== "read" || view.readings.drawn.is !== "read") return null;
   const waiting = askedHere.value.items.filter(({ question }) => !drawnOn(view).includes(question));
-  if (waiting.length === 0) return null;
+  const more = askedHere.value.next === null ? null : layout("small", said("screen.project.asked-here-more"));
+  if (waiting.length === 0) return more;
   const project = projectOf(view.address);
   return together(
     layout("small", said("screen.project.asked-here")),
     layout(
       "sheet",
-      ...waiting.map(({ question, words, at }) =>
+      ...waiting.map(({ question, words, at, state: how }) =>
         row({
           key: question,
           mark: withIcon("question"),
           words: questionNamed(question, words),
-          beneath: moment(at),
+          beneath: line(moment(at), how === "open" ? null : tag(codeWord("inquiry", how), { as: "plain" })),
           end: isIn(view) ? drawing(project, question) : null,
         }),
       ),
     ),
+    more,
   );
 }
 

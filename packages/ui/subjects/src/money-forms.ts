@@ -37,6 +37,7 @@ import {
   withIcon,
 } from "@civicsmith/ui-shell";
 import { chooseSource, chooseWhom, type Whom } from "./choosing.ts";
+import { focusSent } from "./joined.ts";
 import { checksOn } from "./money-checks.ts";
 import {
   amountOf,
@@ -543,11 +544,14 @@ function readThere({ readings, memory, remember, liking }: MoneyView, set: strin
 }
 
 // canon:b8nxwe — Start a money trail
+// canon:7gkfw3 — A trail is a record of the team that may name a project as its focus
 // canon:frem8t — A money trail is declared by a member, each inclusion and exclusion with a reason
-export function startTrail({ memory, remember, go }: MoneyView, project: string | null): View {
+export function startTrail({ memory, remember, go, readings }: MoneyView, of: string | null): View {
+  const project = focusSent(readings.projects, of);
   const name = `label-${memory.made}`;
   return form(
     note("screen.money.start-says"),
+    note(project === of ? "screen.money.start-who-sees" : "screen.money.start-not-joined"),
     field({ name, label: "screen.money.label", help: "screen.money.label-help", takes: "line", ownWords: true }),
     layout(
       "acts",
