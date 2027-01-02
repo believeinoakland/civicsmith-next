@@ -20,7 +20,6 @@ Each is packages/<package>/test/<name>.test.ts, and goes first by `pnpm -w once 
 | 38 | slice/filing-facts | gone-letter, joined-letter |
 | 39 | slice/filings | positions, looked-unknowing |
 | 40 | slice/counsel-packets | event-withdrawn |
-| 43 | app/plane | program |
 | 43 | edge/words | bound, say |
 | 45 | ui/published | days-told, place-told, by-address |
 | 46 | ui/case | borne-out, claim-word, docket-small, way-to-paper, ops, cite-told, duty-ended, docket, docket-word, docket-sent-messages, listed-back, office-apart |
@@ -98,3 +97,15 @@ slice/filings looked-unknowing (its first case, six lines more); slice/counsel-p
 ## 10. By the last reader (2 January, 4b0caa997c; read-forbidden.md)
 - slice/case-checks forbidden: its first case traced by me, and changed by me in four lines (`setOff`, one sentence more); its second case, on a prohibition that an event sets off, is mine, traced by its writer alone.
 - Changed src, no case turned: slice/case-document, slice/case-judging (accusing.ts), slice/case-words, edge/words, tool/case-checker, ui/published, ui/case. All were due already.
+
+
+## 11. By the reader of 4b0caa997c (2 January, 7c401a856a; account-excused.md)
+- slice/case-checks forbidden: its second case is traced by me now, who didn't write it; its third, on an exception that excused a duty and a prohibition, is mine, traced by its writer alone.
+- Changed src: slice/case-facts, case-words, case-check-forms (a comment), case-document, case-judging, case-checks, edge/words, tool/case-checker, ui/published, ui/case. All were due already. An older case to watch: slice/case-checks legs, whose duty excused by an exception reads `due` alone, and holds.
+
+
+## 12. By the last reader (2 January, 577d836cbc; read-excused.md; first.txt beside this)
+- The table above is held against origin/main ea31804a6d and 1418's 7007eb29aa: it names every test file that P1 adds or changes, by itself or by its cases, and each exists. **first.txt** has the same 73 in the form that once-list.mjs reads, in the order of that script, which counts devDependencies too: slice/export comes after slice/contradiction-acts. No package of it is one of ci alone.
+- app/plane program is taken out: P1 changes neither it nor app/plane beyond 1418. edge/words bound stays, since its list unmet-types.ts is changed. found/jurisdictions details is P1's too, and has passed.
+- slice/case-checks forbidden: its second and third cases are traced by me, who didn't write them; the third has seven lines more, mine, on a match taken back, traced by their writer alone.
+- Changed src: slice/case-checks alone. ui/case lost test/said.ts, which nothing used.

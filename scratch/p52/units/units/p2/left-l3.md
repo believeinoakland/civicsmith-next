@@ -1,8 +1,8 @@
 # P2, unit L3: left
-**Read whole by a fresh reader** (read-l3.md): 25d221957c, 1bc6a69036, c0781ed7cc; nothing of weight 1 or 2. **Read by nobody but its writer:** 686708174a, the reader's mends. No test has run; first by `once`, when the coordinator says so: sources-told, own-file, own-detail, reason-removed, after L1's four. Account: account-l3.md.
+**Read whole by a fresh reader** (read-l3.md): 25d221957c, 1bc6a69036, c0781ed7cc. 686708174a was read by the writer of what follows. **Read by nobody but their writer:** 009508a905 (code, contract, words) and 2e768e335a (cases); account-l3-2.md. No test has run; first by `once`, when the coordinator says so: sources-told, told-later, cleared-knock, own-file, own-detail, reason-removed, after L1's four.
 
 ## J, `app/plane`
-Done on claude/br-p2-j, both doors open: left-j.md.
+Done on claude/br-p2-j, both doors open: left-j.md. **Nothing of its slots changes** by account-l3-2.md: whether a member sees the hold is asked by the context that `asMember` gives. It only has to take claude/br-p2-l1 in again; that branch wasn't touched.
 
 ## A, `ui/action` and wherever a member's own things stand
 1. `myLawyersFiles`: a place that a member reaches **without seeing the hold**, led to by the item. By `stands` and `may`: make, stop, download. Nothing on a screen that others read may say that one exists.
@@ -16,4 +16,4 @@ Done on claude/br-p2-j, both doors open: left-j.md.
 To close at the landing: `nb4yxa8kq`, `ncaq32crs`, `njrqkf8hk`, and the second half of `nknjmz76v`; the eight on `m99y27` with J. None was raised: what account-l3.md has under Arch, 4, stands in ai-sight.md.
 
 ## Not done
-No case for a link to a person, a cleared knock, a note or a consent's evidence. Nothing was measured: the first download asks `seen` of every active member, and walks the locked rows once for all.
+No case for a link to a person, a note or a consent's evidence. Nothing was measured: each download of a part of the team's file asks `seen` of every active member, and walks the locked rows once for all.
