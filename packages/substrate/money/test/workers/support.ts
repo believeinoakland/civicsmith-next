@@ -305,13 +305,15 @@ export type World = {
   readonly lines: Set<string>;
   /** Lines the line reader finds only for the actors listed. */
   readonly lineSight: Map<string, readonly string[]>;
-  /** Bindings the binding resolver answers as adopted, by `table:binding`, and the actors who may see them. */
+  /** Bindings the binding resolver answers as adopted, by `table:binding`, the actors who may see them, and since when
+   *  each could read the table, for whom it isn't since before all else. */
   readonly bindings: Map<
     string,
-    { readonly by: string; readonly seenBy: readonly string[] | "all" } & Pick<
-      AdoptedBinding,
-      "passage" | "standing" | "dated" | "membersOnly"
-    >
+    {
+      readonly by: string;
+      readonly seenBy: readonly string[] | "all";
+      readonly since?: Readonly<Record<string, Instant>>;
+    } & Pick<AdoptedBinding, "passage" | "standing" | "dated" | "membersOnly">
   >;
   /** The documents, or `whole`, that a litigation hold stands over. */
   readonly holds: Set<string>;
@@ -501,13 +503,13 @@ export async function world(state: DurableObjectState, options: Options = {}): P
         const held = bindings.get(`${table}:${binding}`);
         if (held === undefined || (held.seenBy !== "all" && !held.seenBy.includes(ctx.caller)))
           return { ok: true, value: null };
-        const { by, seenBy: _seenBy, ...more } = held;
+        const { by, seenBy: _seenBy, since, ...more } = held;
         const adopted: AdoptedBinding = {
           ...more,
           binding: binding as BindingKey,
           table: table as TableKey,
           adoptedBy: actor(by),
-          at: "2026-12-01T00:00:00.000Z" as never,
+          at: since?.[ctx.caller] ?? ("2026-12-01T00:00:00.000Z" as Instant),
         };
         return { ok: true, value: adopted };
       }),

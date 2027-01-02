@@ -42,7 +42,7 @@ export async function tieToEventRun(
   const event = isEvent(args.value.event) ? eventOf(state.time, ctx, args.value.event) : null;
   if (event === null || !event.ok) return refuse("event_unknown");
   const stands = event.value.id;
-  const events = concernsKept(state, fact).flatMap((kept) => {
+  const events = concernsKept(state, fact, ctx).flatMap((kept) => {
     const told = isEvent(kept.id) ? eventTold(state, ctx, kept) : null;
     return told === null ? [] : [{ id: kept.id, isIt: told.event?.id === stands }];
   });

@@ -17,7 +17,7 @@ import {
   parseSetsOf,
   SET_PURPOSES,
 } from "./declare.ts";
-import { factRow, factSeen, seenRow } from "./facts.ts";
+import { factRow, factSight, isBeforeSight, seenRow, sourceSight } from "./facts.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { actsRemoved } from "./removed.ts";
 import { idText, memberReason, memberText, NAME_MAX, pageLimit, text, textOrNull } from "./shapes.ts";
@@ -59,7 +59,7 @@ const actOf = (row: Row): SetAct => ({
   at: text(row.made_at) as Instant,
 });
 
-/** Every act in a set up to a moment (or all), oldest first, on facts the call may see. */
+/** Every act in a set up to a moment (or all), oldest first, on facts the call may see, and could as the act was made. */
 function actsOf(state: MoneyState, ctx: CallContext | null, set: string, at: Instant | null): readonly Row[] {
   const stands = state.standing();
   return state
@@ -68,8 +68,16 @@ function actsOf(state: MoneyState, ctx: CallContext | null, set: string, at: Ins
     .filter((row) => {
       if (ctx === null) return true;
       const fact = factRow(state, row.fact);
-      return fact !== null && factSeen(state, ctx, fact, stands);
+      if (fact === null) return false;
+      const source = sourceSight(state, ctx, fact);
+      return factSight(state, ctx, fact, stands, source) === "seen" && !isBeforeSight(row.made_at, source.since);
     });
+}
+
+/** Whether the call sees a fact, and could when something was done or proposed of it. */
+export function seenThen(state: MoneyState, ctx: CallContext, fact: unknown, at: unknown): boolean {
+  const row = seenRow(state, ctx, fact);
+  return row !== null && !isBeforeSight(at, sourceSight(state, ctx, row).since);
 }
 
 /** The facts that a set has acts on up to a moment (or all), whoever may see them. */
@@ -185,7 +193,7 @@ export async function actInSetRun(
   if (fact === null) return refuse("fact_unknown");
   const act = args.value.act;
   if (act !== "include" && act !== "exclude") return refuse("vocabulary_unknown", tells(field("act")));
-  const latest = latestActs(state, null, text(set.id)).get(text(fact.id));
+  const latest = latestActs(state, ctx, text(set.id)).get(text(fact.id));
   if (latest !== undefined && latest.act === act) return refuse("act_standing");
   return inTransaction(state, ctx, (tx) => accept(holdAct(state, tx, ctx, text(set.id), text(fact.id), act, reason)));
 }
@@ -202,7 +210,7 @@ export function setView(state: MoneyState, ctx: CallContext, set: Row, at: Insta
   const proposed = state
     .rows(sql`SELECT * FROM ${PROPOSAL} WHERE money_set = ${id} AND uptake IS NULL AND aside_by IS NULL ORDER BY seq`)
     .filter((row) => at === null || compareInstants(text(row.made_at) as Instant, at) <= 0)
-    .filter((row) => isToldOf(ctx, row) && seenRow(state, ctx, row.fact) !== null)
+    .filter((row) => isToldOf(ctx, row) && seenThen(state, ctx, row.fact, row.made_at))
     .filter((row) => !decidedSince(latest, row))
     .map((row) => ({
       proposal: text(row.id) as WorkProposalId,

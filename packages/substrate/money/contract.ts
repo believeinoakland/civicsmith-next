@@ -22,7 +22,8 @@
 //   holds.
 // - One of them withdrawn: it is no state any more, and the figure stands by those that are left, linked as they were.
 // - An act that names a fact out of the call's sight, as once its document is limited: for that call it was never made.
-//   What the acts that it does see say holds, and nothing tells that there was another.
+//   What the acts that it does see say holds, and nothing tells that there was another. So it is with whatever was done
+//   with a figure of a table's row before the call could read that (`factSeenSince`).
 // - Said to be one, and no longer alike, as when a fiscal year is stated otherwise: the act links them no more, until
 //   they are alike again.
 //
@@ -322,8 +323,9 @@ export type TableKey = Sha256Hex;
 export type BindingKey = Sha256Hex;
 
 /** A binding of a table's columns to money's fields that members adopted, as the call sees it: the binding's key, the
- *  table's key, the passage of the captured document the table was read from, and who adopted it and when, of several
- *  the first whose paper the call sees. Datasets' own record, held opaque here but for the passage: no new fact is
+ *  table's key, the passage of the captured document the table was read from, and who adopted it, of several the first
+ *  whose paper the call sees. `at` is since when the call could read the table's rows by it: by any paper that it sees,
+ *  or could until that went, and by the crosswalks that they are read through. Datasets' own record, held opaque here but for the passage: no new fact is
  *  written from a table whose document is not in use, and a search finds the table's facts by it, for a call that sees
  *  that document. Absent, a search by document misses those facts, and each says that its document's use is
  *  undetermined (`FactSource`). `standing` is how settled the table's source says its data is as a whole, read afresh,
@@ -1153,6 +1155,16 @@ export const factOf: (
   id: unknown,
   words?: "all",
 ) => Outcome<MoneyFact, ArgumentsMalformed | FactUnknown> = handle.factOf;
+
+/** Answers since when the call could read a fact: one that rests in the end on a table's row, as its binding has it
+ *  (`AdoptedBinding.at`); `null` within, one that rests on a document. `null` whole where the call may not see the fact.
+ *  What was kept of it before then may tell of a hidden paper. Internal. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export const factSeenSince: (
+  money: Money,
+  ctx: CallContext,
+  fact: Id<string>,
+) => { readonly since: Instant | null } | null = handle.factSeenSince;
 
 /** Takes a fact's id, and answers the document the fact rests on in the end: its
  *  passage's, that of the fact it rests on, or the one its table was read from; `null` where the table's binding names

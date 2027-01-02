@@ -10,6 +10,7 @@ import { type EventId, eventsMoved } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import type { AccountingPeriod, FactsGiven, Money, MoneyFactId, MoneySetId } from "../contract.ts";
 import {
+  actsTold,
   concernsKept,
   concernsSeen,
   eventTold,
@@ -99,12 +100,19 @@ export function factsWent(
 // canon:0htwma — Each payment counted toward a contract, or left out, is a member's act with a reason, and the latest act on a fact governs
 export function factsAttributed(money: Money, ctx: CallContext, contract: EntityId): FactsGiven {
   const state = MoneyState.of(money).serve();
+  const included = new Map<string, Row[]>();
+  for (const act of state.rows(
+    sql`SELECT a.fact, a.made_at FROM ${SET_ACT} a WHERE a.act = 'include' AND a.money_set IN (SELECT id FROM ${MONEY_SET} WHERE purpose = 'attribution' AND concerns = ${contract}) AND a.seq = (SELECT max(b.seq) FROM ${SET_ACT} b WHERE b.money_set = a.money_set AND b.fact = a.fact)`,
+  ))
+    included.set(text(act.fact), [...(included.get(text(act.fact)) ?? []), act]);
   return given(
     state,
     ctx,
-    state.rows(
-      sql`SELECT * FROM ${FACT} WHERE phase = 'actual' AND stage = 'paid' AND id IN (SELECT a.fact FROM ${SET_ACT} a WHERE a.act = 'include' AND a.money_set IN (SELECT id FROM ${MONEY_SET} WHERE purpose = 'attribution' AND concerns = ${contract}) AND a.seq = (SELECT max(b.seq) FROM ${SET_ACT} b WHERE b.money_set = a.money_set AND b.fact = a.fact)) AND id NOT IN (SELECT fact FROM ${WITHDRAWAL}) ORDER BY id`,
-    ),
+    state
+      .rows(
+        sql`SELECT * FROM ${FACT} WHERE phase = 'actual' AND stage = 'paid' AND id IN (SELECT value FROM json_each(${listed([...included.keys()])})) AND id NOT IN (SELECT fact FROM ${WITHDRAWAL}) ORDER BY id`,
+      )
+      .filter((row) => actsTold(state, ctx, row, included.get(text(row.id)) ?? []).length > 0),
   );
 }
 
@@ -115,21 +123,23 @@ export function setsIncluding(
 ): readonly { readonly set: MoneySetId; readonly facts: readonly MoneyFactId[] }[] {
   const state = MoneyState.of(money).serve();
   const stands = state.standing();
-  const seen = new Map<string, boolean>();
-  const isSeen = (fact: string): boolean => {
+  const seen = new Map<string, Row | null>();
+  const seenOf = (fact: string): Row | null => {
     const known = seen.get(fact);
     if (known !== undefined) return known;
     const row = withdrawnOf(state, fact) === null ? factRow(state, fact) : null;
-    const answer = row !== null && factSeen(state, ctx, row, stands);
+    const answer = row !== null && factSeen(state, ctx, row, stands) ? row : null;
     seen.set(fact, answer);
     return answer;
   };
   const sets = new Map<string, MoneyFactId[]>();
   for (const row of state.rows(
-    sql`SELECT a.money_set, a.fact FROM ${SET_ACT} a WHERE a.act = 'include' AND a.fact IN (SELECT value FROM json_each(${listed(facts)})) AND a.seq = (SELECT max(b.seq) FROM ${SET_ACT} b WHERE b.money_set = a.money_set AND b.fact = a.fact) ORDER BY a.money_set, a.fact`,
+    sql`SELECT a.money_set, a.fact, a.made_at FROM ${SET_ACT} a WHERE a.act = 'include' AND a.fact IN (SELECT value FROM json_each(${listed(facts)})) AND a.seq = (SELECT max(b.seq) FROM ${SET_ACT} b WHERE b.money_set = a.money_set AND b.fact = a.fact) ORDER BY a.money_set, a.fact`,
   )) {
     const [set, fact] = [text(row.money_set), text(row.fact)];
-    if (isSeen(fact)) sets.set(set, [...(sets.get(set) ?? []), fact as MoneyFactId]);
+    const held = seenOf(fact);
+    if (held !== null && actsTold(state, ctx, held, [row]).length > 0)
+      sets.set(set, [...(sets.get(set) ?? []), fact as MoneyFactId]);
   }
   return [...sets].map(([set, included]) => ({ set: set as MoneySetId, facts: included }));
 }
@@ -160,7 +170,7 @@ export function concernsWithdrawn(
   fact: MoneyFactId,
 ): ReturnType<typeof C.concernsWithdrawn> {
   const state = MoneyState.of(money).serve();
-  const all = concernsKept(state, fact).map(({ id, at }) => {
+  const all = concernsKept(state, fact, ctx).map(({ id, at }) => {
     const told = isEvent(id) ? eventTold(state, ctx, { id, at }) : null;
     const marks = told?.event === null ? told.withdrawn : [];
     const [last] = marks.toSorted((a, b) => Date.parse(b.at) - Date.parse(a.at));

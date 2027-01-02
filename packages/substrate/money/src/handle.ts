@@ -2,7 +2,7 @@
 // offers a slot of `substrate/time`: the money lane.
 import type { DateTime } from "@civicsmith/found-civil-time";
 import type { RelationshipKindName } from "@civicsmith/kernel-dimension";
-import { type Id, type Outcome, parseId } from "@civicsmith/kernel-grammar";
+import { type Id, type Instant, type Outcome, parseId } from "@civicsmith/kernel-grammar";
 import type { CallContext, ForeignCode } from "@civicsmith/kernel-ops";
 import { bundlesGaveWay } from "@civicsmith/kernel-record";
 import { type Row, sql } from "@civicsmith/kernel-store";
@@ -96,6 +96,20 @@ export function registerHypothesisTest(money: Money, test: HypothesisTest): Outc
 
 export function factOf(money: Money, ctx: CallContext, id: unknown, words?: "all") {
   return factOfRun(MoneyState.of(money).serve(), ctx, id, words);
+}
+
+/** Since when the call could read a fact that it may see: `null` within for one that rests on no table's row. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export function factSeenSince(
+  money: Money,
+  ctx: CallContext,
+  id: Id<string>,
+): { readonly since: Instant | null } | null {
+  const state = MoneyState.of(money).serve();
+  const row = factRow(state, id);
+  if (row === null) return null;
+  const source = sourceSight(state, ctx, row);
+  return factSight(state, ctx, row, state.standing(), source) === "seen" ? { since: source.since } : null;
 }
 
 /** The document a fact rests on in the end, which its row keeps with it, whatever facts lie between. */

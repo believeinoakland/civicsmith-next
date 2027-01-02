@@ -39,6 +39,7 @@ import {
   partiesGrade,
   passageUnder,
   readingGrade,
+  recordedAt,
   withdrawnOf,
 } from "./facts.ts";
 import { inTextOf } from "./in-text.ts";
@@ -189,7 +190,7 @@ function candidate(state: MoneyState, ctx: CallContext, held: Row): FindRecord {
         case "grade":
           return { holds: "grade", letter: readingGrade(state, row).letter };
         case "recorded":
-          return instantHeld(text(row.made_at));
+          return instantHeld(recordedAt(state, ctx, row));
         default:
           return null;
       }
@@ -228,7 +229,7 @@ function candidate(state: MoneyState, ctx: CallContext, held: Row): FindRecord {
           payee_identifier: payee.stated ? payee.identifier?.value : undefined,
           buys: buys?.what,
           method: text(row.method),
-          recorded: text(row.made_at),
+          recorded: recordedAt(state, ctx, row),
           members_only: isKept ? true : undefined,
         }),
         concerns: concerns(),

@@ -57,7 +57,7 @@ import {
 import { areWordsKept, digitsOf, standingTold } from "./kept.ts";
 import { accept, refuse } from "./outcome.ts";
 import { readPeriod } from "./period.ts";
-import { decidedSince, holdAct, isToldOf, latestActs, setRow } from "./sets.ts";
+import { decidedSince, holdAct, isToldOf, latestActs, seenThen, setRow } from "./sets.ts";
 import { isObject, json, keysAre, memberReason, memberText, NAME_MAX, passage, text, textOrNull } from "./shapes.ts";
 import { standingDocument, standingInUse } from "./standing.ts";
 import { type MoneyState, runIn } from "./state.ts";
@@ -196,6 +196,7 @@ function toldTo(state: MoneyState, ctx: CallContext) {
   return (row: Row): { readonly proposal: MoneyProposal; readonly aside?: SetAside } | null => {
     const held = heldIn(row);
     if (!seen(state, ctx, row, held)) return null;
+    if ("inclusion" in held && !seenThen(state, ctx, held.inclusion.fact, row.made_at)) return null;
     const made = { by: text(row.proposer), machine: Number(row.machine) === 1, at: text(row.made_at) as Instant };
     const taken = row.uptake === null ? null : json<Uptake<JsonValue>>(row.uptake);
     const aside = row.aside_by === null ? null : asideOf(row);
@@ -374,7 +375,7 @@ export async function acceptMoneyProposalRun(
     });
   }
   const { set, fact } = content.inclusion;
-  const latest = latestActs(state, null, set).get(fact);
+  const latest = latestActs(state, ctx, set).get(fact);
   if (latest !== undefined && latest.act === "include") return refuse("act_standing");
   return inTransaction(state, ctx, (tx) => {
     // The reason held is the member's own, never the one proposed.
