@@ -365,12 +365,12 @@ P3.2 It was paid by check.
   const bill = { paper: "bill", address: "bill/1", text: "The fence cost $900." };
   assert.deepEqual(second.result.sentences, [
     { ...low, copies: [letter, bill] },
-    { ...bill, text: "It was paid by check.", copies: [] },
     high,
+    { ...bill, text: "It was paid by check.", copies: [] },
   ]);
-  // The pair that differed goes with the line of it that isn't named again.
+  // Of the pair that differed one is named again, so that the other still answers beside it.
   const { answers, differ, namedAtFirst, notAnswered } = second.result;
-  assert.deepEqual([answers, differ, namedAtFirst, notAnswered], ["some", [], [2], ["the fence", "cost"]]);
+  assert.deepEqual([answers, differ, namedAtFirst, notAnswered], ["some", [[0, 1]], [], ["the fence", "cost"]]);
 
   // Where nothing came to the second, the first's sentences stand, and how far they answer isn't told.
   const silent = drive(made(question, papers, first), inTurn(undefined)).result;

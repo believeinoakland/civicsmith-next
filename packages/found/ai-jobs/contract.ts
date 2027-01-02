@@ -583,14 +583,15 @@ export type AnswerFromRecord = Part & {
     readonly isWhole: boolean;
   }[];
   /** Of sentences that answer, those without which they would be taken for something else, the one that they changed among them. One
-   *  of `needs` may answer itself, and is then in `parts` too. An entry of a first answer stands as long as its line answers. */
+   *  of `needs` may answer itself, and is then in `parts` too. Of a first answer stands a heading on its line's page, as long as the line
+   *  answers, and all that a line needed which stands again only since it differs. */
   readonly with: readonly { readonly lines: readonly number[]; readonly needs: readonly number[] }[];
   /** Groups of sentences in `parts` that give one thing differently: of those in one at least two can't both be right, and not each
    *  need differ from each other. One alone in its group gives a thing in two ways itself. None holds two that the program proved to
    *  say the same, in whatever way their figures and days are written: then the others stand by twos. */
   readonly differ: readonly (readonly number[])[];
-  /** Sentences of the answer `before` that a whole second reply doesn't name again, and so are no part of the answer: the AI named them
-   *  before it had seen the other pages. They are in none of the lists above. */
+  /** Sentences of the answer `before` that a whole second reply doesn't name again and that differ from none that it names, and so are no
+   *  part of the answer: the AI named them before it had seen the other pages. They are in none of the lists above. */
   readonly namedAtFirst: readonly number[];
   /** With "some", the question's own words for the parts that aren't whole. */
   readonly notAnswered: readonly string[];
@@ -615,7 +616,9 @@ export type FormerQuestion = {
  *
  *  `before`: what the same question came to on other pages. Its sentences are shown first, so that they can be named again or beside
  *  a new one that differs; each one's paper is among `papers`, with no page where it has no new one. Where the second reply is whole
- *  and names a line, its lines are the answer, and each of before that it leaves out is in `namedAtFirst`; where it is whole and says
+ *  and names a line, its lines are the answer, and each of before that it leaves out is in `namedAtFirst`, but for one that differed
+ *  from a line that it names: that one still answers beside it, and the two differ, unless the reply puts it in `with`, as what another
+ *  line changed; where it is whole and says
  *  that nothing answers, the first answer stands as it was; and else what either named stands, and how far it goes isn't settled.
  *
  *  `former`: the question before this one, where there is one. An AI is told its words and, by their numbers, those lines of this very
