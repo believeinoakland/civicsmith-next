@@ -78,7 +78,15 @@ test("that no machine could read a document, or a part of it, is said of it befo
   const unreadOf = (unread: "all" | "part" | null) => {
     const told: Parameters<typeof toldOf>[1]["told"] = {
       ...{ stamps: [], final: true, lacksTarget: false, otherLimited: false, senderUntold: false },
-      ...{ withdrawnOnce: false, messages: [], mayBeListedAs: [], notAllNamed: false, persons: [], truncated: false },
+      ...{
+        withdrawnOnce: false,
+        messages: [],
+        mayBeListedAs: [],
+        notAllNamed: false,
+        before: null,
+        persons: [],
+        truncated: false,
+      },
       ...{ contacts: { found: [], readsStreets: true }, pointsToOriginal: false, otherForms: [] },
       copy: { signedIn: false, supplied: true, cleaned: null, holds: null, publicBy: null, printed: null, unread },
     };

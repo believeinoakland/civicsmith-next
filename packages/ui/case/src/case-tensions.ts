@@ -44,6 +44,7 @@ import {
   mayWrite,
   projectOf,
   questionByKey,
+  workedQuestion,
 } from "./case-seen.ts";
 import { SENTENCE_MAX } from "./case-statements.ts";
 import { opening, overtaken, saving, writtenBy } from "./case-writing.ts";
@@ -54,6 +55,7 @@ import {
   courtOver,
   credited,
   documentAmong,
+  enteredSaid,
   formOf,
   joined,
   line,
@@ -172,13 +174,15 @@ function sides(view: CaseView, { conflict, unseen, end }: Conflict): View {
   const all = candidatesRead(view);
   const read = all.find((one) => one.is === "read" && one.value.candidate === conflict);
   if (read?.is !== "read") return unreadSaid(all.find(({ is }) => is !== "read") ?? { is: "waiting" }) ?? small();
-  const side = (one: Answer<"readCandidate">["a"]): View =>
-    together(
+  const side = (one: Answer<"readCandidate">["a"]): View => {
+    const entered = enteredSaid(one);
+    return together(
       one.words === null ? gap("withheld") : written(one.words),
       one.document?.title == null ? null : [called(" ("), called(one.document.title), called(")")],
-      one.notInText === true ? [space, said("screen.published.side-amount-entered")] : null,
+      entered === null ? null : [space, said(entered)],
       one.readInPart ? [space, said("screen.case.read-in-part")] : null,
     );
+  };
   return layout(
     "stack",
     wentFrom(view, read.value.removed),
@@ -440,7 +444,7 @@ export function tensions(view: CaseView, draft: Draft): View {
         layout(
           "box",
           paragraph(said("screen.case.not-recomputed")),
-          small(calculationNamed(calculation)),
+          small(calculationNamed(calculation, workedQuestion(view, calculation))),
           explaining(view, draft, { calculation }),
         ),
       ),
@@ -535,7 +539,7 @@ export function tensionsStated(view: CaseView, draft: Draft, facts: CaseDocument
                 conflictRow(view, draft, one, one.end === undefined ? wordsStated(view, facts, one) : null),
               ),
             )),
-      ...(facts.calculations ?? []).flatMap(({ calculation, workbook, disclosed }) => {
+      ...(facts.calculations ?? []).flatMap(({ calculation, question, workbook, disclosed }) => {
         const isUndone = workbook?.recompute.outcome === "not_recomputed_here";
         return !isUndone && disclosed === null
           ? []
@@ -543,7 +547,7 @@ export function tensionsStated(view: CaseView, draft: Draft, facts: CaseDocument
               layout(
                 "box",
                 isUndone ? paragraph(said("screen.case.not-recomputed")) : null,
-                small(calculationNamed(String(calculation))),
+                small(calculationNamed(String(calculation), question ?? null)),
                 publisherSaid(disclosed === null ? [] : [disclosed]),
               ),
             ];

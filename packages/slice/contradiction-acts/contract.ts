@@ -277,7 +277,11 @@ export const PAIRS_MAX: 50 = PAIRS_MAXImpl;
  *  already, `null` for none the call may see; where they were judged to be no conflict, that judgment, or `null`; and
  *  `membersOnly` where neither would be told, since what is kept of the pair is for members alone (`CandidateShown` of
  *  `slice/contradiction`), whether or not there is one. `removed` is what went of all that may tell two amounts apart
- *  (`StatesHeld` and the standing of `substrate/money`), left out where nothing did. */
+ *  (`StatesHeld` and the standing of `substrate/money`), left out where nothing did. `yearUnfound`, left out where it is
+ *  so of neither: each of two amounts whose year or day wasn't found in the words cited for it, or for the figure that it
+ *  rests on in the end (`MoneyFact.inText`, `beneath`), so that it is what a member entered and the two may be of
+ *  different years. They stay a pair, since nothing says that they are. */
+// canon:s9p9w3 — Words or a day that a member enters from a passage are held against its text, and told as the document's own only where they were found there
 // canon:tnxf4b — The removal of cited material is never silent
 // canon:2kffvd — Pairing and judging are separate
 // canon:bt5wc0 — A member sees both sides in the record's own words, never a machine verdict
@@ -288,6 +292,7 @@ export type Pair = JoinedBy & {
   readonly noConflict: JudgedNoConflict | null;
   readonly membersOnly?: true;
   readonly removed?: readonly RemovedNote[];
+  readonly yearUnfound?: readonly ("a" | "b")[];
 };
 
 /** What one key found, worked out from what the call may see: whether it was asked to run; how many pairs it formed, at
@@ -300,8 +305,8 @@ export type Pair = JoinedBy & {
  *  `told_apart`: only pairs it set aside so; `not_formed`: only pairs that want a date or a kind; `awaiting_test`:
  *  pairs, of a key in `KEYS_AWAITING_TEST`; `not_judged`: pairs, of which some have been judged by nobody, or only on
  *  text read in part, or are `membersOnly`; `none_in_conflict`: pairs, each judged on all that stands at its two
- *  places, and none said to conflict; `not_run`. `removed` is as `Pair` has it, of the pairs formed, shown or not. A
- *  call with no recognized viewer is refused before it is answered. */
+ *  places, and none said to conflict; `not_run`. `removed` is as `Pair` has it, of the pairs formed, shown or not; and
+ *  `yearUnfound` is how many of these have a side of which that is so, left out for none. A call with no recognized viewer is refused before it is answered. */
 // canon:6yqdpr — "No candidates" is never printed bare
 // canon:hsjr9n — Pairing is bounded, and the bound and whether it truncated are stated
 // canon:54a6y5 — A pair that needs an unstated date or document kind is not formed on a guess
@@ -315,6 +320,7 @@ export type KeyReport = {
   readonly unstated: { readonly date: number; readonly kind: number; readonly order: number };
   readonly unread: number;
   readonly toldApart: number;
+  readonly yearUnfound?: number;
   readonly none:
     | "nothing_to_join"
     | "told_apart"

@@ -216,7 +216,8 @@ export const ITEMS = {
         "What is held or was suggested against a claim of this case has changed since it was prepared. Prepare the case again.",
       edition_overtaken: "Another edition was published since this case was prepared.",
       material_deleted: "Something this case brings was deleted because it is unlawful to hold.",
-      check_fails: "A check that this case passed now fails. Run the checks to see which.",
+      check_fails:
+        "A check that this case passed now fails, or this version of Civicsmith writes or checks cases otherwise. Run the checks to see whether anything has to be mended, and prepare the case again.",
       put_back: "Your team's copy was put back, so the prepared text is gone. Prepare the case again.",
     },
   },
@@ -714,7 +715,7 @@ export const ITEMS = {
     name: "An approved letter that you know more of",
     says: {
       approved_rule_put_right:
-        "An approved letter speaks of a rule that was not followed, and something you can see was linked as what put that right. Not everyone in the project that looked into the act sees it, so the letter doesn't say so, and whoever wrote it may be unaware of it. Look at the letter before it goes out. Only owners of the letter's project who can see it are told of this here. If you ask for the letter to wait, its writer can tell that there is a reason.",
+        "An approved letter speaks of a rule that was not followed, and something you can see was linked as what put that right. Not everyone in the project that looked into the act sees it, or the record doesn't show it any more, so the letter doesn't say so, and whoever wrote it may be unaware of it. Look at the letter before it goes out. Only owners of the letter's project who can see it are told of this here. If you ask for the letter to wait, its writer can tell that there is a reason.",
       approved_rule_otherwise:
         "An approved letter speaks of a rule, and something you can see disagrees with it about that rule, or leaves it in doubt. Not everyone in the project that looked into the act sees it, so the letter doesn't say so, and whoever wrote it may be unaware of it. Look at the letter before it goes out. Only owners of the letter's project who can see it are told of this here. If you ask for the letter to wait, its writer can tell that there is a reason.",
       approved_rests_moved:
@@ -1017,6 +1018,10 @@ export const ITEMS = {
         "Edition {edition} says in public: “{says}” Your team's record leaves that undetermined now. Say so on the docket, publish a next edition, or withdraw this one.",
       outcome_removed:
         "Edition {edition} says in public: “{says}” A document that bears on that was removed for good, and your team's record leaves it undetermined now. Say so on the docket, publish a next edition, or withdraw this one.",
+      outcome_borne_out:
+        "Edition {edition} says in public: “{says}” Entry {entry} on its docket says otherwise, and your team's record bears out again what the edition says. Take that entry back with a reason, or add an entry that says so.",
+      stated_borne_out:
+        "Entry {entry} on the docket says otherwise of something that edition {edition} states, and your team's record bears out again what the edition says. Take that entry back with a reason, or add an entry that says so.",
       listing_chosen: "A member chose this for the public docket. An owner lists it or declines.",
       listing_unsure:
         "This may be on the docket already. Your team's Civicsmith was put back from a copy that doesn't say what these entries list: {entries}. Compare it with them before you sign anything.",

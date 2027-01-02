@@ -1,7 +1,6 @@
 // The composer that `slice/review-copies` is given: what a draft's case would state, and what is missing.
 import { UNREAD_AS, WANTED_AS } from "@civicsmith/slice-case-check-forms";
-import { nameFinder } from "@civicsmith/slice-case-drafts";
-import { COVER_MARK, type Composed, type DraftComposer } from "@civicsmith/slice-review-copies";
+import type { Composed, DraftComposer } from "@civicsmith/slice-review-copies";
 import { eventKnownAs } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import { findingKey } from "./chain.ts";
@@ -9,11 +8,11 @@ import { composeCase, compositionOf, editionOf } from "./compose.ts";
 import { copyWent, coveredByForm, goneCited, mayShowCited, restsMade, seesCited, standsStill } from "./copied.ts";
 import { copyMoveTold } from "./copy-moved.ts";
 import { judgeCase } from "./judge.ts";
-import { isSignedAccount, mayNotName } from "./persons.ts";
+import { namesCut, ownWordsPut } from "./own-words.ts";
 import type { State } from "./state.ts";
 import { NOWHERE } from "./texts.ts";
 import { Telling } from "./told-as.ts";
-import { accept, isObject, orElse, refuse } from "./values.ts";
+import { accept, orElse, refuse } from "./values.ts";
 
 export const composerOf = (state: State): DraftComposer => ({
   compose: async (ctx, draft, checked) => {
@@ -48,26 +47,8 @@ export const composerOf = (state: State): DraftComposer => ({
   mayShow: (project, cites) => mayShowCited(state, project, cites),
   moved: (project, since, change) => orElse(() => copyMoveTold(state, project, since, change), false),
   names: (people) => new Telling(state, people).names(),
+  ownWords: ownWordsPut,
 });
-/** The evidence of a copy without the names of those told of by title alone, wherever the case itself would give one: a
- *  copy may be read before its owners put that right. In a member's signed account too, which the case prints as it
- *  stands: the owners are told of the name before they sign, and may yet do without the account. A code of the case, in
- *  small letters and one word, is no text. */
-// canon:0wm9wa — A person materially involved in what a work product documents is told of in it, by name or by title as its owners choose
-function namesCut(telling: Telling, evidence: Composed["evidence"]): Composed["evidence"] {
-  const finder = nameFinder(telling.names(), telling.given());
-  const cut = (value: unknown, path: readonly string[]): unknown => {
-    if (Array.isArray(value)) return value.map((one) => cut(one, path));
-    if (isObject(value))
-      return Object.fromEntries(Object.entries(value).map(([field, one]) => [field, cut(one, [...path, field])]));
-    if (typeof value !== "string" || /^[a-z_]+$/.test(value) || !(mayNotName(path) || isSignedAccount(path)))
-      return value;
-    return finder(value).reduceRight((text, { from, to }) => text.slice(0, from) + COVER_MARK + text.slice(to), value);
-  };
-  return telling.inside().length === 0
-    ? evidence
-    : { ...evidence, facts: cut(evidence.facts, []) as Composed["evidence"]["facts"] };
-}
 /** Every fault and want of a case composed, each with who may be told it; a want as the check it would fail, where the
  *  case would state the thing. */
 // canon:g13t55 — A review copy is taken from a draft, and the checks' refusals become its list of what is missing

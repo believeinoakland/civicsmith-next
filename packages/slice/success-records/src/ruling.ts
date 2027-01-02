@@ -190,7 +190,7 @@ function whyUntold({ shows, answers }: NormShown, { unread, held, reasonsGone }:
 
 /** Civicsmith's statement of a norm of a determination, by the whole record's read; `null` for none. When it was made
  *  (`at`) is of no use here: no case tells it, and one kept for the call has that of its first making. */
-export function statementFor(
+function statementFor(
   state: State,
   determination: Id<string>,
   { norm, portion }: Pick<NormShown, "norm" | "portion">,
@@ -212,6 +212,15 @@ export function statementFor(
     return stated.ok ? stated.value : null;
   });
 }
+/** The same of a determination as a case has it: none of an act whose event it doesn't have, whoever may see that still. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export const statedIn = (
+  state: State,
+  { determination, act }: DeterminationHeld,
+  norm: Pick<NormShown, "norm" | "portion">,
+  goes: ((document: D) => boolean) | null,
+  undated?: "undated",
+): Statement | null => (act.event === null ? null : statementFor(state, determination, norm, goes, undated));
 /** A norm of a determination with what is stated of it by what may go: asked of each before the act is told, which is
  *  called by the days that its outcomes go by. `goes` notes in `asked` each document that it is asked about. */
 type Asking = {
@@ -230,7 +239,7 @@ export function asking(state: State, held: DeterminationHeld, norm: NormShown, c
   };
   // Of an act that its papers date by a month or a year alone the case says what they show: nothing that turns on the day
   // is known, and it isn't said that something can't be published.
-  return { of, norm, asked, goes, statement: statementFor(state, held.determination, norm, goes, "undated") };
+  return { of, norm, asked, goes, statement: statedIn(state, held, norm, goes, "undated") };
 }
 /** What is stated by a working: the outcome, with what is missing of it, why the rule asked nothing, the judgments that it
  *  turns on, and how the act compares; by which steps is no part of it. */

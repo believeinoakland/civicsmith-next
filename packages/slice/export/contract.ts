@@ -1512,6 +1512,12 @@ export type RenderingPart = {
  *  so. An event put off, whose new day is not known, is given no day in the standard's own fields; the day it held
  *  stands beside them, with that it was put off. A code stands as its code.
  *
+ *  A money fact says whether the words cited for it have its amount, and its year or day (`inText`: `yes`, `no` or
+ *  `undetermined`); and one that cites none, being read from another figure, whether those cited for the figure it rests
+ *  on in the end have that one's (`beneath`), and neither where no words are cited. What is `no` is what a member entered,
+ *  and never the source's own. In a fiscal data package each is a column: `amount_in_text`, `period_in_text`,
+ *  `beneath_amount_in_text` and `beneath_period_in_text`.
+ *
  *  No home address or phone number is rendered: a person's contact and locality are never read for it; a place
  *  or a party held only in a document's words is left out, and so is every parcel, since any of them may be a home, and
  *  every line's title that holds a digit, a title without one going out as its document words it; and an item that

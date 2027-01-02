@@ -47,7 +47,7 @@ export const basis = vocabulary<Met, typeof UNMET>()({
   imported_finding: "Another team's finding",
   standard: "A standard",
   calculation: "A calculation",
-  occurrence: "A duty that fell due",
+  occurrence: "An obligation, on one of its days",
   derived_connection: "A connection",
   action: "An action",
   hypothesis: "A hypothesis",

@@ -9,7 +9,7 @@ import { PACKAGE_NAME } from "./declare.ts";
 import { determinationSeen } from "./eyes.ts";
 import { supersededBy } from "./kept.ts";
 import { eventNow, officeNow, sameNorm } from "./spelling.ts";
-import { isActSeen } from "./standing.ts";
+import { isActSeenAs } from "./standing.ts";
 import type { State } from "./state.ts";
 import { DETERMINATION } from "./tables.ts";
 import { accept, must } from "./values.ts";
@@ -43,7 +43,8 @@ function readOn(state: State, ctx: CallContext, { of }: HandedWaiting): C.Determ
     const { kept, eyes } = seen;
     const isOfAct =
       eventNow(state, kept.event) === eventNow(state, of.event) && officeNow(state, kept.office) === of.office;
-    if (isOfAct && kept.norms.some((one) => sameNorm(one, of)) && isActSeen(eyes, kept)) return determination;
+    const isOfNorm = kept.norms.some((one) => sameNorm(one, of));
+    if (isOfAct && isOfNorm && isActSeenAs(eyes, kept, of.event)) return determination;
   }
   return null;
 }

@@ -15,15 +15,17 @@ import { displayNameOf } from "@civicsmith/slice-public-read";
 import { entityOf } from "@civicsmith/substrate-entities";
 import { normOf } from "@civicsmith/substrate-norms";
 import { lineSeenBy, linesConcerning } from "@civicsmith/substrate-organisations";
-import { EVENT_ID, eventDocuments, eventOf, eventWithdrawn, knownBy } from "@civicsmith/substrate-time";
+import { EVENT_ID, eventDocuments, eventLost, eventOf, eventWithdrawn, knownBy } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import { actDayTold } from "./act-day.ts";
 import { FILLED_MAX } from "./declare.ts";
 import { kindIn } from "./profile.ts";
 import {
   actionWhole,
+  actToReader,
   claimOf,
   claimsImported,
+  determinationFor,
   determinationRead,
   determinationsUnder,
   determinationWhole,
@@ -63,10 +65,12 @@ const through = (part: Part, documents: readonly Id<string>[]): Part =>
 
 /** Whether what a call could see of an event was withdrawn as recorded by mistake, and it sees nothing else of it. Nothing is
  *  withheld from it then, and the day isn't known: it is told the same whether or not a paper that it may not see holds the
- *  event still. */
+ *  event still. Where something kept at an instant names it, so is one into which another was joined since, whose id names
+ *  that other to the call. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
-export const isWithdrawn = ({ state, ctx }: Eyes, event: string): boolean =>
-  eventWithdrawn(state.given.time, ctx, event).length > 0;
+export const isWithdrawn = ({ state, ctx }: Eyes, event: string, at: Instant | null = null): boolean =>
+  eventWithdrawn(state.given.time, ctx, event).length > 0 ||
+  (at !== null && eventLost(state.given.time, ctx, event as Id<string>, at) === "withdrawn");
 
 /** One value of several parts, each once. */
 function joined(parts: readonly Part[], by = "; "): Part {
@@ -122,7 +126,7 @@ class Filling {
    *  whoever knew it by then, or before it was joined to another. */
   private keptEvent(event: Id<string>, at: Instant | null = null): Why | null {
     const { time, whole } = this.state.given;
-    if (isWithdrawn(this.eyes, event)) return "undetermined";
+    if (isWithdrawn(this.eyes, event, at)) return "undetermined";
     const isKnown = at === null || knownBy(time, this.eyes.ctx, event, at).length > 0;
     if (!isKnown || !eventOf(time, this.eyes.ctx, event).ok) {
       this.eyes.withheld = true;
@@ -170,8 +174,10 @@ class Filling {
     const day = today(this.state);
     const isOut = ({ valid }: (typeof lines)[number]) => day !== null && validAt(valid as never, day) === "out";
     // One bounded by an event that was withdrawn for the call isn't known to have ended, by whatever paper holds that still.
-    const isUntold = ({ id }: (typeof lines)[number]) =>
-      (lineSeenBy(organisations, id)?.events ?? []).some((event) => isWithdrawn(this.eyes, event));
+    const isUntold = ({ id }: (typeof lines)[number]) => {
+      const seen = lineSeenBy(organisations, id);
+      return (seen?.events ?? []).some((event) => isWithdrawn(this.eyes, event, seen?.at));
+    };
     const standing = lines.filter((line) => !isOut(line) || isUntold(line));
     const bodies = new Set(standing.map((line) => line.to.entity));
     if (bodies.size > 1) return "undetermined";
@@ -256,13 +262,25 @@ class Filling {
     const { time, whole } = this.state.given;
     return this.judged((held) => {
       const { act } = held;
-      if (act.event === null) return "not_recorded";
-      // The call may not be told which event that is, though it knows the event, as of a determination made since that one
-      // was withdrawn for it: then this is withheld, as from who never saw the event.
-      if (determinationRead(this.state, this.eyes.ctx, held.determination)?.act.event === null) {
+      // Who never knew that act is told that it is withheld, also once nothing attests it; and who knew it by papers that are
+      // gone, that no day is recorded, whether or not a paper that they can't see gives one.
+      // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+      const became = actToReader(this.eyes, held.determination);
+      if (became === "unknown") {
         this.eyes.withheld = true;
         return "withheld";
       }
+      if (act.event === null || became === "gone") return "not_recorded";
+      // The call may not be told which event that is, though it knows the event, as of a determination made since that one
+      // was withdrawn for it: then this is withheld, as from who never saw the event.
+      const told = determinationRead(this.state, this.eyes.ctx, held.determination)?.act;
+      if (told?.event === null && told.withdrawn !== true) {
+        this.eyes.withheld = true;
+        return "withheld";
+      }
+      // One that was withdrawn for the call is so still once it was joined to another that the call sees, whose day isn't this
+      // act's to it.
+      if (typeof became === "object") return "undetermined";
       const why = this.keptEvent(act.event);
       if (why !== null) return why;
       const event = eventOf(time, whole(), act.event);
@@ -282,7 +300,7 @@ class Filling {
       if (why !== null) return why;
       // Which rules are named turns on how they read, which isn't told once the act was withdrawn for the call.
       if (isActWithdrawn(this.eyes, id)) return "undetermined";
-      return determinationWhole(this.state, id)?.standing.is === "live" ? null : "undetermined";
+      return determinationFor(this.eyes, id)?.standing.is === "live" ? null : "undetermined";
     });
     const whys = judged.flatMap((why) => why ?? []);
     if (whys.length > 0) return joined(whys);
@@ -361,8 +379,8 @@ class Filling {
     const course = (ctx: Eyes["ctx"]) => courseOf(dates, ctx, this.action.action);
     const mine = course(this.eyes.ctx);
     const seen = new Map((mine.ok ? mine.value.dates : []).map((one) => [one.clock, one] as const));
-    const isUntold = ({ stands, basis }: ClockHeld) =>
-      BY_ITS_DAY.has(stands) && idsWithin(basis, EVENT_ID).some((event) => isWithdrawn(this.eyes, event));
+    const isUntold = ({ stands, basis, at }: ClockHeld) =>
+      BY_ITS_DAY.has(stands) && idsWithin(basis, EVENT_ID).some((event) => isWithdrawn(this.eyes, event, at));
     const open = must(course(whole()), "the dates of an action").dates.filter(
       (one) => RUNNING.has(one.stands) || isUntold(one),
     );

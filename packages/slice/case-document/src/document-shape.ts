@@ -296,11 +296,15 @@ const standard: Shape<CitedStandard> = object({
 });
 const duty = { duty: text, owedBy: text, owedTo: orNull(text), heldIn: list(digest) };
 // canon:xpbt1b — What would fall due after its source ended is no longer owed
-const occurrence: Shape<CitedOccurrence> = chosen<CitedOccurrence>((row) =>
-  has(row, "ended")
-    ? object({ ...duty, due: none, ended: object({ lastDay: day, exact: flag, shownIn: list(digest) }) })
-    : object({ ...duty, due: orNull(dateTime) }),
-);
+const occurrence: Shape<CitedOccurrence> = chosen<CitedOccurrence>((row) => {
+  const [isEnded, isForbidden] = [has(row, "ended"), has(row, "forbidden")];
+  return object<CitedOccurrence>({
+    ...{ ...duty, due: isEnded || isForbidden ? none : orNull(dateTime) },
+    ...(isEnded && { ended: object({ lastDay: day, exact: flag, shownIn: list(digest) }) }),
+    ...(isForbidden && { forbidden: object({ setOff: text }) }),
+    ...(has(row, "excused") && { excused: object({ exception: orNull(text), shownIn: list(digest) }) }),
+  } as Parameters<typeof object<CitedOccurrence>>[0]);
+});
 const connection: Shape<CitedConnection> = object({
   from: text,
   to: text,
@@ -881,13 +885,17 @@ const lens: Shape<BiasManifest> = object({
   ),
 });
 const sideAlone = { at: cite, says: text };
-/** No side is both: one has an amount that a member entered, the other no words of its own. */
+type SideWith<Mark extends keyof CarriedSide> = Pick<CarriedSide, "at" | "says" | Mark>;
+/** No side is two of these: an amount that a member entered, by its own passage or by that of the figure it rests on, or
+ *  one without words of its own. */
 const side: Shape<CarriedSide> = chosen<CarriedSide>((row) =>
   has(row, "notInText")
-    ? object<Omit<CarriedSide, "noWords">>({ ...sideAlone, notInText: yes })
-    : has(row, "noWords")
-      ? object<Omit<CarriedSide, "notInText">>({ ...sideAlone, noWords: yes })
-      : object<Pick<CarriedSide, "at" | "says">>(sideAlone),
+    ? object<SideWith<"notInText">>({ ...sideAlone, notInText: yes })
+    : has(row, "beneathNotInText")
+      ? object<SideWith<"beneathNotInText">>({ ...sideAlone, beneathNotInText: yes })
+      : has(row, "noWords")
+        ? object<SideWith<"noWords">>({ ...sideAlone, noWords: yes })
+        : object<SideWith<"at">>(sideAlone),
 );
 type BothSides = Exclude<DisclosedContradiction, { readonly standing: "not_shown" }>["sides"];
 const bothSides: Shape<BothSides> = (value, at) => {

@@ -618,8 +618,9 @@ export type RecordCheck =
    *  archive's, each read with its escapes undone; in a hop of custody, or the name of an author or a source; in a
    *  register's extract, its file's address and its name in an archive included; or in the text of another document
    *  carried. What the case gives of a document that was public doesn't count: that document stays as it prints it. Or
-   *  its own words, or a member's observation or signed account that it carries, hold a telephone number or a street
-   *  address that no member said is an office's or a place's (`offices` of `slice/case-drafts`), wherever it comes from. */
+   *  its own words, or a member's observation or signed account that it carries, hold a telephone number, a street
+   *  address or an e-mail address that no member said is an office's or a place's (`offices` of `slice/case-drafts`), nor, of
+   *  an e-mail address, the jurisdiction itself, wherever it comes from. */
   // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address in one that wasn't public
   // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
   | "home_detail_told"
@@ -913,8 +914,9 @@ export type HourToldBy =
  *  `null` where it is not that, and all of them for the title; and, of `hour_told` alone, what tells the hour. What a check finds of a
  *  document that a calculation's inputs were read from is told once, at the first leg that rests on the calculation.
  *  `calculation_not_borne_out` is told at each leg that rests on one, and names the calculation beside it. `said`, of
- *  `sentence_fact_not_cited` alone and else left out: the words of the sentence, or of the outcome or the determination,
- *  that are in nothing it cites (`SentenceFault.said`). They are the case's own, and it is told of what the case gives and
+ *  `sentence_fact_not_cited`, `claim_not_shown` and `words_not_shown` alone and else left out: the words of the
+ *  sentence, the outcome or the determination that are in nothing it cites (`SentenceFault.said`); or the first found of
+ *  the claim, the title, or what is said of a contradiction or a calculation, for which it is refused. They are the case's own, and it is told of what the case gives and
  *  of nothing else that a team holds; but whoever is shown a case with words covered isn't told them. */
 export type CheckFault = {
   readonly check: DocumentCheck;

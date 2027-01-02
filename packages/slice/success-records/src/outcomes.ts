@@ -4,7 +4,7 @@
 import { type Id, type Instant, type Outcome, parseId } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Actor, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
-import { consequenceOf, cureOf, outcomeStands, undoingOf } from "@civicsmith/slice-breach-effects";
+import { consequenceOf, cureOf, eventWithdrawnAt, outcomeStands, undoingOf } from "@civicsmith/slice-breach-effects";
 import {
   type CureShown,
   type DeterminationActId,
@@ -14,12 +14,11 @@ import {
 } from "@civicsmith/slice-determinations";
 import type { EditionRef } from "@civicsmith/slice-public-docket";
 import { CASE_KIND, editionsOf, isPublished, publishedEdition } from "@civicsmith/slice-publication";
-import { eventWithdrawn } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import { actShownBy } from "./act-told.ts";
 import { actRefused, mayAct, readsProject, Showing } from "./eyes.ts";
 import { stillHeld } from "./held.ts";
-import { heldSeen, heldWhole } from "./once.ts";
+import { heldFor, heldSeen } from "./once.ts";
 import { type Gathered, ownActsOf } from "./own-acts.ts";
 import { removedBeneath } from "./removed.ts";
 import { showedBy } from "./showed.ts";
@@ -28,6 +27,7 @@ import { dayOf, ownActRefused, replacedBy, shownFor, successHeld, successSeen } 
 import { CARRIED } from "./tables.ts";
 import { accept, must, type Refusal, refuse, textOrNull } from "./values.ts";
 import { whyInNoCase, whyOver } from "./why-out.ts";
+import { inLine, isActLost, lineIn, outcomeLost } from "./withdrawn.ts";
 import { keepWords, wordsJudged, writtenIn } from "./words.ts";
 
 /** What an outcome is of, and, of a harm put right, the statement it is carried on. */
@@ -123,10 +123,10 @@ export const evidenceOf = (state: State, success: string): readonly Evidence[] =
 
 /** How an outcome of a determination that rests on a held finding stands, of which `outcomeStands` tells nothing, so
  *  that no prepared case asks another in turn. This is asked for a member who carries or reads one, never for a case. */
-function standsOnHeld(state: State, { kind, id, statement }: Subject): boolean {
+function standsOnHeld(state: State, project: Id<string>, { kind, id, statement }: Subject): boolean {
   const { effects, whole } = state.given;
   const isLive = (determination: string) => {
-    return heldWhole(state, determination)?.standing.is === "live";
+    return heldFor(state, project, determination)?.standing.is === "live";
   };
   if (kind === "cure") {
     const cure = cureOf(effects, whole(), id);
@@ -138,6 +138,14 @@ function standsOnHeld(state: State, { kind, id, statement }: Subject): boolean {
   return latest?.addressed === true && latest.why.act === statement && isLive(part.value.determination);
 }
 
+/** The later determination of a cure as the breach's project goes by it: where not all there know its act any more, the last of
+ *  its line that they are told of. */
+function laterHeld(state: State, breach: string, followed: string) {
+  const project = inLine(state, breach)?.project;
+  if (project === undefined) return null;
+  const last = isActLost(state, project, followed) ? (lineIn(state, project, followed).at(-1) ?? followed) : followed;
+  return heldFor(state, project, last);
+}
 /** What shows an outcome, of what the record holds still: what was given to show the statement; of a cure, the act of the
  *  later determination, or the office's own document. None where nothing shows it any more (rule: what no paper shows any
  *  more). */
@@ -152,9 +160,9 @@ export function outcomeShownBy(state: State, { kind, id, statement }: Subject): 
   }
   const cure = cureOf(effects, whole(), id);
   if (!cure.ok) return [];
-  const { by, norm, portion } = cure.value;
+  const { by, breach, norm, portion } = cure.value;
   if ("undone" in by) return stillHeld(state, [{ piece: by.undone }]);
-  const later = heldWhole(state, by.followed);
+  const later = laterHeld(state, breach, by.followed);
   if (later === null) return [];
   // A case has the cure by the norm that was broken: what was laid before another alone is told of only where nothing
   // else shows the act.
@@ -170,15 +178,15 @@ export function outcomeShownBy(state: State, { kind, id, statement }: Subject): 
 export function cureLaid(state: State, { kind, id }: Subject): readonly Evidence[] {
   const cure = kind === "cure" ? cureOf(state.given.effects, state.given.whole(), id) : null;
   if (!cure?.ok || "undone" in cure.value.by) return [];
-  const { by, norm, portion } = cure.value;
-  const later = heldWhole(state, by.followed);
+  const { by, breach, norm, portion } = cure.value;
+  const later = laterHeld(state, breach, by.followed);
   if (later === null) return [];
   const norms = later.norms.filter((one) => one.norm === norm && one.portion === portion);
   return actShownBy(state, { ...later, act: { ...later.act, shownBy: [] }, norms }).map((piece) => ({ piece }));
 }
 /** Whether a cure or a harm holds to a call as far as the events go that it could see: where one was withdrawn for it, as
- *  recorded by mistake, neither does, whether or not a paper out of its sight still holds that event, since an answer that
- *  differed by it would tell of the paper. */
+ *  recorded by mistake, or every paper went by which it knew one, neither does, whether or not a paper out of its sight still
+ *  holds that event, since an answer that differed by it would tell of the paper. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 function holdsFor({ given: { effects } }: State, ctx: CallContext, { kind, id }: Subject): boolean {
   if (kind === "cure") {
@@ -186,15 +194,15 @@ function holdsFor({ given: { effects } }: State, ctx: CallContext, { kind, id }:
     return !cure.ok || cure.value.stands;
   }
   const part = consequenceOf(effects, ctx, id);
-  return !part.ok || !part.value.stirred.includes("event_withdrawn");
+  return !part.ok || !part.value.stirred.some((one) => one === "event_withdrawn" || one === "act_gone");
 }
-/** Whether a cure or a harm was carried only once the event of an act that it joins was withdrawn for the call, or the one
+/** Whether a cure or a harm was carried only once the event of an act that it joins was withdrawn or gone for the call, or the one
  *  by which the document that shows the act undone is told as the office's own, where another paper alone holds that still.
  *  Who sees that paper alone can have carried it then, so that it would tell of the paper, as a cure or a harm recorded
  *  since does (`cureOf`, `consequenceOf`). */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 function isCarriedSince({ given }: State, ctx: CallContext, { of: { kind, id }, at }: Carried): boolean {
-  const { effects, whole, determinations, time } = given;
+  const { effects, whole, determinations } = given;
   const isSince = (act: string, norm: string | null, portion: string | null, that: "followed" | "not_followed") => {
     if (norm === null) return false;
     const before = determinationSight(determinations, ctx, act)?.toldBefore({ norm, portion }, that) ?? null;
@@ -212,8 +220,8 @@ function isCarriedSince({ given }: State, ctx: CallContext, { of: { kind, id }, 
   if ("followed" in by) return isSince(by.followed, norm, portion, "followed");
   if (seen.value.because !== "not_the_office" || because === "not_the_office") return false;
   const told = undoingOf(effects, cure.value.cure);
-  const withdrawn = told === null ? [] : eventWithdrawn(time, ctx, told.shownIn);
-  return withdrawn.length > 0 && withdrawn.every((one) => at >= one.at);
+  const since = told === null ? null : eventWithdrawnAt(effects, ctx, told.shownIn);
+  return since !== null && at >= since;
 }
 /** Why an outcome is none to publish, by the sight of the whole record but for what `holdsFor` says, or `null` where it is
  *  one: `carryOutcome` refuses by this alone, and one that waits holds while this is `null`. Where nothing held shows it
@@ -235,8 +243,8 @@ export function outcomeRefused(
   }
   const now = outcomeStands(state.given.effects, of.id as Id<"HARM"> | DeterminationActId);
   const same = now !== null && (of.kind === "cure" || (now.statement !== null && now.statement === of.statement));
-  const isShown = outcomeShownBy(state, of).length > 0;
-  const holds = same && (now.stands ?? standsOnHeld(state, of)) && isShown && holdsFor(state, ctx, of);
+  const isShown = outcomeShownBy(state, of).length > 0 && outcomeLost(state, project, of) === null;
+  const holds = same && (now.stands ?? standsOnHeld(state, project, of)) && isShown && holdsFor(state, ctx, of);
   return holds ? null : refuse("nothing_to_carry");
 }
 /** Why a cure stands no more, where it is for the later act alone; `null` where it stands. */

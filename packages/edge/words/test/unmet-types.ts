@@ -412,6 +412,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
       "CombineFaultCode",
       "ConflictCode",
       "ContactPlace",
+      "DetailPlace",
       "LanguageWordsCode",
       "PersonHeading",
       "ProfileFaultCode",
@@ -1345,6 +1346,8 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
   "slice/contradiction-acts": {
     starting: ["MeasuredRegistered", "RegistrationRefused"],
     between_packages: ["Measured"],
+    // Of which of the two sides the year wasn't found; no screen asks for the pairs yet.
+    shape: ["Pair"],
   },
   "slice/docket": {
     starting: ["FilingExpungedRegistered", "PlacingsRegistered"],

@@ -37,7 +37,7 @@ export type EscalationMove = {
 /** What was done about a matter (the contract's rule), as far as the door sees: each thing done; the cures among it, as they
  *  are read; its escalation, by the rule's choice; every move of each that pursued it, in the order
  *  made; and what that could turn a word on it is withheld: an action, an escalation, how its norm reads (`reads`), or, where
- *  no cure is told to stand, whether one does whose event was withdrawn for the call (`cure`). A cure that is withheld is as none, and is told by none of these. */
+ *  no cure is told to stand, whether one does whose event was withdrawn for the call, or whose papers went (`cure`). A cure that is withheld is as none, and is told by none of these. */
 export type DoneAbout = {
   readonly done: readonly Done[];
   readonly cures: readonly CureShown[];

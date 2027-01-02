@@ -6,8 +6,14 @@
 import type { Id } from "@civicsmith/kernel-grammar";
 import { type CallContext, onceInCall } from "@civicsmith/kernel-ops";
 import { type Content, contentNamed, type PieceNamed } from "@civicsmith/slice-content";
-import { type DeterminationHeld, determinationOf, determinationsOnFindings } from "@civicsmith/slice-determinations";
+import {
+  type DeterminationHeld,
+  determinationJudged,
+  determinationOf,
+  determinationsOnFindings,
+} from "@civicsmith/slice-determinations";
 import type { QuestionId } from "@civicsmith/slice-inquiry";
+import { ownSight } from "./own-acts.ts";
 import type { State } from "./state.ts";
 
 type Held = DeterminationHeld | null;
@@ -20,10 +26,17 @@ export const heldWhole = (state: State, determination: string): Held =>
   onceInCall(state.given.ops, state.within, `held ${determination}`, () =>
     read(state, state.given.whole(), determination),
   );
+/** A determination as a case of a project goes by it, whoever prepares it, for what is shown to nobody: by the whole record,
+ *  but where nothing that all of the project sees attests its act any more, or ever did, as though nothing attested it. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export const heldFor = (state: State, project: Id<string>, determination: string): Held =>
+  onceInCall(state.given.ops, state.within, `held for ${JSON.stringify([project, determination])}`, () =>
+    determinationJudged(state.given.determinations, ownSight(state, project), determination, state.within ?? undefined),
+  );
 /** The same as the call sees it; `null` for one that it may not. */
 export const heldSeen = (state: State, ctx: CallContext, determination: string): Held =>
   onceInCall(state.given.ops, ctx, `seen ${determination}`, () => read(state, ctx, determination));
-/** The determinations on findings of a project, by the whole record, each with how it stands. */
+/** The determinations on findings of a project, each with how it stands by what all there are told. */
 export const onFindingsHeld = (state: State, project: Id<string>, findings: readonly QuestionId[]) =>
   onceInCall(state.given.ops, state.within, `on findings ${JSON.stringify([project, findings])}`, () =>
     determinationsOnFindings(state.given.determinations, project, findings, state.within ?? undefined).map(

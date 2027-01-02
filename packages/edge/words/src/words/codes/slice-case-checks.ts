@@ -34,6 +34,8 @@ export const caseChecks = vocabulary<Met, Record<never, never>, typeof ELSEWHERE
     gap_found: "Something was found missing from another team's work that the edition rests on.",
     outcome_over: "The edition states an outcome that your team's record doesn't bear out any more.",
     act_withdrawn: "The edition states an act of an office, and the record of that act was withdrawn since.",
+    outcome_borne_out:
+      "Your team's record bears out again something that the edition states, and an entry on the docket says otherwise.",
     in_tension: "The case says that the two are in tension and that nobody has settled it.",
     explained: "The case says that the two have been explained, and that the explanation isn't shown yet.",
     held_irreconcilable: "The case says that the team holds the two to be irreconcilable.",
@@ -207,7 +209,8 @@ export const caseChecksCause = vocabulary<Codes<CheckForms.MovedCause>>()({
     "What is held or was suggested against a claim of the case has changed. Prepare the case again, so that it says what it leaves out.",
   edition_overtaken: "Another edition was published that this one doesn't take account of.",
   material_deleted: "A document was deleted for cause from the public record.",
-  check_fails: "A check the case passed doesn't hold any more. Its owners can see which.",
+  check_fails:
+    "A check the case passed doesn't hold any more, or this version of Civicsmith writes or checks cases otherwise. Its owners can run the checks, and prepare the case again.",
 });
 
 /** Which of what `determination_changed` stands for it was. Only an owner who may see all that the case rests on reads
@@ -341,6 +344,8 @@ export const caseChecksNotice = vocabulary<Codes<At<CheckForms.CaseNotice, "noti
     "What the case may say of this act would fit another act too. A document that gives a detail by which they differ would tell them apart.",
   determination_left_out: "This determination reads undetermined, so the case leaves it out.",
   outcome_left_out: "The case leaves out an outcome that was carried to it.",
+  office_alike:
+    "Your team's record has another office of this name, and the case gives no published number of this one, so its name alone doesn't tell readers which one it is.",
   undoing_not_vouched:
     "The case says by this document that the office undid the act, and no member has vouched for your team's copy of it. The case goes out all the same, and says how the copy came in. You can open the document and vouch for it.",
   rule_not_stated:
@@ -377,7 +382,7 @@ export const caseChecksNotice = vocabulary<Codes<At<CheckForms.CaseNotice, "noti
   timeline_events:
     "These are the events that the case can tell of what they did. An owner can leave each out. One that bears on a claim is still named, as left out. Of one that bears on none the case says nothing.",
   duty_ended:
-    "The law or the order behind this duty ended before the duty fell due, so it was no longer owed. The case says so where what shows it is in the case or can be named. Otherwise it says only that something was left out.",
+    "The law or the order behind this had ended first. A duty by it never fell due and was no longer owed, and what it forbade was forbidden no more. The case says so where what shows it is in the case or can be named. Otherwise it says only that something was left out.",
   machine_drafted: "These parts began as the assistant's draft, and the case says so.",
   credited_to_the_team: "Some members chose nothing, so what they did is credited to the team.",
   opens_weeks: "Publishing the case opens these weeks of work to the public.",

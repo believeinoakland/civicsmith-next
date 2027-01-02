@@ -3,11 +3,11 @@
 // is still what showed it then. It is asked of the whole record, and says nothing of who may see any of them.
 import { coversPart, type ListPart } from "@civicsmith/found-rule-questions";
 import { consequenceOf, cureOf } from "@civicsmith/slice-breach-effects";
-import { determinationLine } from "@civicsmith/slice-determinations";
-import { heldWhole } from "./once.ts";
+import { heldFor } from "./once.ts";
 import type { Carried } from "./outcomes.ts";
 import { partOf } from "./ruling.ts";
 import type { State } from "./state.ts";
+import { lineIn } from "./withdrawn.ts";
 
 /** `broken`: of what cured a breach, the part of the norm that was broken, of which a later outcome on another says nothing. */
 type Named = { readonly norm: string | null; readonly portion: string | null; readonly broken?: ListPart | null };
@@ -17,12 +17,12 @@ type Named = { readonly norm: string | null; readonly portion: string | null; re
  *  these may be what showed it to whoever was told of the outcome. */
 function shownUnder(
   state: State,
-  { at }: Carried,
+  { at, project }: Carried,
   last: string,
   { norm, portion, broken }: Named,
   says: "not_followed" | "followed",
 ): readonly string[] {
-  const read = (id: string) => heldWhole(state, id);
+  const read = (id: string) => heldFor(state, project, id);
   const now = read(last);
   const isOfPart = (one: NonNullable<typeof now>["norms"][number]) =>
     broken === undefined || coversPart(partOf(one), broken);
@@ -30,10 +30,9 @@ function shownUnder(
     now?.norms.some((one) => one.norm === norm && one.portion === portion && one.reads === says && isOfPart(one)) ===
     true;
   if (now === null || isShown) return [last];
-  const line: readonly string[] = determinationLine(state.given.determinations, now.determination).map(
-    (one) => one.determination,
-  );
-  const upTo = line.slice(0, line.indexOf(last) + 1);
+  // One that the project isn't told is of that act showed it nothing.
+  const line = lineIn(state, project, now.determination);
+  const upTo = line.includes(last) ? line.slice(0, line.indexOf(last) + 1) : line;
   // One made in the very instant of the carrying may have come after it.
   const stood = upTo.findLastIndex((id) => Date.parse(read(id)?.at ?? at) < Date.parse(at));
   return upTo.slice(Math.max(stood, 0));

@@ -199,7 +199,8 @@ export function consequenceShown(eyes: Eyes, part: ConsequenceKept): C.Consequen
   if (made === null) throw new TypeError("breach-effects: a part no act made");
   const norm = showing.thing(part.norm);
   const read = partRead(state, part);
-  // Once the act's event was withdrawn for the call, nothing tells it how the norm reads now, or what moved since.
+  // Once the act's event was withdrawn for the call, or its papers went, nothing tells it how the norm reads now, or what
+  // moved since.
   const isTold = eyes.tellsOfBreach(part);
   const line = lineOf(state, part.determination).filter(({ determination }) => eyes.line.has(determination));
   const { breachReads, hasNoBreach } = isTold ? read : { breachReads: "undetermined" as const, hasNoBreach: false };
@@ -215,7 +216,7 @@ export function consequenceShown(eyes: Eyes, part: ConsequenceKept): C.Consequen
       how,
       shownBy: showing.evidence(shownBy),
     })),
-    stirred: isTold ? partStirred(showing, part) : (["event_withdrawn"] as const),
+    stirred: isTold ? partStirred(showing, part) : ([eyes.became] as const),
   };
   return {
     consequence: part.consequence,

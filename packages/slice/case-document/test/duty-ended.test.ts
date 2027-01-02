@@ -74,7 +74,7 @@ test("an event left out of the timeline, and what shows that a law ended, are na
   );
   for (const said of [
     "Left out of the timeline by its owners, though it bears on a claim of this case: 2024-02-20 (America/Los_Angeles): Contract, concerning Pier One.",
-    "Leg 2 of finding lease rests on a duty whose law or order ended. What shows that isn't in this case: Ordinance 12.",
+    "Leg 2 of finding lease rests on an obligation whose law or order ended. What shows that isn't in this case: Ordinance 12.",
   ])
     assert.equal(count(text, said), 1, said);
   assert.equal(count(text, words["rule.left_out_others"]), 0);

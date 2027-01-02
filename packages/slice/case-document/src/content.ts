@@ -169,13 +169,29 @@ export const whenWords = (say: Say, when: DateTime | null): string =>
   when === null ? say("label.undetermined") : say("label.when_in_zone", { when: when.value, zone: when.zone });
 
 /** When a duty is due, before that day and after it; of one whose law or order ended first, that it did and on what day;
- *  and of any other that has no day, both reasons there may be, since the case doesn't state which. */
+ *  and of any other that has no day, both reasons there may be, since the case doesn't state which. What an office may not
+ *  do is never due: that its law or order ended is said of it, and else nothing (`null`). */
 // canon:xpbt1b — What would fall due after its source ended is no longer owed
-export function dueWords(say: Say, { due, ended }: Pick<CitedOccurrence, "due" | "ended">): string {
-  if (ended !== undefined)
-    return say(ended.exact ? "label.due_ended" : "label.due_ended_latest", { day: ended.lastDay });
+export function dueWords(
+  say: Say,
+  { due, ended, forbidden }: Pick<CitedOccurrence, "due" | "ended" | "forbidden">,
+): string | null {
+  if (ended !== undefined) {
+    const over = forbidden ? "label.forbidden_ended" : "label.due_ended";
+    return say(ended.exact ? over : `${over}_latest`, { day: ended.lastDay });
+  }
+  if (forbidden) return null;
   return due === null ? say("label.due_none") : say("label.due", { due: whenWords(say, due) });
 }
+/** That a member held a duty, or what an office may not do, to be excused by an exception that is held with it; `null` of
+ *  any other. */
+// canon:qv9g37 — An exception that lawfully discharges a duty is held with it
+export const excusedWords = (say: Say, { excused }: Pick<CitedOccurrence, "excused">): string | null =>
+  excused === undefined
+    ? null
+    : excused.exception === null
+      ? say("label.excused_untold")
+      : say("label.excused", { exception: excused.exception });
 
 /** One amount with the unit or the currency it is in, as a reader and a sentence write it. */
 function amountWords(signed: string, { unit, currency }: Figure): string {
@@ -619,14 +635,18 @@ const editionLines = (say: Say, edition: CitedEdition): readonly string[] => [
 /** What the reader of a file of one table, as a CSV file is, calls its sheet, which the file itself has no name for. */
 const NO_SHEET = "csv";
 /** The place an extent addresses, from the fields its address is made of and a checker looks in, each counted as a
- *  reader counts. Its label, which another wrote, stands beside this and never in its place. */
+ *  reader counts. Its label, which another wrote, stands beside this and never in its place. `isShort`: as a sentence
+ *  names it, by its page alone, without the numbers that only a program finds it by. */
 // canon:78563s — The complete edition has no length limit and is ordered so a reader can stop early
-function placeWords(say: Say, extent: Extent): string {
-  const page = (index: number): string => say("label.place_page", { number: index + 1 });
+function placeWords(say: Say, extent: Extent, isShort = false): string {
+  const page = (index: number): string =>
+    say(isShort ? "label.place_page_alone" : "label.place_page", { number: index + 1 });
   const area = (rect: Rect | undefined): readonly string[] =>
-    rect === undefined ? [] : [say("label.place_area", { x0: rect[0], y0: rect[1], x1: rect[2], y1: rect[3] })];
+    rect === undefined || isShort
+      ? []
+      : [say("label.place_area", { x0: rect[0], y0: rect[1], x1: rect[2], y1: rect[3] })];
   const run = (number: number | undefined): readonly string[] =>
-    number === undefined ? [] : [say("label.place_run", { number })];
+    number === undefined || isShort ? [] : [say("label.place_run", { number })];
   const parts = (): readonly string[] => {
     switch (extent.kind) {
       case "document":
@@ -673,7 +693,7 @@ function placeWords(say: Say, extent: Extent): string {
           say(`label.place_${extent.item}`),
           ...(extent.name === null ? [] : [say("label.place_named", { name: extent.name })]),
           say("label.place_ordinal", { number: extent.n + 1, part: extent.part }),
-          ...(extent.at === null ? [] : [placeWords(say, extent.at)]),
+          ...(extent.at === null ? [] : [placeWords(say, extent.at, isShort)]),
         ];
     }
   };
@@ -792,18 +812,25 @@ function restsOn(teller: Teller, leg: CaseLeg): { readonly target: string; reado
   }
   if ("occurrence" in leg) {
     const { occurrence, target } = leg;
+    const { duty, owedBy: by, owedTo: to, forbidden } = occurrence;
     const shown = occurrence.ended?.shownIn ?? [];
+    const [due, excused] = [dueWords(say, occurrence), excusedWords(say, occurrence)];
+    const cited = occurrence.excused?.shownIn ?? [];
     return {
       target: say("label.on_occurrence", {
         occurrence: target.occurrence,
         obligation: target.obligation,
-        duty: occurrence.duty,
+        duty: forbidden ? say("label.forbidden", { by, duty }) : duty,
       }),
       under: [
         list([
-          say("label.owed", { by: occurrence.owedBy, to: occurrence.owedTo ?? say("label.not_stated") }),
-          dueWords(say, occurrence),
+          ...(forbidden ? [] : [say("label.owed", { by, to: to ?? say("label.not_stated") })]),
+          ...(forbidden && to !== null ? [say("label.forbidden_toward", { to })] : []),
+          ...(forbidden ? [say("label.forbidden_set_off", { what: forbidden.setOff })] : []),
+          ...(due === null ? [] : [due]),
           ...(shown.length === 0 ? [] : [say("label.ended_shown", { documents: teller.documents(shown) })]),
+          ...(excused === null ? [] : [excused]),
+          ...(cited.length === 0 ? [] : [say("label.excused_shown", { documents: teller.documents(cited) })]),
           heldIn(occurrence.heldIn),
         ]),
       ],
@@ -942,7 +969,10 @@ const ruleTeller = (teller: Teller): RuleTeller => ({
     const material = teller.material(sha256);
     return material !== undefined && isUnnamed(material);
   },
-  place: (extent) => placeWords(teller.say, extent),
+  place: (extent) => {
+    const [at, exact] = [placeWords(teller.say, extent, true), placeWords(teller.say, extent)];
+    return { at, exact: exact === at ? null : exact };
+  },
   shown: (by) => teller.shown(by),
 });
 
@@ -2236,10 +2266,14 @@ export const standingWord = (standing: DisclosedContradiction["standing"], at: C
     : standing === "not_shown" && at.to === "timeline"
       ? ("contradiction.event_not_shown" as const)
       : (`contradiction.${standing}` as const);
-/** What is said beside an amount that the words cited for it were found not to have. */
+/** What is said beside an amount that the words cited for it, or for the figure it rests on, were found not to have. */
 // canon:s9p9w3 — Words or a day that a member enters from a passage are held against its text, and told as the document's own only where they were found there
-export const notInText = (say: Say, { notInText: isNot }: CarriedSide): readonly string[] =>
-  isNot === true ? [say("contradiction.not_in_text")] : [];
+export const notInText = (say: Say, side: CarriedSide): readonly string[] =>
+  side.notInText === true
+    ? [say("contradiction.not_in_text")]
+    : side.beneathNotInText === true
+      ? [say("contradiction.not_in_text_beneath")]
+      : [];
 
 // canon:1a89rd — A finding with an unresolved record contradiction may be published; publication discloses and never blocks
 // canon:kz6rn4 — The disclosure is stated and attributed

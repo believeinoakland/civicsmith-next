@@ -6,7 +6,7 @@ import { type Id, sha256 } from "@civicsmith/kernel-grammar";
 import type { CarriedInCase, RulesAsked } from "@civicsmith/slice-case-checks";
 import type { DeterminationHeld } from "@civicsmith/slice-determinations";
 import { actKey } from "./earlier.ts";
-import { heldWhole } from "./once.ts";
+import { heldFor } from "./once.ts";
 import { asking, type Ruled, ruled } from "./ruling.ts";
 import type { State } from "./state.ts";
 import { type Determined, type IsStated, onFindings, ruleKey } from "./stating.ts";
@@ -52,7 +52,7 @@ export function leftOutIn(
   for (const { determination, is } of onFindings(state, project, of, isStated)) {
     if (is === "unread") return "unread";
     if (is !== "live") continue;
-    const read = heldWhole(state, determination);
+    const read = heldFor(state, project, determination);
     if (read === null) return "unread";
     const act = actKey(read);
     for (const norm of read.norms) {

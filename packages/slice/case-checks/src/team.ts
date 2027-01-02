@@ -143,7 +143,7 @@ async function publicly(making: Making, document: Id<string>): Promise<string | 
   // A private link opens it to whoever is given the link alone, and the case doesn't show it.
   const { address } = read.value;
   if (!isServed || address === null || privateSite(address) !== null) return null;
-  // Nor is one in which a street address stands, where it wasn't public there, as with a page that somebody signed in to.
+  // Nor is one in which a street address or the like stands, where it wasn't public there, as with a page that somebody signed in to.
   const isOpen = isCalledOpenly(given.renditions, document, address) || addressFree(making, address) === address;
   return isOpen ? address : null;
 }

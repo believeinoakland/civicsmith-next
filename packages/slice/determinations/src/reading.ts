@@ -5,17 +5,17 @@ import { type CallContext, type LookNature, type Op, onceInCall } from "@civicsm
 import { sql } from "@civicsmith/kernel-store";
 import { acceptedWork, workNamed } from "@civicsmith/slice-import";
 import { questionOf } from "@civicsmith/slice-inquiry";
-import type { NormRead } from "@civicsmith/slice-norm-answers";
+import { type NormRead, wasTold } from "@civicsmith/slice-norm-answers";
 import { officesReadFor } from "@civicsmith/substrate-organisations";
 import { eventDateHeld, eventOf } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import { aboveOf, upwardMark } from "./above.ts";
-import { heldFor, isBroken, partOf, readWhole, spokenOf, untold } from "./answers.ts";
+import { heldFor, isBroken, pairOf, partOf, readWhole, spokenOf, untold } from "./answers.ts";
 import { turnedSince, unsteadyBodies } from "./bodies.ts";
 import { normChanges } from "./changed.ts";
 import { foundToLay } from "./comparisons.ts";
 import { look } from "./declare.ts";
-import { determinationSeen, eyesOn, type Showing, wholeEyes } from "./eyes.ts";
+import { determinationSeen, eyesOn, judgedEyes, type Showing, wholeEyes } from "./eyes.ts";
 import { fallsShown } from "./falls.ts";
 import { calculationGone, calculationRead, calculationUnread } from "./figures.ts";
 import { findingNow } from "./findings.ts";
@@ -23,7 +23,16 @@ import { changesSince, ownKey } from "./forces.ts";
 import type { HeldShown, WholeShown } from "./forms.ts";
 import { isNews } from "./gone.ts";
 import { holdersOf } from "./grounds.ts";
-import { type DeterminationKept, latestLook, looksAt, type NormKept, type RowKept, restsAt, stoodOf } from "./kept.ts";
+import {
+  type DeterminationKept,
+  determinationKept,
+  latestLook,
+  looksAt,
+  type NormKept,
+  type RowKept,
+  restsAt,
+  stoodOf,
+} from "./kept.ts";
 import { carried, datesOfEvents, editionOf, lastOf, OUTSIDE_ALL, since, undone, workThing } from "./moves.ts";
 import { actDay, boundBy } from "./norms.ts";
 import { causesRead } from "./questions.ts";
@@ -32,10 +41,12 @@ import { saysOf } from "./saying.ts";
 import { eventTold, isOffice, normKey, officeNow } from "./spelling.ts";
 import {
   actToCall,
+  actUntil,
+  isActLost,
   isActOfAll,
   isActSeen,
   isActTold,
-  isWithdrawnFor,
+  isOfWithdrawn,
   type NormPin,
   pinIn,
   pinOf,
@@ -69,7 +80,7 @@ function actShown(showing: Showing, kept: DeterminationKept): C.ActShown {
     shownBy: showing.pieces(kept.shownBy),
     actors: actors.filter(({ entity }) => showing.entity(entity) !== null) as unknown as C.ActShown["actors"],
     removed: event === null ? [] : eventGone(showing.eyes, event),
-    ...(event !== null && isWithdrawnFor(showing.eyes, kept) && { withdrawn: true as const }),
+    ...(isOfWithdrawn(showing.eyes, kept) && { withdrawn: true as const }),
   };
 }
 
@@ -214,18 +225,36 @@ function keepsAnswers({ eyes }: Showing, kept: DeterminationKept): boolean {
     canonicalJson((read ? { ...read, removedSince: null } : null) as unknown as JsonValue);
   return kept.norms.some((_, at) => reads[at]?.withheld !== false && said(reads[at]) !== said(wholes[at]));
 }
+/** Whether the call may have been told that a norm wasn't followed, of an act whose papers went: by when they did, since
+ *  nothing is said of how it reads from then on. Where the record doesn't tell when, as after a purge, it may have been:
+ *  nobody would else be told of the words that a member said of it, and so nobody could remove them. That is so whether or not a
+ *  paper that the call can't see attests the act still. */
+function mayHaveTold({ eyes }: Showing, kept: DeterminationKept): boolean {
+  if (actToCall(eyes, kept) !== "gone") return true;
+  const went = actUntil(eyes, kept);
+  if (went === null) return true;
+  const { state, ctx } = eyes.act;
+  return kept.norms.some(
+    (one) => eyes.sees(one.norm) && wasTold(state.given.answers, ctx, pairOf(kept, one), "not_followed", went),
+  );
+}
 /** Each act by which a cause was said or taken back, now or before, and whose words are held still, so that they can be
  *  removed for good though no page gives them. That one was said tells that a norm wasn't followed then, so it is told
- *  where nothing of any norm's answers is withheld from the call. */
+ *  where nothing of any norm's answers is withheld from the call, and where they are gone to who was told so before. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 const causesSaid = (showing: Showing, kept: DeterminationKept): readonly C.DeterminationActId[] =>
-  keepsAnswers(showing, kept)
+  keepsAnswers(showing, kept) || !mayHaveTold(showing, kept)
     ? []
     : showing.eyes.state
         .rows(
           sql`SELECT DISTINCT a.n, a.act FROM ${WORDS} w JOIN ${ACT} a ON a.act = w.act WHERE w.on_bundle = ${kept.determination} AND (w.slot = 'cause' OR a.did = 'cause') ORDER BY a.n`,
         )
         .map(({ act }) => String(act) as C.DeterminationActId);
+/** When one took its place, as the call is told it, by which a fall of it is over. */
+const endedBy = (state: State, standing: C.Standing): C.DeterminationHeld["at"] | null => {
+  const later = standing.is === "superseded" ? determinationKept(state, standing.by) : null;
+  return later === null ? null : (actKept(state, later.act)?.at ?? null);
+};
 /** All of it but its cures, which are records of their own: whether one stands may ask how a prepared case does. */
 type Apart = Omit<C.DeterminationHeld, "curedBy" | "cures">;
 const apart = (showing: Showing, kept: DeterminationKept): Apart => {
@@ -264,7 +293,7 @@ const apart = (showing: Showing, kept: DeterminationKept): Apart => {
     lookedAgain: looksAt(state, kept.determination)
       .filter(({ did }) => did === "reevaluate")
       .map((again) => reasonedBy(eyes, again.act)),
-    fell: fallsShown(eyes, kept.determination),
+    fell: fallsShown(eyes, kept.determination, endedBy(state, standing)),
     withheld: showing.withheld,
     by: made.by,
     at: made.at,
@@ -471,6 +500,17 @@ export function toldMarkOf(state: State, kept: DeterminationKept): C.Determinati
 export const determinationOf: typeof C.determinationOf = (handle, ctx, id, within) => {
   const seen = determinationSeen(State.of(handle).during(within), ctx, id);
   return seen === null ? refuse("determination_unknown") : accept(heldShown(seen.eyes, seen.kept));
+};
+/** One whose act is lost to the call is worked out anew, with no cure or harm that hangs on it; any other reads as it is. */
+export const determinationJudged: typeof C.determinationJudged = (handle, ctx, id, within) => {
+  const state = State.of(handle).during(within);
+  const whole = determinationSeen(state, state.given.whole(), id);
+  if (whole === null) return null;
+  const { kept } = whole;
+  const eyes = judgedEyes(state, ctx, kept);
+  return isActLost(eyes, kept)
+    ? { ...apart(eyes.showing(), kept), curedBy: [], cures: [] }
+    : heldShown(whole.eyes, kept);
 };
 export const determinationWhole: typeof C.determinationWhole = async (handle, ctx, id) => {
   const state = State.of(handle);

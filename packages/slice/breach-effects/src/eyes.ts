@@ -11,10 +11,9 @@ import type * as D from "@civicsmith/slice-determinations";
 import { determinationSight } from "@civicsmith/slice-determinations";
 import { type ProjectGate, tellsOfSource, thingsSeen } from "@civicsmith/slice-project-stances";
 import { type EntityId, entityOf } from "@civicsmith/substrate-entities";
-import { eventWithdrawn } from "@civicsmith/substrate-time";
 import { CONSEQUENCE_ID } from "./declare.ts";
 import { type ConsequenceKept, type CureKept, consequenceKept, cureKept, replacedBy, type UndoneKept } from "./kept.ts";
-import { type InLine, lineOf } from "./line.ts";
+import { type InLine, lineOf, withdrawnAt } from "./line.ts";
 import type { State } from "./state.ts";
 import { undoneNot } from "./undoing.ts";
 import { accept, refuse } from "./values.ts";
@@ -56,13 +55,19 @@ export class Eyes {
   /** The same of its having been followed, as a cure tells of a later act. */
   tellsFollowed = (norm: Named): boolean => this.#mayTell(norm, "followed");
   /** Whether a record that an act made is told, which tells that a norm reads so: as above; or, once the act's event was
-   *  withdrawn for the call, where that might be told before and the record was made by then. Only who sees the event by
-   *  another paper can have made a later one, which would tell of that paper. */
+   *  withdrawn for the call, or every paper by which it knew that was removed for good, where that might be told before and
+   *  the record was made by then. Only who sees the event by another paper can have made a later one, which would tell of
+   *  that paper. */
   // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
   tellsRecord(act: string, norm: Named, that: "followed" | "not_followed"): boolean {
     if (this.#mayTell(norm, that)) return true;
     const before = this.#sight.toldBefore(norm, that);
     return before !== null && (actKept(this.state, act)?.at ?? before) < before;
+  }
+  /** What a record that is told only as before says of the act: that its event was withdrawn for the call, or that the papers
+   *  went by which it knew that. */
+  get became(): "event_withdrawn" | "act_gone" {
+    return typeof this.#sight.act === "object" ? "event_withdrawn" : "act_gone";
   }
   #mayTell({ norm, portion }: Named, that: "followed" | "not_followed"): boolean {
     const key = JSON.stringify([norm, portion, that]);
@@ -163,7 +168,8 @@ export function consequenceSeen(
     ? null
     : { kept, eyes: of.eyes, of: of.kept };
 }
-/** Which part took a part's place, as the call is told: none recorded since the act's event was withdrawn for it. */
+/** Which part took a part's place, as the call is told: none recorded since the act's event was withdrawn for it, or its
+ *  papers went. */
 export function replacedFor(eyes: Eyes, part: ConsequenceKept): ConsequenceKept["consequence"] | null {
   const by = replacedBy(eyes.state, part.consequence);
   const next = by === null || eyes.tellsOfBreach(part) ? null : consequenceKept(eyes.state, by);
@@ -172,22 +178,26 @@ export function replacedFor(eyes: Eyes, part: ConsequenceKept): ConsequenceKept[
 /** The parts of these that a call may be told of, by its eyes on a determination of their line. */
 export const partsTold = (eyes: Eyes, parts: readonly ConsequenceKept[]): readonly ConsequenceKept[] =>
   parts.filter((part) => eyes.tellsOfBreach(part));
-/** Whether the event of an act that a cure which the call is told of joins was withdrawn for it: how that act's norm reads
- *  isn't told it then. */
-export const isCureWithdrawn = (state: State, ctx: CallContext, { breach, by, ...norm }: CureKept): boolean =>
-  determinationSeen(state, ctx, breach)?.eyes.tellsOfBreach(norm) === false ||
-  ("followed" in by && determinationSeen(state, ctx, by.followed)?.eyes.tellsFollowed(norm) === false);
+/** What became for the call of the event of an act that a cure which it is told of joins, where how that act's norm reads
+ *  isn't told it any more; `null` for neither act. That one was withdrawn goes before, since it can be brought back. */
+export function actsBecame(state: State, ctx: CallContext, { breach, by, ...norm }: CureKept): Eyes["became"] | null {
+  const broke = determinationSeen(state, ctx, breach)?.eyes;
+  const later = "followed" in by ? determinationSeen(state, ctx, by.followed)?.eyes : undefined;
+  const became = [
+    ...(broke?.tellsOfBreach(norm) === false ? [broke.became] : []),
+    ...(later?.tellsFollowed(norm) === false ? [later.became] : []),
+  ];
+  return became.find((one) => one === "event_withdrawn") ?? became[0] ?? null;
+}
 /** Whether the office's document was linked only once the event that told whose it is was withdrawn for the call, to which
  *  nothing else tells it: who sees that event by another paper alone can have linked it then, which would tell of the
  *  paper. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 function isLinkedSince(state: State, ctx: CallContext, { cure }: CureKept, by: UndoneKept, act: InLine): boolean {
   if (ctx.class === "scheduler") return false;
-  const withdrawn = eventWithdrawn(state.given.time, ctx, by.shownIn);
-  const at = withdrawn.length === 0 ? undefined : actKept(state, cure)?.at;
-  return (
-    at !== undefined && withdrawn.every((one) => at >= one.at) && undoneNot(state, ctx, by, act) === "not_the_office"
-  );
+  const since = withdrawnAt(state, ctx, by.shownIn);
+  const at = since === null ? undefined : actKept(state, cure)?.at;
+  return since !== null && at !== undefined && at >= since && undoneNot(state, ctx, by, act) === "not_the_office";
 }
 /** A cure is seen by who sees what it joins: both determinations, or the breach's and the office's document. To any other
  *  it is as none, so nothing tells that it is withheld. `eyes` are those on the breach's project, whose record it is. */

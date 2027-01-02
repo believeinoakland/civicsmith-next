@@ -40,7 +40,7 @@ import { ruleKey } from "./stating.ts";
 import { replacedBy } from "./successes.ts";
 import { EXPUNGING, FEED } from "./tables.ts";
 import { undoingHeld } from "./undone.ts";
-import { breachIs, type EventIs, eventIs, outcomeGone } from "./withdrawn.ts";
+import { actIs, breachIs, type EventIs, isActLost, outcomeGone, outcomeLost } from "./withdrawn.ts";
 import { writtenIn } from "./words.ts";
 
 type Slot = DeterminationsForCases["movedAfter"];
@@ -161,6 +161,14 @@ function standsNow(state: State, project: Id<string>, of: Pick<MovedOf, "case" |
     if (is === "withdrawn") stands(["withdrawn", determination ?? "", ...what].join(" "), [is]);
     else if (is === "unseen") unseen.push([is, determination, ...what]);
   };
+  const lost = new Set<string>();
+  /** Whether the case has nothing of an act, where no event withdrawn says why. */
+  const isLost = ({ determination }: { readonly determination: string }): boolean =>
+    actIs(state, project, determination) === "counts" && isActLost(state, project, determination);
+  const loses = (id: string, is: string | null): void => {
+    lost.add(id);
+    stood.set(`of ${id}`, [markOf(["lost", is]), ""]);
+  };
   /** The breach that each outcome carried is of, where the case has a rule of it. */
   const ofOutcomes = new Map<string, Id<string>>();
   const fitsOther = new Set<Id<string>>();
@@ -182,7 +190,7 @@ function standsNow(state: State, project: Id<string>, of: Pick<MovedOf, "case" |
   /** The acts of the chosen rules, each with a determination of it that the case states. */
   const acts = new Map(
     all.flatMap((one) =>
-      chosen.has(one.determination) ? [[actOf(one), one.determination as Id<string>] as const] : [],
+      chosen.has(one.determination) && !isLost(one) ? [[actOf(one), one.determination as Id<string>] as const] : [],
     ),
   );
   // One that only an outcome brings in, or whose place another took, is asked for its act by itself.
@@ -190,25 +198,36 @@ function standsNow(state: State, project: Id<string>, of: Pick<MovedOf, "case" |
     if (all.some((one) => one.determination === id)) continue;
     const its = determinationLine(determinations, id as Id<string>).find((one) => one.determination === id);
     if (its === undefined) continue;
-    acts.set(actOf(its), its.determination as Id<string>);
-    const is = eventIs(state, project, its.event);
+    const is = actIs(state, project, its.determination);
+    if (!isLost(its)) acts.set(actOf(its), its.determination as Id<string>);
     notes(is, id);
     if (is === "withdrawn") continue;
+    if (isLost(its)) {
+      loses(id, null);
+      continue;
+    }
     const mark = markOf([actGiven(id, its.project, its)]);
     stood.set(`of ${id}`, [mark, is === "counts" ? mark : ""]);
   }
+  // Of an act of which the case has nothing, it is kept that this is so and how the determination stands, and no more: what else
+  // the record reads of it, or another determination made of it, may go by a paper that not all of the project see.
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
   for (const one of all) {
     const { determination, standing } = one;
     if (standing === null) continue;
     if (!chosen.has(determination) && !acts.has(actOf(one))) continue;
     // Of one that isn't live a case is given its id and no more, so what else it reads counts for nothing.
     const isLive = standing.is === "live";
-    const event = eventIs(state, project, one.event);
+    const event = actIs(state, project, determination);
     if (chosen.has(determination)) notes(event, determination);
     // No case goes by an act whose event was withdrawn, nor names another determination of it. What becomes of it since is
     // told to nobody, for only a paper that not all see may let somebody determine it anew.
     if (event === "withdrawn") {
       unseen.push([determination, standing.is, isLive ? one.mark : null]);
+      continue;
+    }
+    if (chosen.has(determination) && isLost(one)) {
+      loses(determination, standing.is);
       continue;
     }
     told.add(determination);
@@ -248,6 +267,10 @@ function standsNow(state: State, project: Id<string>, of: Pick<MovedOf, "case" |
       unseen.push([carried, now?.of ?? null, now?.stands ?? null, now?.mark ?? null]);
       continue;
     }
+    if (outcomeLost(state, project, one.of) !== null) {
+      stands(`outcome ${carried}`, [gone, "lost"], [], false);
+      continue;
+    }
     for (const determination of now?.of ?? []) told.add(determination);
     if (kind === "cure") for (const determination of now?.of ?? []) breaches.add(determination);
     // What showed it may have gone, by which it is stated no more.
@@ -264,7 +287,7 @@ function standsNow(state: State, project: Id<string>, of: Pick<MovedOf, "case" |
   const sameAs = new Map(all.map((one) => [one.determination as string, acts.get(actOf(one)) ?? null]));
   return {
     ...{ stood: Object.fromEntries(stood), unseen: markOf(unseen), told, breaches, questions },
-    ...{ fitsOther, ofOutcomes, chosen, sameAs },
+    ...{ fitsOther, ofOutcomes, chosen, sameAs, lost },
   };
 }
 
@@ -358,7 +381,7 @@ export function movedSince(
   if (from === null) return null;
   const now = standsNow(state, project, of);
   if (now === null) return null;
-  const { stood, unseen, told, breaches, questions, fitsOther, ofOutcomes, chosen, sameAs } = now;
+  const { stood, unseen, told, breaches, questions, fitsOther, ofOutcomes, chosen, sameAs, lost } = now;
   const here = readOn(from.here, (last) => {
     const rows = state.rows(
       sql`SELECT position, did, what, case_id, at FROM ${FEED} WHERE project = ${project} AND position > ${last ?? 0} ORDER BY position LIMIT ${PAGE}`,
@@ -446,7 +469,8 @@ export function movedSince(
     // Which cure of a breach moved, one that the case doesn't carry or none that its project may see, isn't told here.
     isMoved ||= (did === "cure_moved" && breaches.has(determination)) || (TELLS.has(did) && told.has(determination));
     const isStated = chosen.has(determination) && !byEvent.has(determination);
-    if ((did === "cause" || did === "cause_expunged") && isStated) move("cause", determination);
+    if (((did === "cause" && !lost.has(determination)) || did === "cause_expunged") && isStated)
+      move("cause", determination);
   }
   const isOfOutcome = here.found.some(({ did, what }) => did === EXPUNGED && words.has(String(what)));
   if (isOfOutcome || mayTell.includes(true)) move("outcome", null);

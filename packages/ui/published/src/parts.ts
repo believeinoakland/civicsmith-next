@@ -46,6 +46,25 @@ export const layer = (printing: boolean, name: string, title: Phrase, ...body: r
 export const caseWhen = (at: string): View =>
   at.length > 10 ? moment(at) : sentences(said("screen.published.some-time"), day(at));
 export const when = (at: CaseMoment): View => caseWhen(at);
+type Word = Exclude<Phrase, string>;
+const MONTHS: readonly Word["key"][] = [
+  ...(["screen.published.month-01", "screen.published.month-02", "screen.published.month-03"] as const),
+  ...(["screen.published.month-04", "screen.published.month-05", "screen.published.month-06"] as const),
+  ...(["screen.published.month-07", "screen.published.month-08", "screen.published.month-09"] as const),
+  ...(["screen.published.month-10", "screen.published.month-11", "screen.published.month-12"] as const),
+];
+/** A day, or a month, written out within a sentence, which takes words and no view: as `day` shows one by itself. What is
+ *  neither stands as it is. */
+// canon:tb0cph — Every sentence a screen draws is read by key from the word list, and a screen's count of unkeyed sentences may only fall
+export function dayWithin(value: string): string | Word {
+  const [, year, number, on] = /^(\d{4})-(\d{2})(?:-(\d{2}))?$/.exec(value) ?? [];
+  const named = MONTHS[Number(number) - 1];
+  if (year === undefined || named === undefined) return value;
+  const month = { key: named };
+  return on === undefined
+    ? { key: "screen.published.month-of", values: { month, year } }
+    : { key: "screen.published.day-of", values: { month, day: String(Number(on)), year } };
+}
 /** A date of the world, as finely as it is held, with the zone it is read in where it gives a time. */
 export const worldTime = (time: DateTime): View =>
   time.precision === "day"

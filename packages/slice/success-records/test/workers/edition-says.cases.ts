@@ -11,7 +11,7 @@ import { timeOf } from "@civicsmith/world/substrate-time";
 import { canceled } from "@civicsmith/world-determinations/cases";
 import { carryOutcome } from "../../contract.ts";
 import { caseOf, rulesOf } from "./given.ts";
-import { breach, carrying, day, piece, says } from "./support.ts";
+import { breach, carrying, day, overOnly, piece, says } from "./support.ts";
 import { world } from "./world.ts";
 
 const withdrawing = async (w: World, who: Who, event: string) => {
@@ -78,7 +78,9 @@ export const Cases = casesObject({
     const edition = await its.found.publish({ of: its.found.edition.case, over: stands });
     given.slot.published(TIPS, [carried], edition);
     const over = async (who: Who) =>
-      (await given.slot.over(await w.as(who), TIPS, edition))?.map((one) => one && [one.carried, one.is, one.why]);
+      overOnly(await given.slot.over(await w.as(who), TIPS, edition))?.map(
+        (one) => one && [one.carried, one.is, one.why],
+      );
     assert.deepEqual([await over("ann"), await over("bo")], [[], []]);
 
     const days = { from: "2024-08-04", to: null };

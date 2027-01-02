@@ -131,6 +131,8 @@ const WHOSE: Readonly<Record<TextPath, Whose>> = {
   "chain[].legs[].ground": "other",
   "chain[].legs[].occurrence.duty": "other",
   "chain[].legs[].occurrence.ended.lastDay": "other",
+  "chain[].legs[].occurrence.excused.exception": "other",
+  "chain[].legs[].occurrence.forbidden.setOff": "other",
   "chain[].legs[].occurrence.owedBy": "other",
   "chain[].legs[].occurrence.owedTo": "other",
   "chain[].legs[].passages[].chain": "other",

@@ -21,7 +21,7 @@ import { readsProject, Showing, thingOf } from "./eyes.ts";
 import { countsIn, isKeptFrom } from "./held.ts";
 import { leftOutIn } from "./left-out.ts";
 import { movedSince } from "./moved.ts";
-import { heldSeen, heldWhole } from "./once.ts";
+import { heldFor, heldSeen } from "./once.ts";
 import {
   type Carried,
   carriedHeld,
@@ -38,7 +38,7 @@ import { outcomesOver } from "./over.ts";
 import { type Gathered, ownActsOf } from "./own-acts.ts";
 import { removedBeneath, removedUnder } from "./removed.ts";
 import { type Among, determinationRests, outcomeRests } from "./rests.ts";
-import { type Brought, broughtBy, partOf, type Ruled, statementFor } from "./ruling.ts";
+import { type Brought, broughtBy, partOf, type Ruled, statedIn } from "./ruling.ts";
 import { showedBy } from "./showed.ts";
 import { State } from "./state.ts";
 import {
@@ -63,7 +63,15 @@ import { outFor, type Undoing, type UndoingCan, uncarriedOut, undoingHeld, undoi
 import { maySeeBehind, whyUnstated } from "./unstated.ts";
 import { must } from "./values.ts";
 import { whyOver } from "./why-out.ts";
-import { eventOfAct, mayTellCure, mayTellWithdrawn, outcomeGone, ruleGone } from "./withdrawn.ts";
+import {
+  isActLost,
+  isActUnknown,
+  mayTellActWithdrawn,
+  mayTellCure,
+  outcomeGone,
+  outcomeLost,
+  ruleGone,
+} from "./withdrawn.ts";
 import { writtenIn } from "./words.ts";
 
 type Read = NonNullable<Awaited<ReturnType<DeterminationsForCases["read"]>>>;
@@ -95,8 +103,13 @@ function subjectOf({ given: { effects, whole } }: State, { kind, id }: Carried["
     isUndone: "undone" in by,
   };
 }
+/** Whether a member ended the link by which a cure goes. */
+function isEnded({ given: { effects, whole } }: State, cure: string): boolean {
+  const read = cureOf(effects, whole(), cure);
+  return read.ok && read.value.ended !== null;
+}
 /** What becomes of an outcome carried to a case, whoever asks: its words are gone, it is refused, or an event that it goes
- *  by was withdrawn, so that it is over;
+ *  by was withdrawn, so that it is over; an act of it is lost to the case (`outcomeLost`);
  *  nothing held shows it any more; it waits for a held finding; it can't be told; or it goes. `shown` has what shows each
  *  success. */
 function carriedAs(state: State, project: Id<string>, one: Carried, shown: Waited["shown"]) {
@@ -104,6 +117,9 @@ function carriedAs(state: State, project: Id<string>, one: Carried, shown: Waite
   if (writtenIn(state, one.carried)("says")?.gone === "expunged") return "over";
   if (kind !== "success" && outcomeStands(state.given.effects, id as Id<"HARM">)?.stands === null) return "waits";
   if (outcomeGone(state, project, one.of) !== null) return "over";
+  // Of an act of which the case has nothing any more, how the outcome stands by a paper that not all of the project see counts
+  // for nothing.
+  if (outcomeLost(state, project, one.of) !== null) return kind === "cure" && isEnded(state, id) ? "over" : "lost";
   if (isShownNoMore(state, one.of)) return "shown_no_more";
   const refused = outcomeRefused(state, state.given.whole(), project, one.of, shown);
   // canon:8ghvb1 — Undetermined is a first-class answer
@@ -220,8 +236,14 @@ function together(all: readonly (Brought & { readonly findings: readonly Questio
 }
 
 /** What an act undone brings: the document that shows it, for the findings that its breach is on. */
-function undoingBrings(state: State, of: OfCase, { determination }: NormOf, { document }: Undoing) {
-  const breach = heldWhole(state, determination);
+function undoingBrings(
+  state: State,
+  project: Id<string>,
+  of: OfCase,
+  { determination }: NormOf,
+  { document }: Undoing,
+) {
+  const breach = heldFor(state, project, determination);
   return { document, rows: [], findings: breach === null ? [] : findingsOf(breach, of) };
 }
 
@@ -236,12 +258,12 @@ const bringing =
     const chosen = chosenIn(state, project, of, () => true);
     if (chosen === "unread") return null;
     const all = chosen.rules.flatMap((rule) => {
-      const read = heldWhole(state, rule.determination);
+      const read = heldFor(state, project, rule.determination);
       // A determination of a project that the call may not read is said nothing of.
       if (read === null || readsProject(state, ctx, read.project) === null) return [];
       const norm = read.norms.find((one) => one.norm === rule.norm && one.portion === rule.portion);
       if (norm === undefined) return [];
-      const stated = statementFor(state, rule.determination, norm, null);
+      const stated = statedIn(state, read, norm, null);
       const findings = findingsOf(read, of);
       return stated === null ? [] : broughtBy(state, norm, stated).map((one) => ({ ...one, findings }));
     });
@@ -249,7 +271,7 @@ const bringing =
     // canon:c4q48b — A member may carry a success record, a harm addressed or a cure into the case's next edition as an outcome
     const undoings = namingOf(state, project, of.case).flatMap(({ one, breach, isUndone }) => {
       const held = isUndone && rules.has(normKeyOf(breach)) ? undoingHeld(state, one.of.id) : null;
-      return held === null ? [] : [undoingBrings(state, of, breach, held)];
+      return held === null ? [] : [undoingBrings(state, project, of, breach, held)];
     });
     return together([...all, ...undoings].filter(({ document }) => !isKeptFrom(state, ctx, project, [document])));
   };
@@ -261,7 +283,7 @@ const settling =
     const isStated: IsStated = (question, digest) => states(question, digest) === "chosen";
     const chosen = chosenIn(state, project, of, isStated);
     if (chosen === "unread") return null;
-    const determining = new Determining(state, can, chosen.rules);
+    const determining = new Determining(state, project, can, chosen.rules);
     const live = chosen.on.flatMap(({ determination, is }) => (is === "live" ? [determination] : []));
     const asked = new Set<Id<string>>(live);
     type Goes = { readonly naming: Naming; readonly of: readonly Id<string>[]; readonly undoing: Undoing | null };
@@ -283,7 +305,7 @@ const settling =
           rules.flatMap((one) => one.brings.map((its) => ({ ...its, findings: findingsOf(held, of) }))),
         ),
         ...going.flatMap(({ naming, undoing }) =>
-          undoing === null ? [] : [undoingBrings(state, of, naming.breach, undoing)],
+          undoing === null ? [] : [undoingBrings(state, project, of, naming.breach, undoing)],
         ),
       ]);
     // An outcome that nothing the case then carries shows isn't stated, so it brings nothing either, by which another may
@@ -393,8 +415,8 @@ class Answering {
     const chosen = chosenIn(state, project, of, this.#isStated);
     this.unread = chosen === "unread";
     this.#on = chosen === "unread" ? [] : chosen.on;
-    this.#determining = new Determining(state, stated, chosen === "unread" ? [] : chosen.rules);
-    this.#editions = new Editions(state, of.case);
+    this.#determining = new Determining(state, project, stated, chosen === "unread" ? [] : chosen.rules);
+    this.#editions = new Editions(state, project, of.case);
   }
 
   #began(part: "determinations" | "outcomes", drafted: Drafted): void {
@@ -413,7 +435,11 @@ class Answering {
     const { state, ctx, stated, waited } = this;
     const made = this.#determining.of(id);
     if (made === "unread") this.unread = true;
-    if (made === "act_unshown") this.#unshown(id);
+    if (made === "act_unshown") {
+      // To who never knew that act, that nothing shows it any more would tell that something did.
+      if (isActUnknown(state, ctx, id)) this.#waitsUnseen(id);
+      else this.#unshown(id);
+    }
     if (!isMade(made)) return null;
     this.#toState.add(id);
     const { held, rules } = made;
@@ -453,6 +479,11 @@ class Answering {
     if (alike.length === 0 && !mayBeMore) return null;
     const seen = alike.filter((event) => eventListed(this.state.given.time, this.ctx, event) !== null);
     return { determination, lacks, alike: seen, mayBeMore: mayBeMore || seen.length < alike.length };
+  }
+  /** Something that the case would state, or did, of a determination is out of the call's sight. */
+  #waitsUnseen(id: Id<string>): void {
+    this.unseen = true;
+    this.#keptInPart.add(id);
   }
   /** Says that nothing held shows the act of a determination any more, if the call may see that there is one. */
   // canon:tnxf4b — The removal of cited material is never silent
@@ -542,6 +573,7 @@ class Answering {
     }
     for (const { of, part, act, last: edition, read } of last) {
       if (here.has(ruleOf(act, of)) || here.has(statedKey(act, of, part))) continue;
+      if (isActLost(state, project, of.determination) && isActUnknown(state, ctx, of.determination)) continue;
       if (isKeptFrom(state, ctx, project, [of.norm])) continue;
       if (heldSeen(state, ctx, of.determination) === null) continue;
       this.#otherwise.push({ ...of, part, last: edition, read, reads: null });
@@ -550,7 +582,7 @@ class Answering {
 
   /** The determinations on the case's findings of which its owners chose a rule. */
   determinations(): void {
-    const { state, ctx } = this;
+    const { state, ctx, project } = this;
     for (const { determination, is } of this.#on) {
       if (is === "live") {
         this.#placeOf(determination);
@@ -563,9 +595,10 @@ class Answering {
         this.#waiting.push({ determination });
         continue;
       }
-      const held = heldWhole(state, determination);
+      const held = heldFor(state, project, determination);
       if (held === null) throw new TypeError("success-records: one on a finding can't be read");
-      if (actShownBy(state, held).length === 0) this.#unshown(determination);
+      if (actShownBy(state, held).length === 0 && !isActUnknown(state, ctx, determination))
+        this.#unshown(determination);
       else if (heldSeen(state, ctx, determination) !== null) this.#undetermined.push(determination);
     }
   }
@@ -592,11 +625,12 @@ class Answering {
       // Of one kept from the call in part the case waits, which says so already.
       if (seen === null || this.#keptInPart.has(determination)) continue;
       const gone = seen.standing.is === "superseded" ? null : ruleGone(state, project, one);
-      const event = gone === "event_withdrawn" ? eventOfAct(state, determination) : null;
       const isUntold =
         gone === "cure_withdrawn"
           ? !mayTellCure(state, ctx, project, one)
-          : event !== null && (seen.act.event === null || !mayTellWithdrawn(state, ctx, event));
+          : gone === "event_withdrawn" &&
+            ((seen.act.event === null && seen.act.withdrawn !== true) ||
+              !mayTellActWithdrawn(state, ctx, determination));
       // Whoever couldn't see what was withdrawn, sees no such cure, or isn't told that the determination is of that act, as
       // of one made since, learns only that something is out of their sight.
       if (isUntold) {
@@ -677,7 +711,7 @@ class Answering {
     const listed = (document: Id<string>) => stated.listed(document)?.sha256 ?? sha256(document);
     const chosen = chosenIn(this.state, this.project, this.of, this.#isStated);
     if (chosen === "unread") return false;
-    const determining = new Determining(this.state, stated, chosen.rules, listed);
+    const determining = new Determining(this.state, this.project, stated, chosen.rules, listed);
     return goesOn(standsIn(this.state, determining, stated, naming));
   }
   /** Whether an act undone is unstated for that alone, that its document is kept from the call: judged as though it might
@@ -713,7 +747,7 @@ class Answering {
   #isKept(one: Carried, shownBy: readonly Evidence[], showing: Showing): boolean {
     const { state, ctx, project } = this;
     const named = subjectOf(state, one.of)?.curedBy ?? null;
-    const cured = named === null ? null : heldWhole(state, named.determination);
+    const cured = named === null ? null : heldFor(state, project, named.determination);
     const isElsewhere = cured !== null && readsProject(state, ctx, cured.project) === null;
     return isElsewhere || showing.tells(one.carried) || isKeptFrom(state, ctx, project, shownBy.map(thingOf));
   }
@@ -731,16 +765,52 @@ class Answering {
       }
       const showing = new Showing(state, ctx, project, reads);
       const is = carriedAs(state, project, one, waited.shown);
+      if ((is === "over" || is === "lost") && this.#isLostUnknown(one)) continue;
       // One that no case could state is left out whoever asks, and named only to who may see that there is one.
       const isSeen = () => outcomeSeen(state, showing, one) !== null;
       if (is === "over") {
         if (isSeen()) this.#isOut(one, whyOver(state, ctx, one, waited.shown), this.#ended);
+      } else if (is === "lost") {
+        if (isSeen()) this.#isLost(one, whyOver(state, ctx, one, waited.shown));
+        else this.#waitsLost(one);
       } else if (is === "shown_no_more") {
         if (isSeen()) this.#shownNoMore.push({ carried });
       } else if (is === "unread") this.unread = true;
       else if (is === "waits") this.#waits(one, isSeen());
       else this.#goes(one, showing, isSeen);
     }
+  }
+  /** Leaves an outcome out of whose act nothing is left that all of the project see: that what showed it was removed, and
+   *  another paper can be brought in, or what a member did with it before or since. */
+  // canon:tnxf4b — The removal of cited material is never silent
+  #isLost(one: Carried, out: OutcomeOut): void {
+    if (out.why === "breach_not_stated") this.#shownNoMore.push({ carried: one.carried });
+    else this.#isOut(one, out, this.#ended);
+  }
+  /** To who knew the later act of a cure, and wasn't told all of the cure, the case waits as it did before: it would state the
+   *  breach without a word of it. */
+  // canon:vs0tsj — Compliance is restored by a cure that a member links: a later act of the office determined compliant, or its own undoing of the act
+  #waitsLost({ of }: Carried): void {
+    const { state, project } = this;
+    const named = outcomeLost(state, project, of) === "later" ? subjectOf(state, of) : null;
+    const breach = named?.breach == null ? null : normKeyOf(named.breach);
+    if (named?.curedBy != null && this.of.rules.some((rule) => normKeyOf(rule) === breach))
+      this.#waitsUnseen(named.curedBy.determination);
+  }
+  /** Whether an outcome is out for an act of which nothing is left, and which the call never knew: to it the case waits, as it
+   *  did while something attested that act. */
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  #isLostUnknown({ of }: Carried): boolean {
+    const { state, ctx, project } = this;
+    if (outcomeLost(state, project, of) === null) return false;
+    const named = subjectOf(state, of);
+    const unknown = [named?.breach, named?.curedBy].flatMap((one) =>
+      one != null && isActLost(state, project, one.determination) && isActUnknown(state, ctx, one.determination)
+        ? [one.determination]
+        : [],
+    );
+    for (const id of unknown) this.#waitsUnseen(id);
+    return unknown.length > 0;
   }
   /** Leaves an outcome out, and tells why. What is said of an act's days or of how a rule comes out, which the whole record
    *  tells, is told only to who may see all that the case would state of that act. */
@@ -911,7 +981,7 @@ const officesIn =
   (ctx, project, of, states) => {
     const state = given.during(ctx);
     if (readsProject(state, ctx, project) === null) return null;
-    const readOf = (id: Id<string>) => heldWhole(state, id);
+    const readOf = (id: Id<string>) => heldFor(state, project, id);
     const isStated: IsStated = (question, sha256) => states(question, sha256) === "chosen";
     const chosen = chosenIn(state, project, of, isStated);
     if (chosen === "unread") return null;
@@ -953,17 +1023,18 @@ const amongst = (rules: readonly RuleOf[] | null): Among => {
   const keys = new Set(rules.map(ruleKey));
   return (of) => keys.has(ruleKey(of));
 };
-/** Whether the call may be told of a determination, one of the project named or, for `null`, of any, with all that a case
- *  states of these rules of it and all that counts there for them. */
+/** Whether the call may be told of a determination, as a case of the project has it, with all that the case states of these
+ *  rules of it and all that counts for them where it was made; `isOwn` where only one made in that project may be named. */
 function isDeterminationTold(
   state: State,
   ctx: CallContext,
-  project: Id<string> | null,
+  project: Id<string>,
   id: string,
   among: Among = null,
+  isOwn = false,
 ): boolean {
-  const read = heldWhole(state, id);
-  if (read === null || (project !== null && read.project !== project)) return false;
+  const read = heldFor(state, project, id);
+  if (read === null || (isOwn && read.project !== project)) return false;
   const { determination } = read;
   const norms = read.norms.filter(({ norm, portion }) => among?.({ determination, norm, portion }) ?? true);
   if (isPartKept(state, ctx, { ...read, norms })) return false;
@@ -980,8 +1051,8 @@ function isDeterminationTold(
 }
 /** Whether the call may be told of what a prepared case has of a determination, and no more is asked of it. */
 // canon:d35sdn — A case that cites a rule and can state no outcome gives the reason, and its owners are warned first
-function isHadTold(state: State, ctx: CallContext, id: string, had: RulesHad): boolean {
-  const read = heldWhole(state, id);
+function isHadTold(state: State, ctx: CallContext, project: Id<string>, id: string, had: RulesHad): boolean {
+  const read = heldFor(state, project, id);
   return read !== null && !isHadKept(state, ctx, read, had);
 }
 /** The same of an outcome, by the act that carried it. What a prepared case has of its determinations is asked by
@@ -1002,12 +1073,12 @@ function isOutcomeTold(
   const { breach, cured } = showedBy(state, one);
   if (isPrepared)
     return cured.every((id) => {
-      const by = heldWhole(state, id);
+      const by = heldFor(state, project, id);
       return by !== null && readsProject(state, ctx, by.project) !== null;
     });
   return (
-    breach.every((id) => isDeterminationTold(state, ctx, project, id)) &&
-    cured.every((id) => isDeterminationTold(state, ctx, null, id))
+    breach.every((id) => isDeterminationTold(state, ctx, project, id, null, true)) &&
+    cured.every((id) => isDeterminationTold(state, ctx, project, id))
   );
 }
 
@@ -1038,15 +1109,15 @@ export const determinationsForCases: typeof C.determinationsForCases = (successe
         if ("carried" in one) return isOutcomeTold(state, ctx, project, one.carried, had !== null);
         // What cured a breach may have been found in another project, and its rule is chosen as any is.
         return had === null
-          ? isDeterminationTold(state, ctx, null, one.determination)
-          : isHadTold(state, ctx, one.determination, had);
+          ? isDeterminationTold(state, ctx, project, one.determination)
+          : isHadTold(state, ctx, project, one.determination, had);
       });
     },
     removed(ctx, project, named, rules) {
       const state = given.during(ctx);
       return named.map((one) => {
         if ("determination" in one)
-          return isDeterminationTold(state, ctx, null, one.determination, amongst(rules))
+          return isDeterminationTold(state, ctx, project, one.determination, amongst(rules))
             ? removedUnder(
                 state,
                 ctx,

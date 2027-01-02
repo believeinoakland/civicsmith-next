@@ -270,10 +270,16 @@ function otherStated(making: Making, shown: SideShown): CarriedSide | { readonly
   const its = at === null ? null : wordsCarried(making, shown);
   return at === null || its === null ? { notCarried: true } : { at, ...its, ...enteredOnly(shown, its.says) };
 }
-/** That a side's words are an amount that its passage was found not to have, where the case gives them. */
+/** That a side's words are an amount that its passage was found not to have, or that rests on a figure whose passage was, where
+ *  the case gives them. */
 // canon:s9p9w3 — Words or a day that a member enters from a passage are held against its text, and told as the document's own only where they were found there
-const enteredOnly = ({ words, notInText }: SideShown, says: string): Pick<CarriedSide, "notInText"> =>
-  notInText === true && says === words ? { notInText } : {};
+const enteredOnly = (
+  { words, notInText, beneathNotInText }: SideShown,
+  says: string,
+): Pick<CarriedSide, "notInText"> | Pick<CarriedSide, "beneathNotInText"> => {
+  if (says !== words) return {};
+  return notInText === true ? { notInText } : beneathNotInText === true ? { beneathNotInText } : {};
+};
 /** The document of a case that travels with its words, so that any passage of it may be quoted. */
 const WITH_WORDS: ReadonlySet<string> = new Set(["whole", "covered_copy"]);
 function placeOf(making: Making, { side, document }: SideShown): Cite | null {

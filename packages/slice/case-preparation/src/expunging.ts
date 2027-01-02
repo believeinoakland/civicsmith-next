@@ -3,7 +3,7 @@
 import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { beginsWithAddress } from "@civicsmith/kernel-provenance";
-import { askHold, type ExpungeGround, expunge, sql } from "@civicsmith/kernel-store";
+import { askHoldOf, type ExpungeGround, expunge, sql } from "@civicsmith/kernel-store";
 import { CASE_PREPARATION_PAGE_MAX, CASE_PREPARATION_TEXT_MAX } from "@civicsmith/slice-case-evidence";
 import type * as C from "../contract.ts";
 import type { ArgsOf } from "./declare.ts";
@@ -54,7 +54,7 @@ export async function expungeRun(
   if (why === null || beginsWithAddress(why)) return textRefused("reason", reason, REASON_MAX);
 
   // The hold is asked of the whole project: one on any case of it covers what is kept here.
-  return askHold(state.store(project), { form: "whole" }, (hold) => {
+  return askHoldOf(state.store(project), { over: { form: "whole" }, ground: ground.ground }, (hold) => {
     const again = judge();
     if (!again.ok) return again;
     const each = unique(preparations);

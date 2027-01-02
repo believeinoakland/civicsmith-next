@@ -33,6 +33,7 @@ import type * as reading from "@civicsmith/slice-question-reading";
 import type * as renditions from "@civicsmith/slice-renditions";
 import type * as copies from "@civicsmith/slice-review-copies";
 import type * as success from "@civicsmith/slice-success-records";
+import type * as analysis from "@civicsmith/substrate-analysis";
 import type * as entities from "@civicsmith/substrate-entities";
 import type * as norms from "@civicsmith/substrate-norms";
 import type * as time from "@civicsmith/substrate-time";
@@ -219,6 +220,7 @@ type Owned = Pick<typeof review, "heldDocument"> &
     | "revokeReview"
   > &
   Pick<typeof success, "outcomesCarried"> &
+  Pick<typeof analysis, "readCalculation"> &
   Pick<typeof entities, "labelsOf"> &
   Pick<typeof norms, "namesOfNorms"> &
   Pick<typeof time, "readEvent" | "timeline">;
@@ -331,6 +333,7 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   putPiece: opRef("put_piece"),
   questionHistory: opRef("question_history"),
   candidates: opRef("candidates"),
+  readCalculation: opRef("read_calculation"),
   readCandidate: opRef("read_candidate"),
   readCase: opRef("read_case"),
   readDetermination: opRef("read_determination"),

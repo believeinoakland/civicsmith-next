@@ -28,7 +28,7 @@ import {
 } from "@civicsmith/ui-shell";
 import { type AgainstHere, againstHere, isDocument, isWaiting, type Said, type Suggested } from "./against-seen.ts";
 import { calculationNamed } from "./case-needs.ts";
-import { type Draft, evidenceOf, findingHere, isOpenTo, questionHere } from "./case-seen.ts";
+import { type Draft, evidenceOf, findingHere, isOpenTo, questionHere, workedQuestion } from "./case-seen.ts";
 import { type CeremonyView, materialNamed, noticesIn, theirsIn, which } from "./ceremony-seen.ts";
 import { OPS, type Taken } from "./ops.ts";
 import {
@@ -62,7 +62,7 @@ const onQuestion = (view: CeremonyView, question: string): string =>
 function thingHere(view: CeremonyView, { held }: AgainstHere, opens: string): View {
   if (isDocument(opens)) return documentAmong(held, opens);
   if (opens.startsWith("INQ-")) return questionHere(view, opens);
-  if (opens.startsWith("CALC-")) return calculationNamed(opens);
+  if (opens.startsWith("CALC-")) return calculationNamed(opens, workedQuestion(view, opens));
   if (opens.startsWith("CASE-")) return way(publicCase(opens), "screen.publish.against-case");
   const name = said(opens.startsWith("STD-") ? "screen.question.a-rule" : "screen.publish.against-thing");
   return opens.startsWith("STD-") ? thing({ kind: "norm", id: opens, name, card: [name] }) : name;

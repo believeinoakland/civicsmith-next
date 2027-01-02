@@ -100,8 +100,16 @@ export function preparing(
 ): View | null {
   if (owns(view) !== true) return null;
   const { memory, remember } = view;
-  if (memory.doing?.at === at) return ready(view, memory.doing);
   const of = formOf(view, at);
+  const doing = memory.doing?.at === at ? memory.doing : null;
+  const read = asked(view.readings.prepared);
+  // One refused for what it says is changed where it was written; one refused for want of a word on an address, there.
+  const isToChange =
+    doing !== null &&
+    given.fields !== null &&
+    read.is === "refused" &&
+    contactsAsked(view, doing, read.refusal) === null;
+  if (doing !== null && !isToChange) return ready(view, doing);
   const prepare = (label: Phrase, means: Phrase): View =>
     press({
       key: `prepare-${at}`,
@@ -113,7 +121,7 @@ export function preparing(
       },
     });
   if (given.fields === null) return prepare(given.label, given.means);
-  if (memory.open !== at)
+  if (!isToChange && memory.open !== at)
     return press({
       key: `open-${at}`,
       label: given.label,
@@ -121,21 +129,25 @@ export function preparing(
       tone: "quiet",
       does: () => remember({ ...NOTHING_BEGUN, open: at }),
     });
-  return form(
+  const filled = form(
     given.fields(of),
     memory.wanting?.at === at ? note(memory.wanting.missing) : null,
     layout(
       "acts",
       prepare("screen.docket.prepare", "screen.docket.prepare-means"),
-      press({
-        key: `leave-${at}`,
-        label: "screen.case.leave-it",
-        means: "screen.case.leave-it-means",
-        tone: "quiet",
-        does: () => remember(NOTHING_BEGUN),
-      }),
+      // The entry refused, above, has its own way to leave it.
+      isToChange
+        ? null
+        : press({
+            key: `leave-${at}`,
+            label: "screen.case.leave-it",
+            means: "screen.case.leave-it-means",
+            tone: "quiet",
+            does: () => remember(NOTHING_BEGUN),
+          }),
     ),
   );
+  return doing === null ? filled : together(ready(view, doing), filled);
 }
 const NOTHING_BEGUN = { open: null, doing: null, signed: null, wanting: null, deleting: null, with: null } as const;
 const begun = (at: string, entry: Asked) => ({
@@ -156,6 +168,19 @@ export const publicReason = (of: string, help: Phrase = "screen.docket.reason-he
 export const reasonGiven = ({ typed }: Given, of: string): string | Missing =>
   typed(`${of}-reason`).trim() || { missing: "screen.docket.reason-needed" };
 
+/** Taking an entry back, asked for at a place of the screen: with a reason that is published. */
+// canon:5zc3q9 — A docket entry is taken back by a later entry with a reason, never deleted
+export const takingBack = (view: DocketView, at: string, entry: number): View | null =>
+  preparing(view, at, {
+    label: "screen.docket.take-back",
+    means: "screen.docket.take-back-means",
+    fields: publicReason,
+    asked: (given, of) => {
+      const reason = reasonGiven(given, of);
+      return typeof reason === "string" ? { place: "take_back", case: caseIdOf(view), entry, reason } : reason;
+    },
+  });
+
 // ---- what is told of it ----
 
 const editions = (all: readonly { readonly edition: number }[]): View =>
@@ -167,7 +192,7 @@ const editions = (all: readonly { readonly edition: number }[]): View =>
 // canon:eft97f — A response whose sender nobody recorded may be published, and the owner is told first that a withdrawal couldn't be seen
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
 export function toldOf(view: CaseNamed, { told: its }: Pick<Prepared, "told">): readonly View[] {
-  const { copy, contacts } = its;
+  const { copy, contacts, before } = its;
   const says: readonly (View | null)[] = [
     said(its.final ? "screen.docket.told-final" : "screen.docket.told-not-final"),
     its.stamps.length === 0 ? null : sentences(said("screen.docket.told-stamps"), editions(its.stamps)),
@@ -185,6 +210,12 @@ export function toldOf(view: CaseNamed, { told: its }: Pick<Prepared, "told">): 
           joined(its.mayBeListedAs.map((n) => link(entryAt(caseIdOf(view), n), entrySaid(n)))),
         ),
     its.notAllNamed ? said("screen.docket.not-all-named") : null,
+    before === null
+      ? null
+      : sentences(
+          link(entryAt(caseIdOf(view), before.entry), entrySaid(before.entry)),
+          said(before.contests ? "screen.docket.told-before-contested" : "screen.docket.told-before-not-contested"),
+        ),
     its.persons.length === 0
       ? null
       : sentences(

@@ -245,7 +245,8 @@ test("what is owed is taken back by an owner alone, and nothing is changed while
 
 const told = {
   ...{ stamps: [], final: true, lacksTarget: false, otherLimited: false, senderUntold: false, withdrawnOnce: false },
-  ...{ mayBeListedAs: [], notAllNamed: false, persons: [], truncated: false, copy: null, pointsToOriginal: false },
+  ...{ mayBeListedAs: [], notAllNamed: false, before: null, persons: [], truncated: false, copy: null },
+  ...{ pointsToOriginal: false },
   ...{ contacts: { found: [], readsStreets: true }, otherForms: [], messages: [] },
 };
 /** A prepared entry, whose text states it. */

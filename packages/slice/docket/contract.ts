@@ -411,10 +411,11 @@ export type CameNamed = { readonly of: string; readonly at: string } | "not_told
 // canon:8z96g9 — Every docket entry is dated, attributed, names its edition and has a captured copy; checks are on form, never merit
 export type RestsHeld = { readonly document: string; readonly came: CameNamed | null } | null;
 
-/** The edition does not name whoever is said to be its subject, in the words given. */
+/** The edition does not name whoever is said to be its subject, in the words given; `edition_names_nobody` where it names
+ *  nobody at all that a response can be from as its subject (`subjectsNamed`), so that there is none to choose. */
 // canon:8p0q9n — The first shelf has a required core, each item a task for the project's owner until done
 // canon:ta9082 — The subject named in a case has standing, and a team may grant it to others
-export type NotNamedInCase = "not_named_in_case";
+export type NotNamedInCase = "not_named_in_case" | "edition_names_nobody";
 
 /** The docket has no such grant of standing to someone of that name, or it ended before the day the response came. */
 // canon:ta9082 — The subject named in a case has standing, and a team may grant it to others

@@ -309,9 +309,10 @@ export const documentsHad = (state: State, working: Working): readonly string[] 
 function hadOf(state: State, eyes: Eyes, working: Working, { ever }: Untold) {
   const all = eachHad(state, working.pair);
   const past = documentsUnnoted(state, working);
+  const { event } = working.pair;
   const told = toldOf(state, eyes, [...past, ...all.flatMap(({ documents }) => documents)]);
   const isKnown = ({ had: { from, until }, pairs: [pair, ...others] }: (typeof all)[number]): boolean =>
-    knewPair(state, eyes.ctx, pair, from) && knowsAll(state, eyes.ctx, [pair, ...others], until);
+    knewPair(state, eyes.ctx, event, pair, from) && knowsAll(state, eyes.ctx, event, [pair, ...others], until);
   const isOut = ({ documents }: (typeof all)[number]) => documents.some((one) => ever.has(one));
   const had = all.filter((one) => isKnown(one) && !isOut(one) && tellsAll(told, one.documents)).map((one) => one.had);
   return { had, withheld: had.length < all.length || !tellsAll(told, past) };
@@ -330,7 +331,7 @@ export function normShown(state: State, eyes: Eyes, pair: Pair): C.NormRead {
   const untold = new Set(each.filter(({ shown }) => shown.reads === null).map(({ shown }) => shown.question));
   const asked = spellingsOf(state, pair)
     .flatMap((one) => state.rows(sql`SELECT needs, question, act FROM ${ASKED} WHERE pair = ${one} ORDER BY n`))
-    .filter((row) => isKnown || knewAct(state, eyes.ctx, String(row.act)))
+    .filter((row) => isKnown || knewAct(state, eyes.ctx, pair.event, String(row.act)))
     .map((row) => ({ needs: readAs(row.needs), question: String(row.question) }) as C.NormRead["asked"][number]);
   const isTold = ({ needs }: C.NormRead["asked"][number]): boolean =>
     typeof needs === "object" && "question" in needs ? !untold.has(needs.question) : !isKept;

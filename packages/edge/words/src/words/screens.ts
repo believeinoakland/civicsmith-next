@@ -6306,6 +6306,11 @@ const INSIDE_SCREEN_WORDS = {
     en: "A question another project works on, or one that stands by itself, that this project should rest on too. It stays where it is.",
   },
   "screen.project.draw-words": { en: "Words in the question" },
+  "screen.project.entry-untrue": { en: "Entries on a docket that your team's record doesn't bear out any more" },
+  "screen.project.entry-untrue-means": {
+    en: "Each of these says otherwise of something that the published case states, and your team's record bears out again what the case says. Take the entry back with a reason, or add an entry that says so.",
+  },
+  "screen.project.entry-untrue-number": { en: "Entry {number}" },
   "screen.project.find-from-here": { en: "Find something, beginning with what the project chose" },
   "screen.project.find-in": { en: "Find in this project" },
   "screen.project.from-what-you-see": { en: "What it says here is worked out from what you can see." },
@@ -11337,6 +11342,10 @@ const INSIDE_SCREEN_WORDS = {
     en: "While somebody outside can read it, only an owner of the project sets it aside or moves it.",
   },
   "screen.case.look-again": { en: "Something it rests on has changed" },
+  "screen.case.look-made-for": { en: "made because of" },
+  "screen.case.look-words-gone": { en: "the words it was made with were removed" },
+  "screen.case.look-words-held": { en: "its words aren't shown while the document they stand in is out of use" },
+  "screen.case.look-words-none": { en: "the words it was made with aren't kept" },
   "screen.case.looking": { en: "Looking for this draft in your projects." },
   "screen.case.make-relied-on": { en: "Rest the case on it" },
   "screen.case.make-supporting": { en: "Make it supporting" },
@@ -11370,7 +11379,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.case.not-written": { en: "Nobody has written this yet." },
   "screen.case.of-project": { en: "Drafts and cases" },
   "screen.case.offices-help": {
-    en: "Write each telephone number or street address in the draft that belongs to an office or an organization on a line of its own, as it is written there. Somebody outside who reads the draft is shown these and no others, and the case can't be signed while its own words hold another. A case number that reads as a phone number is listed here too. Never list anybody's home.",
+    en: "Write each telephone number, street address or email address in the draft that belongs to an office or an organization on a line of its own, as it is written there. An email address at an office or organization that Civicsmith already lists needs no line. Somebody outside who reads the draft is shown these and no others, and the case can't be signed while its own words hold another. A case number that reads as a phone number is listed here too. Never list anybody's home.",
     protected: true,
   },
   "screen.case.outside": { en: "Drafts are written and read by those who have joined this project.", protected: true },
@@ -11468,6 +11477,10 @@ const INSIDE_SCREEN_WORDS = {
     en: "The case may have to say less, since it states only what may be published. What it says stands here once the rule is in it.",
   },
   "screen.case.rule-owners-alone": { en: "Told to the project's owners alone" },
+  "screen.case.rule-at-paper": {
+    en: "One or more of these documents stand in the way. Look on the page of each for what can be done about it:",
+  },
+  "screen.case.rule-see-act": { en: "Open the act" },
   "screen.case.rule-to-act": { en: "Open the act, where this can be mended" },
   "screen.case.rule-act-days": { en: "When the act was, or whether the rule was in force then" },
   "screen.case.rule-a-question": { en: "A question of this rule" },
@@ -11508,7 +11521,7 @@ const INSIDE_SCREEN_WORDS = {
     protected: true,
   },
   "screen.case.duty-otherwise": {
-    en: "Something that not everyone in the project may see says otherwise of whether this duty was owed, or when: its law or order may have begun later, ended or given way, or what set it running may have been on another day, or called off. The case says only that a record it doesn't show contradicts the finding.",
+    en: "Something that not everyone in the project may see says otherwise of whether this obligation held, or when: its law or order may have begun later, ended or given way, or what set it running may have been on another day, or called off; or whether an exception excused it. The case says only that a record it doesn't show contradicts the finding.",
     protected: true,
   },
   "screen.case.event-otherwise": {
@@ -11645,7 +11658,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.case.home-close-means": { en: "Closes this without saving anything." },
   "screen.case.home-of": { en: "In" },
   "screen.case.home-say": {
-    en: "Where a person lives and their telephone number are published only in a document that anybody could get. In this one, all that was found is covered unless you say that it is nobody's. The search misses some, so open the document and look through it yourself before you save.",
+    en: "Where a person lives and their telephone number are published only in a document that anybody could get. In this one, all that was found is covered unless you say that it is nobody's. The search misses some, and doesn't look for email addresses, so open the document and look through it yourself before you save.",
   },
   "screen.case.home-public": {
     en: "Civicsmith got this document from a page that anybody can open without signing in, so the case carries it as it is. There is nothing you have to do. You can still mark a place to be covered.",
@@ -11679,7 +11692,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.case.home-checked": { en: "Last looked through" },
   "screen.case.home-none": { en: "Nothing was found. Look through it yourself all the same." },
   "screen.case.home-holds": {
-    en: "The names of the files in this archive, with their folders, go out with it. Read them yourself, and what was written into the archive beside the files, its comments, which aren't shown here. Where somebody's home address or telephone number stands there, don't save this: the files cut from it then go along without it.",
+    en: "The names of the files in this archive, with their folders, go out with it. Read them yourself, and what was written into the archive beside the files, its comments, which aren't shown here. Where somebody's home address, telephone number or own email address stands there, don't save this: the files cut from it then go along without it.",
   },
   "screen.case.home-holds-part": {
     en: "Not all that is in this archive is known, so this can't be saved.",
@@ -11749,10 +11762,10 @@ const INSIDE_SCREEN_WORDS = {
   },
   "screen.case.knows-needed": { en: "Choose one, and write the words if there are any." },
   "screen.case.contact-observed": {
-    en: "A member's own account holds this, and the case carries that account whole. If it is where somebody lives or their own number, write another account without it, and rest the finding on that one. If it is an office's or a place's, or no phone number or address at all, list it under the phone numbers and addresses of offices.",
+    en: "A member's own account holds this, and the case carries that account whole. If it is where somebody lives, or their own number or email address, write another account without it, and rest the finding on that one. If it is an office's or a place's, or no phone number or address at all, list it under the phone numbers, street addresses and email addresses of offices.",
   },
   "screen.case.contact-of-document": {
-    en: "The team's own words on this document hold this, or a member's signed account of it. If it is where somebody lives or their own number, whoever wrote them writes them again without it. If it is an office's or a place's, or no phone number or address at all, list it under the phone numbers and addresses of offices.",
+    en: "The team's own words on this document hold this, or a member's signed account of it. If it is where somebody lives, or their own number or email address, whoever wrote them writes them again without it. If it is an office's or a place's, or no phone number or address at all, list it under the phone numbers, street addresses and email addresses of offices.",
   },
   "screen.case.person-observed": {
     en: "A member's own account names this person, and the case carries that account whole. List them among the people of the case, by name or by title, with the reason. Or that member writes another account without the name, and the finding rests on that one.",
@@ -11761,7 +11774,7 @@ const INSIDE_SCREEN_WORDS = {
     en: "The team's own words on this document name this person, or a member's signed account of it. List them among the people of the case, with the reason for naming them. Or whoever wrote the words writes them again without the name.",
   },
   "screen.case.contact-told": {
-    en: "Its own words hold this. If it is where somebody lives or their own number, write them again without it. If it is an office's or a place's, or no phone number or address at all, list it under the phone numbers and addresses of offices.",
+    en: "Its own words hold this. If it is where somebody lives, or their own number or email address, write them again without it. If it is an office's or a place's, or no phone number or address at all, list it under the phone numbers, street addresses and email addresses of offices.",
   },
   "screen.case.open-none": { en: "Say what this rule leaves open" },
   "screen.case.open-help": {
@@ -12724,6 +12737,11 @@ const INSIDE_SCREEN_WORDS = {
   "screen.docket.gone-say": {
     en: "What was said of this was removed for good. It can be said anew or taken back, or an owner can decline it.",
   },
+  "screen.docket.entry-untrue": { en: "An entry on this docket says otherwise than your team's record does" },
+  "screen.docket.entry-untrue-do": {
+    en: "Nothing changes in public by itself. Take the entry back with a reason, or add an entry that says how things stand now.",
+  },
+  "screen.docket.history-back": { en: "A later entry took its listing back" },
   "screen.docket.history": { en: "What was done with it" },
   "screen.docket.holder-needed": { en: "Choose who was given the right." },
   "screen.docket.home": { en: "What of anybody's home does it tell?" },
@@ -12911,7 +12929,11 @@ const INSIDE_SCREEN_WORDS = {
     en: "Opens the form as it was filled in. What was said before stays in the record.",
   },
   "screen.docket.restate-why": { en: "Why do you change it?" },
-  "screen.docket.restate-why-needed": { en: "Say why you change it." },
+  "screen.docket.restate-why-help": {
+    en: "This is needed too. It stands with the change, under “What was done with it”.",
+  },
+  "screen.docket.restate-why-needed": { en: "Say why you change it, in the last field above." },
+  "screen.docket.say-borne-out": { en: "Add an entry that says so" },
   "screen.docket.say-newer": { en: "Say what changed" },
   "screen.docket.say-newer-means": { en: "Prepares an entry that quotes what the newer edition says of its changes." },
   "screen.docket.say-withdrawn": { en: "Say that a response was withdrawn" },
@@ -12924,6 +12946,9 @@ const INSIDE_SCREEN_WORDS = {
   "screen.docket.see-filing": { en: "Open it to list it" },
   "screen.docket.sender-untold": {
     en: "Nobody has said who gave this to your team, so it can't be told whether they took it back. Ask them, or say who it was on the document's page, before you list it.",
+  },
+  "screen.docket.sender-untold-listed": {
+    en: "Nobody has said who gave this to your team, so it can't be told whether they took it back.",
   },
   "screen.docket.sender-withdrew": { en: "Taken back by its sender on" },
   "screen.docket.sender-withdrew-say": { en: "Whoever sent this took it back, so it can't be listed." },
@@ -12995,9 +13020,15 @@ const INSIDE_SCREEN_WORDS = {
   "screen.docket.take-up-means": { en: "Opens the form with what was suggested, for you to check and complete." },
   "screen.docket.tell-them": { en: "If you file this for somebody, tell them first:" },
   "screen.docket.told-contacts": {
-    en: "These words read as a phone number or an address. An office's may stand, and no person's may:",
+    en: "These words read as a phone number, a street address or an email address. An office's may stand, and no person's may:",
   },
   "screen.docket.told-final": { en: "It can never be taken back." },
+  "screen.docket.told-before-contested": {
+    en: "listed this before and was taken back. It said that this contests the edition. This entry doesn't say so.",
+  },
+  "screen.docket.told-before-not-contested": {
+    en: "listed this before and was taken back. It didn't say that this contests the edition. This entry does.",
+  },
   "screen.docket.told-lacks-target": {
     en: "The entry you take back isn't held here. Look at it on the public docket first: some entries can't be taken back.",
   },
@@ -13043,7 +13074,10 @@ const INSIDE_SCREEN_WORDS = {
   "screen.docket.whole": { en: "The whole docket" },
   "screen.docket.why": { en: "Why you file it so" },
   "screen.docket.why-help": { en: "Why it goes on the record, or in public. Members read it." },
-  "screen.docket.why-needed": { en: "Say why you file it so." },
+  "screen.docket.why-anew": {
+    en: "This is never filled in for you. Say it again, though it may be what was said before.",
+  },
+  "screen.docket.why-needed": { en: "Say why you file it so, in the field above that asks it." },
   "screen.docket.withdraw": { en: "Withdraw this case" },
   "screen.docket.withdraw-all-done": { en: "Every edition is withdrawn." },
   "screen.docket.withdraw-begin": { en: "Prepare a withdrawal" },

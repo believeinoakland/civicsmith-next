@@ -1,6 +1,6 @@
 // The rules that a version, or a packet for counsel, speaks of, of which something that a member sees tells otherwise how
-// they stood, or that the office put right that one wasn't followed, and not everyone may see it in the project in which
-// that was determined. It is judged by that member's own
+// they stood, or that the office put right that one wasn't followed, by what not everyone in the project in which that was
+// determined sees, or by a cure that stands no more though nothing shows that it didn't put the breach right. It is judged by that member's own
 // sight, told to them alone before the text or the packet leaves, and kept nowhere: no refusal, basis, item, stamp or file
 // turns on it.
 import { isCuredApart } from "@civicsmith/slice-action";
@@ -15,8 +15,9 @@ import { State } from "./state.ts";
 import { carriedBy, normsNamed, ofKey } from "./statement.ts";
 
 /** What a call sees of a rule, and not everyone in the project of its determination: whether something tells otherwise how
- *  it stood on the days of the act it is set beside, or gives that act a day on which it stood otherwise; and whether what
- *  put right that it wasn't followed was linked to it, which nothing that leaves the team then says. It is told only to one
+ *  it stood on the days of the act it is set beside, or gives that act a day on which it stood otherwise; and whether a
+ *  cure was linked to it that not all of them see, or that stands no more though nothing shows that it didn't put the breach
+ *  right, which nothing that leaves the team then says. It is told only to one
  *  who sees that project in full, by taking part or as an administrator: to one whom a published case alone lets in, a paper
  *  of the project's that they lack would read as one that says otherwise, and so be told of. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see

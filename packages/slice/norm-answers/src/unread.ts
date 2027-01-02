@@ -126,7 +126,7 @@ export function tiesUntold(state: State, ctx: CallContext, working: Working): Un
   if ("none" in working || ctx === state.given.whole() || !isJoined(state, working.pair.event)) return ALL_TOLD;
   const { pair, list, act, rows, parts } = working;
   const laid = laidOfAct(state, pair, list);
-  const known = new Set([...new Set(laid.map((one) => one.act))].filter((one) => knewAct(state, ctx, one)));
+  const known = new Set([...new Set(laid.map((one) => one.act))].filter((one) => knewAct(state, ctx, pair.event, one)));
   const own = laid.filter((one) => known.has(one.act));
   if (own.length === laid.length) return ALL_TOLD;
   const [all, told] = [tiedBy(laid, list, act), tiedBy(own, list, act)];

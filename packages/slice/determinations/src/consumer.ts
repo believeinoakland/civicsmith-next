@@ -22,7 +22,7 @@ import type * as C from "../contract.ts";
 import { pairOf } from "./answers.ts";
 import { renewBundle } from "./bundles.ts";
 import { type Compared, compared, keepCompared } from "./copies.ts";
-import { wholeEyes } from "./eyes.ts";
+import { judgedEyes, wholeEyes } from "./eyes.ts";
 import { addToFall, beginFall, endFall, fallNow } from "./falls.ts";
 import { takeEditions, tell } from "./feed.ts";
 import { clearSpent } from "./flags.ts";
@@ -32,7 +32,7 @@ import { FEEDS, type Feed, gather, hasMore, lastKept, WAKING } from "./moves.ts"
 import { arrivalsKept, documentsClosed } from "./named.ts";
 import { mayBeKept } from "./norms.ts";
 import { normKey, sameAct } from "./spelling.ts";
-import { standingOf } from "./standing.ts";
+import { ownSight, standingOf, standingTold } from "./standing.ts";
 import { idOf, keep, runIn, type State } from "./state.ts";
 import { COMPARISON_WORDS, DETERMINATION, JUDGED, KEPT, RESTATED, RESTS } from "./tables.ts";
 import { accept, must, readAs, written } from "./values.ts";
@@ -177,20 +177,22 @@ const NOTES: Readonly<Record<Noted, Readonly<Record<"live" | "undetermined", "no
     noted: { live: "end", undetermined: "add" },
   });
 function noteStanding(state: State, tx: Transaction, kept: DeterminationKept): void {
-  const standing = standingOf(state, kept);
+  // One in whose place another was made that not all of the project are told of goes on as before, and the feed tells nothing.
+  const standing = standingTold(judgedEyes(state, ownSight(state, kept.project), kept), kept);
   if (standing.is === "superseded") return;
+  const isQuiet = standingOf(state, kept).is === "superseded";
   const { determination } = kept;
   const fall = fallNow(state, determination);
   const causes = standing.is === "live" ? [] : standing.causes;
   switch (NOTES[fall === null ? "none" : "noted"][standing.is]) {
     case "note":
       beginFall(state, tx, determination, latestLook(state, determination).act, causes);
-      return tell(state, tx, kept, "unsettled");
+      return isQuiet ? undefined : tell(state, tx, kept, "unsettled");
     case "add":
       return fall === null ? undefined : addToFall(tx, fall, causes);
     case "end":
       endFall(state, tx, determination);
-      return tell(state, tx, kept, "settled");
+      return isQuiet ? undefined : tell(state, tx, kept, "settled");
     case "nothing":
   }
 }

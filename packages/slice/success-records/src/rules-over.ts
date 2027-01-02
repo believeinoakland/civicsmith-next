@@ -7,14 +7,14 @@
 // | every paper by which the call knew the act's event when the determination was made was removed for good, and it sees the event no more (`actFor`) | `undetermined`, whether or not a paper that it may not see attests the event still, or did until that was withdrawn |
 // | the call doesn't see the determination, or the one in its place, or something of how the rule reads there is withheld from it, or not every cause is told to it by which the determination reads undetermined | that it can't be told, over or not |
 // | the newest determination of its line is undetermined by a finding that fell, and not only by one that can't be read | `undetermined` |
-// | the rule reads as it is stated, on that part or on more that holds of it | nothing |
+// | the rule reads as it is stated, on that part or on more that holds of it | that it `stands`; nothing while a finding can't be read |
 // | it reads otherwise, and that speaks of the part stated | `no_breach`, `breach_shown` or `reads_otherwise` |
 // | nothing is known of it now, by a paper that was removed for good | `document_removed`: whoever gets so far could see that paper, since by one that they couldn't the rule is withheld from them |
 // | nothing else is known of it now, or another part is asked about | `undetermined`, by what moved or a list that was corrected; nothing where only a paper can't be read, or is limited or out of use, or until the change is noted (`outcomeFell`) |
 import { coversPart, type ListPart, type OutcomeKind, samePart } from "@civicsmith/found-rule-questions";
 import { compareInstants, type Id, type Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import type { OutcomeOver } from "@civicsmith/slice-case-checks";
+import type { OutcomeOver, OutcomeStands } from "@civicsmith/slice-case-checks";
 import type { CaseDocument } from "@civicsmith/slice-case-document";
 import type { DeterminationHeld, DeterminationId, Unsettled } from "@civicsmith/slice-determinations";
 import { outcomeFell } from "@civicsmith/slice-norm-answers";
@@ -59,6 +59,8 @@ export const rulesSettled = ({ determinations }: Pick<CaseDocument, "determinati
     }),
   );
 
+/** An outcome that the record bears out now, by what the call is told. */
+export const STANDS = "stands";
 /** Why an outcome that is stated is over, and since when, `null` where the record keeps no instant of it. */
 export type Ended = { readonly why: OutcomeOver["why"]; readonly since: Instant | null };
 type Reads = { readonly reads: OutcomeKind | null; readonly part: ListPart | null };
@@ -122,7 +124,12 @@ export function laterOpen(state: State, later: DeterminationHeld, { norm, portio
 /** What became of what an edition states of a rule; `untold` where the call can't be told. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 // canon:8ghvb1 — Undetermined is a first-class answer
-function ruleEnded(state: State, ctx: CallContext, project: Id<string>, stated: RuleSettled): Ended | "untold" | null {
+function ruleEnded(
+  state: State,
+  ctx: CallContext,
+  project: Id<string>,
+  stated: RuleSettled,
+): Ended | typeof STANDS | "untold" | null {
   const { determination } = stated;
   const [whole, seen] = [(one: string) => heldWhole(state, one), (one: string) => heldSeen(state, ctx, one)];
   const held = whole(determination);
@@ -146,7 +153,8 @@ function ruleEnded(state: State, ctx: CallContext, project: Id<string>, stated: 
   // As the evidence has it, whatever a finding leaves undetermined of the determination.
   const reads = inLine(state, determination)?.norms.find((one) => isOf(one, stated));
   if (reads === undefined) return "untold";
-  if (isBorneOut(stated, reads)) return null;
+  // While a finding can't be read the determination states nothing, so it isn't known.
+  if (isBorneOut(stated, reads)) return newest.standing.is === "live" ? STANDS : null;
   const why = saidOtherwise(stated, reads);
   return why === null ? leftOpen(state, project, determination, stated) : { why, since: readsSince(held, stated) };
 }
@@ -161,7 +169,7 @@ export function rulesOver(
   ctx: CallContext,
   project: Id<string>,
   as: EditionRef,
-): readonly ((Omit<OutcomeOver, "since"> & { readonly since: Instant | null }) | null)[] | null {
+): readonly ((Omit<OutcomeOver, "since"> & { readonly since: Instant | null }) | OutcomeStands | null)[] | null {
   const signed = editionAsSigned(state.given.publication, as);
   if (!signed.ok) return null;
   return rulesSettled(signed.value.document).flatMap((one) => {
@@ -171,6 +179,7 @@ export function rulesOver(
     if (ended === "untold") return [null];
     if (ended === null) return [];
     const carried = [determination, norm, portion ?? "-", part?.key ?? "-", reads, as.edition].join(" ");
-    return [{ carried, is: IS[reads], says, determination, ...ended }];
+    const its = { carried, is: IS[reads], says, determination };
+    return [ended === STANDS ? { ...its, stands: true } : { ...its, ...ended }];
   });
 }

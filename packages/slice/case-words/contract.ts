@@ -216,6 +216,14 @@ export type FixedLabel =
   | "fingerprint_sealed_alone"
   | "fiscal_year"
   | "fiscal_year_untold"
+  | "forbidden"
+  | "forbidden_toward"
+  | "forbidden_ended"
+  | "forbidden_ended_latest"
+  | "forbidden_set_off"
+  | "excused"
+  | "excused_shown"
+  | "excused_untold"
   | "further_findings"
   | "grade"
   | "grade_against_bar"
@@ -296,6 +304,7 @@ export type FixedLabel =
   | "place_named"
   | "place_ordinal"
   | "place_page"
+  | "place_page_alone"
   | "place_painted"
   | "place_paragraph"
   | "place_range"
@@ -486,6 +495,8 @@ export type FixedWordKey =
   | "rule.had_handed"
   | "rule.read_at"
   | "rule.read_by_machine"
+  /** Said beneath a passage read, where the place in its sentence leaves out what a checker looks by. */
+  | "rule.exact_place"
   | "rule.laid_day"
   | "rule.laid_votes"
   | "rule.laid_marks"
@@ -701,6 +712,7 @@ export type FixedWordKey =
   | `contradiction.${"in_tension" | "explained" | "held_irreconcilable" | "not_shown" | "rule_not_shown" | "event_not_shown"}`
   | "contradiction.not_carried"
   | "contradiction.not_in_text"
+  | "contradiction.not_in_text_beneath"
   // canon:g2hjvc — The disclosure reaches one level, and says so
   | "contradiction.one_level"
   /** Said beside it wherever a finding stands beneath the case's own, in the chain or named by a leg: which those are,
@@ -751,8 +763,8 @@ export const cameOf: <O extends { readonly is: string }>(
 
 /** Takes a format and returns its fixed words, English, each a sentence or a phrase; `{name}` in one is filled from the
  *  document. They are read here by whoever shows a published case beside its own words, a translation of one included,
- *  and are never taken from the interface's word list: a changed word is a new format, and an earlier format's words
- *  stay as they were signed. */
+ *  and are never taken from the interface's word list: once a case is signed in a format, a changed word is a new
+ *  format, and the words of the earlier one stay as they were signed. */
 // canon:g368nz — Signed and published records stay in the language they were signed in
 // canon:19f91f — Packages return codes; words are bound only at the edge, and a refusal is a code, never an exception
 // canon:5mnk11 — The two sentences on why teams declare bias, verbatim

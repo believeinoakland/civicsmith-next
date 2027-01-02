@@ -3,7 +3,7 @@
 import { bounds, localDay } from "@civicsmith/found-civil-time";
 import type { Passage } from "@civicsmith/found-passages";
 import type { WordsRead } from "@civicsmith/found-rule-questions";
-import type { Id } from "@civicsmith/kernel-grammar";
+import { canonicalJson, type Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Attestation, type Event, eventOffs, offReadBy } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
@@ -80,6 +80,30 @@ const exactOf = (dated: readonly Dated[]): readonly Dated[] =>
 function isOff(state: State, event: Event, counts: ReadonlySet<string>): boolean {
   const offs = eventOffs(state.given.time, state.given.whole(), event.id, true);
   return offs === null || offReadBy(offs, (by) => counts.has(by));
+}
+
+/** Whether an event has the day that the whole record gives it, or none as there, by the attestations alone that rest on
+ *  these documents or on none: its owners go by the whole record's, and that may be another paper's. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export function isDayBy(state: State, event: string, documents: ReadonlySet<string>): boolean {
+  const read = eventHeld(state, event);
+  if (!read.ok) return false;
+  const held = read.value;
+  const own = held.attestations.flatMap(({ id, governs, by }) => {
+    if (!("datedFact" in by)) return [{ id, governs, when: null }];
+    const fact = datedFactHeld(state, by.datedFact);
+    if (fact === null) return [];
+    const rests = [fact.passage.document, ...(by.passage === null ? [] : [by.passage.document])].map(String);
+    const when = fact.stale === undefined ? canonicalJson(fact.value) : null;
+    return rests.every((one) => documents.has(one)) ? [{ id, governs, when }] : [];
+  });
+  // By none of these papers anything tells of it any more, whatever another one leaves undated.
+  if (own.length === 0) return false;
+  const isOffThere = held.putOff || held.status === "canceled";
+  if (isOff(state, held, new Set(own.map(({ id }) => id))) !== isOffThere) return false;
+  if (own.some(({ governs }) => governs)) return true;
+  const days = new Set(own.flatMap(({ when }) => when ?? []));
+  return held.when === null ? days.size === 0 : days.size === 1 && days.has(canonicalJson(held.when));
 }
 
 /** The act's days in a project, read in `zone`, that of the list's place; or by other documents than those that count

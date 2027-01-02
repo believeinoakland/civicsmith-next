@@ -68,11 +68,11 @@ test("a draft names an event left out, and what shows that a duty's law ended, a
 
 test("the file of a review copy says of each duty that its law ended and what shows it, and names what was left out", () => {
   assert.deepEqual(dutiesEnded(FACTS, "one"), [
-    `File the report: ${say({ key: "screen.published.due-ended", values: { day: "2041-06-30" } })}`,
+    `File the report: ${say({ key: "screen.published.due-ended", values: { day: "June 30, 2041" } })}`,
     `${say("screen.published.ended-shown")} ${say("screen.published.a-document")}`,
   ]);
   assert.deepEqual(dutiesEnded(FACTS, "two"), [
-    `File the report: ${say({ key: "screen.published.due-ended-latest", values: { day: "2041-07-31" } })}`,
+    `File the report: ${say({ key: "screen.published.due-ended-latest", values: { day: "July 31, 2041" } })}`,
   ]);
   const beside = besideIt(FACTS);
   const end = say({ key: "screen.published.left_out-end", values: { leg: 1, finding: "two" } });
@@ -80,7 +80,7 @@ test("the file of a review copy says of each duty that its law ended and what sh
   for (const one of [
     // One that isn't among the case's findings has no number, and is named by its claim before the sentence.
     `No notice was posted<br>${end} Ord. 77.`,
-    `${event} 2041-05-02: A meeting, concerning Harbor Board.<br>${say("screen.published.a-document")}`,
+    `${event} May 2, 2041: A meeting, concerning Harbor Board.<br>${say("screen.published.a-document")}`,
   ])
     assert.ok(beside.includes(one), one);
 });

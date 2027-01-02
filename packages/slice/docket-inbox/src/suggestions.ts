@@ -197,6 +197,7 @@ const BARRED: Readonly<Record<Barred, true>> = {
   edition_unknown: true,
   document_unknown: true,
   not_named_in_case: true,
+  edition_names_nobody: true,
   no_standing: true,
   filed_already: true,
   copy_not_fitting: true,

@@ -5,7 +5,7 @@ import { type Id, parseId } from "@civicsmith/kernel-grammar";
 import { type EntryShown, entryOf } from "@civicsmith/slice-action";
 import { type CaseDocument, caseEvidence, type Evidence } from "@civicsmith/slice-case-document";
 import { checkSentences, countsSaid } from "@civicsmith/slice-case-judging";
-import { everNamed, findingStands, type RestsOnHeld } from "@civicsmith/slice-determinations";
+import { type DeterminationHeld, everNamed, findingStands, type RestsOnHeld } from "@civicsmith/slice-determinations";
 import { INQUIRY_ID, questionOf } from "@civicsmith/slice-inquiry";
 import { teamIdentityOf } from "@civicsmith/slice-public-read";
 import { evidenceOn } from "@civicsmith/slice-question-reading";
@@ -173,19 +173,22 @@ class Reading {
   }
   /** The same of a determination, by each id of a calculation or a question that it or a harm of it holds anywhere, or
    *  that it, or one whose place it took, ever named, or a harm of that one. Of what it names no more nothing is said to
-   *  be withheld; nor, where its act's event was withdrawn for the call, of what else the whole record has, which would
+   *  be withheld; nor, where its act's event was withdrawn for the call, or its papers went, or the call never knew it, of what else the whole record has, which would
    *  tell who has it still. */
   // canon:rh116q — Outside the team, a group of fewer than ten people is given as "fewer than ten"
   private async beneathDetermination(id: string, harms: readonly unknown[]): Promise<void> {
     const whole = determinationWhole(this.state, id);
-    if (whole === null) {
+    const judged = determinationFor(this.eyes, id);
+    if (whole === null || judged === null) {
       this.kept = true;
       return;
     }
-    const { norms, cause, rests } = whole;
+    const { norms, cause, rests } = judged;
     const idsIn = (one: unknown) => [...idsWithin(one, CALCULATION_ID), ...idsWithin(one, INQUIRY_ID)];
     const named = idsIn([norms, cause, harms]);
-    const before = [...everNamed(this.state.given.determinations, id)];
+    // What the whole record names beyond what the call is judged by may go by a paper out of its sight, so that it is withheld is
+    // told by nothing.
+    const before = [...everNamed(this.state.given.determinations, id), ...idsIn([whole.norms, whole.cause])];
     for (let at = whole.supersedes?.determination; at !== undefined; ) {
       const earlier = determinationWhole(this.state, at);
       if (earlier === null) break;
@@ -260,12 +263,20 @@ class Reading {
     return texts === null ? null : evidence(texts);
   }
 
+  /** The documents' own words that were laid before a norm's questions and stand, as far as the call sees each; neither what a
+   *  question asks nor what the norm limits. Of one that it doesn't see the answers say already that something is withheld. */
+  // canon:33kt9c — Every filing and communication gets the sentence-by-sentence check a case's account gets
+  private laid({ answers }: DeterminationHeld["norms"][number]): readonly string[] {
+    const pieces = answers.flatMap(({ laid }) => laid.flatMap((one) => (one.is === "stands" ? one.pieces : [])));
+    return pieces.flatMap((piece) => wordsOfPiece(this.state, piece, this.eyes.ctx) ?? []);
+  }
+
   /** What a determination says of its act: its points, as an account gives them, who took part and when, and what it
    *  found by each norm. What is still uncertain of it, the questions that it waits on among that, shows nothing. Of one that
    *  doesn't stand, `null`, and only what stands beneath it is noted. */
   async determination(id: string, stands: boolean): Promise<readonly Evidence[] | null> {
     const { eyes, state } = this;
-    const whole = determinationWhole(state, id);
+    const whole = determinationFor(eyes, id);
     const beneath = (whole?.rests ?? []).flatMap((one) => (one.from === "accepted" ? [one.finding] : []));
     const account = await accountOfDetermination(eyes, id, await claimsImported(eyes, beneath));
     // A harm is left out untold where it is withheld how a rule reads, as it is of each where the call doesn't see the act's
@@ -293,6 +304,7 @@ class Reading {
         [
           ...account.points.filter((one) => !isOpen(one)).map(ofAct),
           ...account.reached,
+          ...norms.flatMap((one) => this.laid(one)),
           whole === null || event === null ? null : dayOf(actDayTold(state, whole, event)?.when ?? null),
           ...(office === null ? [] : [office.label, ...office.aliases]),
           ...act.actors.map(({ entity }) => this.labelOf(String(entity) as Id<string>)),

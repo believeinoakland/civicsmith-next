@@ -29,7 +29,7 @@ export const answersWrote: typeof C.answersWrote = (handle, ctx, act) => {
   if (on === null) return null;
   const read = namedOrHeld(state, ctx, on);
   const rows = rowsOf(state, on);
-  if (!read.ok || !knewAct(state, ctx, act)) return null;
+  if (!read.ok || !knewAct(state, ctx, on.event, act)) return null;
   // To a call that may not be told of what was left out, or of the document whose sums these are or that was handed over, nothing was written.
   const out = rows.leftOut.filter((one) => one.act === act).flatMap((one) => documentsOfOut(state, rows, one));
   const documents = [

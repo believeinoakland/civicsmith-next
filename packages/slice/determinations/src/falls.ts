@@ -46,10 +46,11 @@ export const endFall = (state: State, tx: Transaction, determination: string): v
     tx,
     sql`UPDATE ${FELL} SET until_at = ${state.instant()} WHERE determination = ${determination} AND until_at IS NULL`,
   );
-/** All of them, the oldest first, as a call is told each. */
+/** All of them, the oldest first, as a call is told each; `ended`, when one took its place that the call is told of, by which
+ *  the last is over. */
 // canon:e2accy — A determination is worked out anew when what it rests on changes, and reads "undetermined" while something it needs has fallen away
-export const fallsShown = (eyes: Eyes, determination: string): C.DeterminationHeld["fell"] =>
+export const fallsShown = (eyes: Eyes, determination: string, ended: Instant | null): C.DeterminationHeld["fell"] =>
   eyes.state
     .rows(sql`SELECT * FROM ${FELL} WHERE determination = ${determination} ORDER BY n`)
     .map(fallIn)
-    .map(({ from, until, causes }) => ({ from, until, because: causesTold(eyes, causes) }));
+    .map(({ from, until, causes }) => ({ from, until: until ?? ended, because: causesTold(eyes, causes) }));

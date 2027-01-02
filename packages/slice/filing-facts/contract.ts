@@ -42,8 +42,9 @@
 //
 // A breach is stated only together with what put it right: every cure of it that the whole project sees, by `curesOutside`
 // of `slice/action`, in the same paragraph, as the office's undoing of its act with its day, or as Civicsmith's statement
-// of the later act. It still says that the rule was not followed. Of a cure that not all the project sees
-// `rulesToldOtherwise` alone tells, whoever sees it.
+// of the later act. It still says that the rule was not followed. Of a cure that not all the project sees,
+// or that stands no more though nothing shows that it didn't put the breach right, `rulesToldOtherwise` alone tells, whoever
+// sees it.
 //
 // Rule: the day of an act. The blank `act_day`, and the check of a sentence that names the day, go by the day that
 // Civicsmith's statement for outside the team goes by; where there is none, by the event's own (`daysGiven` of
@@ -357,8 +358,10 @@ export const determinationWhole: (facts: FilingFacts, id: string) => Determinati
  *  event: so nothing that a call is told of it goes by the whole record's read, and that something is withheld is said. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export const isActWithdrawn: (sight: Sight, id: string) => boolean = isActWithdrawnImpl;
-/** A determination by which something is judged for a call: as it is, but the call's own read of it once its act was
- *  withdrawn for it. */
+/** A determination by which something is judged for a call: as it is, but as if nothing attested its act where nothing that the
+ *  call sees does any more, or ever did (`determinationJudged` of `slice/determinations`), so that a check reads alike
+ *  whether or not a paper out of its sight does. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export const determinationFor: (sight: Sight, id: string) => DeterminationHeld | null = determinationForImpl;
 /** An account of one of the team's questions, by its version's name, `null` where it isn't held any more. Internal: no
  *  sight. */
@@ -460,7 +463,7 @@ export type RuleOtherwise = {
 /** Takes the handle, the call's context, rules, and an action (or `null`) with the blanks that this very call read with
  *  a value in a briefing for it; and returns, of those rules and of what these blanks speak of, each
  *  whose standing on the act's day, or a day it gives the act, something tells otherwise, or whose breach a cure put right, that the caller may see, and not everyone in
- *  the project of the determination. It is told by the caller's own sight to one who sees that project in full: to anybody
+ *  the project of the determination; or whose cure, which the caller sees, stands no more though nothing shows that it didn't put the breach right. It is told by the caller's own sight to one who sees that project in full: to anybody
  *  else, and of what they may not see, it is empty. Whoever asks judges whether the caller may act. Empty, it never says
  *  that nothing disagrees. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
@@ -633,7 +636,8 @@ export type SentenceAsked = {
  *  other; `smallCount`, however it is stated, the first number from one to nine in it, as it says it, where no text may say
  *  one on what it cites, `null` for none (rule: a small number of people); `whole`, whether the call may see all that it
  *  cites, and of a sentence with such a number all that stands beneath that too,
- *  and else the check can't be made for this call. */
+ *  and else the check can't be made for this call. A determination bears out the documents' own words that were laid for it
+ *  and stand, and the words of its norms that its rows quote; never what a question asks. */
 export type SentenceChecked = {
   readonly faults: readonly FaultShown[];
   readonly lacks: string | null;

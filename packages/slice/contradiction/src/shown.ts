@@ -117,11 +117,13 @@ export class Stated {
     const { words, absent, inPart } = this.eyes.words(side);
     const document = this.eyes.documentOf(side);
     // canon:s9p9w3 — Words or a day that a member enters from a passage are held against its text, and told as the document's own only where they were found there
-    const isNotInText = "amount" in side && words !== null && this.eyes.fact(side.amount)?.inText?.amount === false;
+    // An amount cites words itself, or rests on another figure, and money tells of the one or of the other.
+    const found = "amount" in side && words !== null ? this.eyes.fact(side.amount) : null;
     return {
       side: asData(side),
       words,
-      ...(isNotInText && { notInText: true as const }),
+      ...(found?.inText?.amount === false && { notInText: true as const }),
+      ...(found?.beneath?.amount === false && { beneathNotInText: true as const }),
       wordsAbsent: absent,
       readInPart: inPart,
       document: document === null ? null : { id: document, title: await this.title(document) },

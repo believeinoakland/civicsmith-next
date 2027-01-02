@@ -41,6 +41,7 @@ import { askRules, documentsNoticed, type Ruled } from "./rules-seen.ts";
 
 export type Beside<T, U> = { readonly given: T; readonly each: readonly Reading<U>[] };
 type Held = Answer<"heldDocument">;
+type Worked = Answer<"readCalculation">;
 export type Draft = Answer<"readDraft">;
 export type Question = Answer<"readQuestion">;
 export type Leg = Question["basis"]["legs"][number];
@@ -74,6 +75,9 @@ export type Reads = {
   /** For a next edition, the project's drafts, and among them the one that the last edition was published from. */
   readonly last?: Beside<Draft, Beside<Answer<"drafts">, Draft>>;
   readonly questions?: Beside<Draft, Beside<Question, Held>>;
+  /** The calculations that the draft's findings and its sentences rest on, by which each is called by its question. */
+  readonly worked?: Beside<Draft, Beside<Question, Worked>>;
+  readonly workedCited?: Beside<Draft, Worked>;
   readonly stances?: Answer<"stances">;
   /** The acts that are set beside rules: those chosen for the case, and what else its owners may choose. */
   readonly ruled?: Ruled;
@@ -204,6 +208,18 @@ export const heldEach = (ids: readonly string[]): readonly Ask<Held>[] =>
 const documentsOf = (targets: readonly { readonly target: unknown }[]): readonly string[] =>
   targets.map(targetOf).flatMap((one) => (one.kind === "content" ? [one.document] : []));
 
+/** The calculations among what something rests on. */
+const workedOf = (targets: readonly { readonly target: unknown }[]): readonly string[] =>
+  targets.map(targetOf).flatMap((one) => (one.kind === "calculation" ? [one.calculation] : []));
+const workedEach = (ids: readonly string[]): readonly Ask<Worked>[] =>
+  [...new Set(ids)].slice(0, MOST).map((calculation) => look(OPS.readCalculation, { calculation }));
+/** The calculations that the sentences of a draft cite, as far as the reader sees them. */
+const workedCited = ({ parts }: Draft): readonly string[] =>
+  Object.values(parts as Readonly<Record<string, { readonly words: unknown }>>)
+    .flatMap(({ words }) => (Array.isArray(words) ? (words as readonly { readonly cites?: unknown }[]) : []))
+    .flatMap(({ cites }) => (Array.isArray(cites) ? (cites as readonly { readonly calculation?: unknown }[]) : []))
+    .flatMap(({ calculation }) => (typeof calculation === "string" ? [calculation] : []));
+
 /** The questions a draft chose that the reader may see. */
 export const chosenOf = (draft: Draft): readonly string[] =>
   (draft.parts.findings.words ?? []).flatMap(({ question }) => (typeof question === "string" ? [question] : []));
@@ -330,6 +346,14 @@ export function asks(address: Address, memory: Memory, now: () => number): Asks 
               each(look(OPS.readQuestion, { question }), ({ basis }) => heldEach(documentsOf(basis.legs))),
             ),
         ),
+        worked: each(whole, (given) =>
+          chosenOf(given)
+            .slice(0, FINDINGS)
+            .map((question) =>
+              each(look(OPS.readQuestion, { question }), ({ basis }) => workedEach(workedOf(basis.legs))),
+            ),
+        ),
+        workedCited: each(whole, (given) => workedEach(workedCited(given))),
         stances: look(OPS.stances, { project, states: ["open", "concluded"], after: null, limit: MOST }),
         conflicts: look(OPS.candidates, {
           ...{ about: { project }, weights: null, states: null, order: "newest" as const },
@@ -426,6 +450,23 @@ export function documentHere(view: CaseView, id: string, read: readonly Reading<
 /** The questions the draft chose, whole, those of them that are read. */
 export const questionsRead = ({ readings: { questions } }: CaseView): readonly Question[] =>
   (valueIn(questions)?.each ?? []).flatMap((one) => (one.is === "read" ? [one.value.given] : []));
+
+/** What a calculation works out, as the evidence of a case has it. */
+export const workedIn = (facts: Evidence | null, id: string): string | null =>
+  facts?.calculations?.find(({ calculation }) => String(calculation) === id)?.question ?? null;
+/** The same as its own page is headed, or as the evidence of the draft's copy has it; `null` where neither is read, or is
+ *  there for the reader. */
+export function workedQuestion(view: CaseView, id: string): string | null {
+  const { worked, workedCited: cited } = view.readings;
+  const all = [
+    ...(valueIn(worked)?.each ?? []).flatMap((one) => (one.is === "read" ? one.value.each : [])),
+    ...(valueIn(cited)?.each ?? []),
+  ];
+  return (
+    all.flatMap((one) => (one.is === "read" && String(one.value.id) === id ? [one.value.question] : []))[0] ??
+    workedIn(evidenceOf(view), id)
+  );
+}
 
 /** A question of the project's by its words, by whichever read has them. */
 export function questionHere(view: CaseView, id: string): View {

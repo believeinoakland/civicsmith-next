@@ -2,7 +2,7 @@
 
 import { codeWord } from "@civicsmith/edge-words";
 import type { Cite, SaidAndShown, Sentence, ShownBy } from "@civicsmith/slice-case-document";
-import type { AcceptedWork, ChainFinding, Material } from "@civicsmith/slice-case-facts";
+import { type AcceptedWork, type ChainFinding, dayOf, type Material } from "@civicsmith/slice-case-facts";
 import {
   called,
   identifier,
@@ -21,7 +21,7 @@ import {
 } from "@civicsmith/ui-shell";
 import { fileAt } from "./addresses.ts";
 import type { Facts } from "./facts.ts";
-import { credited, joined, line, named, when } from "./parts.ts";
+import { credited, dayWithin, joined, line, named, sentences, when } from "./parts.ts";
 
 /** What a cite is looked up in: a case's facts, or as many of them as a draft has yet. */
 export type Cited = {
@@ -45,22 +45,35 @@ export const materialOf = ({ materials }: Pick<Cited, "materials">, sha256: stri
 export const fileOf = ({ travels: held, sha256 }: Material): string | null =>
   held.as === "whole" ? fileAt(sha256) : "copy" in held ? fileAt(held.copy) : null;
 
-/** What a case calls a document that it states: its title; where it has none, as a page fetched from a site, the address
- *  that the case gives of it, and the day on which the team took it in, where its custody tells that; else that it has no
- *  title. Of an unnamed source's paper a case states no address, so nothing more is told of one. */
+/** When the team took a document in, as the end of its custody tells it; `null` where that doesn't. */
+function tookIn({ custody }: Titled) {
+  const last = custody.at(-1);
+  return last === undefined ? null : "at" in last ? last.at : last.day;
+}
+/** What a case calls a document that it states, within a sentence: its title; where it has none, as a page fetched from a
+ *  site, the address that the case gives of it, and the day on which the team took it in, where its custody tells that; else
+ *  that it has no title. Of an unnamed source's paper a case states no address, so nothing more is told of one. A sentence
+ *  takes no instant that the page would tell in its own zone, so the day is the one by UTC, as a case counts days, and the
+ *  words say so. */
 // canon:yt47r5 — A detail about a source is shown only by consent or if already public
-export function materialTitle({ title, origin, custody }: Titled): string | Exclude<Phrase, string> {
+export function materialTitle(held: Titled): string | Exclude<Phrase, string> {
+  const { title, origin } = held;
   if (title !== null) return title;
   if (!origin) return { key: "screen.published.untitled" };
-  const last = custody.at(-1);
-  const at = last === undefined ? null : "at" in last ? last.at : last.day;
+  const at = tookIn(held);
   return at === null
     ? origin
-    : { key: "screen.published.by-address", values: { address: origin, day: at.slice(0, 10) } };
+    : {
+        key: "screen.published.by-address",
+        values: { address: origin, day: dayWithin(at.length > 10 ? dayOf(at as Parameters<typeof dayOf>[0]) : at) },
+      };
 }
 export type Titled = Pick<Material, "title" | "origin" | "custody">;
-/** The same, drawn. */
+/** The same by itself, where the instant at which it was taken in is told as every other on the page is. */
 export function materialCalled(held: Titled): View {
+  const at = tookIn(held);
+  if (held.title === null && held.origin && at !== null)
+    return sentences(said({ key: "screen.published.by-address-when", values: { address: held.origin } }), when(at));
   const title = materialTitle(held);
   return typeof title === "string" ? called(title) : said(title);
 }

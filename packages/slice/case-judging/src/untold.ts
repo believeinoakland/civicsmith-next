@@ -164,10 +164,12 @@ function cannotTell(missing: Missing, held: readonly Held[], { mayShow, mayName,
   }
 }
 
-/** The texts that state what nothing shows; and what is told of the others, that no program can tell. */
+type TextSaid = { readonly is: HeldText; readonly says: string };
+/** The texts that state what nothing shows, each with the first such words; and what is told of the others, that no program
+ *  can tell. */
 export type Unshown = {
-  readonly refused: readonly HeldText[];
-  readonly told: readonly { readonly is: HeldText; readonly says: string }[];
+  readonly refused: readonly TextSaid[];
+  readonly told: readonly TextSaid[];
 };
 
 /** Takes the texts of a case that cite nothing, and returns what of them nothing shows. */
@@ -180,8 +182,8 @@ export function unshownOf(all: readonly TextHeld[]): Unshown {
     helds.set(texts, held);
     return held;
   };
-  const refused: HeldText[] = [];
-  const told: { is: HeldText; says: string }[] = [];
+  const refused: TextSaid[] = [];
+  const told: TextSaid[] = [];
   for (const { is, text, texts, names, mayShow, mayName, unfound, onlyTold } of all) {
     const held = [heldOf(texts)];
     const stated = statedIn(text);
@@ -198,8 +200,10 @@ export function unshownOf(all: readonly TextHeld[]): Unshown {
     };
     const isTold = (one: Missing): boolean =>
       onlyTold === "all" || (onlyTold === "names" && one.is === "name") || cannotTell(one, held, beside);
-    if (missing.every(isTold)) told.push(...missing.map(({ said: says }) => ({ is, says })));
-    else refused.push(is);
+    // What the owner is only told of isn't what the text is refused for, though it may stand first.
+    const lacking = missing.find((one) => !isTold(one));
+    if (lacking === undefined) told.push(...missing.map(({ said: says }) => ({ is, says })));
+    else refused.push({ is, says: lacking.said });
   }
   return { refused, told };
 }

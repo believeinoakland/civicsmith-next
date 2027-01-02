@@ -41,6 +41,8 @@ const reviewAt = (project: string, draft: string): string =>
 const publishAt = (project: string, draft: string): string =>
   `/app/publish/${encodeURIComponent(project)}/${encodeURIComponent(draft)}`;
 
+const docketOf = (of: string): string => `/app/docket/${encodeURIComponent(of)}`;
+
 /** Where a case is worked on, for whoever takes part: its draft, the copy a reader outside is shown, and publishing it;
  *  and the docket of a published one, for every reader. */
 const waysTo = (view: ProjectView, { draft, case: of }: CaseReadiness): View | null => {
@@ -53,7 +55,7 @@ const waysTo = (view: ProjectView, { draft, case: of }: CaseReadiness): View | n
         own === null ? null : link(caseAt(project, own), said("screen.project.case-open")),
         own === null ? null : link(reviewAt(project, own), said("screen.project.case-review")),
         own === null ? null : link(publishAt(project, own), said("screen.project.case-publish")),
-        of === null ? null : link(`/app/docket/${encodeURIComponent(String(of))}`, said("screen.project.case-docket")),
+        of === null ? null : link(docketOf(of), said("screen.project.case-docket")),
       );
 };
 
@@ -133,7 +135,45 @@ export const cases = (view: ProjectView): View =>
   );
 
 type Owed = Answer<"docketOwes">["items"][number];
-const isSince = ({ owes }: Owed): boolean => owes === "contradiction" || owes === "late";
+/** Whether the record bears out again what an edition states, and an entry on the docket says otherwise. */
+const isBorneOut = (one: Owed): boolean => one.owes === "late" && one.late.stated?.reads === "borne_out";
+const isSince = (one: Owed): boolean => one.owes === "contradiction" || (one.owes === "late" && !isBorneOut(one));
+
+/** The entries on the dockets of published cases that the record no longer bears out, for an owner to put right: nothing is
+ *  missing from the case there, so it stands apart from what was met since. What couldn't be read is said there. */
+// canon:ar00xf — A tension found after publication leaves the signed edition as it is
+// canon:5zc3q9 — A docket entry is taken back by a later entry with a reason, never deleted
+export function entriesUntrue(view: ProjectView): View | null {
+  const { cases: read } = view.readings;
+  if (!isOwner(view) || read.is !== "read") return null;
+  const shown = read.value.given.cases.items.filter((one) => one.case !== null);
+  const rows = read.value.each.flatMap((one, at) => {
+    const of = shown[at];
+    if (one.is !== "read" || of === undefined) return [];
+    return one.value.items.flatMap((owed) =>
+      owed.owes === "late" && isBorneOut(owed)
+        ? [
+            row({
+              key: `${owed.case}-${owed.late.key}`,
+              mark: withIcon("flagged"),
+              words: strong(named(view, of)),
+              beneath: line(
+                moment(owed.since),
+                owed.entry === undefined
+                  ? null
+                  : said({ key: "screen.project.entry-untrue-number", values: { number: owed.entry } }),
+                said({ key: "screen.project.since-edition", values: { number: owed.edition } }),
+              ),
+              says: link(docketOf(owed.case), said("screen.project.case-docket")),
+            }),
+          ]
+        : [],
+    );
+  });
+  return rows.length === 0
+    ? null
+    : section("screen.project.entry-untrue", layout("sheet", ...rows), { means: "screen.project.entry-untrue-means" });
+}
 
 /** What would have to be said of a published case if it were signed today and the case doesn't say; the signed edition
  *  stays as it is. An owner alone is told. */
@@ -147,7 +187,8 @@ export function metSince(view: ProjectView): View | null {
   );
   const untold = [...new Set(all.flatMap(({ told }) => told.untold))];
   const unread = read.value.each.some(({ is }) => is === "refused" || is === "unreached");
-  if (all.every(({ owed }) => owed.length === 0) && untold.length === 0 && !unread) return null;
+  const hasMore = all.some(({ told }) => told.next !== null);
+  if (all.every(({ owed }) => owed.length === 0) && untold.length === 0 && !unread && !hasMore) return null;
   return section(
     "screen.project.since",
     together(
@@ -180,7 +221,7 @@ export function metSince(view: ProjectView): View | null {
       ),
       ...untold.map((one) => layout("small", said(codeWord("docket-signing", one)))),
       unread ? layout("small", said("screen.project.since-unread")) : null,
-      all.some(({ told }) => told.next !== null) ? layout("small", said("screen.project.since-more")) : null,
+      hasMore ? layout("small", said("screen.project.since-more")) : null,
     ),
     { means: "screen.project.since-means" },
   );

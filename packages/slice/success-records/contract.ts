@@ -79,7 +79,8 @@
 //
 // | Of a determination | Is read | Where the call may not see it |
 // |---|---|---|
-// | the event, the office, the findings, the norms by name; what an earlier edition read of a rule; the rows, the cause and the outcomes carried with what shows them, as far as the case would state them | by the whole record's read, each that is still held asked of `thingsSeen` for the call, and a determination of another project of `gate` | the case waits for an owner who may (`unseen`); what is gone is kept from nobody, whoever could see it as it went |
+// | the event, and every norm where there is none | by what all of the project see (`determinationJudged`) | the case waits for an owner who knew it, also once nothing attests it any more; to one who knew it and sees it no more it is given |
+// | the office, the findings, the norms by name; what an earlier edition read of a rule; the rows, the cause and the outcomes carried with what shows them, as far as the case would state them | by the whole record's read, each that is still held asked of `thingsSeen` for the call, and a determination of another project of `gate` | the case waits for an owner who may (`unseen`); what is gone is kept from nobody, whoever could see it as it went |
 // | how a norm reads, by which documents, and how it stood | by what counts in the project alone, with `mayGo`, by which a document that the call may not see is one that may not go | the rule reads as one of which nothing is stated, for the same reason as to every owner, and `why` of `unstated` is `null` |
 // | when the act was, its kind and who took part | by the next rule | nothing is said of it, and no `unseen` for what attests it |
 //
@@ -93,6 +94,13 @@
 // it may not see (`seesAct` of `determinationSight`): the determination's own page withholds from it which act that is, and so
 // the case waits for an owner who knew it. Whoever did, and states the case, states the act by what the project's papers say
 // of the one event, as of any: neither a paper that may not go, nor that there were two, stands in what they publish.
+//
+// An act that nothing attests which all of the project see stands in a case as if nothing attested it, whoever prepares it
+// and whoever sees another paper of it: no event, and no outcome of a rule; no harm or cure of it goes, and no later
+// determination that only who sees such a paper can have made takes its place or moves a prepared case. So whatever
+// becomes of such a paper moves nothing here. Where no present owner ever knew the act, each reads what they would read if
+// that paper didn't exist, and the case waits, to all of them, until the rule is taken out; who may see the paper is told
+// of it on their own pages, the determination's, and not by the case.
 //
 // So `withheld` of a determination, of a harm or of a cure is never asked here: after a purge it is so for everybody, and
 // it is so for a paper limited to other projects.
@@ -115,7 +123,11 @@
 // event behind one is withdrawn as above, and no other stands, it states nothing of that breach (`withdrawn`). A cure that
 // not all the project sees, by its document, its later act or the event of either, one linked only since its event was
 // withdrawn for the project among them, changes nothing of what is stated and is told by nothing: whoever sees it is
-// told before they let the words out (`apart`) where these name no other cure, since nobody else can know that.
+// told before they let the words out (`apart`) where these name no other cure, since nobody else can know that. So is
+// whoever was told of a cure by a later act until every paper went by which they knew that act, alike whether or not a paper
+// out of their sight attests it still; and who sees any other cure that stands no more, where nothing shows that it didn't put
+// the breach right: its document is gone or isn't told as the office's own, the days don't tell the order, or the later act
+// reads undetermined. These words say nothing of it.
 //
 // Rule: what is said of the act. The event is read as though it held only those attestations that rest on no document, or
 // on documents that count in the project (open to every member, or limited to projects of which it is one), the project
@@ -173,9 +185,14 @@
 // before it was removed, nobody is told. Telling all of them then would tell each that something out of their sight moved,
 // and, as owners come and go, which of them knew the act.
 //
+// What the record bears out again is answered as that (`OutcomeStands`), only where it is known, nothing of it is withheld
+// from the owner, and it stands by what all of the project see too, so that what was told of it can be told to be over.
+// Where an owner sees more than that, nothing is answered of it: no owner is asked to take back what another says rightly.
+//
 // So is a cure told whose later act reads undetermined, or was known to the owner by papers that are gone so; and an act
 // undone, a harm put right or a success once every paper that showed it was removed for good. An owner from whom something
-// of it is withheld is told of each of these only as undetermined.
+// of it is withheld is told of each of these only as undetermined. Once the papers went by which an owner knew the act of the
+// breach itself, that is told of the breach, and nothing beside it of a harm or an undoing of it.
 //
 // Rule: what no paper shows any more. A case states an act, a cause, a cure, a harm addressed or a success only while a
 // document that the record holds shows it, or a question where that is what shows it.
@@ -186,12 +203,16 @@
 // | its cause | what was given to show it | says that the cause is not established |
 // | what was done in a row, or what is asked there | its piece, or its calculation | leaves that side of the row, or the row, out |
 // | an outcome of a rule | `slice/norm-answers`' to say (rule: a removal gives no outcome) | states none |
-// | a harm addressed, a success | what was given to show the statement | leaves it out |
-// | a cure | the act of the later determination, as above | leaves it out |
+// | a harm addressed | what was given to show the statement; and the act of its breach, by a paper that all of the project see | leaves it out |
+// | a success | what was given to show the statement | leaves it out |
+// | a cure | the act of the later determination, as above, and that of the breach, each by a paper that all of the project see | leaves it out |
 //
 // Where another held document still shows it, it is stated from that one, and nothing is said of the one that went. Else
 // whoever prepares the case is told that what showed it was removed for good and that another can be brought in
-// (`shownNoMore`), and never that another member might see more. A published edition doesn't change. A document that is
+// (`shownNoMore`), and never that another member might see more. So it is told of a harm or a cure to whoever might be told
+// of it until the papers of its act went (rule: what cures a breach, of `slice/breach-effects`), alike whether or not a
+// paper out of their sight attests the act still. To who knew the later act of a cure and wasn't told of the cure, a case that
+// would state the breach waits, as it did before (`unseen`). A published edition doesn't change. A document that is
 // only out of use, or that no case may carry, is held.
 //
 // Rule: acts that meet. An act reads and judges, waiting for what must be waited for, and in the transaction that
@@ -726,7 +747,8 @@ export const rulesPublished: Op<
 /** What goes with a breach that is stated outside the team and outside a case (rule: what goes with a breach outside a
  *  case): the cures that `stand`, the first linked first, as the whole record reads them; whether it is stated not at all,
  *  since the event behind one was `withdrawn`; whether the call is told of either (`isTold`): it sees those cures, or saw
- *  that event; and the cures that it sees and not all the project does (`apart`). */
+ *  that event; and, as the call reads them, the cures that it sees and that these words leave unsaid (`apart`): those that
+ *  not all the project sees, and those of which nothing tells any more whether they put the breach right. */
 // canon:vs0tsj — Compliance is restored by a cure that a member links: a later act of the office determined compliant, or its own undoing of the act
 export type CuresBeside = {
   readonly stand: readonly CureShown[];

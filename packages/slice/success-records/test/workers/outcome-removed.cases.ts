@@ -17,6 +17,7 @@ import {
   event,
   harm,
   laidIn,
+  overOnly,
   piece,
   purge,
   putRight,
@@ -38,7 +39,7 @@ async function carriedOut(w: World, its: Its, all: readonly OutcomeCarriedAsked[
   const edition = await its.found.publish({ of: its.found.edition.case });
   slot.published(TIPS, carried as never, edition);
   const told = async (who: Who) =>
-    (await slot.over(await w.as(who), TIPS, edition))?.map(
+    overOnly(await slot.over(await w.as(who), TIPS, edition))?.map(
       (one) => one && [one.carried, one.is, one.why, one.determination],
     );
   await w.pass(SECOND);
@@ -51,7 +52,9 @@ async function ruleStated(w: World, its: Its, determination: string) {
   const edition = await its.found.publish({ of: its.found.edition.case, over: await given.stands() });
   await w.pass(SECOND);
   return async (who: Who) =>
-    (await given.slot.over(await w.as(who), TIPS, edition))?.map((one) => one && [one.is, one.why, one.determination]);
+    overOnly(await given.slot.over(await w.as(who), TIPS, edition))?.map(
+      (one) => one && [one.is, one.why, one.determination],
+    );
 }
 
 /** A determination of an act that one paper alone attests, which is laid before the rule's questions too. */
@@ -252,7 +255,7 @@ export const Cases = casesObject({
     const { carried, told } = await carriedOut(w, its, [{ cure: await cured(w, its, determination) }]);
     assert.deepEqual([await told("ann"), await told("bo")], [[], []]);
     await purge(w, document);
-    const gone = [[carried[0], "cure", "undetermined", null]];
+    const gone = [[carried[0], "cure", "undetermined", its.id]];
     assert.deepEqual([await told("ann"), await told("bo")], [gone, gone]);
   },
 });

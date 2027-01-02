@@ -55,13 +55,18 @@
 // `determinations` is unread, and the case waits.
 //
 // Whether a standard that a leg names, or the portion of it that the leg is on, binds the body is told by the same: read by
-// what counts in the project, and told
-// only where what may go leads to the same. Its papers are judged in the rounds. Where the finding's determinations are of
+// what counts in the project, and told only where what may go leads to the same. An event behind it goes by the papers by
+// which it was known as it was named there (`eventBehind` of `slice/norm-answers`), so that neither an event joined into
+// it since nor a later paper of another project takes away what this one had. Its papers are judged in the rounds. Where the finding's determinations are of
 // that office alone, and what may go gives the day of each act (`acted` of `DeterminationsForCases`), it is read on every
 // day on which it may turn for one of these acts, and told as of them alone: where it isn't the same on each, or can't be
 // told, it is undetermined, whatever holds today. Else it is read on the day the case is prepared, which it names, and on
 // which hardly any record shows still what an office is part of. Of the grounds looked at only those that make the answer
 // are given.
+//
+// An event that the draft leaves out of the timeline, or that a sentence cites, is the one that it is now, though it was
+// joined to another since; but of one of which the project had no paper left by then, each removed or withdrawn, the draft
+// says nothing, and what it was joined to is told as if nothing had been kept of it.
 //
 // A document is held back from every rule where `cannotCarry` says why; where it was deleted for cause from what is
 // public (`unlawfulOver`), and no finding needs it; where its source is withheld and the case comes not to carry it, since
@@ -354,7 +359,10 @@ export type CaseChecksStart = {
  *  `DraftComposer`), waiting for nothing: what it can't tell may not be shown.
  *
  *  What a published case would have to disclose is told by a key that is the same each time, the code with the ids of
- *  the finding, the leg and the thing; and as `null`, never as nothing, where any part of it can't be told. */
+ *  the finding, the leg and the thing; and as `null`, never as nothing, where any part of it can't be told. Each outcome
+ *  and each act that the record bears out is told too (`outcome_borne_out`), whatever the docket says: by its `of`, which
+ *  the other ways of the same thing share, the docket takes it up only where its last word on that says otherwise. An
+ *  act's has the edition in it, since a later edition states the same act anew. */
 // canon:g13t55 — A review copy is taken from a draft, and the checks' refusals become its list of what is missing
 // canon:ar00xf — A tension found after publication leaves the signed edition as it is
 export const startCaseChecks: (
@@ -1173,7 +1181,7 @@ export type DeterminationsForCases = {
     ctx: CallContext,
     project: Id<string>,
     as: EditionRef,
-  ) => Promise<readonly (OutcomeOver | null)[] | null>;
+  ) => Promise<readonly (OutcomeOver | OutcomeStands | null)[] | null>;
   readonly movedAfter: (
     project: Id<string>,
     of: RulesAsked & {
@@ -1236,6 +1244,12 @@ export type OutcomeOver = {
     | "not_told";
   readonly since: Instant;
 };
+/** One that the edition states and that the team's record bears out now, by what the call is told: `carried`, `is`, `says` and
+ *  `determination` as `OutcomeOver` has them, by which what was told of it before is known to be so no more. Where it isn't
+ *  known, as while a paper can't be read, or something of it is withheld from the call, nothing is answered of it. */
+// canon:ar00xf — A tension found after publication leaves the signed edition as it is
+// canon:8ghvb1 — Undetermined is a first-class answer
+export type OutcomeStands = Pick<OutcomeOver, "carried" | "is" | "says" | "determination"> & { readonly stands: true };
 /** What determinations give is already registered. */
 export type DeterminationsRegistered = "determinations_registered";
 /** Takes the handle and what `slice/success-records` gives, registers it, and hands `couldBring` on to
@@ -1253,8 +1267,11 @@ export const registerDeterminations: (
 
 /** What a case already published would have to disclose were it signed today and does not: a calculation it relies on
  *  comes to something else now, an issue was flagged on another team's work it rests on, a later check found something
- *  missing from that work, or an outcome it states is over, or the event of an act it states was withdrawn (`OutcomeOver`, whose fields come as the values of both). Conflicts in the record are the docket's own to ask of. */
+ *  missing from that work, or an outcome it states is over, or the event of an act it states was withdrawn (`OutcomeOver`,
+ *  whose fields come as the values of both). `outcome_borne_out` is the other way about: an outcome or an act that it
+ *  states, and that the team's record bears out now, with the fields of `OutcomeStands` for values. Conflicts in the record
+ *  are the docket's own to ask of. */
 // canon:s6dgdk — Checks other parts assign to publication run with these
 // canon:tzstsc — A leg on another team's finding is refused unless an acceptance of the named edition is in force
 export type LateDisclosureCode =
-  "calculation_differs" | "issue_flagged" | "gap_found" | "outcome_over" | "act_withdrawn";
+  "calculation_differs" | "issue_flagged" | "gap_found" | "outcome_over" | "act_withdrawn" | "outcome_borne_out";

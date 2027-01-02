@@ -52,7 +52,15 @@ test("an owner reads who said that anybody can get it, and what was said of home
   const reads = (printed: HomeDetailsPrinted, by: PublicBySaid | null) => {
     const told: EntryPrepared["told"] = {
       ...{ stamps: [], final: true, lacksTarget: false, otherLimited: false, senderUntold: false },
-      ...{ withdrawnOnce: false, messages: [], mayBeListedAs: [], notAllNamed: false, persons: [], truncated: false },
+      ...{
+        withdrawnOnce: false,
+        messages: [],
+        mayBeListedAs: [],
+        notAllNamed: false,
+        before: null,
+        persons: [],
+        truncated: false,
+      },
       ...{ contacts: { found: [], readsStreets: true }, pointsToOriginal: false, otherForms: [] },
       copy: { signedIn: false, supplied: false, cleaned: null, holds: null, publicBy: by, printed, unread: null },
     };

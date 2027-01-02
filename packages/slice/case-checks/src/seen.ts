@@ -10,7 +10,14 @@ import { observationsNamed } from "@civicsmith/slice-content";
 import { type QuestionId, questionOf } from "@civicsmith/slice-inquiry";
 import { type BasisHeld, basesHeld } from "@civicsmith/slice-question-reading";
 import { normOf } from "@civicsmith/substrate-norms";
-import { limitedTo, seenOrGone } from "@civicsmith/substrate-time";
+import {
+  eventIdsSeen,
+  eventListed,
+  knownBy,
+  limitedTo,
+  eventLost as lostInTime,
+  seenOrGone,
+} from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import { calculationIn } from "./once.ts";
 import { type Opens, type Pins, pinsOf } from "./pins.ts";
@@ -99,6 +106,25 @@ export function seesMaterial({ given }: State, ctx: CallContext, id: Id<string>)
   if (isObservation(id)) return observationsNamed(given.contents, ctx, [id])[0] != null;
   const use = useOf(given.safety, ctx, id, null);
   return use.ok || use.code !== "document_unknown";
+}
+/** Whether a sight that sees an event by this id, which something kept of it, knew it by that before any joining, and not as
+ *  another that it had lost by then. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export const knowsEvent = ({ given }: State, sight: CallContext, event: string): boolean =>
+  knownBy(given.time, sight, event as Id<string>, null).length > 0;
+/** Whether nothing was left to a sight of the event that it knew by this id, every paper of it removed or withdrawn, as that
+ *  was joined to another that it sees: what was kept by the id tells it nothing of the other then, or it would learn that
+ *  somebody sees more. Not so of one that it lost later, nor of one that it never knew, which whoever sees both may say it
+ *  of. Where the id is the other's now, `substrate/time` says so, asked as of when the sight came to see the other by it. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export function eventLost({ given: { time, whole } }: State, sight: CallContext, event: string): boolean {
+  const id = event as Id<string>;
+  const now = eventListed(time, whole(), id)?.id ?? id;
+  if (eventListed(time, sight, now) === null || knownBy(time, sight, id, null, now).length > 0) return false;
+  // An id that isn't the other's names nothing to the sight then, and one that it never knew names the other.
+  if (now !== id) return eventListed(time, sight, id) === null;
+  const joined = eventIdsSeen(time, sight, now).find((one) => one.id === id)?.since ?? null;
+  return lostInTime(time, sight, id, joined) !== null;
 }
 /** Every account of a question that is held: its live basis, and each accepted version. */
 export function basesOf({ given }: State, ctx: CallContext, question: string): readonly BasisHeld[] | null {

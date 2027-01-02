@@ -431,7 +431,7 @@ test("a sentence of an item asks only for the values its package gives with that
     capture_ended: ["address"],
     removed_bytes_held: ["on"],
     domain_no_longer_shown: ["host"],
-    docket_owes: ["withdrawn", "newer", "edition", "says", "entries"],
+    docket_owes: ["withdrawn", "newer", "edition", "says", "entry", "entries"],
     handed_agreement_wanted: ["by"],
     case_withdrawn: ["by", "edition", "reason"],
     docket_placing_stopped: ["entry"],

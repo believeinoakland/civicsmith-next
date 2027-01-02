@@ -20,7 +20,7 @@ import {
 } from "@civicsmith/ui-shell";
 import { citesField, citesLine } from "./case-citing.ts";
 import { calculationNamed } from "./case-needs.ts";
-import { type CaseView, type Draft, draftOf, mayWrite, projectOf } from "./case-seen.ts";
+import { type CaseView, type Draft, draftOf, mayWrite, projectOf, workedQuestion } from "./case-seen.ts";
 import { type Changed, changedIn, isAdding, opening, overtaken, saving, writtenBy } from "./case-writing.ts";
 import { OPS } from "./ops.ts";
 import { formOf, line, missing, note, orNull, small, told } from "./parts.ts";
@@ -172,7 +172,11 @@ export const factsFound = (
       found.map((one) =>
         "name" in one
           ? line(strong(called(one.name)), said("screen.case.found-person"))
-          : line(calculationNamed(one.calculation), called(one.headings.join(", ")), said("screen.case.found-column")),
+          : line(
+              calculationNamed(one.calculation, workedQuestion(view, one.calculation)),
+              called(one.headings.join(", ")),
+              said("screen.case.found-column"),
+            ),
       ),
     ),
     isOpen ? small(said("screen.case.found-say")) : null,

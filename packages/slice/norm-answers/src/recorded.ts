@@ -3,7 +3,7 @@
 // whichever documents may go. What counts in a project, or may go, is judged of them by whoever asks, and is no part of it.
 import type { PortionPath } from "@civicsmith/found-passages";
 import { digestsOf, documentFacts, gradeOf, transportOf } from "@civicsmith/intake-capture";
-import { canonicalJson, type Id, type JsonValue } from "@civicsmith/kernel-grammar";
+import { canonicalJson, type Id, type Instant, type JsonValue } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type EntityId, entityOf } from "@civicsmith/substrate-entities";
 import {
@@ -38,7 +38,15 @@ import {
   type Organisations,
   officesReadAlike,
 } from "@civicsmith/substrate-organisations";
-import { type Attestation, datedFactOf, eventDocuments, eventOf, teamTime } from "@civicsmith/substrate-time";
+import {
+  type Attestation,
+  datedFactOf,
+  eventDocuments,
+  eventIdsSeen,
+  eventOf,
+  knownBy,
+  teamTime,
+} from "@civicsmith/substrate-time";
 import { onceHeld } from "./once.ts";
 import { officeNow } from "./spelling.ts";
 import type { State } from "./state.ts";
@@ -198,6 +206,22 @@ export const eventHeld = (state: State, event: string) =>
   onceHeld(state, named("event as held", event), () => eventOf(state.given.time, state.given.whole(), event));
 export const citedHeld = (state: State, event: string) =>
   onceHeld(state, named("event cites", event), () => eventDocuments(state.given.time, state.given.whole(), event));
+/** The documents by which an event was known, by an id of it, when something named it by that: of each attestation that the
+ *  event of that id had by the instant, or that became its by then; or, of `null`, before it was one with any other. `null`
+ *  where it was known by none. */
+export const knownAtHeld = (state: State, event: string, at: Instant | null): readonly string[] | null =>
+  onceHeld(state, named("event known at", [event, at]), () => {
+    const { time, whole } = state.given;
+    const id = event as Id<string>;
+    const by = at === null ? undefined : eventIdsSeen(time, whole(), id).find((one) => one.id === event)?.by;
+    const isThen = (since: Instant | null) => since === null || Date.parse(since) < Date.parse(at ?? "");
+    // Of an event of one attestation its owner says nothing by each.
+    const each =
+      by === undefined || by.length === 0
+        ? knownBy(time, whole(), id, at)
+        : by.flatMap(({ since, documents }) => (isThen(since) ? [documents] : []));
+    return each.length === 0 ? null : [...new Set(each.flat().map(String))].sort();
+  });
 type DatedFact = Extract<Attestation["by"], { readonly datedFact: unknown }>["datedFact"];
 export const datedFactHeld = (state: State, fact: DatedFact) =>
   onceHeld(state, named("dated fact", fact), () => datedFactOf(state.given.time, state.given.whole(), fact));

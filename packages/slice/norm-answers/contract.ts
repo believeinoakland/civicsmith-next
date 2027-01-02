@@ -33,7 +33,10 @@
 // Rule: for whom an answer counts. The outcome is worked out in the eyes of the project: a document counts that every
 // member may see (`openToAll` of `slice/project-stances`), or that is limited to some projects of which this is one
 // (`wholeRestriction` of `kernel/record`), or recorded under this one; no other does, one purged among them. A norm, an
-// event's attestation, and what puts a norm in force or makes it bind count by the documents they rest on; but a policy that
+// event's attestation, and what puts a norm in force or makes it bind count by the documents they rest on, an event behind
+// these by all those by which it was known as what names it was recorded (or, where that instant isn't kept, before it was
+// joined to any other) and that attest it still: so an event joined into it since, or a later paper, takes nothing away,
+// unless the whole record gives it a day that these don't, which is then not known here; but a policy that
 // other projects keep to themselves (`restrictedTo` of `declareNorm`), and whatever names one, counts for nothing here,
 // though its paper is open to all. Where their
 // owners' answer for the whole record rests on something that doesn't count here, and what the rest says can't be told,
@@ -60,7 +63,8 @@
 // Never its id, nor what of it is withheld.
 //
 // Two events that were joined are one act, and what was done for either counts for it. To a call that didn't know one of
-// them as something was done for it (`knownBy` of `substrate/time`) the norm is withheld whole, and nothing of what was
+// them as something was done for it, or had lost it as the two were joined, since all of its papers that it saw were removed
+// or withdrawn (`knownBy` of `substrate/time`, asked `as` the event that is read), the norm is withheld whole, and nothing of what was
 // done there is told; and so where a document is unread for that alone, that it was laid there before another norm. Each act is kept for the event that its member knew, and each outcome for the event that had it, so
 // that either has its own again once the two are parted; of what was read while they were one it isn't known whose it was.
 //
@@ -296,6 +300,7 @@ import { normAnswersChangedAfter as changedAfterImpl } from "./src/feed.ts";
 import * as above from "./src/for-above.ts";
 import { keptHere as keptHereImpl } from "./src/kept.ts";
 import { mayBeLaid as mayBeLaidImpl } from "./src/laying.ts";
+import { eventBehind as eventBehindImpl } from "./src/list.ts";
 import * as ops from "./src/ops.ts";
 import * as rebuilt from "./src/rebuild.ts";
 import { normAnswersResting as restingImpl } from "./src/resting.ts";
@@ -1097,7 +1102,8 @@ export const outcomeFell: (
 ) => { readonly since: Instant; readonly by: "gone" | "moved" | "paper" | "list" } | null = above.outcomeFell;
 /** Takes an act and a norm, an outcome and a time, and returns whether the call had been told by then that the norm reads
  *  so, or all of how it read: by what it may see of the documents that this turned on as they were noted before that time.
- *  What counts since changes nothing. It is for an act whose event was withdrawn, of which `normsRead` tells nothing. */
+ *  What counts since changes nothing, and so an event that this one was joined to since. It is for an act whose event was
+ *  withdrawn, or whose papers went, of which `normsRead` tells nothing. */
 // canon:m3nb22 — A count is a disclosure
 export const wasTold: (
   answers: NormAnswers,
@@ -1213,6 +1219,20 @@ export const keptHere: (
   readonly is: (norm: NormId) => boolean;
   readonly among: (norms: readonly NormId[]) => ReadonlySet<string>;
 } = keptHereImpl;
+
+/** Takes the handle, the norms and the lines that an event stands behind, whether documents count as the caller judges,
+ *  and, where one asks, the call within which it is found again; and returns whether such an event counts by the head's
+ *  rule: by all the papers by which it was known as one of these named it and that attest it still, where they give it the
+ *  day that the whole record does; or by all of its papers. One that isn't held counts for nothing. The first are asked
+ *  of first, so that a caller who keeps what it asked of keeps no more than it needs. For whoever says whether a rule binds
+ *  by what counts elsewhere, as a leg of a case does. Internal. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export const eventBehind: (
+  answers: NormAnswers,
+  of: { readonly norms: readonly NormId[]; readonly lines: readonly LineId[] },
+  are: (documents: readonly Id<string>[]) => boolean,
+  within?: CallContext,
+) => (event: string) => boolean = eventBehindImpl;
 
 /** Civicsmith's statement of one norm and one act, with all it was worked out from, by the record's own ids: its list;
  *  the place it was read by, with the digest of its profile; the passages that give the act's days (`actShownBy`), and

@@ -1917,7 +1917,7 @@ export const WARNED_ACTS = {
   ],
   place_entry: [
     "Publish on the docket",
-    "Everyone can read it from now on, signed with your key. Look first for a person's home address or phone number in its words and in what it carries: none may be published, except in a document that anybody could get, which goes as it is. What somebody sent to this docket goes as they sent it, and any other document as the copy you were told of. A later entry can take this one back, unless this one gives or ends standing or takes another back. What was read can't be called back.",
+    "Everyone can read it from now on, signed with your key. Look first for a person's home address, phone number or own email address in its words and in what it carries: none may be published, except in a document that anybody could get, which goes as it is. Civicsmith doesn't look for email addresses in documents. What somebody sent to this docket goes as they sent it, and any other document as the copy you were told of. A later entry can take this one back, unless this one gives or ends standing or takes another back. What was read can't be called back.",
   ],
   withdraw_editions: [
     "Withdraw",

@@ -67,10 +67,12 @@ import {
   startEntities,
 } from "@civicsmith/substrate-entities";
 import {
+  type FigureReader,
   MONEY_PACKAGE,
   MONEY_READINGS,
   MONEY_WORK_KINDS,
   recordFact,
+  registerFigureReader,
   registerKeptReader,
   registerLineReader,
   registerHypothesisTest as registerMoneyHypothesisTest,
@@ -161,6 +163,7 @@ export async function fullWorld(
   state: DurableObjectState,
   env: { readonly FILES: R2Bucket },
   clock: TestClock = testClock(),
+  figures: FigureReader | null = null,
 ): Promise<FullWorld> {
   const randomness = { fill: (bytes: Uint8Array) => crypto.getRandomValues(bytes) };
   const name = value(parseStoreName("harbor-team"));
@@ -243,6 +246,7 @@ export async function fullWorld(
     }),
   );
   value(registerMoneyHypothesisTest(money, () => false));
+  if (figures !== null) value(registerFigureReader(money, figures));
   // No text of this world is kept inside the team.
   value(registerKeptReader(money, () => () => null));
   value(

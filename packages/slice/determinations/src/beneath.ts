@@ -14,8 +14,8 @@ import { determinationKept, lineOf } from "./kept.ts";
 import { textKept } from "./norms.ts";
 import { markOf } from "./reading.ts";
 import { without } from "./shown.ts";
-import { eventNow, officeNow, withdrawnAt } from "./spelling.ts";
-import { actToCall, isActSeen, isWithdrawnFor, lineTold, readTold, standingOf } from "./standing.ts";
+import { eventNow, officeNow } from "./spelling.ts";
+import { actToCall, actUntil, isActSeen, isWithdrawnFor, lineTold, readTold, standingOf } from "./standing.ts";
 import { State } from "./state.ts";
 import { accept, refuse } from "./values.ts";
 
@@ -78,8 +78,9 @@ export const determinationSight: typeof C.determinationSight = (handle, ctx, id)
       return !read.withheld || read.reads === that;
     },
     toldBefore: (norm, that) => {
-      const at = withdrawnAt(state, ctx, kept.event);
-      if (at === null || !isWithdrawnFor(eyes, kept) || !eyes.sees(norm.norm)) return null;
+      // Where it isn't known when its papers went, what was recorded since can't be told apart, so none is told.
+      const at = actUntil(eyes, kept);
+      if (at === null || !eyes.sees(norm.norm)) return null;
       const of = pairOf(kept, { norm: norm.norm as NormId, portion: norm.portion as PortionPath | null });
       return wasTold(state.given.answers, ctx, of, that, at) ? at : null;
     },

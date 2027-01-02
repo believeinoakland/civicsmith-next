@@ -3,7 +3,7 @@
 // (`gather`); then the entry is composed (`compose`), which waits for nothing, asks everything afresh and can be asked
 // again in the turn that places it; and last the owner is told what it does (`tell`).
 
-import { contactFinder, contactsInName } from "@civicsmith/found-jurisdictions";
+import { contactFinder, contactsInName, detailFinder } from "@civicsmith/found-jurisdictions";
 import { accusingUnlessGiven } from "@civicsmith/found-rule-questions";
 import { docketStatement } from "@civicsmith/found-signatures";
 import { type InboxId, messagesNaming } from "@civicsmith/intake-inbox";
@@ -62,7 +62,7 @@ import { pointsToOriginal } from "./originals.ts";
 import { type Answered, answersOwed, editionsUnquoted } from "./owed.ts";
 import { fromUtf8, utf8 } from "./platform.ts";
 import { isSession, owns, type State } from "./state.ts";
-import { UNDER_WAY } from "./tables.ts";
+import { PLACED, UNDER_WAY } from "./tables.ts";
 import { CARRIES, type MayBe, NONE, namedByRows, Unsure } from "./unsure.ts";
 import { accept, digestOf, fact, fieldFact, lengthOf, must, refuse, refuseWith, shows, type Told } from "./values.ts";
 
@@ -326,7 +326,7 @@ function filingWhole(filing: FilingNow, captured: EntryCapture | null): OfOneEdi
 }
 
 /** What an entry states of a document that it brings, without what of its web address, or of that of its copy in a public
- *  archive, which holds the same, a street address or a telephone number stands in: where neither the record nor a member
+ *  archive, which holds the same, a street address, a telephone number or an e-mail address stands in: where neither the record nor a member
  *  has it that anybody can get it there. Where the document came from in words of somebody's own (`origin`) stays, and the
  *  owner is told (`contactsIn`). */
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
@@ -339,7 +339,7 @@ function withAddresses(
   if (captured === null || document === null) return captured;
   const { origin, archived, original } = captured;
   const { view } = state.given.jurisdiction();
-  const { in: look } = contactFinder(view, "name");
+  const look = detailFinder(view, "name");
   const holds = (text: string): boolean => contactsInName(view, text, look).length > 0;
   const said = original !== undefined && "address" in original ? original.address : null;
   const isOpen = origin === said || isCalledOpenly(state.given.renditions, document as Id<string>, origin);
@@ -705,21 +705,20 @@ const originalIn = (body: EntryBody): readonly OriginalAt[] =>
   "captured" in body && body.captured !== null && "original" in body.captured && body.captured.original !== undefined
     ? [body.captured.original]
     : [];
-/** Where an entry's words read as a telephone number or a street address, whosever it is. */
+/** Where an entry's words read as a telephone number, a street address or an e-mail address, but one that the jurisdiction
+ *  names as an office's. */
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
 function contactsIn(state: State, body: EntryBody): C.EntryTold["contacts"] {
   const { view } = state.given.jurisdiction();
-  const [finder, ofNames] = [contactFinder(view), contactFinder(view, "name")];
+  const [find, ofNames] = [detailFinder(view), detailFinder(view, "name")];
   const found = wordsIn(body).flatMap(([where, words]) => {
     // Where a document came from, or can be got, may be an address whose words no blanks part.
     const isAddress = where === "origin" || where === "original";
     const look = (text: string) =>
-      (isAddress ? ofNames : finder)
-        .in(text)
-        .map(({ is, from, to }) => ({ is, in: where, words: text.slice(from, to) }));
+      (isAddress ? ofNames : find)(text).map(({ is, from, to }) => ({ is, in: where, words: text.slice(from, to) }));
     return isAddress ? contactsInName(view, words, look) : look(words);
   });
-  return { found, readsStreets: finder.readsStreets };
+  return { found, readsStreets: contactFinder(view).readsStreets };
 }
 /** The persons whom the team's own words in an entry may name, whoever of the team wrote them. */
 // canon:q7x94s — When an objective or question names a person in no public role, the member is warned at the act, and decides
@@ -759,6 +758,29 @@ async function listedAlready(state: State, ctx: CallContext, { filing, entry }: 
   const { body } = entry;
   if (body.kind !== "new_edition") return NONE;
   return editionsUnquoted(state, entry.case, unsure).find((one) => one.newer === body.newer) ?? NONE;
+}
+
+/** The last entry held here that listed a filing and was taken back, where it says otherwise than this one whether the
+ *  filing contests its edition. A filing stated anew since its entry was taken back tells no more that it had one, so who
+ *  signed what is asked first. */
+// canon:5zc3q9 — A docket entry is taken back by a later entry with a reason, never deleted
+function listedBefore(state: State, { asked, filing, entry }: Composed): C.EntryTold["before"] {
+  if (asked.place !== "filing" || filing === null) return null;
+  const { publicDocket } = state.given;
+  const listed = state
+    .rows(
+      sql`SELECT entry FROM ${PLACED} WHERE case_id = ${entry.case} AND place = 'filing' AND filing = ${filing.filing}`,
+    )
+    .map((row) => Number(row.entry));
+  if (filing.stands.is === "placed") listed.push(filing.stands.entry);
+  const isContesting = ({ body }: DocketEntry): boolean => "filedAs" in body && body.filedAs !== undefined;
+  for (const number of listed.sort((a, b) => b - a)) {
+    const held = docketEntryAt(publicDocket, entry.case, number);
+    if (!held.ok || held.value.takenBack === null) continue;
+    const contests = isContesting(held.value.says.entry);
+    return contests === isContesting(entry) ? null : { entry: number, contests };
+  }
+  return null;
 }
 
 /** Whether an entry takes back one that this copy lacks and of which nothing that the call may see says what it is. */
@@ -801,6 +823,7 @@ export async function tell(state: State, ctx: CallContext, composed: Composed): 
     lacksTarget: await lacksTarget(state, ctx, composed),
     mayBeListedAs,
     notAllNamed,
+    before: listedBefore(state, composed),
     persons,
     truncated,
     contacts,

@@ -5,8 +5,7 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import { sql, type Transaction } from "@civicsmith/kernel-store";
 import type * as D from "@civicsmith/slice-determinations";
 import { tellOfBreach } from "@civicsmith/slice-determinations";
-import { eventDateHeld } from "@civicsmith/substrate-time";
-import { cureSeen, determinationSeen, type Eyes, isCureWithdrawn, type Showing } from "./eyes.ts";
+import { actsBecame, cureSeen, determinationSeen, type Eyes, type Showing } from "./eyes.ts";
 import { type CureKept, curesLinkedBy, curesLinkedTo } from "./kept.ts";
 import {
   breachPart,
@@ -23,7 +22,7 @@ import {
 } from "./line.ts";
 import { runIn, type State } from "./state.ts";
 import { CURE_TOLD } from "./tables.ts";
-import { dateSeen, dayOf, isDatedAfter, isDayBefore, orderSeen, undoneNot } from "./undoing.ts";
+import { dateHeld, dateSeen, dayOf, isDatedAfter, isDayBefore, orderSeen, undoneNot } from "./undoing.ts";
 import { actKept, reasonedBy, writtenIn } from "./words.ts";
 
 const keptAt = (state: State, determination: string): InLine => {
@@ -54,8 +53,9 @@ function readUnderFor(state: State, ctx: CallContext, cure: CureKept): ReturnTyp
 }
 
 /** Whether an event was before another, by all dates held. */
+// canon:25jh66 — Comparison is three-valued: before, after or undetermined
 export const isBefore = (state: State, one: string, other: string): boolean =>
-  isDayBefore(eventDateHeld(state.given.time, one), eventDateHeld(state.given.time, other));
+  isDayBefore(dateHeld(state, one), dateHeld(state, other));
 type Because = D.CureShown["because"];
 /** Why a later act cures a breach no more: the newest of its line isn't live or doesn't read that it followed the norm on every
  *  part that was broken; or it is no later act, being this very one since the two events were merged, or by what the dates of both say. */
@@ -70,12 +70,14 @@ function followedNot(state: State, cure: CureKept, followed: string, act: InLine
 }
 /** Why a cure that nobody ended doesn't stand, to a call, or `null` where it does. What cures a breach is told in the
  *  contract's rule of that name, and judged here and as one is linked alone. It stands only while the breach does. It goes
- *  by all that is held, whoever asks, but that an event withdrawn for the call tells it no more whose a document is. */
+ *  by all that is held, whoever asks, but that an act whose event was withdrawn for the call, or whose papers went, tells it
+ *  nothing more, and an event so withdrawn not whose a document is. */
 // canon:c3fsvd — Cure
 // canon:vs0tsj — Compliance is restored by a cure that a member links: a later act of the office determined compliant, or its own undoing of the act
 function standsNot(state: State, ctx: CallContext, cure: CureKept): Because {
   const { breach, by } = cure;
-  if (isCureWithdrawn(state, ctx, cure)) return "event_withdrawn";
+  const became = actsBecame(state, ctx, cure);
+  if (became !== null) return became;
   if (!isBreach(breachReads(state, breach, cure))) return "breach_reads_otherwise";
   const act = keptAt(state, breach);
   return "followed" in by ? followedNot(state, cure, by.followed, act) : undoneNot(state, ctx, by, act);

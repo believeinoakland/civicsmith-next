@@ -3,6 +3,7 @@
 
 import { codeWord } from "@civicsmith/edge-words";
 import type { ImportedFinding, ImportedReason } from "@civicsmith/slice-import";
+import { dayWithin } from "@civicsmith/ui-published";
 import {
   called,
   changed,
@@ -36,30 +37,53 @@ const ICONS = {
   ...{ standard: "standard", occurrence: "due", derived_connection: "connection", calculation: null },
 } as const satisfies Readonly<Record<States["target"]["kind"], Parameters<typeof withIcon>[0] | null>>;
 
-type Ended = NonNullable<Extract<States, { readonly occurrence: unknown }>["occurrence"]["ended"]>;
-/** That the law or the order behind a duty ended first, in the words of the signed text, and the documents that show it. */
-// canon:xpbt1b — What would fall due after its source ended is no longer owed
-const endSaid = ({ lastDay, exact, shownIn }: Ended, materials: ImportedReason["materials"]["first"]): View =>
-  layout(
-    "stack",
-    said({
-      key: exact ? "screen.published.due-ended" : "screen.published.due-ended-latest",
-      values: { day: lastDay },
-    }),
-    shownIn.length === 0
-      ? null
-      : small(
-          sentences(
-            said("screen.published.ended-shown"),
-            line(
-              ...shownIn.map((shown) => {
-                const one = materials.find(({ sha256 }) => String(sha256) === String(shown));
-                return one === undefined ? identifier(String(shown)) : materialNamed(one);
-              }),
-            ),
+type Occurrence = Extract<States, { readonly occurrence: unknown }>["occurrence"];
+type Ended = NonNullable<Occurrence["ended"]>;
+type Materials = ImportedReason["materials"]["first"];
+/** What documents show, each by its name. */
+const shownBy = (
+  says: "screen.published.ended-shown" | "screen.published.excused-shown",
+  shownIn: Ended["shownIn"],
+  materials: Materials,
+): View | null =>
+  shownIn.length === 0
+    ? null
+    : small(
+        sentences(
+          said(says),
+          line(
+            ...shownIn.map((shown) => {
+              const one = materials.find(({ sha256 }) => String(sha256) === String(shown));
+              return one === undefined ? identifier(String(shown)) : materialNamed(one);
+            }),
           ),
         ),
+      );
+/** That the law or the order behind a duty ended first, or that behind what was forbidden ended, in the words of the signed
+ *  text, and the documents that show it. */
+// canon:xpbt1b — What would fall due after its source ended is no longer owed
+const endSaid = (
+  { lastDay, exact, shownIn }: Ended,
+  materials: Materials,
+  over: "screen.published.due-ended" | "screen.published.forbidden-ended",
+): View =>
+  layout(
+    "stack",
+    said({ key: exact ? over : `${over}-latest`, values: { day: dayWithin(lastDay) } }),
+    shownBy("screen.published.ended-shown", shownIn, materials),
   );
+/** That a member held either to be excused by an exception, in the words of the signed text. */
+// canon:qv9g37 — An exception that lawfully discharges a duty is held with it
+const excusedSaid = ({ excused }: Occurrence, materials: Materials): View | null =>
+  excused === undefined
+    ? null
+    : excused.exception === null
+      ? said("screen.published.excused-untold")
+      : layout(
+          "stack",
+          together(said("screen.published.excused"), space, written(excused.exception)),
+          shownBy("screen.published.excused-shown", excused.shownIn, materials),
+        );
 
 /** What a reason rests on, by its kind, and what more its publisher states of that. A document is named beneath it. */
 function onWhat({ states: leg, finding, calculates, materials }: ImportedReason): readonly [View, ...(View | null)[]] {
@@ -97,7 +121,15 @@ function onWhat({ states: leg, finding, calculates, materials }: ImportedReason)
     ];
   }
   if ("occurrence" in leg) {
-    const { duty, owedBy, owedTo, due, ended } = leg.occurrence;
+    const { duty, owedBy, owedTo, due, ended, forbidden } = leg.occurrence;
+    if (forbidden)
+      return [
+        line(together(said("screen.published.forbidden-to"), space, called(owedBy)), called(duty)),
+        owedTo === null ? null : together(said("screen.published.forbidden-toward"), space, called(owedTo)),
+        together(said("screen.published.forbidden-set-off"), space, written(forbidden.setOff)),
+        ended === undefined ? null : endSaid(ended, materials.first, "screen.published.forbidden-ended"),
+        excusedSaid(leg.occurrence, materials.first),
+      ];
     return [
       called(duty),
       line(
@@ -105,7 +137,9 @@ function onWhat({ states: leg, finding, calculates, materials }: ImportedReason)
         owedTo === null ? null : together(said("screen.published.owed-to"), space, called(owedTo)),
         due === null ? null : together(said("screen.published.fell-due"), space, worldTime(due)),
       ),
-      ended === undefined ? null : endSaid(ended, materials.first),
+      due === null && ended === undefined ? said("screen.published.due-none") : null,
+      ended === undefined ? null : endSaid(ended, materials.first, "screen.published.due-ended"),
+      excusedSaid(leg.occurrence, materials.first),
     ];
   }
   if ("connection" in leg) {
@@ -126,7 +160,9 @@ function onWhat({ states: leg, finding, calculates, materials }: ImportedReason)
 function reasonRow(view: ImportedView, one: ImportedReason): View {
   const states: States = one.states;
   const [what, ...more] = onWhat(one);
-  const icon = ICONS[states.target.kind];
+  // What is forbidden is never due.
+  const isForbidden = "occurrence" in states && states.occurrence.forbidden !== undefined;
+  const icon = isForbidden ? ICONS.standard : ICONS[states.target.kind];
   const { all, first } = one.materials;
   return row({
     key: `reason-${one.leg}`,

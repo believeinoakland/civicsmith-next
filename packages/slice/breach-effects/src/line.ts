@@ -4,13 +4,22 @@
 
 import { parsePortionPath } from "@civicsmith/found-passages";
 import { coversPart } from "@civicsmith/found-rule-questions";
-import { canonicalJson, type Outcome } from "@civicsmith/kernel-grammar";
+import { canonicalJson, compareInstants, type Id, type Instant, type Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import type * as D from "@civicsmith/slice-determinations";
 import { type DeterminationInLine, determinationLine, determinationStands } from "@civicsmith/slice-determinations";
+import { thingsSeen } from "@civicsmith/slice-project-stances";
 import { type EntityId } from "@civicsmith/substrate-entities";
 import { officeReadAs } from "@civicsmith/substrate-organisations";
-import { type EventId, eventOf, eventWithdrawn } from "@civicsmith/substrate-time";
+import {
+  type EventId,
+  eventListed,
+  eventLost,
+  eventOf,
+  eventWithdrawn,
+  knownBy,
+  knownByEach,
+} from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import type { Eyes } from "./eyes.ts";
 import { type ConsequenceKept, partsRecordedOn, replacedBy } from "./kept.ts";
@@ -47,7 +56,34 @@ export function eventNow(state: State, event: string): EventId {
  *  nothing may tell of that. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export const isWithdrawn = (state: State, ctx: CallContext, event: string): boolean =>
-  eventWithdrawn(state.given.time, ctx, event).length > 0;
+  withdrawnAt(state, ctx, event) !== null;
+/** Since when, as the contract's `eventWithdrawnAt` says. Where another event was joined into the one that the call had lost
+ *  (`eventLost`), the id names that other to the call, so when that was withdrawn is told by the whole record: of the papers
+ *  by which the one was known by this id, those that the call sees, or could see as they went. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export function withdrawnAt(
+  { given: { time, whole, stances } }: State,
+  ctx: CallContext,
+  event: string,
+): Instant | null {
+  const id = event as Id<string>;
+  const last = (all: readonly (Instant | null)[]): Instant | null =>
+    all
+      .flatMap((at) => at ?? [])
+      .sort(compareInstants)
+      .at(-1) ?? null;
+  const lost = last(eventWithdrawn(time, ctx, event).map(({ at }) => at));
+  if (knownBy(time, ctx, id, null).length > 0) {
+    if (lost !== null || eventListed(time, ctx, id) !== null) return lost;
+    // Each paper that was withdrawn is removed by now too.
+    return last(knownByEach(time, ctx, id, null).map(({ withdrawn }) => withdrawn));
+  }
+  if (eventLost(time, ctx, id, null) === null) return lost;
+  const isCalls = (documents: readonly Id<string>[]): boolean =>
+    thingsSeen(stances, ctx, documents).every((one) => one === "seen" || one === "gone");
+  const its = knownByEach(time, whole(), id, null).filter(({ documents }) => isCalls(documents));
+  return last(its.map(({ withdrawn }) => withdrawn)) ?? lost;
+}
 /** An office is the one the record reads in a corrected one's place. */
 export const officeNow = (state: State, office: string): EntityId =>
   officeReadAs(state.given.organisations, office as EntityId);

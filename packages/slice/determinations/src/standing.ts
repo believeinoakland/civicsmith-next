@@ -1,14 +1,13 @@
 // How a determination stands: worked out at each read, from what is held now and what was pinned at the last look,
 // whoever asks. Nothing here is stored.
-import { canonicalJson, type Id, type Instant, type JsonValue } from "@civicsmith/kernel-grammar";
+import { canonicalJson, compareInstants, type Id, type Instant, type JsonValue } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import { expungedAt } from "@civicsmith/kernel-record";
-import { eventDateHeld, eventOf, knownBy } from "@civicsmith/substrate-time";
+import { eventDateHeld, eventOf } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import { upwardMark } from "./above.ts";
 import { answersPinned, heldFor, isBroken, readFor } from "./answers.ts";
 import { type BodiesPin, bodiesPinned } from "./bodies.ts";
-import type { Eyes } from "./eyes.ts";
+import { type Eyes, judgedEyes } from "./eyes.ts";
 import { figureName, figurePin } from "./figures.ts";
 import { findingNow } from "./findings.ts";
 import type { Cause, StandingOf, StandingShown, StoodNow } from "./forms.ts";
@@ -27,7 +26,7 @@ import {
 import { type Mark, mark } from "./moves.ts";
 import { actDay, type Bound, boundBy } from "./norms.ts";
 import type { QuestionPin } from "./questions.ts";
-import { isActWithdrawn, isOurs, knewEvent, normKey, withdrawnAt } from "./spelling.ts";
+import { eventNow, isOurs, knewEvent, knewUntil, lostBy, normKey, withdrawnAt } from "./spelling.ts";
 import type { State } from "./state.ts";
 import { actKept } from "./words.ts";
 
@@ -124,16 +123,33 @@ const madeAt = (state: State, act: string): Instant => {
   if (made === null) throw new TypeError("determinations: a determination no act made");
   return made.at;
 };
-/** Whether a call sees the event of a determination's act, as that was named when the determination was made. */
-export const isActSeen = (eyes: Eyes, { event, act }: OfAct): boolean => eyes.seesEvent(event, madeAt(eyes.state, act));
-/** Whether a call knew it so, whether or not it sees the event now. */
-const isActKnown = (eyes: Eyes, { event, act }: OfAct): boolean => knewEvent(eyes, event, madeAt(eyes.state, act));
+/** Whether a call sees the event of a determination's act, as that was named when the determination was made. Where the whole
+ *  record is read to judge by for the call (`judgedEyes`), one that was withdrawn for it is read as it was before another was
+ *  joined into it, whose id the call reads that other by: nothing of this is shown. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export function isActSeen(eyes: Eyes, { event, act }: OfAct): boolean {
+  const at = madeAt(eyes.state, act);
+  if (eyes.act.seesEvent(event, at)) return true;
+  const lost = eyes.act === eyes ? null : lostBy(eyes.act, event, at);
+  return lost !== null && lost !== "gone";
+}
+/** The same as of the act of something else, whose event is the same one now: of one that the call had lost before the two
+ *  were joined it is no such act. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export const isActSeenAs = (eyes: Eyes, of: OfAct, other: string): boolean =>
+  isActSeen(eyes, of) && knewEvent(eyes.act, of.event, madeAt(eyes.state, of.act), other);
+/** The record by what is open to all of a project. */
+export const ownSight = (state: State, project: Id<string>): CallContext =>
+  ({
+    ...state.given.whole(),
+    sight: { projects: [project], skeleton: [], administers: false },
+  }) as unknown as CallContext;
 /** Whether whoever sees the project knew that event, by what is open to all of it: what a determination of any other tells
  *  isn't told to all there, though its papers are open and the event was joined to one that everybody sees. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export function isActOfAll(state: State, { project, event, act }: OfAct & { readonly project: Id<string> }): boolean {
-  const own = { ...state.given.whole(), sight: { projects: [project], skeleton: [], administers: false } };
-  return knewEvent({ state, ctx: own as unknown as CallContext }, event, madeAt(state, act));
+  const [own, at] = [{ state, ctx: ownSight(state, project) }, madeAt(state, act)];
+  return knewEvent(own, event, at) || lostBy(own, event, at) !== null;
 }
 /** How its norms read to a call, `null` for each where it doesn't see the act, whose day a reading would tell. */
 export const readTold = (
@@ -142,37 +158,45 @@ export const readTold = (
   norms: Parameters<typeof readFor>[3],
 ): ReturnType<typeof readFor> =>
   isActSeen(eyes, kept) ? readFor(eyes.state, eyes.ctx, kept, norms) : norms.map(() => null);
-/** Whether the event of a determination's act, which the call knew, was withdrawn for it (`isActWithdrawn`). */
-export const isWithdrawnFor = (eyes: Eyes, { event, act }: OfAct): boolean =>
-  isActWithdrawn(eyes.state, eyes.ctx, event) && knewEvent(eyes, event, madeAt(eyes.state, act));
-/** What became of it for a call (`ActToCall`). */
-export function actToCall(eyes: Eyes, { event, act }: OfAct): C.ActToCall {
-  if (!isActKnown(eyes, { event, act })) return "unknown";
+/** What became for a call of the event of a determination's act (`ActToCall`). */
+export function actToCall({ act: eyes }: Eyes, { event, act }: OfAct): C.ActToCall {
+  const at = madeAt(eyes.state, act);
+  if (!knewEvent(eyes, event, at)) return lostBy(eyes, event, at) ?? "unknown";
   // The event is among what the record lets the call see still, where it was withdrawn for it.
   const withdrawn = withdrawnAt(eyes.state, eyes.ctx, event);
   if (withdrawn !== null) return { withdrawn };
   return isActSeen(eyes, { event, act }) ? "seen" : "gone";
 }
-/** When the last of the papers went by which a call knew that event, `null` where the record doesn't tell it of each: not
- *  of one purged, nor of one whose file alone gave way. */
-function wentAt({ state, ctx }: Eyes, { event, act }: OfAct): Instant | null {
-  const { time, record } = state.given;
-  const each = knownBy(time, ctx, event as Id<string>, madeAt(state, act)).map(
-    (papers) => papers.flatMap((one) => expungedAt(record, one) ?? []).sort()[0] ?? null,
-  );
-  return each.includes(null) ? null : (each.sort().at(-1) ?? null);
+/** Whether that event, which the call knew, was withdrawn for it. */
+export const isWithdrawnFor = (eyes: Eyes, of: OfAct): boolean => typeof actToCall(eyes, of) === "object";
+/** Whether how the whole record reads the act's norms is to count for nothing as somebody is judged for: their sight has no
+ *  event of it. One that they never knew and that was joined since to one that they see stands, and is kept from them by
+ *  itself. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export function isActLost({ act: eyes }: Eyes, of: OfAct): boolean {
+  const became = actToCall(eyes, of);
+  if (became !== "unknown") return became !== "seen";
+  const read = eventOf(eyes.state.given.time, eyes.ctx, eventNow(eyes.state, of.event));
+  return !read.ok && read.code !== "when_stale";
+}
+/** Until when a call knew that event, which was withdrawn or is gone for it; `null` for any other, and where the record
+ *  doesn't tell when its papers went. */
+export function actUntil(eyes: Eyes, of: OfAct): Instant | null {
+  const became = actToCall(eyes, of);
+  if (became === "seen" || became === "unknown") return null;
+  const until = knewUntil(eyes.act, of.event, madeAt(eyes.state, of.act));
+  return typeof became === "object" ? (until ?? became.withdrawn) : until;
 }
 /** Whether a call is told of which act a determination is, and so in whose place it was made: not of one made since the
  *  act's event was withdrawn for it, or since the papers went by which it knew that, which only who sees another paper can
  *  have made. Where it isn't known when they went, it is told of the first of the line alone. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export function isActTold(eyes: Eyes, kept: OfAct & Pick<DeterminationKept, "supersedes">): boolean {
-  const [became, at] = [actToCall(eyes, kept), madeAt(eyes.state, kept.act)];
-  if (typeof became === "object") return at < became.withdrawn;
+  const became = actToCall(eyes, kept);
   // The whole record's own context is kept from nothing.
-  if (became !== "gone" || eyes.ctx.class === "scheduler") return true;
-  const went = wentAt(eyes, kept);
-  return went === null ? kept.supersedes === null : at < went;
+  if (became === "seen" || became === "unknown" || eyes.act.ctx === eyes.state.given.whole()) return true;
+  const until = actUntil(eyes, kept);
+  return until === null ? kept.supersedes === null : compareInstants(madeAt(eyes.state, kept.act), until) < 0;
 }
 /** Whether a call is told that a determination is of an act whose event was withdrawn for it, so that it makes nothing more
  *  of that one. One made since reads to it as to who never saw the event, and is acted on alike. */
@@ -183,6 +207,9 @@ export const isOfWithdrawn = (eyes: Eyes, kept: DeterminationKept): boolean =>
  *  them those made since that act's event was withdrawn for it. */
 export const lineTold = (eyes: Eyes, kept: DeterminationKept): readonly DeterminationKept[] =>
   lineOf(eyes.state, kept.line).filter((one) => isActTold(eyes, one) === isActTold(eyes, kept));
+/** Whether all who see its project are told of which act it is. */
+export const isToldToAll = (state: State, kept: DeterminationKept): boolean =>
+  isActTold(judgedEyes(state, ownSight(state, kept.project), kept), kept);
 /** How one stands as a call is told it: by one that it isn't told the act of, no place was taken but that of another such. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export const standingTold = (eyes: Eyes, kept: DeterminationKept): ReturnType<StandingOf> => {

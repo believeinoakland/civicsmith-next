@@ -126,7 +126,9 @@ export const KNOWS_WORDS = table("knows_words", ["project", "act"], (t) => [
  *  person's, `marked` the places they covered besides, and `covers` every place the case covers by this look. A
  *  look from before each number and address that a machine read asked for an area of its own may leave one readable where
  *  an area was marked, or where the same was covered in the words of a PDF's page, whose picture may show it once more:
- *  it lost its `reading`, so that it counts no more, and the document is looked through again. `lists` is whether the
+ *  it lost its `reading`, so that it counts no more, and the document is looked through again. So did each that covers all
+ *  that was found, when addresses and numbers written with signs that show nothing came to be found: its `covers` has none
+ *  of them, and nothing of the row tells which documents have one. `lists` is whether the
  *  member said that the document lists private persons by race or the like, and `public_at` where they said that
  *  anybody can get it (`WhereToGet`); both are `null` where neither was asked, as in every look from before (`standing.ts`). */
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
@@ -151,6 +153,8 @@ export const LOOK = table(
           sql`ALTER TABLE ${t} ADD COLUMN public_at TEXT`,
         ],
       },
+      // Only of a document that isn't such a list, and wasn't public, does a look cover what was found.
+      { step: 4, statements: (t) => [sql`UPDATE ${t} SET reading = '' WHERE lists = 0`] },
     ],
   },
 );

@@ -10,7 +10,7 @@ import { bring, limit } from "@civicsmith/world/intake-capture";
 import { paragraph } from "@civicsmith/world/slice-content";
 import { rulesPublished } from "../../contract.ts";
 import { caseOf, rulesOf } from "./given.ts";
-import { breach, day, foundPublished, piece } from "./support.ts";
+import { breach, day, foundPublished, overOnly, piece } from "./support.ts";
 import { determinationsOf, world } from "./world.ts";
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -26,11 +26,11 @@ async function stated(w: World, its: Its) {
   const rules = (over.determinations ?? []).flatMap((one) => one.rules ?? []);
   const says = rules.flatMap((rule) => ("none" in rule ? [] : [rule.says]));
   const told = async (who: Who) =>
-    (await given.slot.over(await w.as(who), TIPS, edition))?.map(
+    overOnly(await given.slot.over(await w.as(who), TIPS, edition))?.map(
       (one) => one && [one.is, one.why, one.says, one.determination],
     );
   const carried = async (who: Who) =>
-    (await given.slot.over(await w.as(who), TIPS, edition))?.map((one) => one?.carried ?? null);
+    overOnly(await given.slot.over(await w.as(who), TIPS, edition))?.map((one) => one?.carried ?? null);
   await w.pass(SECOND);
   // Only the newest edition that stands is one on which something may be determined since.
   const on: Its["findings"] = [{ from: "published", ...edition, finding: its.found.question }];

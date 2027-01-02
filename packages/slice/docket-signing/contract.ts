@@ -100,7 +100,7 @@
 // and the filing is owed again.
 
 import type { Jurisdiction } from "@civicsmith/found-civil-time";
-import type { ContactFinder, ContactPlace } from "@civicsmith/found-jurisdictions";
+import type { ContactFinder, DetailPlace } from "@civicsmith/found-jurisdictions";
 import type { Capturing, InformationId } from "@civicsmith/intake-capture";
 import type { FilesUnavailable } from "@civicsmith/intake-captured-files";
 import type { AsData, FileSafety } from "@civicsmith/intake-file-safety";
@@ -255,8 +255,8 @@ export type DocketSigning = Branded<object, "DocketSigning">;
  *  one expunged; of review, newer copies; of file safety, through which alone it reads a file, its bytes; of content,
  *  how a cited part stands in a newer copy; of renditions, the copy in which a document travels. By the record's hold
  *  it asks who saw a document since removed; `team` is the team recorded, which every entry names; `whole` the context
- *  that sees everything, for what asks no caller; and by the jurisdiction a telephone number or a street address is
- *  told in the words of an entry (`EntryTold`). */
+ *  that sees everything, for what asks no caller; and by the jurisdiction a telephone number, a street address or an
+ *  e-mail address is told in the words of an entry (`EntryTold`). */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 export type DocketSigningStart = {
   readonly store: PackageStore;
@@ -336,16 +336,26 @@ export const startDocketSigning: (
  *  answers its key only while no later one that stands answers another of the same thing, so that each way is owed again
  *  once it isn't the docket's last word. `stated` is there where it is an outcome that the edition states: the words in
  *  which it does, and whether the team doesn't stand by it any more (`over`), its record leaves it `undetermined`, or that is so
- *  since a document was `removed` for good, by which the To-do says which it is (`outcome_over`, `outcome_undetermined`,
- *  `outcome_removed`). */
+ *  since a document was `removed` for good, by which the To-do says which it is.
+ *
+ *  One that reads `borne_out` is the other way about: the record bears out what the edition states, an outcome or an act, as
+ *  far as the call can be told. It is given whether or not the docket says anything of it, with `of`, and with `says` `null`
+ *  where nothing has the words. It is owed only while the last entry known to stand on the same thing was of that
+ *  edition and answered another of its ways, and never since before that entry was public. Its giver gives it only where what
+ *  all of the project see bears that out too: else an owner who sees more would be told to take back what the others
+ *  are owed, and each would undo the other's entry without end. What answers a key answers it for every later edition, so a
+ *  key of what each edition states anew has the edition in it. */
 // canon:8p0q9n — The first shelf has a required core, each item a task for the project's owner until done
+// canon:5zc3q9 — A docket entry is taken back by a later entry with a reason, never deleted
 export type LateDisclosure = {
   readonly key: string;
   readonly of?: string;
   readonly code: ForeignCode;
   readonly values: Readonly<Record<string, string | number | boolean | null>>;
   readonly since: Instant;
-  readonly stated?: { readonly says: string; readonly reads: "over" | "undetermined" | "removed" };
+  readonly stated?:
+    | { readonly says: string; readonly reads: "over" | "undetermined" | "removed" }
+    | { readonly says: string | null; readonly reads: "borne_out" };
 };
 
 /** Answers, for an owner's call and a case's newest standing edition (rule: newest standing edition), what a signing
@@ -403,7 +413,9 @@ export const registerLateDisclosures: (
  *    The sides are read at their candidate (`slice/contradiction`);
  *  - `late`: what `LateDisclosures` gave, that no entry is known to disclose; and `mayBeDisclosed`, that such an entry
  *    may. It is so of every one while there is such an entry, whatever its `since`, which may be later than it was when
- *    the entry answered it, but for one before the last that is known to have answered it and was taken back.
+ *    the entry answered it, but for one before the last that is known to have answered it and was taken back. `entry` is
+ *    there of one that reads `borne_out` alone: the entry that says otherwise. An owner takes that one back, or adds one
+ *    that answers this.
  *
  *  An entry since taken back lists, quotes and discloses nothing: what it answered is owed again.
  *
@@ -448,6 +460,7 @@ export type Owed = { readonly case: Id<"CASE">; readonly since: Instant } & (
       readonly owes: "late";
       readonly edition: number;
       readonly late: LateDisclosure;
+      readonly entry?: number;
       readonly mayBeDisclosed: boolean;
     }
 );
@@ -707,10 +720,10 @@ export type CarriedCopyTold = {
   readonly unread: "all" | "part" | null;
 };
 
-/** A stretch of an entry's words that reads as a telephone number or a street address: which of the two, in which of
+/** A stretch of an entry's words that reads as a telephone number, a street address or an e-mail address: which, in which of
  *  its texts, `name` being whom it is from and `original` where anybody can get the original, and the words themselves. */
 export type ContactTold = {
-  readonly is: ContactPlace["is"];
+  readonly is: DetailPlace["is"];
   readonly in: "says" | "reason" | "summary" | "holder" | "name" | "origin" | "original";
   readonly words: string;
 };
@@ -738,12 +751,14 @@ export type ContactTold = {
  *    which alone it is held; none found doesn't say that nobody took it back;
  *  - `mayBeListedAs`, `notAllNamed`: for a filing and a new edition, the entries of which one may list it already, as
  *    `Owed` has them, so that nobody lists it twice unawares; and one that a copy put back lacks and that is known to;
+ *  - `before`: for a filing, the last entry held here that listed it and was taken back, and whether that one said that it
+ *    contests its edition, where this one says otherwise of that; `null` where it says the same, or there is none;
  *  - `persons`, `truncated`: the persons in no public role whom the team's own words in it may name, whoever of the team
  *    wrote them, as a filing's summary, whom it is from or where it came from, and whether more were possible than were
  *    looked for. Whether what a sender wrote names one, the member who files it says (`slice/docket`), and it is barred;
- *  - `contacts`: where its words, but those quoted from an edition, read as a telephone number or a street address, by
- *    `found/jurisdictions`' `contactFinder`, and whether streets could be looked for. Words don't say whose they are,
- *    and the owner judges, since an office's may stand and no person's number or home address may. The address that a
+ *  - `contacts`: where its words, but those quoted from an edition, read as a telephone number, a street address or an e-mail address, by
+ *    `found/jurisdictions`' `detailFinder`, and whether streets could be looked for. Words don't say whose they are,
+ *    and the owner judges, since an office's may stand and no person's number, home address or e-mail address may. The address that a
  *    document was captured at, where nobody said otherwise where it came from, and that of its copy in a public
  *    archive are stated without what one stands in, unless it was public there (`addressKept` of `slice/renditions`),
  *    and aren't among them;
@@ -780,6 +795,7 @@ export type EntryTold = {
   readonly messages: readonly InboxId[];
   readonly mayBeListedAs: readonly number[];
   readonly notAllNamed: boolean;
+  readonly before: { readonly entry: number; readonly contests: boolean } | null;
   readonly persons: readonly PersonNamed[];
   readonly truncated: boolean;
   readonly contacts: { readonly found: readonly ContactTold[]; readonly readsStreets: ContactFinder["readsStreets"] };
@@ -1200,13 +1216,13 @@ export const citationsMoved: Op<
  *  copy put back holds; list a response, a statement, a newer edition or a disclosure the docket owes; say that a
  *  response was withdrawn, or, of one the docket doesn't owe, decline it; disclose a contradiction, one that the edition
  *  or an entry may disclose already among them, where nobody can tell, or something else found since, the same
- *  (`late_unsure`), of which an outcome that the edition states is named in its words, as one that the team doesn't stand by
- *  any more (`outcome_over`) or that its record leaves undetermined (`outcome_undetermined`), since a document was removed for good among others
- *  (`outcome_removed`); decide on an outcome, or on something a member chose for the public docket; or, of any filing or
- *  newer edition that may be listed already (`mayBeListedAs` of `Owed`), compare it with those entries first
- *  (`listing_unsure`, `edition_unsure`), or, where not all are named, with all that was published
- *  (`listing_unsure_more`). `not_looked_for` says that not all could be looked for, so that more may have to be
- *  disclosed. */
+ *  (`late_unsure`), of which an outcome that the edition states is named in its words, each `outcome_*` by how
+ *  `LateDisclosure` reads; take back an entry, or add one, where the record bears out again what that says isn't so
+ *  (`outcome_borne_out`, or `stated_borne_out` where nothing has the words); decide on an outcome, or on something a member
+ *  chose for the public docket; or, of any filing or newer edition that may be listed already (`mayBeListedAs` of
+ *  `Owed`), compare it with those entries first (`listing_unsure`, `edition_unsure`), or, where not all are named, and of
+ *  what is borne out again, with all that was published (`listing_unsure_more`). `not_looked_for` says that not all could
+ *  be looked for, so that more may have to be disclosed. */
 // canon:8p0q9n — The first shelf has a required core, each item a task for the project's owner until done
 // canon:8ghvb1 — Undetermined is a first-class answer
 // canon:39yen6 — The docket says that a response was withdrawn before it was listed, with the day, without name or text
@@ -1226,6 +1242,8 @@ export type DocketOwesCode =
   | "outcome_over"
   | "outcome_undetermined"
   | "outcome_removed"
+  | "outcome_borne_out"
+  | "stated_borne_out"
   | "listing_chosen"
   | "listing_unsure"
   | "listing_unsure_more"

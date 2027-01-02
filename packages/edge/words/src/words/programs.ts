@@ -303,7 +303,7 @@ export const CHECKER = {
   "not_judged.home_details_unchecked":
     "This file alone can't show whether a member looked through each document for where a person lives or their telephone number.",
   "not_judged.home_detail_told":
-    "This file alone can't show whether the case gives an address or a telephone number that it may not give.",
+    "This file alone can't show whether the case gives an address, a telephone number or an email address that it may not give.",
   "not_judged.person_fact_unsaid":
     "This file alone can't show whether the case's words give somebody's race, sex, age or the like without saying why that matters to it.",
   "not_judged.unpublished_reference": "This file alone can't show whether everything the case points to is published.",
@@ -367,7 +367,7 @@ export const CHECKER = {
   "check.capture_grade_differs": "A document's grade, worked out again, is not the one the case gives.",
   "check.acceptance_incomplete": "Another team's work is used, and it isn't said on what it was accepted.",
   "check.left_out_inconsistent":
-    "What the case says was left out or set aside doesn't fit the rest of it: a finding isn't in the case or rests on that very thing, an event stands in the timeline too, or nothing shows that a duty's law ended.",
+    "What the case says was left out or set aside doesn't fit the rest of it: a finding isn't in the case or rests on that very thing, an event stands in the timeline too, or nothing shows that an obligation's law ended.",
   "check.determination_unsupported": "A determination rests on nothing the case shows.",
   "check.determination_overstated": "A determination says more than its findings show.",
   "check.outcome_unsupported": "An outcome is told with nothing that shows it.",

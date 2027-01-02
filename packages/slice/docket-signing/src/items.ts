@@ -76,6 +76,8 @@ const OWES = kind<C.DocketOwesCode>(1, {
     "outcome_over",
     "outcome_undetermined",
     "outcome_removed",
+    "outcome_borne_out",
+    "stated_borne_out",
     "listing_chosen",
     "listing_unsure",
     "listing_unsure_more",
@@ -168,13 +170,17 @@ const toOwners = (project: Id<string>): Addressed => [{ to: "owners", project }]
 // ---- what the docket owes ----
 
 type Values = ItemWords<string>["values"];
-/** Something else that the docket has to say, and of an outcome that the edition states which it is, in its words. */
+/** Something else that the docket has to say, and of an outcome that the edition states which it is, in its words; or that
+ *  one is borne out again, and which entry says otherwise. */
 // canon:ar00xf — A tension found after publication leaves the signed edition as it is
-function lateWords({ edition, late }: Extract<C.Owed, { owes: "late" }>): ItemWords<C.DocketOwesCode> {
+function lateWords({ edition, late, entry }: Extract<C.Owed, { owes: "late" }>): ItemWords<C.DocketOwesCode> {
   const { stated, code } = late;
   const values: Values = { ...late.values, edition, late: code };
   if (stated === undefined) return { code: "late_disclosure", values };
-  return { code: `outcome_${stated.reads}`, values: { ...values, says: shortened(stated.says) } };
+  const { says, reads } = stated;
+  const named: Values = entry === undefined ? values : { ...values, entry };
+  if (says === null) return { code: "stated_borne_out", values: named };
+  return { code: `outcome_${reads}`, values: { ...named, says: shortened(says) } };
 }
 function owedWords(owed: C.Owed, due: Due | undefined): ItemWords<C.DocketOwesCode> {
   switch (owed.owes) {
@@ -189,7 +195,9 @@ function owedWords(owed: C.Owed, due: Due | undefined): ItemWords<C.DocketOwesCo
     }
     case "late": {
       const { code, values } = lateWords(owed);
-      return { code: owed.mayBeDisclosed ? "late_unsure" : code, values };
+      // The edition has nothing to disclose where its outcome is borne out: an entry may say so already, and no more.
+      const unsure = owed.entry === undefined ? "late_unsure" : "listing_unsure_more";
+      return { code: owed.mayBeDisclosed ? unsure : code, values };
     }
     case "filing": {
       const { withdrawn, bars } = owed;

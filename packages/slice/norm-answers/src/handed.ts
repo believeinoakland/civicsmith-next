@@ -9,7 +9,7 @@ import { type Actor, sql, type Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { countsHere, type Eyes, tellsWords, toldOf } from "./counts.ts";
 import { NORM_ANSWERS_MAX } from "./declare.ts";
-import { rowsKnown } from "./known.ts";
+import { knewAct, rowsKnown } from "./known.ts";
 import { hadOn, isDayRead, ownDay } from "./laid.ts";
 import { accuses, acted, isDay, keepAct } from "./laying.ts";
 import type { ListHeld } from "./list.ts";
@@ -314,8 +314,10 @@ export const runTakeBackHanded = (state: State, ctx: CallContext, asked: OfHande
   onPaper(state, ctx, asked, (tx, at, { rows }): Refusing<true, C.HandedChanged | C.HandedNotYours> => {
     const { document, word } = asked;
     const one = rows.handed.find((row) => row.act === word && row.document === document && row.over === null);
-    // A word of a paper that the call isn't told of is answered as one that isn't there.
-    if (one === undefined || !toldOf(state, at.eyes, [document]).has(document)) return refuse("handed_changed");
+    // A word of a paper that the call isn't told of is answered as one that isn't there; and so is one that was given for an
+    // event joined to this one that the call didn't know, or had lost by then, though it was the member's own.
+    const isTold = toldOf(state, at.eyes, [document]).has(document) && knewAct(state, ctx, at.pair.event, word);
+    if (one === undefined || !isTold) return refuse("handed_changed");
     if (!isTheirs(state, ctx, one)) return refuse("handed_not_yours");
     endWord(tx, one, keepAct(state, tx, at, "take_back_handed", null));
     return accept(true);

@@ -8,7 +8,7 @@ import { passage } from "@civicsmith/world/slice-content";
 import { canceled } from "@civicsmith/world-determinations/cases";
 import { carryOutcome, type OutcomeCarriedAsked } from "../../contract.ts";
 import { caseOf } from "./given.ts";
-import { breach, carrying, harm, purge, putRight, says } from "./support.ts";
+import { breach, carrying, harm, overOnly, purge, putRight, says } from "./support.ts";
 import { world } from "./world.ts";
 
 type Its = Awaited<ReturnType<typeof breach>>;
@@ -29,7 +29,7 @@ async function stated(w: World) {
   const edition = await its.found.publish({ of: its.found.edition.case });
   slot.published(TIPS, carried, edition);
   const over = async (who: "ann" | "bo" = "ann") =>
-    (await slot.over(await w.as(who), TIPS, edition))?.map(
+    overOnly(await slot.over(await w.as(who), TIPS, edition))?.map(
       (one) => one && [one.carried, one.is, one.why, one.determination],
     );
   return { its, document, links, cure, part, carried, slot, edition, over };
@@ -53,7 +53,7 @@ export const Cases = casesObject({
         [carried[0], "undone", "link_ended", its.id],
         [carried[1], "addressed", "said_otherwise", its.id],
       ]);
-      const [first] = (await slot.over(await w.as("bo"), TIPS, edition)) ?? [];
+      const [first] = overOnly(await slot.over(await w.as("bo"), TIPS, edition)) ?? [];
       assert.deepEqual([first?.since, first?.says], [ended?.at, "The board put it right."]);
       assert.equal(await slot.over(await w.as("dee"), TIPS, edition), null, "one outside is told nothing");
 

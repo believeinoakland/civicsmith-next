@@ -24,7 +24,6 @@ import {
   capturesOf,
   caseEvidence,
   chainFacts,
-  type HeldText,
   lensFingerprint,
   listsOf,
   type NamedPerson,
@@ -67,7 +66,7 @@ import { documentsLaid, hasOutcome, namedBy, ownFindings, restedOn, undoneIn, wo
 import { STATED_CHECKS } from "./rules.ts";
 import { checkSentences } from "./sentences.ts";
 import { blank, ownWords, plain } from "./stated.ts";
-import { unshownOf } from "./untold.ts";
+import { type Unshown, unshownOf } from "./untold.ts";
 import { materialsOf, withheldDigests } from "./withheld.ts";
 
 type Place = Partial<Omit<CheckFault, "check">>;
@@ -121,7 +120,7 @@ class Reading {
   /** The words of a determination or an outcome that what shows them does not bear out, each by its place, with why and
    *  which word it is. */
   readonly worded: readonly { readonly at: Place; readonly faults: readonly SentenceFault[] }[];
-  readonly refused: readonly HeldText[];
+  readonly refused: Unshown["refused"];
   readonly #resolves: (cite: Cite) => boolean;
   readonly #strengths: ReadonlyMap<string, Strength>;
 
@@ -211,6 +210,13 @@ class Reading {
     return read === undefined ? null : supportOf(read).state === "counts";
   };
 }
+
+/** The documents that show what a case says of a cited duty beside what it rests on: that its law or order ended, and the
+ *  exception that excused it. */
+// canon:xpbt1b — What would fall due after its source ended is no longer owed
+// canon:qv9g37 — An exception that lawfully discharges a duty is held with it
+const shownBeside = (leg: CaseLeg): readonly Material["sha256"][] =>
+  "occurrence" in leg ? [...(leg.occurrence.ended?.shownIn ?? []), ...(leg.occurrence.excused?.shownIn ?? [])] : [];
 
 const at = ({ finding, place }: LegAt, material: Material["sha256"] | null = null): Place => ({
   finding: finding.key,
@@ -811,8 +817,7 @@ const JUDGES: Readonly<Record<DocumentCheck, (reading: Reading) => readonly Plac
       if ("version" in leg && captures.length === 0) return documents.has(leg.target.document) ? [] : [at(one)];
       if (("standard" in leg || "occurrence" in leg || "connection" in leg) && captures.length === 0) return [at(one)];
       // canon:xpbt1b — What would fall due after its source ended is no longer owed
-      const shown = "occurrence" in leg ? (leg.occurrence.ended?.shownIn ?? []) : [];
-      return [...new Set([...captures, ...shown])]
+      return [...new Set([...captures, ...shownBeside(leg)])]
         .filter((capture) => {
           const material = lists.materials.get(capture);
           // A capture listed as another document's is not the document the leg says it rests on.
@@ -1029,11 +1034,11 @@ const JUDGES: Readonly<Record<DocumentCheck, (reading: Reading) => readonly Plac
               .filter(isKept)
               .map(({ sha256: material }) => at(one, material)),
       ),
-      // What shows that a duty's law ended is told of its words, though the leg doesn't rest on it.
+      // What shows that a duty's law ended, or excused it, is told of its words, though the leg doesn't rest on it.
       ...legs.flatMap((one) =>
-        "occurrence" in one.leg
-          ? (one.leg.occurrence.ended?.shownIn ?? []).filter((shown) => kept.has(shown)).map((shown) => at(one, shown))
-          : [],
+        shownBeside(one.leg)
+          .filter((shown) => kept.has(shown))
+          .map((shown) => at(one, shown)),
       ),
       ...doc.chain.filter(isAlone).map(({ key }) => ({ finding: key })),
       ...doc.calculations.flatMap((one) =>
@@ -1384,13 +1389,15 @@ const JUDGES: Readonly<Record<DocumentCheck, (reading: Reading) => readonly Plac
       ),
 
   claim_not_shown: ({ refused: texts }) =>
-    texts.flatMap((one) => (typeof one === "object" && "claim" in one ? [{ finding: one.claim }] : [])),
+    texts.flatMap(({ is, says: said }) =>
+      typeof is === "object" && "claim" in is ? [{ finding: is.claim, said }] : [],
+    ),
 
   words_not_shown: ({ refused: texts }) =>
-    texts.flatMap((one): readonly Place[] => {
-      if (one === "title") return [{}];
-      if ("claim" in one) return [];
-      return "calculation" in one ? [{ calculation: one.calculation }] : [one];
+    texts.flatMap(({ is, says: said }): readonly Place[] => {
+      if (is === "title") return [{ said }];
+      if ("claim" in is) return [];
+      return "calculation" in is ? [{ calculation: is.calculation, said }] : [{ ...is, said }];
     }),
 
   sentence_unsupported: inSentences("sentence_unsupported"),

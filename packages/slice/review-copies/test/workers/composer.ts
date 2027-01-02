@@ -136,4 +136,8 @@ export const composerOf = (composing: Composing): DraftComposer => ({
   // The record holds one of them by another name too.
   names: (people) =>
     people.flatMap(({ name, told }) => (told.is === "by_title" && name === "Tom Davis" ? [name, "Thomas Davis"] : [])),
+  ownWords: (facts, as) => ({
+    ...facts,
+    chain: facts.chain?.map((one) => (one.claim === undefined ? one : { ...one, claim: as(one.claim) })) ?? null,
+  }),
 });

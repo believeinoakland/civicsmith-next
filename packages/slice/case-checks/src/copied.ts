@@ -2,7 +2,7 @@
 // a draft's cite names, and whether a reader outside the team may be told of it. Each waits for nothing, and what it
 // can't tell may not be shown.
 
-import { contactCutter, PHONE_LEFT_OUT } from "@civicsmith/found-jurisdictions";
+import { ADDRESS_LEFT_OUT, contactCutter, detailFinder, PHONE_LEFT_OUT } from "@civicsmith/found-jurisdictions";
 import { useOf } from "@civicsmith/intake-file-safety";
 import { restsOf, withdrawalsWaiting } from "@civicsmith/intake-sources";
 import type { Id, Instant, JsonValue, Sha256Hex } from "@civicsmith/kernel-grammar";
@@ -24,7 +24,7 @@ import type { BasisHeld } from "@civicsmith/slice-question-reading";
 import type { Composed, CopyEvidence, WayWent } from "@civicsmith/slice-review-copies";
 import { factOf } from "@civicsmith/substrate-money";
 import { normDocuments, normOf } from "@civicsmith/substrate-norms";
-import { eventDocuments, eventListed, knownBy, limitedTo } from "@civicsmith/substrate-time";
+import { eventDocuments, eventListed, limitedTo } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import { determinationCut, outcomeCut } from "./cut-rules.ts";
 import { type EntryOf, readOn } from "./feeds.ts";
@@ -35,7 +35,17 @@ import { goneSince } from "./moved.ts";
 import { calculationGraded, calculationIn } from "./once.ts";
 import { pinsOf } from "./pins.ts";
 import { readsAs } from "./quoted.ts";
-import { basesOf, givenBySlots, isLimited, isObservation, ownSightOfRules, seesMaterial, slotSees } from "./seen.ts";
+import {
+  basesOf,
+  eventLost,
+  givenBySlots,
+  isLimited,
+  isObservation,
+  knowsEvent,
+  ownSightOfRules,
+  seesMaterial,
+  slotSees,
+} from "./seen.ts";
 import type { State } from "./state.ts";
 import { namesAny } from "./stated.ts";
 import { stillOf } from "./still.ts";
@@ -161,11 +171,20 @@ type Cut = (text: string) => string;
 /** A number with no shape of a telephone's: seven digits or more, together or parted by blanks alone. In a table only the
  *  heading of its column may tell what it is, and a quotation brings none. */
 const BARE = /\p{Nd}(?:\p{Zs}*\p{Nd}){6,}/gu;
-/** Leaves out of words whatever has the form of a telephone number or a street address, and every bare number that may be
- *  a telephone's. */
+const LEFT_OUT = {
+  phone: PHONE_LEFT_OUT,
+  street_address: ADDRESS_LEFT_OUT,
+  email: "[email address left out]",
+} as const;
+/** Leaves out of words whatever has the form of a telephone number, a street address or an e-mail address, and every bare
+ *  number that may be a telephone's. */
 export function cutByForm({ given }: State): Cut {
-  const cutter = contactCutter(given.jurisdiction().view);
-  return (text) => cutter.cut(text).replace(BARE, PHONE_LEFT_OUT);
+  const { view } = given.jurisdiction();
+  const [cutter, find] = [contactCutter(view), detailFinder(view)];
+  // From the last to the first, so that what is cut moves none that is still to be.
+  const withoutDetails = (text: string): string =>
+    find(text).reduceRight((left, { is, from, to }) => left.slice(0, from) + LEFT_OUT[is] + left.slice(to), text);
+  return (text) => cutter.cut(withoutDetails(text)).replace(BARE, PHONE_LEFT_OUT);
 }
 /** What stands in a copy for the words of a document of which none may be given. By how it begins `ui/case` tells that a
  *  rule's words are cut (`src/case-open.ts`). */
@@ -175,7 +194,7 @@ const NOTHING_GIVEN = "[not shown: this document may list private persons, and i
  *  for a rule is left out, and no calculation is given where one names it, nor a timeline where one gives the day of an
  *  event, its kind, how it stands or whom it concerns, of one left out of it too, nor then any such event. Of a duty that
  *  rests on one, or whose end one shows, it isn't said that its law ended, but only that something was left out. Of the
- *  words of a member that may repeat it, every telephone number and street address is left out, and every bare number that may be a telephone's.
+ *  words of a member that may repeat it, every telephone number, street address and e-mail address is left out, and every bare number that may be a telephone's.
  *  They are cut too where that can't be told: while
  *  the part of the copy that shows them is unread, and where what shows them is something that the case doesn't carry,
  *  since nobody is ever asked to look through that. A case waits for that look, and a copy may be read before it. */
@@ -233,8 +252,9 @@ export function coveredByForm(making: Making, evidence: CopyEvidence): Composed[
       ...one,
       sides: one.sides.map((side) => {
         if (!("says" in side) || !shows(side.at as Cite)) return side;
-        // Beside no amount nothing is said of whether its passage has it, nor whether the record gives any words of it.
-        const { notInText: _, noWords: _none, ...its } = side;
+        // Beside no amount nothing is said of whether its passage has it, or the figure beneath it, nor whether the record gives
+        // any words of it.
+        const { notInText: _, beneathNotInText: _beneath, noWords: _none, ...its } = side;
         return isOfIt(side.at as Cite) ? { ...its, says: NOTHING_GIVEN } : { ...side, says: cut(String(side.says)) };
       }),
     })) ?? null;
@@ -311,12 +331,21 @@ function legCut(leg: Leg, unlooked: ReadonlySet<string>): Leg {
   }
   // Whom and what these name was read there.
   if ("occurrence" in leg) {
-    const { ended, ...occurrence } = leg.occurrence;
-    const { owedTo, heldIn } = occurrence;
-    if (!heldIn.some((document) => unlooked.has(String(document))))
-      return ended?.shownIn.some((document) => unlooked.has(String(document))) ? { ...leg, occurrence } : leg;
+    const { ended, excused, ...occurrence } = leg.occurrence;
+    const { owedTo, heldIn, forbidden } = occurrence;
+    const isIn = (documents: readonly unknown[] = []) => documents.some((document) => unlooked.has(String(document)));
+    // That it was excused names nobody, and without it the copy would say that it was owed, or forbidden, all the same.
+    const spared = excused && { excused: { ...excused, exception: excused.exception && NOTHING_GIVEN } };
+    if (!isIn(heldIn)) {
+      const its = isIn(excused?.shownIn) ? spared : excused && { excused };
+      return { ...leg, occurrence: { ...occurrence, ...(ended && !isIn(ended.shownIn) && { ended }), ...its } };
+    }
     const none = { duty: NOTHING_GIVEN, owedBy: NOTHING_GIVEN, owedTo: owedTo === null ? null : NOTHING_GIVEN };
-    return { ...leg, occurrence: { ...none, due: null, heldIn } };
+    // That it is a prohibition names nobody, and without it the copy would say that somebody owes it.
+    return {
+      ...leg,
+      occurrence: { ...none, due: null, heldIn, ...(forbidden && { forbidden: { setOff: NOTHING_GIVEN } }), ...spared },
+    };
   }
   if ("connection" in leg) {
     const { heldIn } = leg.connection;
@@ -399,11 +428,8 @@ function sightOf(
       case "calculation":
         return toldBy(calculationIn(state, { of: ctx }, cite.calculation), "calculation_unknown");
       case "timeline":
-        // Of an event joined to another, whoever knew it by this id before that is told.
-        return (
-          eventListed(given.time, ctx, cite.occurrence) !== null &&
-          knownBy(given.time, ctx, cite.occurrence as Id<string>, null).length > 0
-        );
+        // Of an event joined to another, whoever knew it by this id before that is told, unless every paper of it that they saw had gone by then.
+        return eventListed(given.time, ctx, cite.occurrence) !== null && knowsEvent(state, ctx, cite.occurrence);
       case "look":
         return toldBy(readLook(given.looks, ctx, cite.look as LookId), "look_unknown");
       case "lens":
@@ -567,10 +593,14 @@ export function mayShowCited(
       case "calculation":
         return isCalculationOpen(cite.calculation);
       case "timeline": {
-        // As for a leg: a paper on the event that not all the project may see is none that the case tells it by.
-        const own = eventDocuments(given.time, ownSightOfRules(state, project), cite.occurrence);
-        const read = own.ok && own.value.length > 0 ? own : eventDocuments(given.time, whole, cite.occurrence);
-        return read.ok && read.value.length > 0 && areOpen(read.value);
+        // As for a leg: a paper on the event that not all the project may see is none that the case tells it by. Nor are
+        // those of another that it was joined to, where none of its own was left by then.
+        const [documents] = [ownSightOfRules(state, project), whole].flatMap((sight) => {
+          const read = eventDocuments(given.time, sight, cite.occurrence);
+          const isIts = read.ok && read.value.length > 0 && !eventLost(state, sight, cite.occurrence);
+          return isIts ? [read.value] : [];
+        });
+        return documents !== undefined && areOpen(documents);
       }
       case "look": {
         const read = readLook(given.looks, whole, cite.look as LookId);

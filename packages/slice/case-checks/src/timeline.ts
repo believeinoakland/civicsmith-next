@@ -27,7 +27,7 @@ import { citeKey, type Making } from "./making.ts";
 import { standsCarried } from "./quoted.ts";
 import { EVENT_STANDS, EVENTS, PUT_OFF, publishedSaid } from "./said.ts";
 import { ownSightOfRules } from "./seen.ts";
-import { eventsOut } from "./timeline-out.ts";
+import { eventsOutHere } from "./timeline-out.ts";
 
 type Timeline = CaseDocument["timeline"];
 type Placed = { readonly id: string; readonly day: string | null; readonly item: TimelineItem };
@@ -179,7 +179,7 @@ export function timelineStated(making: Making, chain: ChainMade): Timeline | nul
       one.about.set(held.value.id, entity.value.kind === "person" ? null : entity.value.label);
     }
   }
-  const out = new Set(eventsOut(making.asked).map(making.eventNow));
+  const out = new Set(eventsOutHere(making).map(making.eventNow));
   const theyDid: (Placed & { readonly here: EventHere })[] = [];
   for (const { event: read, about } of events.values()) {
     making.restsOnLeft({ event: read.id }, read.removed);

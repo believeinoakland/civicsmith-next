@@ -30,6 +30,7 @@ import { gradeOfCopy } from "./evidence.ts";
 import type { Facts } from "./facts.ts";
 import {
   credited,
+  dayWithin,
   joined,
   layer,
   line,
@@ -47,16 +48,15 @@ type IconName = Parameters<typeof withIcon>[0];
 /** What the evidence is looked up in. A draft has its facts in parts, some of which may not be there yet. */
 export type Held = { readonly [K in "findings" | "chain" | "materials"]: Facts[K] | null };
 
-/** That the law or the order behind a duty ended before it fell due, and which documents of the case show it. */
+/** That the law or the order behind a duty ended before it fell due, or that behind what was forbidden ended, and which
+ *  documents of the case show it. */
 // canon:xpbt1b — What would fall due after its source ended is no longer owed
 const endedSaid = (
   facts: Held,
   { lastDay, exact, shownIn }: NonNullable<CitedOccurrence["ended"]>,
+  over: "screen.published.due-ended" | "screen.published.forbidden-ended",
 ): readonly ViewPart[] => [
-  said({
-    key: exact ? "screen.published.due-ended" : "screen.published.due-ended-latest",
-    values: { day: lastDay },
-  }),
+  said({ key: exact ? over : `${over}-latest`, values: { day: dayWithin(lastDay) } }),
   shownIn.length === 0
     ? null
     : sentences(
@@ -67,6 +67,25 @@ const endedSaid = (
         ),
       ),
 ];
+
+/** That a member held a duty, or what was forbidden, to be excused by an exception, in its words, and the documents it is
+ *  cited from. */
+// canon:qv9g37 — An exception that lawfully discharges a duty is held with it
+const excusedSaid = (facts: Held, { excused }: Pick<CitedOccurrence, "excused">): readonly ViewPart[] =>
+  excused === undefined
+    ? []
+    : excused.exception === null
+      ? [said("screen.published.excused-untold")]
+      : [
+          named("screen.published.excused", written(excused.exception)),
+          sentences(
+            said("screen.published.excused-shown"),
+            joined(
+              excused.shownIn.map((shown) => documentCalled(facts, shown)),
+              "; ",
+            ),
+          ),
+        ];
 
 /** What one leg rests on, by its kind: never a bare id. */
 function restsOn(
@@ -102,7 +121,21 @@ function restsOn(
     };
   }
   if ("occurrence" in leg) {
-    const { duty, owedBy, owedTo, due, ended } = leg.occurrence;
+    const { duty, owedBy, owedTo, due, ended, forbidden } = leg.occurrence;
+    if (forbidden)
+      return {
+        icon: "standard",
+        is: line(named("screen.published.forbidden-to", called(owedBy)), called(duty)),
+        more: [
+          owedTo === null ? null : named("screen.published.forbidden-toward", called(owedTo)),
+          named("screen.published.forbidden-set-off", written(forbidden.setOff)),
+          ...(ended === undefined ? [] : endedSaid(facts, ended, "screen.published.forbidden-ended")),
+          ...excusedSaid(facts, leg.occurrence),
+        ],
+      };
+    // A copy for a reviewer covers the act and the office by the same words, where nobody has looked its document through: then
+    // it has no day either, and that none could be determined isn't what it says (`legCut` of `slice/case-checks`).
+    const isCovered = duty === owedBy;
     return {
       icon: "due",
       is: called(duty),
@@ -112,7 +145,9 @@ function restsOn(
           owedTo === null ? null : named("screen.published.owed-to", called(owedTo)),
           due === null ? null : named("screen.published.fell-due", worldTime(due)),
         ),
-        ...(ended === undefined ? [] : endedSaid(facts, ended)),
+        due === null && ended === undefined && !isCovered ? said("screen.published.due-none") : null,
+        ...(ended === undefined ? [] : endedSaid(facts, ended, "screen.published.due-ended")),
+        ...excusedSaid(facts, leg.occurrence),
       ],
     };
   }

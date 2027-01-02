@@ -100,10 +100,11 @@ function openCovered(determination: string, { open, ...rule }: Rule, cover: Cove
   );
   return { ...rule, open: { ...open, words: open.words.map(cover.states), says } };
 }
-/** The evidence with what the draft says of the things it discloses, which stands there, as a reader outside is shown
- *  it. */
-function coveredEvidence({ facts, undrawn }: C.CopyEvidence, cover: Cover): C.CopyEvidence {
+/** The evidence with the case's own words in it, and what the draft says of the things it discloses, as a reader outside
+ *  is shown them. */
+function coveredEvidence({ facts: whole, undrawn }: C.CopyEvidence, cover: Cover): C.CopyEvidence {
   const { states } = cover;
+  const facts = cover.stated(whole);
   const { contradictions, calculations, people, personFacts, determinations } = facts;
   const orNull = (text: string | null) => (text === null ? null : states(text));
   return {

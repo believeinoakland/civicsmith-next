@@ -14,6 +14,7 @@ import {
   gap,
   grade,
   layout,
+  link,
   list,
   press,
   row,
@@ -34,6 +35,8 @@ import {
   type DocketView,
   documentsBeside,
   editionSaid,
+  entryAt,
+  entrySaid,
   type Filing,
   filingAt,
   finished,
@@ -217,7 +220,10 @@ export function filingShown(view: DocketView, one: Filing): View {
       small(said(codeWord("docket", one.found)), called(" "), said("screen.docket.filed-by"), space, byWhom(one)),
       one.withdrawn === null ? null : note("screen.docket.sender-withdrew-say"),
       one.withdrawn === null ? null : small(said("screen.docket.sender-withdrew"), space, day(one.withdrawn)),
-      one.senderUntold ? note("screen.docket.sender-untold") : null,
+      // What to do before it is listed is said for as long as it isn't.
+      one.senderUntold
+        ? note(isOpen(one) ? "screen.docket.sender-untold" : "screen.docket.sender-untold-listed")
+        : null,
       one.withdrawnOnce ? note("screen.docket.withdrawn-once") : null,
       messagesSaid(view, one),
     ),
@@ -287,9 +293,10 @@ const keptSaid = ({ edition, kept, kind }: Filing): View =>
 /** Whether the redacted copy that stood in its document's place was removed, so that it is stated anew on another. */
 const wantsCopy = ({ document, bars }: Filing): boolean => document === null && bars.includes("document_gone");
 
-/** Everything done with it, the first first. */
+/** Everything done with it, the first first; and last, that a later entry of the docket took its listing back, which is no
+ *  act on the filing. */
 // canon:5zc3q9 — A docket entry is taken back by a later entry with a reason, never deleted
-export const history = ({ history: all }: Filing): View =>
+export const history = (view: DocketView, { history: all, stands }: Filing): View =>
   section(
     "screen.docket.history",
     layout(
@@ -303,6 +310,14 @@ export const history = ({ history: all }: Filing): View =>
           says: one.reason === null ? null : written(one.reason),
         }),
       ),
+      "takenBackBy" in stands && stands.takenBackBy !== null
+        ? row({
+            key: "act-back",
+            mark: withIcon("signed"),
+            words: strong(said("screen.docket.history-back")),
+            beneath: link(entryAt(caseIdOf(view), stands.takenBackBy), entrySaid(stands.takenBackBy)),
+          })
+        : null,
     ),
   );
 
@@ -413,7 +428,10 @@ function restating(view: DocketView, one: Filing, { form: at, begins, edition, s
           help: "screen.docket.copy-help",
           takes: "line",
         }),
-    field({ name: why, label: "screen.docket.restate-why", takes: "lines", ownWords: true, most: 2000 }),
+    field({
+      ...{ name: why, label: "screen.docket.restate-why", help: "screen.docket.restate-why-help" },
+      ...{ takes: "lines", ownWords: true, most: 2000 },
+    }),
     layout(
       "acts",
       act(OPS.restateFiling, {

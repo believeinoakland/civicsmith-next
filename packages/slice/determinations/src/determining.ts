@@ -47,7 +47,7 @@ import { type QuestionPin, Questions } from "./questions.ts";
 import { wholeShown } from "./reading.ts";
 import { copiesTakenOver, settledFrom } from "./shown.ts";
 import { findingKey, findingNamed, isOurs, sameAct } from "./spelling.ts";
-import { isActSeen, isOfWithdrawn, lineTold, pinIn, pinOf, standingOf, stoodNow } from "./standing.ts";
+import { isActSeenAs, isOfWithdrawn, lineTold, pinIn, pinOf, standingOf, stoodNow } from "./standing.ts";
 import { idOf, runIn, type State } from "./state.ts";
 import { seenHolds } from "./stirred.ts";
 import { CAUSE } from "./tables.ts";
@@ -111,7 +111,7 @@ export const PARSE = {
     reason: reasonGiven,
   }),
 };
-export const beginDetermination: typeof C.beginDetermination = act("begin_determination", PARSE.begin, "reasoned");
+export const beginDetermination: typeof C.beginDetermination = act("begin_determination", PARSE.begin, "reversible");
 export const stateCause: typeof C.stateCause = act("state_cause", PARSE.cause, "reasoned");
 export const supersede: typeof C.supersede = act("supersede_determination", PARSE.supersede, "reasoned");
 export const reevaluate: typeof C.reevaluate = act("reevaluate_determination", PARSE.reevaluate, "reasoned");
@@ -215,7 +215,8 @@ export const runSupersede: RunOf<typeof C.supersede> = (state, ctx, { determinat
       if (!why.ok) return why;
       const judgedAct = judgeAct(eyes, by.act);
       if (!judgedAct.ok) return judgedAct;
-      if (!isActSeen(eyes, kept) || !sameAct(state, judgedAct.value, kept)) return refuse("act_differs");
+      const { event } = judgedAct.value;
+      if (!isActSeenAs(eyes, kept, event) || !sameAct(state, judgedAct.value, kept)) return refuse("act_differs");
       const judged = judgeStated(eyes, tx, judgedAct.value, by, prepared, kept);
       if (!judged.ok) return judged;
       judged.value.texts.set("reason", why.value);

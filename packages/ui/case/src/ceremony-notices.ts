@@ -21,7 +21,7 @@ import {
 } from "@civicsmith/ui-shell";
 import { calculationNamed, placeSaid } from "./case-needs.ts";
 import { outcomeCalled, outWhy } from "./case-outcomes.ts";
-import { evidenceOf, findingHere, questionByKey } from "./case-seen.ts";
+import { evidenceOf, findingHere, questionByKey, workedQuestion } from "./case-seen.ts";
 import { endedSaid, isOfLeftOut } from "./ceremony-left-out.ts";
 import { type CeremonyView, checkedIn, materialNamed, noticesIn, theirsIn } from "./ceremony-seen.ts";
 import {
@@ -76,7 +76,7 @@ function leftOf(view: CeremonyView, what: Extract<CaseNotice, { readonly notice:
   if ("leg" in what)
     return line(findingHere(view, what.finding), said({ key: "screen.published.leg-of", values: { n: what.leg + 1 } }));
   if ("conflictsOn" in what) return findingHere(view, what.conflictsOn);
-  if ("calculation" in what) return calculationNamed(what.calculation);
+  if ("calculation" in what) return calculationNamed(what.calculation, workedQuestion(view, what.calculation));
   if ("timelineOf" in what) {
     const name = checkedIn(view)?.concerns.find(({ entity }) => entity === what.timelineOf)?.name;
     return name === undefined ? identifier(what.timelineOf) : called(name);
@@ -243,7 +243,7 @@ function detail(view: CeremonyView, one: CaseNotice): View | null {
       return layout("stack", small(leftOf(view, one.what)), wentFrom(view, one.removed));
     case "method_note":
     case "calculation_inputs_moved":
-      return small(calculationNamed(one.calculation));
+      return small(calculationNamed(one.calculation, workedQuestion(view, one.calculation)));
     case "bar_not_set":
       return small(said(codeWord("basis", one.axis)));
     case "timeline_left_out":

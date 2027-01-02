@@ -1,6 +1,7 @@
 // What of a draft's own words a reader outside the team is not shown, judged as the copy is read: a sentence that
-// cites what may not be shown now, and a telephone number or a street address that no member said is an office's.
-import { contactFinder, type View } from "@civicsmith/found-jurisdictions";
+// cites what may not be shown now, and a telephone number, a street address or an e-mail address that no member said is
+// an office's.
+import { detailFinder, type View } from "@civicsmith/found-jurisdictions";
 import { type DraftCite, type DraftHeld, type DraftPart, nameFinder, namesInside } from "@civicsmith/slice-case-drafts";
 import type * as C from "../contract.ts";
 import { cited, PARTS, SPOKEN, sentencesIn } from "./parts.ts";
@@ -97,8 +98,8 @@ export function contactsOutside(
   offices: readonly string[],
   of?: "name",
 ): (text: string) => readonly string[] {
-  const finder = contactFinder(view, of);
-  return (text) => outside(finder.in(text), text, offices).map((one) => told(text, one).trim());
+  const find = detailFinder(view, of);
+  return (text) => outside(find(text), text, offices).map((one) => told(text, one).trim());
 }
 
 /** Every name of those whom a draft tells of by title alone, its own and the record's others; `null` where that can't be
@@ -123,6 +124,9 @@ export type Cover = {
   readonly says: (part: DraftPart, place: Place, text: string) => string;
   /** A text of the draft's that the evidence states, as a reader outside is shown it. */
   readonly states: (text: string) => string;
+  /** The evidence's facts without the same numbers and addresses in the case's own words, as a reader outside is shown
+   *  them: of names these have none that is told by title alone. */
+  readonly stated: (facts: C.CopyEvidence["facts"]) => C.CopyEvidence["facts"];
   /** Whether what a sentence cites may be told: not where any of it may not be shown. */
   readonly areCitesTold: (part: DraftPart, sentence: number) => boolean;
   /** Whether a statement on a rule's open words, by its place there, may be told with what shows it: not where any of what
@@ -149,20 +153,21 @@ export function coverOf(state: CopiesState, held: DraftHeld): Cover {
     if (cite.to === "exclusion") return exclusions.has(cite.key);
     return cite.to === "previous_edition" ? hasBefore : may.has(keyOf(cite));
   };
-  const finder = contactFinder(state.given.jurisdiction().view);
-  const contactsIn = (text: string): readonly Stretch[] => outside(finder.in(text), text, offices.words ?? []);
+  const find = detailFinder(state.given.jurisdiction().view);
+  const contactsIn = (text: string): readonly Stretch[] => outside(find(text), text, offices.words ?? []);
   const inside = insideOf(state, held);
   const given = (held.parts.people.words ?? []).flatMap(({ name, told }) => (told.is === "by_title" ? [] : [name]));
   const namesIn = nameFinder(inside ?? [], given);
-  const states = (text: string): string => {
-    if (inside === null) return COVER_MARK;
+  const without = (text: string, found: readonly Stretch[]): string => {
     let [shown, at] = ["", 0];
-    for (const { from, to } of [...contactsIn(text), ...namesIn(text)].sort((a, b) => a.from - b.from)) {
+    for (const { from, to } of [...found].sort((a, b) => a.from - b.from)) {
       if (from >= at) shown += text.slice(at, from) + COVER_MARK;
       at = Math.max(at, to);
     }
     return shown + text.slice(at);
   };
+  const states = (text: string): string =>
+    inside === null ? COVER_MARK : without(text, [...contactsIn(text), ...namesIn(text)]);
   const whole = new Set<string>();
   const found = fields.flatMap(({ part, place, text, cites }): C.WordsCovered[] => {
     if (inside !== null && cites.every(isShown)) {
@@ -184,6 +189,8 @@ export function coverOf(state: CopiesState, held: DraftHeld): Cover {
     covered,
     says: (part, place, text) => (isWhole(part, place) ? COVER_MARK : states(text)),
     states,
+    // With no composer there is no evidence.
+    stated: (facts) => state.composer?.ownWords(facts, (text) => without(text, contactsIn(text))) ?? facts,
     areCitesTold: (part, sentence) => !isWhole(part, { sentence }),
     isOpenTold: (rule, at) =>
       inside !== null && opened.get(ruleKey(rule))?.[at]?.cites.every((cite) => isShown(cited(cite))) === true,

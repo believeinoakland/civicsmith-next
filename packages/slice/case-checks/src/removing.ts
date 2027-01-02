@@ -4,7 +4,7 @@
 import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { beginsWithAddress } from "@civicsmith/kernel-provenance";
-import { type Actor, askHold, type ExpungeGround, expunge, type HoldAnswer, sql } from "@civicsmith/kernel-store";
+import { type Actor, askHoldOf, type ExpungeGround, expunge, type HoldAnswer, sql } from "@civicsmith/kernel-store";
 import { CASE_PREPARATION_TEXT_MAX } from "@civicsmith/slice-case-evidence";
 import { limitedTo } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
@@ -72,7 +72,8 @@ export async function expungeRun(state: State, ctx: CallContext, args: ExpungeAr
   const first = judge();
   if (!first.ok) return first;
   // Rows of no bundle are asked of the whole of the project's store.
-  return askHold(state.store(project), { form: "whole" }, (hold) =>
+  const asking = { over: { form: "whole" }, ground: args.ground.ground } as const;
+  return askHoldOf(state.store(project), asking, (hold) =>
     state.transact(ctx, project, (tx) => {
       const again = judge();
       if (!again.ok) return again;

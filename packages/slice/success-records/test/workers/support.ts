@@ -3,6 +3,7 @@
 import { expungeDocument } from "@civicsmith/intake-withholding";
 import type { JsonValue } from "@civicsmith/kernel-grammar";
 import { linkCure, recordConsequence, stateAddressed } from "@civicsmith/slice-breach-effects";
+import type { DeterminationsForCases } from "@civicsmith/slice-case-checks";
 import { concludeQuestion } from "@civicsmith/slice-citing";
 import { determinationOf, type NormOutcome } from "@civicsmith/slice-determinations";
 import { readQuestion } from "@civicsmith/slice-question-reading";
@@ -248,3 +249,10 @@ export const carrying = (what: OutcomeCarriedAsked, its: { readonly case: string
   case: its.case,
   says: says("The board put it right."),
 });
+
+type OfEdition = Awaited<ReturnType<DeterminationsForCases["over"]>>;
+/** What of an edition is told as over, or can't be told: without what the record bears out (`OutcomeStands`). */
+export const overOnly = (all: OfEdition) =>
+  all?.filter(
+    (one): one is Exclude<NonNullable<OfEdition>[number], { stands: true }> => one === null || !("stands" in one),
+  );

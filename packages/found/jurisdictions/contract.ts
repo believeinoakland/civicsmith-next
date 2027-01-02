@@ -11,6 +11,7 @@ import {
   headingLabel as headingLabelImpl,
   PHONE_LEFT_OUT as PHONE_LEFT_OUT_IMPL,
 } from "./src/contacts.ts";
+import { detailFinder as detailFinderImpl, outgoingContactFinder as outgoingContactFinderImpl } from "./src/details.ts";
 import { telephoneHeadings as telephoneHeadingsImpl } from "./src/heading-lines.ts";
 import { get as getImpl, list as listImpl } from "./src/held.ts";
 import { rereadDue as rereadDueImpl } from "./src/horizon.ts";
@@ -991,6 +992,36 @@ export type ContactFinder = {
  */
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
 export const contactFinder: (view: View, of?: "name") => ContactFinder = contactFinderImpl;
+
+/** Takes a view, and returns what finds, in a text of a document that is to leave the team, all that `contactFinder`
+ *  finds and, as `detailFinder` does but for a number that a line's end and blanks part, what is written with signs that
+ *  show nothing, by the bytes of an address of the web or in signs of full width; each told by where it stands in the
+ *  text as it is written. What takes words in goes by `contactFinder`: whatever is found there is left out of the record
+ *  or refused, and more isn't to be. Never throws. */
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
+export const outgoingContactFinder: (view: View) => ContactFinder = outgoingContactFinderImpl;
+
+/** A stretch of a text that may tell where somebody lives or how they are reached. */
+export type DetailPlace = {
+  readonly is: ContactPlace["is"] | "email";
+  readonly from: number;
+  readonly to: number;
+};
+
+/** Takes a view, and returns what finds, in a text that is to leave the team, all that `contactFinder` finds and each
+ *  e-mail address, in order and apart; `of` is that one's. A file's ending is no part of an address, ".zip" in a name
+ *  alone. All three are looked for in the text by its plain signs, and told by where they stand in it as it is written:
+ *  without what shows nothing, and with each sign that an address of the web writes by its bytes ("jane%40mail.example",
+ *  "412%20Elm%20Street") or a layout by one of its own, as it is on a keyboard; a dash is a hyphen's in the first part
+ *  of a domain alone, since about an address it parts words. A line may end right before or after an address's sign,
+ *  within the first part of its domain and beside the first point of that; right before it only where the
+ *  name there is no word, as "jane.doe" or "jane7", since an account's name may stand beneath somebody's. One written out,
+ *  "jane at mail.example", isn't found, nor is an account's name at a site, "@jane@social.example". An e-mail address is passed over where the view names it as an
+ *  office's or an organization's: one it gives (`pointers`, `legal_organisations`), and any at the host of their pages, of `mixed_hosts` or of `systems`, or beneath
+ *  it. Nothing else counts as known, whatever documents say, so that the answer is the same whoever asks. Whoever keeps
+ *  words from a source goes by `contactFinder`, which finds none. Never throws. */
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
+export const detailFinder: (view: View, of?: "name") => (text: string) => readonly DetailPlace[] = detailFinderImpl;
 
 /** What stands in a text in place of a telephone number that was left out of it. */
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it

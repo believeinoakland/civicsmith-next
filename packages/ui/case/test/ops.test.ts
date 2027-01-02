@@ -34,6 +34,7 @@ import * as reading from "@civicsmith/slice-question-reading";
 import * as renditions from "@civicsmith/slice-renditions";
 import * as copies from "@civicsmith/slice-review-copies";
 import * as success from "@civicsmith/slice-success-records";
+import * as analysis from "@civicsmith/substrate-analysis";
 import * as entities from "@civicsmith/substrate-entities";
 import * as norms from "@civicsmith/substrate-norms";
 import * as time from "@civicsmith/substrate-time";
@@ -46,7 +47,7 @@ test("every op these screens ask for is the one its owner has under that name", 
     misnamed(OPS, {
       ...{ ...assistant, ...review, ...authority, ...instance, ...actions, ...bias, ...checks, ...caseDrafts },
       ...{ ...preparation, ...citing, ...contradiction, ...determining, ...stancesOf, ...projects },
-      ...{ ...publicRead, ...looks, ...reading, ...copies, ...success, ...time, ...entities, ...norms },
+      ...{ ...publicRead, ...analysis, ...looks, ...reading, ...copies, ...success, ...time, ...entities, ...norms },
       ...{ ...inbox, ...text, ...evidence, ...renditions, ...credentials, ...signing, ...journal },
       ...{ ...docket, ...docketInbox, ...docketSigning, ...find, ...imports, ...arrivals, ...lenses },
       // `substrate/norms` has one of that name too, of a rule's versions.

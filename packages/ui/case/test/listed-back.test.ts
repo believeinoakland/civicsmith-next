@@ -52,7 +52,8 @@ test("an entry that an owner is to sign stands in plain words above its exact te
   };
   const told = {
     ...{ stamps: [], final: false, lacksTarget: false, otherLimited: false, senderUntold: false, withdrawnOnce: false },
-    ...{ mayBeListedAs: [], notAllNamed: false, persons: [], truncated: false, copy: null, pointsToOriginal: false },
+    ...{ mayBeListedAs: [], notAllNamed: false, before: null, persons: [], truncated: false, copy: null },
+    ...{ pointsToOriginal: false },
     ...{ contacts: { found: [], readsStreets: true }, otherForms: [], messages: [] },
   };
   const prepared = yes({ text: JSON.stringify(entry), sha256: "a".repeat(64), statement: "s", told });

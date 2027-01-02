@@ -4,7 +4,7 @@ import { type Jurisdiction, type Validity, validAt } from "@civicsmith/found-civ
 import { ruleListFor, sameRuleText } from "@civicsmith/found-jurisdictions";
 import type { Passage, PortionPath } from "@civicsmith/found-passages";
 import { type RuleList, type RuleStands, readList, type Told } from "@civicsmith/found-rule-questions";
-import { canonicalJson, type Id, type JsonValue, type Sha256Hex } from "@civicsmith/kernel-grammar";
+import { canonicalJson, type Id, type Instant, type JsonValue, type Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type EntityId } from "@civicsmith/substrate-entities";
 import { type BindingRead, type BindingTurnsOn, daysToAsk } from "@civicsmith/substrate-norm-binding";
@@ -19,13 +19,14 @@ import {
 } from "@civicsmith/substrate-norms";
 import { type Line, type LineId, seededOffice } from "@civicsmith/substrate-organisations";
 import type * as C from "../contract.ts";
-import { actHeld, type Days, dayBeside } from "./act.ts";
-import { allCount } from "./counts.ts";
+import { actHeld, type Days, dayBeside, isDayBy } from "./act.ts";
+import { allCount, areOf } from "./counts.ts";
 import { textAt } from "./found.ts";
 import { isKeptDay, isKeptFrom, keptOf } from "./kept.ts";
 import { onceIn } from "./once.ts";
 import {
   ANY_DAY,
+  adoptionsHeld,
   boundHeld,
   boundsHeld,
   citedHeld,
@@ -35,6 +36,7 @@ import {
   eventHeld,
   forceHeld,
   forceTurnsHeld,
+  knownAtHeld,
   knownHeld,
   lineSeenHeld,
   mayEndHeld,
@@ -52,7 +54,7 @@ import {
   withdrawnHeld,
 } from "./recorded.ts";
 import { type Pair } from "./spelling.ts";
-import type { State } from "./state.ts";
+import { idOf, State } from "./state.ts";
 import { documentsIn, idsIn, isOutside, zoneOf } from "./then.ts";
 
 export type ListHeld = {
@@ -107,17 +109,22 @@ export function isWordless(state: State, { project, norm, portion }: Rule): bool
 }
 
 type Body = Parameters<typeof ruleListFor>[1]["bodies"][number];
-/** The documents that a line rests on, those of its events among them; `null` for one not held. */
-function lineDocuments(state: State, line: LineId): readonly string[] | null {
-  const seenBy = lineSeenHeld(state, line);
-  return seenBy === null
-    ? null
-    : [...seenBy.documents, ...seenBy.events.flatMap((event) => eventDocuments(state, event))];
-}
-/** Whether a line counts in the project, by what it rests on. */
+/** Whether a line counts in the project, by what it rests on, its events by `eventPapers`. */
 function lineCounts(state: State, within: CallContext | null, project: string, line: LineId): boolean {
-  const documents = lineDocuments(state, line);
-  return documents !== null && allCount(state, within, project, documents);
+  const seenBy = lineSeenHeld(state, line);
+  if (seenBy === null) return false;
+  const { documents, events, at } = seenBy;
+  const ofEvents = events.flatMap((event) =>
+    eventPapers(state, within, project, event, () => (at === null ? [] : [at])),
+  );
+  return allCount(state, within, project, [...documents, ...ofEvents]);
+}
+/** The documents that a line rests on, those of its events among them, of those that count in the project. */
+function lineDocuments(state: State, within: CallContext | null, project: string, line: LineId): readonly string[] {
+  const seenBy = lineSeenHeld(state, line);
+  const all =
+    seenBy === null ? [] : [...seenBy.documents, ...seenBy.events.flatMap((one) => eventDocuments(state, one))];
+  return all.filter((one) => allCount(state, within, project, [one]));
 }
 type Bound = Validity["valid"]["from"];
 const isUnstated = (bound: Bound): boolean =>
@@ -165,7 +172,7 @@ export function partOfDocuments(state: State, within: CallContext | null, { proj
     for (const { line, to } of partOfHeld(state, body)) {
       if (!lineCounts(state, within, project, line.id)) continue;
       all.add(to);
-      for (const one of lineDocuments(state, line.id) ?? []) documents.add(one);
+      for (const one of lineDocuments(state, within, project, line.id)) documents.add(one);
     }
   }
   return [...documents].sort();
@@ -190,7 +197,7 @@ function bodiesOf(
       for (const { line, to, still: isStill } of linesThen(state, leads, days, zone)) {
         if (isStill) still.push(line.id);
         all.add(to);
-        for (const one of lineDocuments(state, line.id) ?? []) shownBy.add(one);
+        for (const one of lineDocuments(state, within, project, line.id)) shownBy.add(one);
       }
     }
   const bodies = [...all].flatMap((body): readonly Body[] => {
@@ -245,11 +252,82 @@ export const documentsOf = (state: State, norm: string): readonly string[] => {
   return read.ok ? read.value : [];
 };
 /** The documents by which an event is held: those that its attestations name, and those of the dated facts that attest it,
- *  which it names by the fact alone. */
+ *  which it names by the fact alone. One that the event only tells was removed attests it no more, and is none. */
 export const eventDocuments = (state: State, event: string): readonly string[] => {
-  const { time, whole } = state.given;
   const [read, cited] = [eventHeld(state, event), citedHeld(state, event)];
-  return [...new Set([...(read.ok ? documentsIn(read.value) : []), ...(cited.ok ? cited.value : [])])];
+  const { removed: _, participantsRemoved: __, ...held } = read.ok ? read.value : {};
+  return [...new Set([...documentsIn(held), ...(cited.ok ? cited.value : [])])];
+};
+/** The documents that an event tells were removed from it. */
+// canon:tnxf4b — The removal of cited material is never silent
+export const eventRemoved = (state: State, event: string): readonly string[] => {
+  const read = eventHeld(state, event);
+  return read.ok ? documentsIn([read.value.removed, read.value.participantsRemoved]) : [];
+};
+/** The documents by which an event counts in a project where it stands behind how a norm holds or binds: those by which it
+ *  was known as what names it was recorded (`at`, each instant where several do, of which one is enough; of none that is
+ *  kept, those before any joining), and by which it is known still: what was withdrawn or removed since says nothing more.
+ *  So neither another event joined into it since nor a later paper takes away what the project had. But its owners go by the
+ *  day that the whole record gives it: where those papers don't give that one, or don't all count, it is all of its papers,
+ *  by which it doesn't count, or does, as any other thing. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+function eventPapers(
+  state: State,
+  within: CallContext | null,
+  project: string,
+  event: string,
+  at: () => readonly Instant[],
+): readonly string[] {
+  const all = eventDocuments(state, event);
+  const are = (documents: readonly string[]): boolean => areOf(state, within, project, documents);
+  // Where all of them count, and nothing is asked of which may go, those are enough.
+  if (state.mayGo === null && are(all)) return all;
+  return papersThen(state, event, all, at(), are) ?? all;
+}
+/** Of the papers that attest an event still (`all`), those by which it was known at the first of these instants by which
+ *  they are as asked and give the day that the whole record does; `null` by none. */
+function papersThen(
+  state: State,
+  event: string,
+  all: readonly string[],
+  instants: readonly Instant[],
+  are: (documents: readonly string[]) => boolean,
+): readonly string[] | null {
+  for (const one of instants.length === 0 ? [null] : instants) {
+    const known = knownAtHeld(state, event, one)?.filter((document) => all.includes(document)) ?? null;
+    if (known !== null && are(known) && isDayBy(state, event, new Set(known))) return known;
+  }
+  return null;
+}
+/** When an event was named by what is held of some norms: by a declaration, a relation, an adoption or an override, the last
+ *  first; none where it was by nothing whose instant is known here. */
+function namedAt(state: State, norms: Iterable<string>, event: string, also: readonly Instant[] = []) {
+  const names = (part: unknown) => idsIn(part, "EVT").has(event);
+  const each = [...new Set(norms)].flatMap((one): readonly Instant[] => {
+    const norm = one as NormId;
+    const [held, relations] = [normHeld(state, norm), boundsHeld(state, norm)];
+    const overrides = overridesHeld(state, { norm, path: null, date: ANY_DAY });
+    return [
+      ...(held.ok && names([held.value.period, held.value.basis]) ? [held.value.at] : []),
+      ...(relations.ok ? relations.value : []).flatMap(({ effective, at }) => (names(effective) ? [at] : [])),
+      ...adoptionsHeld(state, norm).flatMap(({ act, from, at }) => (names([act, from]) ? [at] : [])),
+      ...(overrides.ok ? overrides.value : []).flatMap(({ override: { until, at } }) => (names(until) ? [at] : [])),
+    ];
+  });
+  return [...new Set([...also, ...each])].sort((one, other) => Date.parse(other) - Date.parse(one));
+}
+export const eventBehind: typeof C.eventBehind = (handle, { norms, lines }, are, within) => {
+  const state = State.of(handle).during(within ?? null);
+  const isSo = (documents: readonly string[]): boolean => are(documents.map(idOf));
+  return (event) => {
+    const atLines = lines.flatMap((line) => {
+      const seenBy = lineSeenHeld(state, line);
+      return seenBy?.at != null && seenBy.events.some((one) => one === event) ? [seenBy.at] : [];
+    });
+    const all = eventDocuments(state, event);
+    if (papersThen(state, event, all, namedAt(state, norms, event, atLines), isSo) !== null) return true;
+    return citedHeld(state, event).ok && isSo(all);
+  };
 };
 type Rule = Pick<Pair, "project" | "norm" | "portion" | "office">;
 /** The same; and, with no portion, whether the act is judged by the whole of it (`asRule`), so that what was done to a part
@@ -257,15 +335,20 @@ type Rule = Pick<Pair, "project" | "norm" | "portion" | "office">;
 type Judged = Rule & { readonly asRule?: boolean };
 const judged = (rule: Rule): Judged => ({ ...rule, asRule: rule.portion === null });
 /** The documents by which the facts are held that bound a norm in time, by the fact's id: of one that goes by an event,
- *  those of the event too; and none by a norm that is kept from the project. */
-function factsOf(state: State, project: string, norm: string): ReadonlyMap<string, readonly string[]> {
+ *  those that `papers` gives of the event too; and none by a norm that is kept from the project. */
+function factsOf(
+  state: State,
+  project: string,
+  norm: string,
+  papers: (event: string, at: () => readonly Instant[]) => readonly string[],
+): ReadonlyMap<string, readonly string[]> {
   const { norms, whole } = state.given;
   const [relations, known] = [boundsHeld(state, norm as NormId), knownHeld(state, norm as NormId)];
   return new Map([
     ...(relations.ok ? relations.value : [])
       .filter(({ from, to }) => ![from, to].some((end) => isKeptFrom(state, project, end.norm)))
-      .map(({ id, cites, effective }) => {
-        const day = effective !== null && "event" in effective ? eventDocuments(state, effective.event) : [];
+      .map(({ id, cites, effective, at }) => {
+        const day = effective !== null && "event" in effective ? papers(effective.event, () => [at]) : [];
         return [id as string, [...documentsIn(cites), ...day]] as const;
       }),
     ...(known.ok ? known.value : []).map((one) => [one.id as string, documentsIn(one.source)] as const),
@@ -280,7 +363,9 @@ function answerCounts(
   answer: unknown,
 ): boolean {
   const facts = [...idsIn(answer, "NRF")];
-  const held = facts.length === 0 ? null : factsOf(state, project, norm);
+  const papers = (event: string, at: () => readonly Instant[]) => eventPapers(state, within, project, event, at);
+  const held = facts.length === 0 ? null : factsOf(state, project, norm, papers);
+  const norms = [norm, ...idsIn(answer, "STD")];
   return (
     facts.every((fact) => held?.has(fact) === true) &&
     ![...idsIn(answer, "STD")].some((one) => isKeptFrom(state, project, one)) &&
@@ -288,7 +373,7 @@ function answerCounts(
       ...documentsIn(answer),
       ...facts.flatMap((fact) => held?.get(fact) ?? []),
       ...[...idsIn(answer, "STD")].flatMap((one) => documentsOf(state, one)),
-      ...[...idsIn(answer, "EVT")].flatMap((event) => eventDocuments(state, event)),
+      ...[...idsIn(answer, "EVT")].flatMap((event) => papers(event, () => namedAt(state, norms, event))),
     ])
   );
 }
@@ -375,8 +460,10 @@ function uncountedOf(
     ]),
   ]);
   const kept = keptOf(state, project, [...norms, ...([...idsIn(all, "STD")] as NormId[])]);
+  const naming = [...norms, ...idsIn(all, "STD")];
+  const papersOf = (event: string) => eventPapers(state, within, project, event, () => namedAt(state, naming, event));
   const isLost = ({ id, documents }: { readonly id: string; readonly documents: readonly string[] | null }) =>
-    kept.has(id) || !allCount(state, within, project, documents ?? eventDocuments(state, id));
+    kept.has(id) || !allCount(state, within, project, documents ?? papersOf(id));
   return new Set([...kept, ...all.filter(isLost).map(({ id }) => id)]);
 }
 
@@ -740,6 +827,10 @@ export function boundOn(
     ),
     ...[...seen.values()].flatMap((by) => by?.events ?? []),
   ]);
+  const atLines = (event: string) =>
+    [...seen.values()].flatMap((by) => (by?.events.some((one) => one === event) === true ? (by.at ?? []) : []));
+  const papersOf = (event: string) =>
+    eventPapers(state, within, project, event, () => namedAt(state, norms, event, atLines(event)));
   const kept = keptOf(state, project, [
     ...norms,
     // Another edition of one, whose adoption is a sign that an earlier one ended, may have been adopted by such a norm too.
@@ -749,7 +840,7 @@ export function boundOn(
     ...[...norms].filter((one) => !isHere(one)),
     ...kept,
     ...[...seen].flatMap(([line, by]) => (by !== null && counts(by.documents) ? [] : [line])),
-    ...[...events].filter((event) => !counts(eventDocuments(state, event))),
+    ...[...events].filter((event) => !counts(papersOf(event))),
     ...leads.value.flatMap(({ facts, reversals }) => [
       ...facts.filter(({ fact, document }) => !kept.has(fact) && !counts([document])).map(({ fact }) => fact),
       ...reversals.filter(({ documents }) => !counts(documents)).map(({ relation }) => relation),
@@ -973,7 +1064,7 @@ function timeDocuments(state: State, project: string, norm: string): readonly st
   const facts = [period, copy, basis, acting];
   return [
     ...documentsOf(state, norm),
-    ...[...factsOf(state, project, norm).values()].flat(),
+    ...[...factsOf(state, project, norm, (event) => eventDocuments(state, event)).values()].flat(),
     ...documentsIn(facts),
     ...[...idsIn(facts, "EVT")].flatMap((event) => eventDocuments(state, event)),
     ...undoneHeld(state, norm as NormId).flatMap(({ event, documents, next, link }) => [
@@ -1080,7 +1171,7 @@ export function ruleDocuments(
       ),
       ...takenInBy(state, one).flatMap(({ by, documents }) => (isKept(by) ? [] : documents)),
       ...facts.flatMap(({ fact, document }) => (kept.has(fact) ? [] : [document])),
-      ...lines.flatMap((line) => lineDocuments(state, line as LineId) ?? []),
+      ...lines.flatMap((line) => lineDocuments(state, within, project, line as LineId)),
       ...events.flatMap((event) => eventDocuments(state, event)),
       ...reversals.flatMap(({ documents }) => documents),
     ]),

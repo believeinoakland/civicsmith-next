@@ -1,11 +1,13 @@
 // What a case already published would have to disclose were it signed today and does not: of each calculation it rests
-// on, of each finding of another team's, of each act it states, and of each outcome. Conflicts in the record the docket asks for itself.
+// on, of each finding of another team's, of each act it states, and of each outcome; and of the last two also that the
+// record bears them out, by which an entry that says otherwise is known to be untrue. Conflicts in the record the docket
+// asks for itself.
 import { canonicalJson, type Instant, sha256 } from "@civicsmith/kernel-grammar";
 import type { ForeignCode } from "@civicsmith/kernel-ops";
 import type { CaseDocument } from "@civicsmith/slice-case-document";
 import type { LateDisclosure, LateDisclosures } from "@civicsmith/slice-docket-signing";
 import { type AcceptedWorkFacts, acceptedWork, type ImportedFindingRef, workNamed } from "@civicsmith/slice-import";
-import { editionAsSigned } from "@civicsmith/slice-publication";
+import { editionAsSigned, publishedEdition } from "@civicsmith/slice-publication";
 import { staleSince } from "@civicsmith/substrate-analysis";
 import type * as C from "../contract.ts";
 import { type EntryOf, readOn } from "./feeds.ts";
@@ -34,19 +36,37 @@ const LEFT_OPEN: Partial<Record<C.OutcomeOver["why"], "undetermined" | "removed"
   undetermined: "undetermined",
   document_removed: "removed",
 };
+/** What names an outcome, or an act, whose ways the docket may tell one after another. An act is named with the edition too:
+ *  another edition states the same one anew, and an entry on an earlier one answers nothing of that. */
+const thingOf = (is: C.OutcomeOver["is"], carried: string, edition: number) =>
+  is === "act"
+    ? { code: "act_withdrawn" as const, ids: [carried, edition] }
+    : { code: "outcome_over" as const, ids: [carried] };
 /** An outcome that is over, with what it is a state of (`of`), so that the docket's last word on it alone answers: left open,
  *  shown otherwise, of a rule in more ways than one, or over in any other way. Of one left open the key is the same for each
- *  owner, and says nothing of a document that one of them couldn't see. */
+ *  owner, and says nothing of a document that one of them couldn't see. An act has one way alone, its event withdrawn. */
 // canon:ar00xf — A tension found after publication leaves the signed edition as it is
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
-function outcomeLate({ carried, is, says, why, determination, since }: C.OutcomeOver): LateDisclosure {
+function outcomeLate({ carried, is, says, why, determination, since }: C.OutcomeOver, edition: number): LateDisclosure {
   const values = { is, says, why, determination };
-  if (is === "act") return late("act_withdrawn", values, since, [carried]);
+  const { code, ids } = thingOf(is, carried, edition);
+  const of = [code, ...ids].join(" ");
+  if (is === "act") return { ...late(code, values, since, ids), of };
   const isOpen = LEFT_OPEN[why] !== undefined;
   const isRule = is === "breach" || is === "followed" || is === "asked_nothing";
   const way = isOpen ? ["undetermined"] : isRule ? [why] : [];
-  const told = { ...late("outcome_over", values, since, [carried, ...way]), of: `outcome_over ${carried}` };
+  const told = { ...late(code, values, since, [...ids, ...way]), of };
   return says === null ? told : { ...told, stated: { says, reads: LEFT_OPEN[why] ?? "over" } };
+}
+
+/** One that the record bears out, which the docket tells only where its last entry on the same thing says otherwise
+ *  (`LateDisclosure`). It is given for each, whatever the docket says, since this package doesn't read that. */
+// canon:ar00xf — A tension found after publication leaves the signed edition as it is
+function outcomeBorneOut({ carried, is, says, determination }: C.OutcomeStands, edition: number, since: Instant) {
+  const { code, ids } = thingOf(is, carried, edition);
+  const of = [code, ...ids].join(" ");
+  const told = late("outcome_borne_out", { is, says, determination }, since);
+  return { ...told, key: `${of} borne_out`, of, stated: { says, reads: "borne_out" } } as const;
 }
 
 type Gap = Pick<AcceptedWorkFacts["missing"][number] | AcceptedWorkFacts["caveats"][number], "is">;
@@ -65,7 +85,8 @@ export const lateDisclosuresOf =
   (state: State): LateDisclosures =>
   async (ctx, at) => {
     const signed = editionAsSigned(state.given.publication, at);
-    if (!signed.ok) return null;
+    const published = publishedEdition(state.given.publication, at);
+    if (!signed.ok || !published.ok) return null;
     const { document } = signed.value;
     // What the case says of a workbook that nobody recomputed doesn't say that it differs, as is known since.
     const stated = document.calculations;
@@ -99,9 +120,8 @@ export const lateDisclosuresOf =
       if (over === null) found.push(null);
       for (const one of over ?? []) {
         if (one === null) found.push(null);
-        else {
-          found.push(outcomeLate(one));
-        }
+        else if ("stands" in one) found.push(outcomeBorneOut(one, at.edition, published.value.publishedAt));
+        else found.push(outcomeLate(one, at.edition));
       }
     }
     return found;

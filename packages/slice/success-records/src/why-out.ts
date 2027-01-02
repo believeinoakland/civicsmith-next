@@ -7,15 +7,15 @@ import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { consequenceOf, cureOf } from "@civicsmith/slice-breach-effects";
 import type { OutcomeOut } from "@civicsmith/slice-case-check-forms";
-import { heldWhole } from "./once.ts";
+import { heldFor } from "./once.ts";
 import { type Carried, isShownNoMore, outcomeRefused } from "./outcomes.ts";
 import type { Gathered } from "./own-acts.ts";
-import { statementFor } from "./ruling.ts";
+import { statedIn } from "./ruling.ts";
 import type { State } from "./state.ts";
 import { isPartKept } from "./stating.ts";
 import { replacedBy } from "./successes.ts";
 import { daysOut, outFor, undoingRead } from "./undone.ts";
-import { mayTellGone, outcomeGone } from "./withdrawn.ts";
+import { mayTellGone, outcomeGone, outcomeLost } from "./withdrawn.ts";
 import { writtenIn } from "./words.ts";
 
 /** What a cure that stands no more says of itself (`because` of `CureShown`), in the words of a case. */
@@ -54,8 +54,9 @@ export function whyOver(
   if (writtenIn(state, carried)("says")?.gone === "expunged") return outFor("words_removed");
   // Told first, and alike whatever a paper out of the call's sight still holds of that event.
   if (isWithdrawnFor(state, ctx, of) || isGoneFor(state, ctx, project, of)) return outFor("event_withdrawn");
+  const lost = outcomeLost(state, project, of);
   // What showed it was removed for good (`removed` tells of it), so that nothing is left to read or to link anew.
-  if (isShownNoMore(state, of)) return outFor("over");
+  if (lost === null && isShownNoMore(state, of)) return outFor("over");
   if (of.kind === "success") {
     if (replacedBy(state, of.id) !== null) return outFor("newer_success");
     const refused = outcomeRefused(state, whole(), project, of, gathered);
@@ -68,6 +69,9 @@ export function whyOver(
     if (!cure.ok) return outFor("over");
     const { ended, because, by } = cure.value;
     if (ended !== null) return outFor("cure_ended");
+    // Nothing that all of the project see attests the act any more, and that the evidence shows otherwise now would be untrue. A
+    // case tells it as shown no more (`for-cases.ts`).
+    if (lost !== null) return outFor("breach_not_stated");
     const why = STANDS_NOT[because ?? ""] ?? "over";
     const isOfPaper = "undone" in by && (why === "not_the_office" || why === "passage_gone");
     return outFor(why, isOfPaper ? by.undone.document : null);
@@ -77,6 +81,7 @@ export function whyOver(
   const [latest] = part.value.addressed;
   if (part.value.replacedBy !== null) return outFor("harm_replaced");
   if (latest?.why.act !== of.statement) return outFor("statement_replaced");
+  if (lost !== null) return outFor("breach_not_stated");
   return outFor(part.value.breachReads === "not_followed" ? "over" : "breach_no_more");
 }
 
@@ -92,8 +97,8 @@ export function whyInNoCase(state: State, ctx: CallContext, { project, of }: Car
   const read = undoingRead(state, of.id);
   if (!("on" in read)) return read;
   const { breach, norm, portion } = cure.value;
-  const held = heldWhole(state, breach);
+  const held = heldFor(state, project, breach);
   if (norm === null || held === null || isPartKept(state, ctx, held)) return null;
-  const statement = statementFor(state, breach, { norm, portion }, null);
+  const statement = statedIn(state, held, { norm, portion }, null);
   return statement === null ? null : daysOut(read, statement);
 }

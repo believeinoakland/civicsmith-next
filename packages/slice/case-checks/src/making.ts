@@ -30,7 +30,7 @@ import type { EndApart, EndedDuty, LawApart } from "./ended.ts";
 import type { MaterialPin, Pins } from "./pins.ts";
 import { readsAs } from "./quoted.ts";
 import type { MeasuredLeg } from "./rule-apart.ts";
-import { opensOf } from "./seen.ts";
+import { eventLost, opensOf, ownSightOfRules } from "./seen.ts";
 import type { Judgement } from "./settling.ts";
 import type { Thing } from "./standing.ts";
 import type { How, State } from "./state.ts";
@@ -220,6 +220,9 @@ export class Making {
   readonly eventsBehind = new Set<string>();
   /** The id an event has now, that it was merged into another since included. */
   eventNow = (id: string): string => eventListed(this.state.given.time, this.ctx, id as Id<string>)?.id ?? id;
+  /** Whether the project had no paper left of the event that it knew by this id, as somebody who sees more joined that to one
+   *  that the case may tell of: what the draft says of it is of no event then. */
+  isEventLost = (id: string): boolean => eventLost(this.state, ownSightOfRules(this.state, this.project), id);
   readonly #credits = new Map<string, { readonly of: ContributionIn; readonly held: CreditHeld | null }>();
   readonly project: Id<string>;
   readonly state: State;
@@ -401,6 +404,7 @@ export class Making {
         return this.places.get(citeKey(cite)) ?? null;
       // By the one id that two events have that were joined since the sentence was written.
       case "timeline": {
+        if (this.isEventLost(cite.occurrence)) return null;
         const occurrence = this.eventNow(cite.occurrence) as typeof cite.occurrence;
         return this.places.get(citeKey({ ...cite, occurrence })) ?? null;
       }

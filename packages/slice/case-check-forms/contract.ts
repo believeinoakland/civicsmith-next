@@ -190,7 +190,8 @@ export type ConflictStated = Exclude<ToDisclose["standing"], "unseen"> | "record
 
 /** What stands for a contradiction where a finding of the case cites a duty and something that not all the project may see
  *  says otherwise than the project's own papers of whether the duty was owed, or when: that its law or order began later,
- *  had ended or gave way, or that what set it running was on another day or was called off. The case states that as `record_not_shown` too, and none of the publisher's words stand beside it. */
+ *  had ended or gave way, or that what set it running was on another day or was called off; or of whether an exception
+ *  excused it. The case states that as `record_not_shown` too, and none of the publisher's words stand beside it. */
 // canon:w6sevv — A conflict with a hidden project that remains at publication is stated and highlighted, never naming it
 // canon:xpbt1b — What would fall due after its source ended is no longer owed
 export type EndUnshown = Branded<string, "EndUnshown">;
@@ -997,6 +998,11 @@ export type CaseNotice =
   /** What the case may say of an act of which it states no outcome would fit another act too. It stops nothing. */
   // canon:s4een1 — Wherever Civicsmith names a government act, it says exactly which one it is
   | ({ readonly notice: "act_fits_another" } & ActFits)
+  /** The office of this act, as the case tells it, has another of its name in the team's registry, and the case gives no
+   *  published number of this one, so that a reader can't tell by the name which one it is: once for each such office, by
+   *  the first of its acts that the case states. The case says nothing of the other, and it stops nothing. */
+  // canon:s4een1 — Wherever Civicsmith names a government act, it says exactly which one it is
+  | { readonly notice: "office_alike"; readonly determination: Id<string> }
   /** An outcome that a member carried to this case is left out, by the act that carried it, and why (`OutcomeOut`); and
    *  `determination`, the act on whose page that is seen to: the breach's, or, where the later act that cured it is at
    *  fault, that one; `null` for a success, and where the call may not see it. It stays carried until whoever carried it

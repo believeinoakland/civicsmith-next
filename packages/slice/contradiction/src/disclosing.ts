@@ -109,12 +109,13 @@ const isOwed = (standing: Standing): boolean =>
 // canon:w6sevv — A conflict with a hidden project that remains at publication is stated and highlighted, never naming it
 async function toDisclose(stated: Stated, { one, name, side, leg }: HeldIn): Promise<C.ToDisclose> {
   const { eyes } = stated;
-  // A leg names the passage an amount was read from. Where that was found not to have the amount, the conflict is with
-  // what a member entered, which the passage's own words don't say.
+  // A leg names the passage an amount was read from, itself or by the figure it rests on. Where that was found not to have
+  // the amount there, the conflict is with what a member entered, which the passage's own words don't say.
   // canon:s9p9w3 — Words or a day that a member enters from a passage are held against its text, and told as the document's own only where they were found there
   const met = one[name];
   const read = "amount" in met ? await stated.sideDisclosed(met) : null;
-  const held = { side: read?.notInText === true ? read : await stated.sideDisclosed(side), leg };
+  const isEntered = read?.notInText === true || read?.beneathNotInText === true;
+  const held = { side: isEntered ? read : await stated.sideDisclosed(side), leg };
   if (!seesWhole(eyes, one)) return { candidate: one.id, held, standing: "unseen" };
   const standing = standingOf(eyes, one);
   const other = one[otherName(name)];

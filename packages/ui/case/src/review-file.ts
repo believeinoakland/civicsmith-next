@@ -4,12 +4,13 @@
 import { codeWord, say, type WordKey } from "@civicsmith/edge-words";
 import type { CaseRule, LeftOutThing, StatementKind } from "@civicsmith/slice-case-document";
 import { thingCalled, thingsUnnamed } from "@civicsmith/slice-case-facts";
-import { materialTitle } from "@civicsmith/ui-published";
+import { dayWithin, materialTitle } from "@civicsmith/ui-published";
 import { NO_SHEET } from "./case-home.ts";
 import { type Evidence, factsOf } from "./case-seen.ts";
 import { numberIn } from "./left-out-stated.ts";
 import { inTelling, isReadingTold, type Open, piecesOf } from "./open-said.ts";
 import type { Answer } from "./ops.ts";
+import { type Entered, enteredSaid } from "./parts.ts";
 
 type Exported = Answer<"exportReviewCopy">;
 type Copy = Exported["file"]["copy"];
@@ -20,6 +21,11 @@ const ESCAPES: Readonly<Record<string, string>> = { "&": "&amp;", "<": "&lt;", "
 const safe = (text: string): string => text.replace(/[&<>"]/g, (one) => ESCAPES[one] ?? one);
 const word = (key: WordKey, values?: Readonly<Record<string, string | number>>): string =>
   safe(say(values === undefined ? { key } : { key, values }, null));
+/** A day or a month written out, as the published page writes it; a time stands as it is held. */
+const dayIn = (value: string): string => {
+  const day = dayWithin(value);
+  return typeof day === "string" ? day : say(day, null);
+};
 const whenSaid = (at: string): string => `${at.slice(0, 10)} ${at.slice(11, 16)} UTC`;
 const listed = (all: readonly string[]): string =>
   all.length === 0 ? "" : `<ul>${all.map((one) => `<li>${one}</li>`).join("")}</ul>`;
@@ -71,10 +77,13 @@ function stampOf({ stamp }: Exported): string {
 /** A finding of the evidence by what it claims. */
 const findingNamed = (facts: Pick<Evidence, "chain"> | null, key: string): string =>
   safe(facts?.chain?.find((one) => one.key === key)?.claim ?? word("screen.case.a-finding"));
-/** What one side says, and, of an amount that the words cited for it were found not to have, whose word it is. */
+/** What one side says, and, of an amount that the words cited for it, or for the figure it rests on, were found not to have,
+ *  whose word it is. */
 // canon:s9p9w3 — Words or a day that a member enters from a passage are held against its text, and told as the document's own only where they were found there
-const sideSaid = ({ says, notInText }: { readonly says: string; readonly notInText?: boolean }): string =>
-  notInText === true ? `${safe(says)} ${word("screen.published.side-amount-entered")}` : safe(says);
+const sideSaid = (side: { readonly says: string } & Entered): string => {
+  const entered = enteredSaid(side);
+  return entered === null ? safe(side.says) : `${safe(side.says)} ${safe(say(entered, null))}`;
+};
 /** Each contradiction the case would disclose, with both sides as the evidence states them. */
 // canon:kz6rn4 — The disclosure is stated and attributed
 const tensionsIn = (facts: Evidence | null): string =>
@@ -133,17 +142,31 @@ const documentNamed = (facts: Pick<Evidence, "materials"> | null, sha256: string
   const title = held === undefined ? ({ key: "screen.published.a-document" } as const) : materialTitle(held);
   return safe(typeof title === "string" ? title : say(title, null));
 };
-/** Each duty that a finding rests on whose law or order ended first: that it did, and which documents show it. */
+/** Each duty that a finding rests on whose law or order ended first, and each prohibition whose law or order ended: that it
+ *  did; and each of the two that an exception excused; and which documents show that. */
 // canon:xpbt1b — What would fall due after its source ended is no longer owed
 export const dutiesEnded = (facts: Pick<Evidence, "chain" | "materials"> | null, key: string): readonly string[] =>
   (facts?.chain?.find((one) => one.key === key)?.legs ?? []).flatMap((leg) => {
-    if (!("occurrence" in leg) || leg.occurrence.ended === undefined) return [];
-    const { duty, ended } = leg.occurrence;
-    const how = ended.exact ? "screen.published.due-ended" : "screen.published.due-ended-latest";
-    const shown = ended.shownIn.map((one) => documentNamed(facts, one));
+    if (!("occurrence" in leg)) return [];
+    const { duty, owedBy, ended, forbidden, excused } = leg.occurrence;
+    const over = forbidden ? "screen.published.forbidden-ended" : "screen.published.due-ended";
+    const of = forbidden ? `${word("screen.published.forbidden-to")} ${safe(owedBy)} · ${safe(duty)}` : safe(duty);
+    const shown = (says: string, by: readonly string[]): readonly string[] =>
+      by.length === 0 ? [] : [`${says} ${by.map((one) => documentNamed(facts, one)).join("; ")}`];
+    const spared =
+      excused?.exception == null
+        ? word("screen.published.excused-untold")
+        : `${word("screen.published.excused")} ${safe(excused.exception)}`;
     return [
-      `${safe(duty)}: ${word(how, { day: ended.lastDay })}`,
-      ...(shown.length === 0 ? [] : [`${word("screen.published.ended-shown")} ${shown.join("; ")}`]),
+      ...(ended === undefined
+        ? []
+        : [
+            `${of}: ${word(ended.exact ? over : `${over}-latest`, { day: dayIn(ended.lastDay) })}`,
+            ...shown(word("screen.published.ended-shown"), ended.shownIn),
+          ]),
+      ...(excused === undefined
+        ? []
+        : [`${of}: ${spared}`, ...shown(word("screen.published.excused-shown"), excused.shownIn)]),
     ];
   });
 
@@ -184,7 +207,7 @@ function actsIn(facts: Evidence | null): string {
   const acts = facts.determinations.map(({ act, rules }, at) =>
     rules === undefined
       ? ""
-      : `<h3>${[safe(act.what), safe(thingCalled({ name: act.office, numbers: act.named.office.numbers })), act.when === null ? word("screen.published.no-date") : safe(act.when.value)].join(" · ")}</h3>` +
+      : `<h3>${[safe(act.what), safe(thingCalled({ name: act.office, numbers: act.named.office.numbers })), act.when === null ? word("screen.published.no-date") : safe(dayIn(act.when.value))].join(" · ")}</h3>` +
         listed([
           ...(thingsUnnamed(act.named).length === 0
             ? []
@@ -241,7 +264,9 @@ const openIn = (open: Open): readonly string[] => [
   word("screen.published.rule-open-whose"),
   ...inTelling(open.says).map(({ is, says }) => word(`screen.published.rule-open-${is}`, { says })),
   ...(isReadingTold(open) ? [] : [word("screen.published.rule-open-no_reading")]),
-  ...(open.unsettledOn === null ? [] : [word("screen.published.rule-open-unsettled", { day: open.unsettledOn })]),
+  ...(open.unsettledOn === null
+    ? []
+    : [word("screen.published.rule-open-unsettled", { day: dayIn(open.unsettledOn) })]),
 ];
 
 /** A place in a document: cells of a file of one table by theirs, and any other as its reader names it. */
@@ -288,7 +313,7 @@ export function besideIt(facts: Pick<Evidence, "leftOut" | "findings" | "chain" 
     // canon:wg1gr8 — The timeline of the case's findings is fixed at signing, and keeps what they did apart from what we did
     ...left.events.map(({ when, what, source }) =>
       [
-        `${word("screen.published.left_out-event")} ${when === null ? word("screen.published.no-date") : safe(when.value)}: ${safe(what)}`,
+        `${word("screen.published.left_out-event")} ${when === null ? word("screen.published.no-date") : safe(dayIn(when.value))}: ${safe(what)}`,
         documentNamed(facts, source.material),
       ].join("<br>"),
     ),

@@ -9,7 +9,7 @@ import { bring, capture } from "@civicsmith/world/intake-capture";
 import { composed, drafted, finding, rowFrom, wants } from "./support.ts";
 import { world } from "./world.ts";
 
-const WHY = "a street address or a telephone number stands in it";
+const WHY = "a street address, a telephone number or an email address stands in it";
 
 export const Cases = casesObject({
   // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it

@@ -36,7 +36,7 @@ import {
   owns,
   publicDocketOf,
 } from "./docket-seen.ts";
-import { preparing, publicReason, reasonGiven } from "./docket-sign.ts";
+import { preparing, publicReason, reasonGiven, takingBack } from "./docket-sign.ts";
 import { type Answer, OPS, type Taken } from "./ops.ts";
 import {
   asked,
@@ -142,17 +142,7 @@ function entryRow(view: DocketView, one: Entry): View {
     ),
     says: together(
       // canon:5zc3q9 — A docket entry is taken back by a later entry with a reason, never deleted
-      one.takenBack !== null || FINAL.includes(one.kind)
-        ? null
-        : preparing(view, back, {
-            label: "screen.docket.take-back",
-            means: "screen.docket.take-back-means",
-            fields: publicReason,
-            asked: (given, at) => {
-              const reason = reasonGiven(given, at);
-              return typeof reason === "string" ? { place: "take_back", case: of, entry: one.entry, reason } : reason;
-            },
-          }),
+      one.takenBack !== null || FINAL.includes(one.kind) ? null : takingBack(view, back, one.entry),
       carries(one)
         ? preparing(view, copy, {
             label: "screen.docket.delete-copy",

@@ -23,20 +23,22 @@ export const ruleKey = ({ norm, portion }: Pick<Rule, "norm" | "portion">): stri
 // canon:m3nb22 — A count is a disclosure
 export const isWithheld = ({ shows }: Pick<Rule, "shows">): boolean => "none" in shows && shows.none === "withheld";
 /** Whether something recorded of a rule, such as harm or a cure, may be spoken of here: not where that rule's answers are
- *  withheld, since that anything is recorded tells how it read; but for what `isOfWithdrawn` names. */
+ *  withheld, since that anything is recorded tells how it read; but for what `isOfLost` names. */
 // canon:m3nb22 — A count is a disclosure
 export const isTold = (
   { norms }: Pick<Judged, "norms">,
   { norm, portion, ...told }: { readonly norm: Rule["norm"] | null; readonly portion: Rule["portion"] } & Why,
 ): boolean =>
   norms.some(
-    (one) => norm !== null && ruleKey(one) === ruleKey({ norm, portion }) && (!isWithheld(one) || isOfWithdrawn(told)),
+    (one) => norm !== null && ruleKey(one) === ruleKey({ norm, portion }) && (!isWithheld(one) || isOfLost(told)),
   );
 type Why = { readonly because?: string | null; readonly stirred?: readonly string[] };
-/** Whether `slice/breach-effects` says of a cure or a part of harm that the event was withdrawn for this reader, who had
- *  been told of it before. Of a rule withheld for any other cause it says so of nothing. */
-export const isOfWithdrawn = ({ because, stirred }: Why): boolean =>
-  because === "event_withdrawn" || stirred?.includes("event_withdrawn") === true;
+const LOST: ReadonlySet<string> = new Set(["event_withdrawn", "act_gone"]);
+/** Whether `slice/breach-effects` says of a cure or a part of harm that the event was withdrawn for this reader, or that
+ *  every paper went by which they knew it, who had been told of it before. Of a rule withheld for any other cause it says so
+ *  of nothing. */
+export const isOfLost = ({ because, stirred }: Why): boolean =>
+  (because != null && LOST.has(because)) || stirred?.some((one) => LOST.has(one)) === true;
 type Part = Extract<Rule["shows"], { readonly by: unknown }>["part"];
 /** The part of a rule that an outcome speaks of, none for all of it. */
 export const partOf = ({ shows }: Pick<Rule, "shows">): Part => ("by" in shows ? shows.part : null);

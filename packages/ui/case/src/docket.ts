@@ -108,7 +108,13 @@ function ofFiling(view: DocketView): View {
     its === "" ? null : layout("links", way(docketOf(its), "screen.docket.whole")),
     one === null
       ? null
-      : together(justSigned(view), filingShown(view, one), publishing(view, one), workOn(view, one), history(one)),
+      : together(
+          justSigned(view),
+          filingShown(view, one),
+          publishing(view, one),
+          workOn(view, one),
+          history(view, one),
+        ),
   );
 }
 

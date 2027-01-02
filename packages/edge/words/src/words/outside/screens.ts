@@ -1000,13 +1000,30 @@ export const OUTSIDE_SCREEN_WORDS = {
     en: "It isn't stated what would overturn this finding. It was published without that by",
   },
   "screen.published.fell-due": { en: "Due" },
+  "screen.published.due-none": {
+    en: "No day is given on which it was due: none could be determined, or it never fell due.",
+  },
   "screen.published.due-ended": {
     en: "The law or the order behind it ended on {day}, before this fell due, so it was no longer owed.",
   },
   "screen.published.due-ended-latest": {
     en: "The law or the order behind it ended on {day} at the latest, before this fell due, so it was no longer owed.",
   },
+  "screen.published.forbidden-to": { en: "Forbidden to" },
+  "screen.published.forbidden-toward": { en: "That it isn't done is owed to" },
+  "screen.published.forbidden-set-off": { en: "What sets it off:" },
+  "screen.published.forbidden-ended": {
+    en: "The law or the order behind it ended on {day}, so it was forbidden no more.",
+  },
+  "screen.published.forbidden-ended-latest": {
+    en: "The law or the order behind it ended on {day} at the latest, so it was forbidden no more.",
+  },
   "screen.published.ended-shown": { en: "That it ended is shown by:" },
+  "screen.published.excused": { en: "A member of the team says that an exception excused this:" },
+  "screen.published.excused-shown": { en: "That exception is cited from:" },
+  "screen.published.excused-untold": {
+    en: "A member of the team says that an exception excused this. No document of the case shows that exception.",
+  },
   "screen.published.file-archive": { en: "Part {n} of its case file" },
   "screen.published.file-check": { en: "Check a file you hold" },
   "screen.published.file-check-means": {
@@ -1125,7 +1142,7 @@ export const OUTSIDE_SCREEN_WORDS = {
     en: "Left out of the timeline by its owners, though it bears on a claim of this case:",
   },
   "screen.published.left_out-end": {
-    en: "Leg {leg} of finding {finding} rests on a duty whose law or order ended. What shows that isn't in this case:",
+    en: "Leg {leg} of finding {finding} rests on an obligation whose law or order ended. What shows that isn't in this case:",
   },
   "screen.published.left_out-others_aside": {
     en: "Something suggested against a claim of this case was set aside.",
@@ -1250,6 +1267,9 @@ export const OUTSIDE_SCREEN_WORDS = {
   "screen.published.side-amount-entered": {
     en: "This amount was not found in the words cited for it. It is what a member of the team entered, and not the source's own words.",
   },
+  "screen.published.side-amount-entered-beneath": {
+    en: "This amount rests on another figure, and that one was not found in the words cited for it: it is what a member of the team entered, and not the source's own words.",
+  },
   "screen.published.side-hidden": {
     en: "This finding rests on something that a record not shown here disagrees with. The record, and who holds it, are not named.",
   },
@@ -1328,7 +1348,7 @@ export const OUTSIDE_SCREEN_WORDS = {
   "screen.published.written-by": { en: "Written by" },
   // The words of a signed case, letter for letter: each is the sentence of the same name ("rule.", "against.", and of
   // "determination.", "force.", "binding.", "office.", "outcome." and "label.place_" those that a rule's part takes) in
-  // `src/words.ts` of `slice/case-document`. A page that said it otherwise would be a second case: change both.
+  // `src/words.ts` of `slice/case-words`. A page that said it otherwise would be a second case: change both.
   "screen.published.rule-words": { en: "Its words: {words}" },
   "screen.published.rule-words_not_given": { en: "Its words are not given here." },
   "screen.published.rule-states": { en: "Civicsmith states what the evidence shows: {says}" },
@@ -1390,6 +1410,7 @@ export const OUTSIDE_SCREEN_WORDS = {
   "screen.published.rule-read_by_machine": {
     en: "Read by a machine in {document}, at {place}, labeled {label}, and checked by nobody: {quoted}",
   },
+  "screen.published.rule-exact_place": { en: "To check it, look at {place}." },
   "screen.published.rule-laid_day": { en: "For its day:" },
   "screen.published.rule-laid_votes": { en: "For the count:" },
   "screen.published.rule-laid_marks": { en: "For what kind of document it is:" },
@@ -1397,8 +1418,10 @@ export const OUTSIDE_SCREEN_WORDS = {
   "screen.published.rule-laid_sums": { en: "Every sum of money in that document:" },
   "screen.published.rule-sum_said": { en: "The sum just named is another one, in the team's words: {says}" },
   "screen.published.rule-dated": { en: "It gives {day} as its own day:" },
-  "screen.published.rule-copy_taken": { en: "It gives no day of its own; its copy was taken on {day}." },
-  "screen.published.rule-undated": { en: "It gives no day of its own." },
+  "screen.published.rule-copy_taken": {
+    en: "No day is given here as this document's own; its copy was taken on {day}.",
+  },
+  "screen.published.rule-undated": { en: "No day is given here as this document's own." },
   "screen.published.rule-through-unchecked": { en: "Some of its pages were read by a machine and checked by nobody." },
   "screen.published.rule-through-part": { en: "Not every page of it was read." },
   "screen.published.rule-not_counted-says_nothing": { en: "Nothing that answers the question was read there." },
@@ -1440,13 +1463,14 @@ export const OUTSIDE_SCREEN_WORDS = {
   "screen.published.rule-teams_word": {
     en: "These are the team's word: that the rule stood so; that the office belonged that day to the body whose records the questions ask for; that each document is about this act or about another, and of the kind said; that the days read are the ones meant; that a sum of money said to be another one is; that a record was read through, and words that a machine read were checked; that a copy was had from the body itself, or an unnamed source's document is genuine, where that is said; and that the team holds nothing else by which a question would read otherwise.",
   },
-  "screen.published.against-had_to_follow": { en: "Against {office}. What it had to do, by {cited_as}: {words}" },
+  "screen.published.against-had_to_follow": { en: "Against: {office}. What it had to do, by {cited_as}: {words}" },
   "screen.published.against-compared_with": {
-    en: "Against {office}, compared with {cited_as}, and not as something it had to do: {words}",
+    en: "Against: {office}. Compared with {cited_as}, and not as something it had to do: {words}",
   },
   "screen.published.against-condition": { en: "What was done: {what}" },
   "screen.published.place-document": { en: "the whole document" },
   "screen.published.place-page": { en: "page {number}, counting the file's first page as 1" },
+  "screen.published.place-page_alone": { en: "page {number}" },
   "screen.published.place-area": { en: "the area from {x0}, {y0} to {x1}, {y1} in the page's own units" },
   "screen.published.place-run": { en: "run {number}, counting the first as 0" },
   "screen.published.place-cell": { en: "cell {cell} of sheet {sheet}" },
