@@ -67,6 +67,9 @@ export const Cases = casesObject({
       );
       assert.deepEqual(await stopped(w, { about, brief: wrote(`${FEWER}\n\n${FOUR}`) }), small("brief"));
       assert.equal(await stopped(w, { about, brief: wrote(FEWER) }), "accepted");
+      // The number of a list's item counts nobody, nor does a time whose unit stands on the next line.
+      const listed = `1. ${FEWER}\n2. An answer is due within 5\ndays.`;
+      assert.equal(await stopped(w, { about, brief: wrote(listed) }), "accepted");
       const other = [{ question: await opened(w, "Who signed the lease?", { project: TIPS }) }];
       assert.equal(await stopped(w, { about: other, reason: wrote(FOUR) }), "accepted");
     },

@@ -85,14 +85,17 @@
 // calculation are told (`FILINGS_ITEMS` of `slice/filings`).
 //
 // Not found: a number said by no number, as by "both", or got by taking one from another, as from "12 of 14"; one that a
-// sentence quotes, or writes out in another language than English; one in a sentence that cites nothing; and a column whose heading doesn't say that it is about people, as "R" over B and W: it isn't seen.
+// sentence quotes, or writes out in another language than English; one in a sentence that cites nothing; one that stands as the
+// number of a list's item; what a document sent along says; and a column whose heading doesn't say that it is about people,
+// as "R" over B and W: it isn't seen.
 // canon:rh116q — Outside the team, a group of fewer than ten people is given as "fewer than ten"
 //
 // Rule: a list of people by race and the like. A document that wasn't public (`wasPublic`) is one by either: the heading of
 // a column of a table that this call sees declared from it says so (`personHeading`); or a member said of it, as a photo,
-// that it lists private persons (`photoSaid`). Not found: a list that nobody declared, and a scan; a column whose heading
-// doesn't say so; and a table declared where the call may not see it, of which nothing is said, not even that something is
-// withheld, since that would tell of it.
+// that it lists private persons (`photoSaid`). A heading is a guess from a few words, as where "Race" stands over a contest
+// of an election, and counts here as it does for a small number: so whoever tells of it says what it goes by. Not found: a
+// list that nobody declared, and a scan; a column whose heading doesn't say so; and a table declared where the call may not
+// see it, of which nothing is said, not even that something is withheld, since that would tell of it.
 // canon:wg6dga — Outside the team, a person's race, ethnicity, sex, age or the like in a comparison is given only anonymized, as aggregated figures, or both, but for a person whom a case names with a reason
 //
 // Rule: how a blank is filled. From the record, the profile or the team. The venue is that of whom the action speaks to (`kindForOffice` of
@@ -777,7 +780,7 @@ export const exhibitsFor: (
   readonly withheld: boolean;
 } = exhibitsForImpl;
 /** Whether a document that the call of the sight sees lists people by race, ethnicity, sex, age or the like, and isn't known
- *  to have been public: `false` for one that was, `true` where that is known, and `null` where nothing tells it, as of most
+ *  to have been public: `false` for one that was, `true` where something says so, and `null` where nothing does, as of most
  *  (rule: a list of people by race and the like). At once. */
 // canon:wg6dga — Outside the team, a person's race, ethnicity, sex, age or the like in a comparison is given only anonymized, as aggregated figures, or both, but for a person whom a case names with a reason
 export const listsPeople: (sight: Sight, document: Id<string>) => boolean | null = listsPeopleImpl;

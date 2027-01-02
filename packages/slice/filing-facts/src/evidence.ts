@@ -370,11 +370,16 @@ function noted(entry: EntryShown): readonly (string | null)[] {
   ].map((one) => one ?? null);
 }
 
+/** Where a paragraph ends or an item of a list or a heading begins. A line that only goes on in the next one parts nothing,
+ *  or "within 5" would count something where "days" stands beneath it, and the end of a quotation be the author's own. */
+const PARTED = /\n[^\S\n]*(?=\n)|\n(?=[ \t]*(?:[-*•–—]|\p{N}+[.)]|#{1,6})[ \t])/u;
+/** What an item or a heading has before its words: its number counts nothing. */
+const LEAD = /^\s*(?:[-*•–—]|\p{N}+[.)]|#{1,6})[ \t]+/u;
 /** The first number from one to nine by which a text may count something, as it says it. */
 const smallSaid = (words: string): string | null =>
   words
-    .split("\n")
-    .flatMap((line) => countsSaid(line))
+    .split(PARTED)
+    .flatMap((part) => countsSaid(part.replace(LEAD, "")))
     .find(({ count }) => count >= 1 && count <= 9)?.said ?? null;
 /** Eyes of their own for what stands beneath one cite, since what is withheld there says nothing of another. */
 const apart = ({ state, ctx, action }: Eyes): Eyes | null =>
