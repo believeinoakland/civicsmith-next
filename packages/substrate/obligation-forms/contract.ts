@@ -398,7 +398,9 @@ export const CONDITION_UNDETERMINED: readonly ConditionUndetermined[] = CONDITIO
  *  (`substrate/time`'s `eventWithdrawn`) of an event that it was matched to, that dates a payment of it, by which its
  *  law, or what stood in that law's place, was in force or not, or that a calculation made for it goes by, which would
  *  else say that it was enough. So no duty is called late since something behind it was
- *  withdrawn, until a member puts right what it goes by; but where a paper stands that says so, to whoever sees that. */
+ *  withdrawn, until a member puts right what it goes by; but where a paper stands that says so, to whoever sees that.
+ *  And an occurrence of a prohibition, of which nothing shows whether it was kept (`kept_untold`): that is said after the
+ *  condition, and whatever its day, its match or a calculation says. */
 // canon:rctqk2 — Where the due date is uncertain, an occurrence is overdue only after the latest candidate date
 export type UndeterminedReason =
   | ConditionUndetermined
@@ -414,7 +416,8 @@ export type UndeterminedReason =
   | "paid_amount_not_found"
   | "order_unsettled"
   | "source_unread"
-  | "measure_not_judged";
+  | "measure_not_judged"
+  | "kept_untold";
 
 /** An occurrence's due date as derived on the read, by `substrate/calendar`'s `dueDate`: the due date with its basis kind,
  *  its trace and whether law sets it (only a rule does), or undetermined with why, or nothing owed. Never stored. */
@@ -575,7 +578,9 @@ export type Derivation = {
  *  whoever shows such a state shows that with it. A trigger with no day known is judged by its dates alone. Of an obligation
  *  since withdrawn, nothing falls overdue after that: what was still to come stands as it did when it was withdrawn, by its
  *  due date and its source both, though a match may still say that it was met. Each call is
- *  answered by what it may see of the source. "Overdue" reaches members as "Noticed" with its derivation, never a violation;
+ *  answered by what it may see of the source. What a prohibition forbids is owed by nobody, so an occurrence of one is never
+ *  pending, met, met late or overdue: it tells what set it off, and reads `undetermined` (`kept_untold`), or `discharged`
+ *  as any does. "Overdue" reaches members as "Noticed" with its derivation, never a violation;
  *  those words are the interface's. */
 // canon:tnxf4b — The removal of cited material is never silent
 // canon:q8wtsn — Occurrence
