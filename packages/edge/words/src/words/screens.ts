@@ -26,6 +26,7 @@ import { ENTRY_SCREEN_WORDS } from "./outside/entry-screens.ts";
 import { OUTSIDE_SCREEN_WORDS, type ScreenWord } from "./outside/screens.ts";
 import { PAPER_SCREEN_WORDS } from "./paper-screens.ts";
 import { PEOPLE_SCREEN_WORDS } from "./people-screens.ts";
+import { PICKED_SCREEN_WORDS } from "./picked-screens.ts";
 import { PICTURE_SCREEN_WORDS } from "./picture-screens.ts";
 import { PLAN_SCREEN_WORDS } from "./plan-screens.ts";
 import { PROJECT_PAGE_SCREEN_WORDS } from "./project-page-screens.ts";
@@ -14465,6 +14466,7 @@ const INSIDE_SCREEN_WORDS = {
     | keyof typeof LOW_SCREEN_WORDS
     | keyof typeof MONEY_SCREEN_WORDS
     | keyof typeof PAPER_SCREEN_WORDS
+    | keyof typeof PICKED_SCREEN_WORDS
     | keyof typeof PICTURE_SCREEN_WORDS
     | keyof typeof PLAN_SCREEN_WORDS
     | keyof typeof PROJECT_PAGE_SCREEN_WORDS
@@ -14505,6 +14507,7 @@ export const SCREEN_WORDS: typeof INSIDE_SCREEN_WORDS &
   typeof LOW_SCREEN_WORDS &
   typeof MONEY_SCREEN_WORDS &
   typeof PAPER_SCREEN_WORDS &
+  typeof PICKED_SCREEN_WORDS &
   typeof PICTURE_SCREEN_WORDS &
   typeof PLAN_SCREEN_WORDS &
   typeof PROJECT_PAGE_SCREEN_WORDS &
@@ -14541,6 +14544,7 @@ export const SCREEN_WORDS: typeof INSIDE_SCREEN_WORDS &
   ...LOW_SCREEN_WORDS,
   ...MONEY_SCREEN_WORDS,
   ...PAPER_SCREEN_WORDS,
+  ...PICKED_SCREEN_WORDS,
   ...PICTURE_SCREEN_WORDS,
   ...PLAN_SCREEN_WORDS,
   ...PROJECT_PAGE_SCREEN_WORDS,
