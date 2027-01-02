@@ -20,6 +20,7 @@ import {
   dateGiven,
   type EventId,
   eventKnownAs,
+  eventLost,
   eventOf,
   eventWithdrawn,
   keptAt,
@@ -145,6 +146,20 @@ export class BindingState {
     if (read.ok && !read.value.aliases.some((one) => one.startsWith("EVT-"))) return true;
     if (!read.ok && eventWithdrawn(time, ctx, event).length === 0) return false;
     return knownBy(time, ctx, event as Id<string>, at).length > 0;
+  }
+
+  /** Whether all that the call saw of an event, by which a row made at that instant goes, had been withdrawn as another,
+   *  which it reads, was joined into it (`eventLost`). `seesEvent` answers no of it, since its id is that other's to the
+   *  call: what goes by it stays, and can't be told, with no day and no event named. */
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  isLost(ctx: CallContext, event: string, at: Instant): boolean {
+    return eventLost(this.given.time, ctx, event as Id<string>, at) === "withdrawn";
+  }
+
+  /** Whether what goes by an event is told to the call: one that it sees, or lost. */
+  tellsBy(ctx: CallContext, event: string, at: Instant): boolean {
+    return this.seesEvent(ctx, event, at) || this.isLost(ctx, event, at);
   }
 
   /** The id by which an event that the call is told of is answered to it, and by which what it writes names one

@@ -11,7 +11,7 @@ import { areEditions, othersAdopted } from "./editions.ts";
 import { rowSeen } from "./facts.ts";
 import type { Force, Said, Says } from "./provisions.ts";
 import { json, text } from "./shapes.ts";
-import { adoptionEvents, adoptionStart } from "./standing.ts";
+import { adoptionEvents, adoptionStart, madeAt } from "./standing.ts";
 import type { BindingState } from "./state.ts";
 
 /** What is asked of an adoption: on which day, by which reading of the norms, and what counts for nothing. */
@@ -39,10 +39,11 @@ type Sign = { readonly from: string | null };
 
 /** At what an adoption starts, to tell two apart: an event by the one that stands for it, since others may have been joined
  *  into it, and each adoption keeps the id by which its member knew it. */
-function startsAt(state: BindingState, ctx: CallContext, { start }: Row): string {
-  const { event } = json<{ readonly event?: EventId }>(start);
-  const read = event === undefined ? null : eventOf(state.given.time, ctx, event);
-  return read?.ok ? read.value.id : text(start);
+function startsAt(state: BindingState, ctx: CallContext, row: Row): string {
+  const { event } = json<{ readonly event?: EventId }>(row.start);
+  const read =
+    event === undefined || !state.seesEvent(ctx, event, madeAt(row)) ? null : eventOf(state.given.time, ctx, event);
+  return read?.ok ? read.value.id : text(row.start);
 }
 
 /** The adoptions by the same body, that the call may see, of another edition of the norm, each of which may start later. */
@@ -91,7 +92,7 @@ export function stillHolds(state: BindingState, ctx: CallContext, row: Row, { da
     const { event } = json<{ readonly event?: EventId }>(other.start);
     return isSign({ from: event !== undefined && without.has(event) ? null : from });
   };
-  const isDoubted = force.isTakenBack(adoptionEvents(row)) || laterEditions(state, ctx, row).some(isOther);
+  const isDoubted = force.isTakenBack(adoptionEvents(state, ctx, row)) || laterEditions(state, ctx, row).some(isOther);
   return isDoubted ? "not_known" : "holds";
 }
 
