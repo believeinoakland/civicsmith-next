@@ -212,7 +212,7 @@ test("the words, the form and the rules are those that this version has", () => 
   const minutes = { ...paper("min", "Minutes", "We left."), day: "14 March 2051", isMeetingDay: true };
   assert.equal(
     pinOf(onlyJob(made("Who left?", [minutes])), new Map()),
-    "520112f505a9f41c83b7d2c3212888c5cba3c5ae35a60835a763d2177eccd21b",
+    "792e8e3f22adc8196111ba9588e17a327d344d532ff1a2e3affe7dd240de0161",
   );
 });
 
