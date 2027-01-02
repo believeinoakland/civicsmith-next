@@ -1,12 +1,13 @@
 // Reading an outside policy into statements a member may take up: sentence by sentence by the language's own phrases,
 // or as work a member does or hands to the assistant, whose proposal is held apart until a member decides it;
 // one set aside may be taken up later.
-import { canonicalJson, type Id, type Instant, type Outcome } from "@civicsmith/kernel-grammar";
+import { canonicalJson, type Id, type Instant, type JsonValue, type Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, ForeignCode, OffendingItems } from "@civicsmith/kernel-ops";
 import { append, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import {
   type Acceptance,
   askForWork,
+  type FreeWords,
   isMadeAbout,
   judgeUptake,
   newProposalId,
@@ -14,8 +15,10 @@ import {
   type ProposalSetAside,
   type ProposalsAsked,
   type Proposed,
+  proposalsTold,
   type SetAside,
   type SettingAside,
+  type Uptake,
   type WorkProposalId,
   type WorkRequestId,
 } from "@civicsmith/kernel-work";
@@ -273,11 +276,28 @@ const proposedIn = (state: BiasState, id: string): StatementsProposed =>
       .join(""),
   );
 
-/** A proposal that the call sees and may take up, set aside or not, or `null`: one not held, one taken up and one for a
- *  project out of sight are not told apart. */
+/** The statements are the policy's own words, and none the machine's. */
+const NO_WORDS: FreeWords = { whole: [], beside: [] };
+/** That a member took one up, in whichever words. */
+const TAKEN_UP: Uptake<JsonValue> = { uptake: "own_words", content: null };
+/** What says of each proposal of one answer whether it is there for the call: of a project that it sees, and a machine's
+ *  that no member took up only where nothing is kept from it that the run had read, or it set the proposal aside. */
+// canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
+function toldTo(state: BiasState, ctx: CallContext): (row: Row) => boolean {
+  const told = proposalsTold(state.work, ctx, NO_WORDS);
+  return (row) => {
+    if (!sees(ctx, projectOf(row.project))) return false;
+    const made = { by: text(row.proposer), machine: Number(row.machine) === 1, at: text(row.made_at) as Instant };
+    const aside = row.aside_by === null ? null : (asideOf(row).aside ?? null);
+    return told(made, { proposal: null, aside }, row.uptake === null ? null : TAKEN_UP) !== null;
+  };
+}
+
+/** A proposal that the call sees and may take up, set aside or not, or `null`: one not held, one taken up and one that is
+ *  not there for the call are not told apart. */
 function untaken(state: BiasState, ctx: CallContext, id: string): Row | null {
   const row = state.row(sql`SELECT * FROM ${PROPOSAL} WHERE id = ${id} AND uptake IS NULL`);
-  return row !== null && sees(ctx, projectOf(row.project)) ? row : null;
+  return row !== null && toldTo(state, ctx)(row) ? row : null;
 }
 
 /** What became of a proposal that was set aside: who did it, when and why, and who took it up since, where somebody
@@ -302,8 +322,9 @@ export async function openProposalsRun(
 ): Answer<Page<OpenProposal<StatementsProposed>>, ArgumentsMalformed | "position_malformed"> {
   const { request, after, limit, aside = false, about = null } = args;
   // A proposal decided since is a position still.
-  const read = after === null ? null : state.row(sql`SELECT seq, project FROM ${PROPOSAL} WHERE id = ${after}`);
-  if (after !== null && (read === null || !sees(ctx, projectOf(read.project)))) return refuse("position_malformed");
+  const read = after === null ? null : state.row(sql`SELECT * FROM ${PROPOSAL} WHERE id = ${after}`);
+  const isTold = toldTo(state, ctx);
+  if (after !== null && (read === null || !isTold(read))) return refuse("position_malformed");
   const rows = state
     .rows(
       sql`SELECT * FROM ${PROPOSAL} WHERE iif(${aside ? 1 : 0}, aside_by IS NOT NULL, uptake IS NULL AND aside_by IS NULL) AND seq > ${read === null ? 0 : Number(read.seq)} AND (${request} IS NULL OR request = ${request}) ORDER BY seq`,
@@ -311,7 +332,7 @@ export async function openProposalsRun(
     .filter(
       (row) =>
         isMadeAbout(state.work, ctx, { by: text(row.proposer), project: textOrNull(row.project) }, about) &&
-        sees(ctx, projectOf(row.project)),
+        isTold(row),
     );
   const items = rows.slice(0, limit).map(
     (row): OpenProposal<StatementsProposed> => ({
