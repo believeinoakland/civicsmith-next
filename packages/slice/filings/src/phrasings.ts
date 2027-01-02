@@ -37,6 +37,34 @@ const GOVERNING = [
 /** What they should or shouldn't do. It may tell of a rule too ("the town must not meet in secret"), and the member says so. */
 const OUGHT = ["ought to", "should never", "should not", "shouldn't", "must not", "mustn't"];
 
+/** How a sentence begins that only asks somebody for something. It is what the team does, and no statement of fact. */
+const ASKING: Readonly<Partial<Record<string, readonly string[]>>> = {
+  en: [
+    ...["we", "the team", "our team", "i"].flatMap((who) =>
+      ["ask", "asks", "request", "requests"].map((does) => `${who} ${does}`),
+    ),
+    ...["ask", "request"].flatMap((does) =>
+      ["respectfully", "therefore", "kindly", "also"].map((how) => `we ${how} ${does}`),
+    ),
+    ...["we are asking", "we're asking", "we are requesting", "we're requesting", "please"],
+  ],
+};
+/** Words by which such a sentence tells somebody something, and so states it. */
+const TELLING = ["please", "you to", "that you"].flatMap((before) =>
+  ["note", "know", "remember", "recall", "understand", "be advised", "be aware", "be informed"].map(
+    (does) => `${before} ${does}`,
+  ),
+);
+/** Whether a sentence, without what an item of a list has before its words, only asks for something, by the list of its
+ *  language; of a language with no list none is known to. */
+export function asksOnly(sentence: string, language: string): boolean {
+  const begins = plain(sentence);
+  const asks = (ASKING[language] ?? []).some(
+    (phrase) => begins.startsWith(phrase) && finderOf(phrase)(begins.slice(0, phrase.length + 1)),
+  );
+  return asks && !TELLING.some((phrase) => finderOf(phrase)(sentence));
+}
+
 /** The phrasings held, by a language's primary subtag. */
 // canon:fbybmj — Sentences that read as assertions are pointed out before approval, from a list of phrasings for each language
 // canon:n32n8k — In testimony prepared as the team's act, a sentence stating a policy position is pointed out for removal

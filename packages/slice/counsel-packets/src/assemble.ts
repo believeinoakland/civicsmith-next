@@ -35,8 +35,9 @@ import {
   type Why,
   wasOf,
 } from "./eyes.ts";
-import { type Judged, judged, overOf, PACKET_MAX, templateRefused } from "./judge.ts";
+import { type Judged, judged, overOf, ownWords, PACKET_MAX, templateRefused } from "./judge.ts";
 import { shownOf } from "./show.ts";
+import { aboutIn, smallIn } from "./small.ts";
 import { runIn, type State } from "./state.ts";
 import { laidFor, statesOf } from "./stated.ts";
 import { PACKET, PIN, THEORY, VERSION, WORDS } from "./tables.ts";
@@ -191,8 +192,13 @@ export async function assembleRun(state: State, ctx: CallContext, asked: C.Packe
     challenged.push(judgedHere);
   }
   const pins = await pinsFor(before, first.value, challenged);
-  const unoffered = await templateRefused(before, first.value);
-  if (unoffered !== null) return unoffered;
+  const briefed = await templateRefused(before, first.value);
+  if (!briefed.ok) return briefed;
+  const small = await smallIn(before, first.value.action?.action ?? null, aboutIn(pins.map(({ named }) => named)), [
+    ...ownWords(first.value.words),
+    ...briefed.value,
+  ]);
+  if (small !== null) return small;
 
   const written = state.transact(ctx, (tx) => {
     const now = new Eyes(state, ctx);

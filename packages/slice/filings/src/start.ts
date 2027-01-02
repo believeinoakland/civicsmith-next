@@ -10,7 +10,7 @@ import { registerPublisherWordsCopied } from "@civicsmith/slice-import";
 import type * as C from "../contract.ts";
 import {
   approveTextRun,
-  beforeApprovingRun,
+  readOutgoingRun,
   recordSignatoryRun,
   recordTextSentRun,
   takeBackApprovalRun,
@@ -30,7 +30,7 @@ import {
 import { textHeld } from "./held.ts";
 import { holdNoticeRun } from "./hold-notice.ts";
 import { producer } from "./items.ts";
-import { compareCopyRun, lettersQuotingRun, readOutgoingRun, textsRun } from "./outgoing.ts";
+import { compareCopyRun, lettersQuotingRun, textsRun } from "./outgoing.ts";
 import { calledOutsideRun } from "./outside.ts";
 import { checkOwnWordsRun } from "./own-words.ts";
 import { ownersProducer } from "./owners-told.ts";
@@ -93,7 +93,6 @@ export const startFilings: typeof C.startFilings = (start) => {
     provide(D.reviseText, PARSE.reviseText, reviseTextRun),
     provide(D.readOutgoing, PARSE.readOutgoing, readOutgoingRun),
     provide(D.texts, PARSE.texts, textsRun),
-    provide(D.beforeApproving, PARSE.beforeApproving, beforeApprovingRun),
     provide(D.approveText, PARSE.approveText, approveTextRun),
     provide(D.takeBackApproval, PARSE.takeBackApproval, takeBackApprovalRun),
     provide(D.recordTextSent, PARSE.recordTextSent, recordTextSentRun),

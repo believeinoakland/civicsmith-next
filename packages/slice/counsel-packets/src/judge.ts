@@ -4,6 +4,7 @@ import { type Id, parseId } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { ACTION_TEXT_MAX, type ActionHeld } from "@civicsmith/slice-action";
 import { TEMPLATE_ID } from "@civicsmith/slice-filing-templates";
+import type { BlankFilled } from "@civicsmith/slice-filing-facts";
 import { FILINGS_MAX } from "@civicsmith/slice-filings";
 import { type HoldFromAsked, type PressureListed, pressureSeen } from "@civicsmith/slice-litigation-holds";
 import { gate } from "@civicsmith/slice-project-stances";
@@ -172,27 +173,38 @@ export function judged(eyes: Eyes, asked: C.PacketAsked) {
 }
 /** What a member says in a packet in words of their own: all they wrote but who counsel is, and the statements
  *  challenged, which are given as they were said. */
-const ownWords = (words: Judged["words"]): readonly Said[] =>
+export const ownWords = (words: Judged["words"]): readonly Said[] =>
   [...words].flatMap(([slot, { words: said }]) => {
     const [of] = slot.split("/");
     const field = of === "theory" ? "says" : of;
     return field === "reason" || field === "says" || field === "remedy" || field === "brief" ? [[field, said]] : [];
   });
-/** Why the template a packet is to be briefed by is none for it, or `null`: it isn't offered for that, or a team's own
+/** Why the template a packet is to be briefed by is none for it, or what the briefing says in a member's words, of which there is
+ *  nothing without a template: it isn't offered for that, or a team's own
  *  has words that accuse, or what a blank of either is filled with does; a starter one's own words are Civicsmith's. It
  *  is waited for, so whoever writes asks it last: one retired
  *  after that is kept, and the packet reads as moved. No version's words ever change. */
 // canon:7j4qch — The starter set of templates is Civicsmith's own, not a member's work
 export async function templateRefused(eyes: Eyes, { template, action, about }: Judged) {
-  if (template === null) return null;
+  if (template === null) return accept(NOTHING);
   const briefing = await eyes.briefedBy(template.template, template.version, action?.action ?? null);
   const code = briefing.ok ? briefing.value.refusedFor : briefing.code;
   if (code !== null) return refuseAt(code, template.template);
-  if (!briefing.ok) return null;
-  const { words, blanks } = briefing.value;
-  const own: readonly Said[] = parseId(TEMPLATE_ID, template.template).ok ? [["brief", words]] : [];
-  return accusing(eyes, action?.action ?? null, determinationsIn(about), [...own, ...saidByBlanks(blanks)]);
+  if (!briefing.ok) return accept(NOTHING);
+  const says = saidByBriefing({ template: template.template, ...briefing.value });
+  return accusing(eyes, action?.action ?? null, determinationsIn(about), says) ?? accept(says);
 }
+const NOTHING: readonly Said[] = [];
+/** What a briefing by a template says in a member's words: a team's own template, whose starter one's are Civicsmith's, and
+ *  what its blanks are filled with. */
+export const saidByBriefing = (of: {
+  readonly template: string;
+  readonly words: string | null;
+  readonly blanks: readonly BlankFilled[];
+}): readonly Said[] => [
+  ...(parseId(TEMPLATE_ID, of.template).ok ? [["brief", of.words] as const] : []),
+  ...saidByBlanks(of.blanks),
+];
 /** What was proposed carries no mark but the proposal's own: that it is the machine's, or a member's. */
 // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
 function markedBy(words: Judged["words"], theories: readonly Theory[]): Judged["words"] {

@@ -48,7 +48,7 @@
 // It is the one form built in which a text says that a rule was not followed.
 //
 // Of a cure that not all the project sees, or that stands no more though nothing shows that it didn't put the breach right,
-// nothing tells but `otherwise` of `beforeApproving`, whoever sees it, and once the
+// nothing tells but `otherwise` of `BeforeApproving`, whoever sees it, and once the
 // text is approved a To-do of the project's owners who see it (`FILINGS_ITEMS`).
 //
 // Rule: words that accuse. No version is approved in which the team's own words say that somebody broke or followed a
@@ -86,13 +86,20 @@
 // cites, or that cites nothing, stops nothing by itself: whoever approves changes it, or says in their own words why it
 // stays. Any words do, and they are kept with the approval, for whoever reads the text's page, and stand in no file. A
 // sentence without one, as a salutation, is not asked about, nor an opinion, a question, what the team does, or one in a
-// language that the check doesn't read; nor what the record, the profile or the team filled a blank with, while no member
+// language that the check doesn't read. An English sentence that only asks for something, as "We ask ..." or "Please ...", is
+// what the team does, unless a member states it otherwise and, for a fact, cites something: nothing has to bear it out, but
+// what it says that nothing shows is asked about. Nobody is asked of what the record, the profile or the team filled a blank with, while no member
 // changed it. What a member typed into the action is none of that, though it fills a blank by itself (`addressee_role` and
 // `addressee_described` of no office, `laws`, the words of `dates`): it is asked about like the writer's own, but for the
 // days in `dates`, and a law that the action names as a rule of the record's, by that rule's citation. Whom the action
 // speaks to may be named in any sentence, so nobody is asked of that name, whoever typed it. Nor is anybody asked of the
 // name that the text closes with, where its last line is nothing else. The same member isn't asked again of a sentence
 // with the same words, cites, way of stating and missing word; another says their own.
+//
+// Rule: what a text tells of somebody's home or how they are reached. A home address, a phone number or an e-mail address
+// (`detailFinder` of `found/jurisdictions`) may go out in a text, which is no publication. Whoever approves it is shown each,
+// at every approval and as far as they see it, and leaves it in or takes it out: one in the words or in a stake printed, by
+// changing those; one in the name or address of a document, there, and the file then doesn't call that by it (`unnamed`).
 //
 // Rule: a cite names an edition. A published finding that a member cites at an older edition is kept at the newest that
 // claims the same, by which alone it may be cited now, and the cite says at which they gave it (`movedFrom` of `TextCite`),
@@ -223,6 +230,7 @@
 // whole. A thing hidden from the caller is refused as one not held.
 
 import type { Jurisdiction } from "@civicsmith/found-civil-time";
+import type { DetailPlace } from "@civicsmith/found-jurisdictions";
 import type { PortionPath } from "@civicsmith/found-passages";
 import type { Accusing } from "@civicsmith/found-rule-questions";
 import type { Capturing, InformationId } from "@civicsmith/intake-capture";
@@ -352,7 +360,6 @@ import type { NotOwnHidden, OwnWordsChecker } from "@civicsmith/slice-project-jo
 import type { DemandKindReader, ProjectStances, WordsGone } from "@civicsmith/slice-project-stances";
 import type { StakeUnread } from "@civicsmith/slice-projects";
 import type { InBandStamp, PublicRead } from "@civicsmith/slice-public-read";
-import type { Renditions } from "@civicsmith/slice-renditions";
 import type { CoverReader, CreditNotYours } from "@civicsmith/slice-review-copies";
 import type { DueDate } from "@civicsmith/substrate-calendar";
 import type { AsJson, Entities, EntityId, EntityUnknown } from "@civicsmith/substrate-entities";
@@ -365,7 +372,6 @@ import { FILINGS_TEAM_TEXTS as FILINGS_TEAM_TEXTS_IMPL } from "./src/bundle.ts";
 import {
   approveText as approveTextImpl,
   askForFilings as askForFilingsImpl,
-  beforeApproving as beforeApprovingImpl,
   beforePreparing as beforePreparingImpl,
   calledOutside as calledOutsideImpl,
   checkOwnWords as checkOwnWordsImpl,
@@ -435,8 +441,7 @@ export type Filings = Branded<object, "Filings">;
 
 /** What filings is given at startup: its store handle; its holds on ops, the scheduler, the record, work, bound with
  *  `FILINGS_WORK`, and items, bound with `FILINGS_ITEMS`; the handles it reads by, what the record gives for a text
- *  (`facts`) first; that on sources telling what a document is called outside, nothing without it, and that on renditions which documents
- *  were public, none without it; the active profiles read as one; authority's readers; the reader of a member's cover;
+ *  (`facts`) first; that on sources telling what a document is called outside, nothing without it; the active profiles read as one; authority's readers; the reader of a member's cover;
  *  the kinds of lawful demand; the team's jurisdiction, in whose zone a day is read; the context of the scheduler's own
  *  calls, which sees every project and is shown to nobody; the clock and the randomness. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
@@ -454,7 +459,6 @@ export type FilingsStart = {
   readonly holds: LitigationHolds;
   readonly determinations: Determinations;
   readonly sources?: Sources;
-  readonly renditions?: Renditions;
   readonly stances: ProjectStances;
   readonly inquiries: Inquiries;
   readonly importing: Importing;
@@ -770,7 +774,9 @@ export type FileLeft = Omit<OutgoingFile, "format" | "words"> & {
  *  of exactly that, stored and never made again; the stamp over its bytes, with the team's identity and stakes
  *  then, the project's `expunged` once it was, a cover's `name` for its member alone, else `null`; the fingerprint of the words alone, the same in every copy that
  *  has the same words, and like the stamp's `sha256` `null` once what it is of went unsent (rule: whose words); whether a later one of the same member took its place; whether, while it stands and the text isn't sent, something the text rests on moved since it was given (rule: what moved); each sentence that they let stay though something in it is in
- *  nothing it cites, with what is missing, both `null` once words of it are gone, and why, as they said it and when; and when
+ *  nothing it cites, with what is missing, both `null` once words of it are gone, and why, as they said it and when; `unnamed`,
+ *  each document that the call sees and the file doesn't call by name, since a detail stands there that its approver took
+ *  out, or wasn't asked about, as before these were asked, or where it is called otherwise since; none where no file is told; and when
  *  and why it was taken back, or `null`. `file` and `text` are `null` where they are `gone`: `expunged`, by this act, the version's or that of words
  *  the file prints, or, where only a document's passage was removed, in part, `left` being the rest; or `withheld`,
  *  whole, from a call that may not see all they hold; or `statement_moved`, while the text is not sent and a statement in
@@ -803,6 +809,7 @@ export type Approval = {
     readonly why: Written;
     readonly at: Instant;
   }[];
+  readonly unnamed: readonly Id<string>[];
   readonly takenBack: { readonly at: Instant; readonly why: Written } | null;
 };
 /** A partner's signature to a joint text, as that organization gave it by its own act: whose; the fingerprint of the
@@ -899,10 +906,12 @@ export type OutgoingShown = TextListed & {
   readonly withheld: boolean;
   readonly seen: TextSeen;
 };
-/** Takes a text and a version, or `null` for the latest, and answers it. */
+/** Takes a text and a version, or `null` for the latest, and answers it; and with the latest of one not sent, to a member's
+ *  session, what they are told before they approve it, else `null`. */
+// canon:33xz5s — Every act has four beats: choose, see what it will refuse, author the reason, get a receipt
 export const readOutgoing: Op<
   { readonly text: string; readonly version: number | null },
-  { readonly text: OutgoingShown },
+  { readonly text: OutgoingShown; readonly approving: BeforeApproving | null },
   ArgumentsMalformed | TextUnknown,
   "look"
 > = readOutgoingImpl;
@@ -929,14 +938,17 @@ export const texts: Op<
  *  the same cite stated as an opinion changes nothing (`checkSentences` of `slice/case-judging`). */
 // canon:x4f8n3 — A case isn't signed while a sentence of fact in it is unsupported, and one the record contradicts is refused in any medium
 export type SentenceContradictedHeld = "sentence_contradicted_held";
-/** A sentence, however it is stated, says a number from one to nine, and beneath what it cites stands, or once stood, a
- *  calculation that goes by people's race, ethnicity, sex, age or the like over a list that isn't known to have been
- *  public, or of which that can't be told (rule: a small number of people, of `slice/filing-facts`, which says what isn't
- *  found); facts give each (`sentence`). No reason lets it stand: the member says "fewer than ten", gives a wider group,
+/** A sentence, however it is stated, says a number from one to nine over a count of people by race or the like that may not
+ *  leave the team (rule: a small number of people, of `slice/filing-facts`); facts give each (`sentence`). No reason lets it stand: the member says "fewer than ten", gives a wider group,
  *  counts in a list that was public, by a recipe over that list and not a workbook, or cites for a number that counts
  *  something else only what shows that. */
 // canon:rh116q — Outside the team, a group of fewer than ten people is given as "fewer than ten"
 export type SentenceSmallCount = "sentence_small_count";
+/** An exhibit lists people by race, ethnicity, sex, age or the like, and isn't known to have been public (`listsPeople` of
+ *  `slice/filing-facts`, which says what isn't found); items name each. No reason lets it go: the member uses a list that
+ *  was public, or gives figures, and it is no exhibit once nothing rests on it. */
+// canon:wg6dga — Outside the team, a person's race, ethnicity, sex, age or the like in a comparison is given only anonymized, as aggregated figures, or both, but for a person whom a case names with a reason
+export type ExhibitListsPeople = "exhibit_lists_people";
 /** A sentence pointed out is not resolved, or not for a reason that came since; facts give each (`sentence`). */
 export type SentenceUnresolved = "sentence_unresolved";
 /** The team's own words accuse, or give themselves out as Civicsmith's (rule: words that
@@ -955,10 +967,15 @@ export type StatementNotCurrent = "statement_not_current";
 /** A quotation in it went with its document. The member writes the next version without it. */
 // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
 export type PassageGone = "passage_removed";
-/** A sentence of fact holds a figure, a day, a name or a quotation that is in nothing it cites, and its approver doesn't say
+/** A sentence of fact, or that asks for something, holds a figure, a day, a name or a quotation that is in nothing it cites, and its approver doesn't say
  *  why it stays; facts give each (`sentence`). Any reason in their own words does. */
 // canon:v0sc9r — The member resolves each sentence pointed out; one that says whether a rule was followed, accuses a person or an office, or gives itself out as Civicsmith's is refused until it is rewritten
 export type StayUnsaid = "sentence_stay_unsaid";
+/** A detail of `DetailTold` that the approver says nothing of, or one in the words or a stake that they don't leave in; facts
+ *  give each (`detail`), and items the documents whose names hold it. */
+export type DetailUnsaid = "detail_unsaid";
+/** One that the approver speaks of isn't asked about, or is spoken of twice; told alike. */
+export type DetailUnknown = "detail_unknown";
 /** A blank still stands in the words; facts name each (`blank`). */
 export type BlankOpen = "blank_open";
 /** A chance to fix, or an account sent to the office, names no day to answer by, or no pending date of the action. */
@@ -978,6 +995,7 @@ export type ApproveRefused =
   | TextWithheld
   | SentenceContradictedHeld
   | SentenceSmallCount
+  | ExhibitListsPeople
   | SentenceUnresolved
   | WordsAccuse
   | StatementNotCurrent
@@ -985,33 +1003,40 @@ export type ApproveRefused =
   | BlankOpen
   | AnswerDayMissing
   | StakeUnread;
-/** Takes a text, and answers every code by which approving its latest version would be refused now, with the sentences
- *  and the blanks each is about, in the order and by the judge by which `approveText` refuses; `stays`, each sentence that the
- *  caller is asked about as they approve it, with the word that is in nothing it cites and their own earlier reason where
- *  that still covers it (rule: what is asked before an approval); and `otherwise`, each
- *  rule it speaks of whose standing on the act's day, or a day it gives the act, something tells otherwise, or whose breach a cure put right, that the caller may see, and not everyone in
- *  the project of the determination; or whose cure, which the caller sees, stands no more though nothing shows that it didn't put the breach right. It refuses nothing, is recorded nowhere, and is told by the caller's own sight to one
- *  who may approve the text and sees that project in full: to anybody else, and of what they may not see, it is empty. */
-// canon:33xz5s — Every act has four beats: choose, see what it will refuse, author the reason, get a receipt
-export const beforeApproving: Op<
-  { readonly text: string },
-  {
-    readonly refusedFor: readonly {
-      readonly code: ApproveRefused | PositionCode;
-      readonly sentences: readonly string[];
-      readonly blanks: readonly BlankName[];
-    }[];
-    readonly stays: readonly { readonly sentence: string; readonly missing: string; readonly said: Written | null }[];
-    readonly otherwise: readonly RuleOtherwise[];
-  },
-  ArgumentsMalformed | TextUnknown,
-  "look"
-> = beforeApprovingImpl;
+/** Something of a person that an approved text would tell outside the team (rule: what a text tells of somebody's home):
+ *  what it reads as; the words, or the whole name or address of the document in whose name it stands; and that document,
+ *  `null` for one in the words or a stake. */
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
+export type DetailTold = {
+  readonly is: DetailPlace["is"];
+  readonly words: string;
+  readonly document: Id<string> | null;
+};
+/** What a member is told before they approve the latest version of a text, by the judge by which `approveText` refuses:
+ *  `refusedFor`, every code by which it would be refused now, in their order, with the sentences, the blanks and, for
+ *  `exhibit_lists_people`, the documents; `stays`, each sentence that they are asked about, with the word that is in
+ *  nothing it cites and their own earlier reason where that still covers it (rule: what is asked before an approval);
+ *  `details`, each once; and `otherwise`, each rule it speaks of of which something that they see, and not everyone in the
+ *  determination's project, tells otherwise how it stood on the act's day, or that a cure put its breach right, or whose
+ *  cure, which they see, stands no more though nothing shows that it didn't. That refuses nothing, is kept nowhere, and is
+ *  told to one who may approve the text and sees that project in full, and to anybody else is empty. */
+export type BeforeApproving = {
+  readonly refusedFor: readonly {
+    readonly code: ApproveRefused | PositionCode;
+    readonly sentences: readonly string[];
+    readonly blanks: readonly BlankName[];
+    readonly documents?: readonly Id<string>[];
+  }[];
+  readonly stays: readonly { readonly sentence: string; readonly missing: string; readonly said: Written | null }[];
+  readonly details: readonly DetailTold[];
+  readonly otherwise: readonly RuleOtherwise[];
+};
 /** Takes a text, how it read and how the caller is credited, and approves its latest version as the member who will
  *  send it: the words as they stand are checked again, and what is approved is stamped, with the project's bar
  *  and stake as they are in that commit, which waits while the stake can't be read. It waits for no other member, and
- *  sends nothing; each member who sends the text approves it. `stays` says why sentences stay, for each that
- *  `beforeApproving` names and has no reason for; one that isn't asked about is `sentence_unknown`. Rung: reversible. */
+ *  sends nothing; each member who sends the text approves it. Of what `BeforeApproving` names, `stays` says why each sentence
+ *  stays that has no reason yet, one that isn't asked about being `sentence_unknown`; and `details` whether each detail is
+ *  left in. Rung: reversible. */
 // canon:vfprv3 — Each filing and communication is approved by the member who sends it, apart from recording the sending
 // canon:33kt9c — Every filing and communication gets the sentence-by-sentence check a case's account gets
 // canon:wh5t51 — A statement of fact the record contradicts is not sent, and a member's own opinion or question is never flagged
@@ -1025,9 +1050,18 @@ export const approveText: Op<
     readonly seen: string;
     readonly credit: Credit;
     readonly stays: readonly { readonly sentence: string; readonly why: Reason }[];
+    readonly details: readonly { readonly words: string; readonly document: string | null; readonly stays: boolean }[];
   },
   { readonly text: OutgoingShown; readonly approval: Approval },
-  ActRefused | TextUnknown | TextMoved | ApproveRefused | SentenceUnknown | StayUnsaid | CreditNotYours,
+  | ActRefused
+  | TextUnknown
+  | TextMoved
+  | ApproveRefused
+  | SentenceUnknown
+  | StayUnsaid
+  | DetailUnknown
+  | DetailUnsaid
+  | CreditNotYours,
   "authored"
 > = approveTextImpl;
 /** Takes back the caller's approval of a version, with why. Rung: reasoned. */
@@ -1090,18 +1124,15 @@ export const lettersQuoting: Op<
 > = lettersQuotingImpl;
 /** What a document is called in words that leave the team, as a case would (`Attribution.called` of `intake/sources`): its
  *  file's name, and the address it came from where no person gave it, each `null` for none. Of a private
- *  link (`privateSite` of `slice/renditions`) `address` is the site alone, as `linkKept` says. One in which a telephone
- *  number or street address stands (`contactsInName` of `found/jurisdictions`), and that wasn't itself public, is `null`;
- *  `leftOut` says that it would else be called by one. `here` is what the team's own pages call it, and goes into no
- *  file. Of one the caller may not see all three are `null`. */
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
+ *  link (`privateSite` of `slice/renditions`) `address` is the site alone, as `linkKept` says. Each is given whole, whatever
+ *  of a person stands in it: a letter's file goes besides by `unnamed` of its approval. `here` is what the team's own pages
+ *  call it, and goes into no file. Of one the caller may not see all three are `null`. */
 // canon:877fx6 — Consent is obtained for any source identity a case would reveal
 export type CalledOutside = {
   readonly document: string;
   readonly name: string | null;
   readonly address: string | null;
   readonly linkKept: boolean;
-  readonly leftOut: boolean;
   readonly here: string | null;
 };
 /** Takes at most `FILINGS_PAGE_MAX` documents, and answers what each is called, in their order. */
@@ -1310,7 +1341,7 @@ export type OwnersToldCode =
  *  `recordTextSent`, `takeBackApproval` or a new version, back where a sending is taken back. Nobody is told in the
  *  place of a member who left: whoever sends approves for themself.
  *
- *  Second, a To-do for an owner of the action's project for whom `otherwise` of `beforeApproving` holds something: one for
+ *  Second, a To-do for an owner of the action's project for whom `otherwise` of `BeforeApproving` holds something: one for
  *  each of the first two codes, each rule told an instance; and of the third, naming nothing, for one who didn't approve it
  *  themself, where by their sight what it rests on moved; and of the fourth, naming nothing, where they see the count; while the latest version has an approval standing, by whomever, the
  *  text isn't sent and its action goes on. It goes by that owner's own sight, and says what the text's page says to them.

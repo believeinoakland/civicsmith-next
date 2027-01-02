@@ -25,7 +25,7 @@ import type { BlankKept } from "./write.ts";
 const reads = (language: string): boolean => primaryOf(language) === "en";
 const VIEW = "In our view: ";
 /** What a sentence has before its words, where it is an item of a list or a heading. */
-const LEAD = /^(?:(?:[-*•–—]|\p{N}+[.)]|#{1,6})[ \t]+)?/u;
+export const LEAD = /^(?:(?:[-*•–—]|\p{N}+[.)]|#{1,6})[ \t]+)?/u;
 
 /** What a text states with each opinion saying that it is one. An opinion that stands within what the record fills a blank
  *  with stays as it is, since those words are the record's. */

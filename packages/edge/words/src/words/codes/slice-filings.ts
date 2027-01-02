@@ -44,6 +44,7 @@ type Met = Codes<
   | At<Filings.Approval, "gone">
   | Extract<At<Filings.Approval, "stamp.author.level">, "cover">
   | At<AnswerOf<typeof Filings.compareCopy>, "same">
+  | At<Filings.DetailTold, "is">
 >;
 
 /** What nobody meets, each with why (`UnmetWhy`). */
@@ -106,6 +107,10 @@ export const filings = vocabulary<Met, typeof UNMET>()({
   record: "by the record",
   civicsmith_states: "Stated by Civicsmith, from the evidence",
   statement_moved: "Civicsmith's statement in this file doesn't stand as it was approved, so the file isn't given out.",
+
+  phone: "Reads as a phone number",
+  street_address: "Reads as a street address",
+  email: "Reads as an email address",
 
   words: "Words",
   reason: "Reason",

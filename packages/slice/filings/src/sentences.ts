@@ -14,6 +14,7 @@ import {
   citedNow,
   citeSeen,
   determinationWhole,
+  primaryOf,
   type SentenceChecked,
   type StatedAs,
   type TextCite,
@@ -34,7 +35,8 @@ import {
   wordsWritten,
   writtenBy,
 } from "./held.ts";
-import { seemsFact } from "./opinion.ts";
+import { LEAD, seemsFact } from "./opinion.ts";
+import { asksOnly } from "./phrasings.ts";
 import { pointedIn, reasonKey } from "./pointing.ts";
 import { sentencesOf } from "./splitting.ts";
 import { sentenceState } from "./stands.ts";
@@ -50,13 +52,24 @@ type Told<K extends string> = Outcome<never, K, OffendingItems>;
 // ---- as they are read ----
 
 /** One sentence of a version as it stands now, but for how it stands to the record, which has to be waited for: what a
- *  member said of it, `null` for nothing; why it is pointed out; and whether what they said covers every reason. */
+ *  member said of it, `null` for nothing; how it is stated, and that it only asks for something (`statedAs`); why it is pointed out; and whether what they said covers every reason. */
 export type SentenceRead = {
   readonly words: string;
   readonly mark: MarkHeld | null;
+  readonly as: StatedAs;
+  readonly asks: boolean;
   readonly pointed: readonly C.PointedOut[];
   readonly covers: boolean;
 };
+/** How a sentence is stated: as a member said, and else as fact. One that only asks for something is what the team does, but
+ *  where a member states it as a fact and cites something for it, or as an opinion or a question. What it cites nothing
+ *  for it is asked about all the same, whoever marked it so: a page gives back with a sentence how it was told. */
+function statedAs(words: string, mark: MarkHeld | null, language: string): Pick<SentenceRead, "as" | "asks"> {
+  const as = mark?.as ?? "fact";
+  const isOpen = as === "own_doing" || (as === "fact" && (mark?.cites ?? []).length === 0);
+  const asks = isOpen && asksOnly(words.replace(LEAD, ""), primaryOf(language));
+  return { as: asks ? "own_doing" : as, asks };
+}
 /** The sentences of a version as the call may read them, none where its words are gone. At once, so that an approval is
  *  judged by it in its own transaction. */
 export function sentencesRead(eyes: Eyes, of: VersionHeld): readonly SentenceRead[] {
@@ -73,7 +86,7 @@ export function sentencesRead(eyes: Eyes, of: VersionHeld): readonly SentenceRea
     const reasons = pointed.get(key) ?? [];
     const covered = mark === null || mark.resolved === null ? null : new Set(mark.covered.map(reasonKey));
     return {
-      ...{ words: sentence, mark, pointed: reasons },
+      ...{ words: sentence, mark, ...statedAs(sentence, mark, of.language), pointed: reasons },
       covers: sentenceState(reasons.map(reasonKey), covered) !== "pointed_out",
     };
   });
@@ -112,52 +125,65 @@ export const accusesOf = (accused: ReturnType<typeof accusedIn>, sentence: strin
   const found = accused.get(sentenceKey(sentence));
   return found === undefined ? [] : found;
 };
-/** Whether what the check finds is told of a sentence stated so: an opinion and a question need nothing that bears them
- *  out. */
+/** Whether what the check finds is told of a sentence stated so: an opinion, a question and one that only asks for
+ *  something need nothing that bears them out. */
 // canon:wh5t51 — A statement of fact the record contradicts is not sent, and a member's own opinion or question is never flagged
-const isAskedOf = (as: StatedAs, code: NonNullable<C.SentenceShown["faults"]>[number]["code"]): boolean =>
-  (as !== "opinion" && as !== "question") || (code !== "sentence_unsupported" && code !== "sentence_fact_not_cited");
+const isAskedOf = ({ as, asks }: SentenceRead, code: NonNullable<C.SentenceShown["faults"]>[number]["code"]): boolean =>
+  (as !== "opinion" && as !== "question" && !asks) ||
+  (code !== "sentence_unsupported" && code !== "sentence_fact_not_cited");
 /** A sentence as its page reads it, with the first word that nothing shows, for which its approver is asked why it stays
  *  (`lacks`), and the small number of people by race or the like that it says and may not (`smallCount` of
  *  `slice/filing-facts`): both `null` too for one that can't be checked for the call. */
-type SentenceFound = {
+export type SentenceFound = {
   readonly shown: C.SentenceShown;
   readonly lacks: string | null;
   readonly smallCount: string | null;
 };
+/** What had to be waited for of a version's sentences: how each stands to what it cites, and that as the call reads it. */
+export type SentencesJudged = {
+  readonly found: readonly SentenceChecked[];
+  readonly cites: readonly (readonly TextCite[])[];
+};
 /** The sentences of a version as its page reads them; none where its words are gone. */
 export const sentencesShown = async (eyes: Eyes, of: VersionHeld): Promise<readonly C.SentenceShown[]> =>
-  (await sentencesFound(eyes, of)).map(({ shown }) => shown);
-export async function sentencesFound(eyes: Eyes, of: VersionHeld): Promise<readonly SentenceFound[]> {
+  (await sentencesFound(eyes, of)).sentences.map(({ shown }) => shown);
+/** The same with what was waited for, which the same call may give back for the same version while nothing that it rests
+ *  on moved (`given`): it is then not asked again, and all else is read anew. */
+// canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
+export async function sentencesFound(
+  eyes: Eyes,
+  of: VersionHeld,
+  given: SentencesJudged | null = null,
+): Promise<{ readonly sentences: readonly SentenceFound[]; readonly judged: SentencesJudged }> {
   const read = sentencesRead(eyes, of);
   const spared = notAsked(eyes, of);
-  const asked = read.map(({ words, mark }) => ({
-    ...{ words, as: mark?.as ?? "fact", cites: mark?.cites ?? [] },
+  const asked = read.map(({ words, mark, as, asks }) => ({
+    ...{ words, as, cites: mark?.cites ?? [], ...(asks && { asks }) },
     shown: spared.get(sentenceKey(words)) ?? [],
   }));
-  const found = await checked(eyes.sight, asked, of.language);
-  const cites = await citesOf(eyes, asked);
+  const judged = given ?? {
+    found: await checked(eyes.sight, asked, of.language),
+    cites: await citesOf(eyes, asked),
+  };
+  const { found, cites } = judged;
   const text = textHeld(eyes.state, of.text);
   if (text === null) throw new TypeError("filings: a version of no text");
   const accused = accusedIn(eyes, of, text.purpose);
-  return read.map((one, place): SentenceFound => {
+  const sentences = read.map((one, place): SentenceFound => {
     const { faults, lacks, smallCount, whole } = found[place] as SentenceChecked;
     if (!whole) eyes.withheld = true;
     const shown = {
-      ...{ words: one.words, as: one.mark?.as ?? "fact" },
+      ...{ words: one.words, as: one.as },
       cites: cites[place] ?? [],
-      faults: whole ? faults.filter(({ code }) => isAskedOf(one.mark?.as ?? "fact", code)) : null,
-      seems: seemsFact(
-        eyes,
-        { words: one.words, as: one.mark?.as ?? "fact", cites: one.mark?.cites ?? [] },
-        of.language,
-      ),
+      faults: whole ? faults.filter(({ code }) => isAskedOf(one, code)) : null,
+      seems: seemsFact(eyes, { words: one.words, as: one.as, cites: one.mark?.cites ?? [] }, of.language),
       pointed: one.pointed,
       accuses: accusesOf(accused, one.words),
       resolved: resolvedShown(eyes, of.act, one),
     };
     return { shown, lacks: whole ? lacks : null, smallCount: whole ? smallCount : null };
   });
+  return { sentences, judged };
 }
 
 /** Whether a version says, over a count that the call sees, a small number of people by race or the like that no text may

@@ -429,6 +429,9 @@ export type ApprovalHeld = {
   /** When the project's stake in the stamp was declared, `null` where it declares none; its words are a slot. */
   readonly stakeSince: Instant | null;
   readonly basis: string;
+  /** The documents that the file may call by a name that holds a detail of somebody, each with a print of that name
+   *  (`details.ts`); `null` for an approval given before that was asked. */
+  readonly named: Readonly<Record<string, string>> | null;
   readonly takenBack: C.FilingsActId | null;
   readonly state: ApprovalState;
 };
@@ -468,6 +471,7 @@ export function approvalsHeld(state: State, text: string): readonly ApprovalHeld
       stamp: stampOf(state, row),
     },
     ...{ print: jsonOf<Print>(row.print), stakeSince: textOf(row.stake_since) as Instant | null },
+    named: jsonOrNull<Readonly<Record<string, string>>>(row.named),
     ...{ basis: String(row.basis), takenBack: textOf(row.taken_back) as C.FilingsActId | null },
   }));
   const states = approvalStates(read.map((one) => ({ ...one, takenBack: one.takenBack !== null })));

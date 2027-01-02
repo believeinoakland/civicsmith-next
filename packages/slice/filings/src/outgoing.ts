@@ -31,10 +31,11 @@ import { ENTITY_ID, entityOf } from "@civicsmith/substrate-entities";
 import { EVENT_ID, eventKnownAs, eventOf, knownBy } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import { passageElsewhere } from "./as-sent.ts";
-import { basisMoved, basisSeen, type RestsUpon, restsOnWithdrawn } from "./basis.ts";
+import { basisMoved, basisNow, basisSeen, type RestsUpon, restsOnWithdrawn } from "./basis.ts";
 import type { ArgsOf } from "./declare.ts";
 import { FILINGS_MAX, FILINGS_PAGE_MAX } from "./declare.ts";
 import { slotsDrawn } from "./derive.ts";
+import { unnamedIn } from "./details.ts";
 import { Eyes, type TextSeen, textSeen } from "./eyes.ts";
 import { blanksGiven } from "./from-record.ts";
 import {
@@ -62,7 +63,7 @@ import {
 import { citesUnder, piecesListed, printedWith, type VersionOf } from "./lines.ts";
 import { notCurrent, placedFrom, placedIn, placedShown, statementsMoved } from "./placed.ts";
 import { phrasingsHeld, reasonKey } from "./pointing.ts";
-import { sentencesRead, sentencesShown } from "./sentences.ts";
+import { type SentenceFound, type SentencesJudged, sentencesFound, sentencesRead } from "./sentences.ts";
 import { digestsTold, fingerprintsTold, isApprovalGood, sentNow, versionSent } from "./standing.ts";
 import { orderAfter, positionAt, State } from "./state.ts";
 import { staysShown } from "./stays.ts";
@@ -88,6 +89,21 @@ export function latestOf(state: State, text: TextHeld): VersionOf {
   const version = versionsHeld(state, text.text).at(-1);
   if (version === undefined) throw new TypeError("filings: a text with no version");
   return { text, version };
+}
+/** The sentences of a version as they stood to the record, which had to be waited for, and by what that was judged. */
+export type Checked = {
+  readonly version: number;
+  readonly basis: string;
+  readonly judged: SentencesJudged;
+  readonly sentences: readonly SentenceFound[];
+};
+/** They are not asked again where the same call gives back what it was told of the same version and nothing that this
+ *  rests on moved since (`before`). */
+export async function checkedNow(eyes: Eyes, of: VersionOf, before: Checked | null = null): Promise<Checked> {
+  const { version } = of.version;
+  const basis = basisNow(eyes.state, upon(eyes, of));
+  const given = before?.version === version && before.basis === basis ? before.judged : null;
+  return { version, basis, ...(await sentencesFound(eyes, of.version, given)) };
 }
 /** How a version reads to a call now: which it is, why each of its sentences is pointed out, and how all it rests on
  *  stands, as far as the call may see. It holds no words. */
@@ -338,9 +354,19 @@ export function approvalShown(eyes: Eyes, of: VersionOf, held: ApprovalHeld): C.
         : { says: stake.words, since: stakeSince };
   const ended = held.takenBack === null ? null : actHeld(state, held.takenBack);
   const why = ended === null ? null : eyes.written(ended.act, "why");
+  const shown = fileShown(eyes, of, held);
+  const printed = shown.file ?? shown.left;
   return {
     ...{ approval, version: held.version, by, at, fingerprint: told ? held.fingerprint : null },
-    ...fileShown(eyes, of, held),
+    ...shown,
+    unnamed:
+      printed === null
+        ? []
+        : unnamedIn(
+            eyes,
+            held,
+            printed.exhibits.map(({ piece }) => piece.document),
+          ),
     // The stamp's digest is of the whole file, what its lines print too.
     stamp: {
       ...held.stamp,
@@ -423,13 +449,17 @@ function templateOf(state: State, { text, version }: VersionOf) {
 /** A version of a text whole, as a call may see it. What is waited for is waited for around the rest, so that all but
  *  how each sentence stands to the record is of one moment, and `seen` of that one too. */
 // canon:0c0fxw — Preparing and sending: choose the act, fill from the record, check, approve, send, record
-export async function outgoingShown(eyes: Eyes, of: VersionOf): Promise<C.OutgoingShown> {
+export async function outgoingShown(
+  eyes: Eyes,
+  of: VersionOf,
+  before: Checked | null = null,
+): Promise<{ readonly text: C.OutgoingShown; readonly checked: Checked }> {
   const { state } = eyes;
   const { text, version } = of;
   // Asked first, since it may write; and a page is read by one that an act can give back.
   state.secret();
   const claims = await claimsRead(eyes.sight);
-  const sentences = sentencesShown(eyes, version);
+  const checking = checkedNow(eyes, of, before);
   const words = eyes.writtenIn(version);
   const printed = printedWith(eyes, of);
   const { template, profiles } = templateOf(state, of);
@@ -466,27 +496,31 @@ export async function outgoingShown(eyes: Eyes, of: VersionOf): Promise<C.Outgoi
         : null,
     seen: seenNow(eyes, of),
   };
-  return { ...shown, sentences: await sentences, withheld: eyes.withheld };
+  const checked = await checking;
+  const sentences = checked.sentences.map((one) => one.shown);
+  return { text: { ...shown, sentences, withheld: eyes.withheld }, checked };
 }
-/** The same of a version by its number, `null` for the latest; `null` where the call sees none of that. */
-export async function shownTo(state: State, ctx: CallContext, id: unknown, number: number | null) {
+/** A version of a text by its number, `null` for the latest, as a call reaches it; `null` where it sees none of that. */
+export function versionReached(state: State, ctx: CallContext, id: unknown, number: number | null) {
   const seen: TextSeen | null = textSeen(state, ctx, id);
   if (seen === null) return null;
   const version =
     number === null
       ? latestOf(state, seen.text).version
       : versionsHeld(state, seen.text.text).find((one) => one.version === number);
-  return version === undefined ? null : outgoingShown(seen.eyes, { text: seen.text, version });
+  return version === undefined ? null : { eyes: seen.eyes, of: { text: seen.text, version } satisfies VersionOf };
 }
-/** The answer of an act that has just written to a text. */
-export async function nowShown(state: State, ctx: CallContext, id: C.TextId, number: number): Promise<C.OutgoingShown> {
-  const shown = await shownTo(state, ctx, id, number);
-  if (shown === null) throw new TypeError("filings: a text just written is not seen");
-  return shown;
-}
-export async function readOutgoingRun(state: State, ctx: CallContext, args: ArgsOf<typeof C.readOutgoing>) {
-  const text = await shownTo(state, ctx, args.text, args.version);
-  return text === null ? refuse("text_unknown") : accept({ text });
+/** The answer of an act that has just written to a text, with how its sentences were found `before` it wrote. */
+export async function nowShown(
+  state: State,
+  ctx: CallContext,
+  id: C.TextId,
+  number: number,
+  before: Checked | null = null,
+): Promise<C.OutgoingShown> {
+  const reached = versionReached(state, ctx, id, number);
+  if (reached === null) throw new TypeError("filings: a text just written is not seen");
+  return (await outgoingShown(reached.eyes, reached.of, before)).text;
 }
 
 /** The letters that hold words of a document, as far as a call sees them: whether each was sent, and whether an approval of

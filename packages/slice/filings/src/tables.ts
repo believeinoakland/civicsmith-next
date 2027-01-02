@@ -144,7 +144,9 @@ export const COVERED = table(
  *  declared; by what the words approved are known in a copy once a passage of them is removed (`Print`); how all the
  *  text rests on stood; and the act that took it back. The approved file is a slot. Of a version that isn't sent, the
  *  stamp's digest of its file goes with the words, and the fingerprint of those and the print are then kept under a
- *  secret (`MARK_KEY`), since it may be sent yet. A stamp by the author's cover says so and not which: with the act's
+ *  secret (`MARK_KEY`), since it may be sent yet; and `named`, the documents that its file may call by a name in which a
+ *  home address or the like stands, each with a print of that name under a secret, `NULL` of one given before that was
+ *  asked. A stamp by the author's cover says so and not which: with the act's
  *  author beside it a copy of the team's record would pair the two. Which it was is asked of the roster at each read. */
 // canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
 // canon:0mywrp — Only administrators, and the member themselves, see cover and handle together
@@ -165,6 +167,7 @@ export const APPROVAL = table(
           sql`UPDATE ${t} SET stamp = json_remove(stamp, '$.author.name') WHERE json_extract(stamp, '$.author.level') = 'cover'`,
         ],
       },
+      { step: 3, statements: (t) => [sql`ALTER TABLE ${t} ADD COLUMN named TEXT`] },
     ],
   },
 );

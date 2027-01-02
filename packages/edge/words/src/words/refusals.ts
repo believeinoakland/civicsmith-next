@@ -2383,6 +2383,14 @@ export const REFUSALS = {
     "A sentence says a number under ten, and it cites something that rests, or once rested, on a count of people by race, sex, age or the like in a list that isn't known to have been public, or on a workbook, of which that can't be told.",
     "Say “fewer than ten”, give a wider group, or count in a list that was public. Where a workbook counted in such a list, have Civicsmith count in the list itself, without the workbook. A number that counts something else goes into a sentence of its own that cites what shows it. Each sentence is named here.",
   ],
+  exhibit_lists_people: [
+    "An exhibit lists people by race, sex, age or the like, and isn't known to have been public.",
+    "Use a list that was public, or give figures in its place: ten or more, or “fewer than ten”. The exhibit goes once no sentence rests on it, nor the action itself. Each such document is named here.",
+  ],
+  detail_unsaid: [
+    "The letter tells of an address, a phone number or an email address, and you haven't said whether to leave it in; or you took one out that stands in its words or in a stake printed with it.",
+    "Say of each that it stays. To take one out of the letter's words, change the letter; out of a stake, change the stake. The name of a document you can leave out here. Each is named here.",
+  ],
   sentence_unknown: [
     "The letter has no such sentence, or one is named twice.",
     "Read it again as it now stands, then decide.",
@@ -4312,6 +4320,10 @@ export const OWNERS_REFUSALS = {
       "These words say whether somebody followed a rule, call somebody a liar, guilty or the like, or give themselves out as Civicsmith's. No member says that: the evidence shows what happened, and Civicsmith states whether a rule was followed.",
       "Say what happened and what shows it: not that the clerk failed to post a notice, but that none was posted; not that the manager lied, but what was said, on which day, and what the record shows. In a theory for a lawyer, write \"whether\". Words you quote must stand, in quotation marks, in a passage that a determination of this packet was made on. A document recorded as what your team sent, or a copy of it, can't be quoted: if it was recorded so by mistake, take that entry back and record the letter itself. Where a reply repeats your letter's words, quote more of the reply, with words of its own. If a quotation is still refused, leave it out, and name the document for the lawyer to read.",
     ],
+    sentence_small_count: [
+      "These words say a number under ten, and something that the packet is about rests, or once rested, on a count of people by race, sex, age or the like in a list that isn't known to have been public, or on a workbook, of which that can't be told. Nothing in a packet says what a number counts, so one that counts something else is refused too.",
+      "Say “fewer than ten”, give a wider group, or leave the number out and name the document: the lawyer gets each document whole. Or count in a list that was public. Where a workbook counted in such a list, have Civicsmith count in the list itself, without the workbook.",
+    ],
   },
   action: {
     claim_unknown: [
@@ -4328,6 +4340,10 @@ export const OWNERS_REFUSALS = {
     level_unknown: ["That is not a level at which laws are made.", "Choose one of those offered."],
   },
   filings: {
+    detail_unknown: [
+      "The letter tells of no such address, phone number or email address, or one is named twice.",
+      "Read it again as it now stands, then decide.",
+    ],
     words_accuse: [
       "These words say whether somebody followed a rule, call somebody a liar, guilty or the like, or give themselves out as Civicsmith's. No member says that: the evidence shows what happened, and Civicsmith states whether a rule was followed.",
       "Say what happened and what shows it: not that the clerk failed to post a notice, but that none was posted; not that the manager lied, but what was said, on which day, and what the record shows. In a letter you may quote a document that says it: in quotation marks, in a sentence that cites the reply, the finding or the determination it belongs to. A document recorded as what your team sent, or a copy of it, can't be quoted: if it was recorded so by mistake, take that entry back and record the letter itself. Where a reply repeats your letter's words, quote more of the reply, with words of its own.",
