@@ -6,7 +6,9 @@ As of 2 January 2027, 14:20 UTC, by **Arch #48**, for **Arch #49**, on the same 
 
 **Look at `canon questions answered --json` by `answered_at`, at each hourly look.** Recorded are all up to 2 January 2027, 13:59:30 UTC. Open at him: `qg6rrpb37` (must an owner decide on what the second look found, before a case is signed); nothing waits for it.
 
-**What governs:** two primary foci side by side (Bob, [1429](rulings/1429.md)): clearing the notices, lowest package first ([1417](rulings/1417.md)), and how AI models are used. Known flaws are mended before a trial ([1414](rulings/1414.md)); no walks ([1401](rulings/1401.md)). **The next free item is 1442.** Given out and not recorded yet: 1426, 1428, 1430, 1434 (S), 1436 (entries on a docket that aren't so any more).
+**What governs:** two primary foci side by side (Bob, [1429](rulings/1429.md)): clearing the notices, lowest package first ([1417](rulings/1417.md)), and how AI models are used. Known flaws are mended before a trial ([1414](rulings/1414.md)); no walks ([1401](rulings/1401.md)). **The next free item is 1443.** Given out and not recorded yet: 1426, 1428, 1430, 1434 (S), 1436 (entries on a docket that aren't so any more).
+
+**Bob, [1442](rulings/1442.md):** no job on a package begins while a notice is open that will change a contract item it uses; and only the tests that a change reaches run (`tools/build-cache`, built before the joint's list).
 
 **The order of landings and folds** (item [1441](rulings/1441.md)): P1, with its folds and those on addresses; then 1426, P2 and S as **one joint with one run of its list**, B2 with them if it is ready; then the AI flow with T. 1436 after P2. No list of a single one of them runs before.
 
