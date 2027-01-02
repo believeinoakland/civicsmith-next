@@ -21,7 +21,7 @@ import { acted, holdUndetermined, marked } from "./cited.ts";
 import { COPY_KINDS, HELD_STATE, NORM_TYPE, PACKAGE_NAME, PASSAGES_MAX, parseDeclareNorm } from "./declare.ts";
 import { tell } from "./feed.ts";
 import { keepMarks, marksToKeep, namedByDeclared } from "./marks.ts";
-import { answered, eventsKnown, holdNames, namedEvents, namedPassages } from "./named.ts";
+import { answered, eventsKnown, holdNames, limitOf, namedEvents, namedPassages } from "./named.ts";
 import { type BoundHeld, basisKnown, boundKnown, holdsKept, normFrom, type PeriodHeld } from "./norms.ts";
 import { accept, refuse } from "./outcome.ts";
 import { detailRefused, textRefused } from "./refusals.ts";
@@ -176,6 +176,8 @@ function copyOf(value: unknown): Judged<C.Copy> {
 // canon:yvha88 — What a period rests on is recorded: a cited passage, or an enactment event
 function boundOf(value: unknown): Judged<BoundHeld> {
   if (!isObject(value) || typeof value.stated !== "boolean") return refuse("arguments_malformed");
+  // One that is stated at an event lost to the call can't be stated anew, as of any event that it doesn't see.
+  if (!value.stated && value.withdrawn === true) return refuse("event_unknown");
   // A bound that went says so as it is read (`PeriodBound`), and is given back as read, which states nothing.
   if (!value.stated)
     return keysAre(value, ["stated"], ["removed"]) ? accept({ stated: false }) : refuse("arguments_malformed");
@@ -456,7 +458,7 @@ function judge(state: NormsState, ctx: CallContext, given: unknown): Judged<Decl
       detail: a.detail,
     });
     if (!judged.ok) return detailRefused(registered.layer, judged.code);
-    ({ detail, names } = eventsKnown(state, ctx, answered(judged.value)));
+    ({ detail, names } = eventsKnown(state, ctx, answered(judged.value, "norm")));
   }
   // A passage the detail names is the norm's own: seen by the caller, and covered by its restriction.
   // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
@@ -521,7 +523,8 @@ const documentsNamed = (d: Declaration): Id<string>[] => {
   return [...new Set(passages.map((one) => one.document as Id<string>))];
 };
 
-/** Writes the declaration judged as the norm's bundle and row, and answers the norm. */
+/** Writes the declaration judged as the norm's bundle and row, and answers the norm. `inText`: whether the limit of its
+ *  target was found in the passage cited for it. */
 // canon:mbtpr6 — A norm is held as content in the record, with its own words, citation, kind, issuer, origin and period
 // canon:395eea — When the text is found, a norm holding it supersedes the cited or not-found entry
 // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
@@ -530,6 +533,7 @@ export function writeNorm<K extends string>(
   ctx: CallContext,
   d: Declaration,
   undetermined: C.PlaceUndetermined,
+  inText: boolean | null,
   taking: C.NormTaking<K> | null,
 ): Outcome<C.Norm, C.SupersessionRefused | C.RestrictionRefused | K> {
   const proposal = taking?.proposal ?? null;
@@ -622,7 +626,7 @@ export function writeNorm<K extends string>(
     const appended = append(tx, NORM, row);
     if (!appended.ok) throw new TypeError(`norms: a norm's row was refused (${appended.code})`);
     keepMarks(state, tx, marks, promoted.bundle);
-    holdNames(tx, promoted.bundle, d.names);
+    holdNames(tx, promoted.bundle, d.names, inText);
     holdUndetermined(tx, promoted.bundle, undetermined);
     tell(tx, at, { norm: promoted.bundle, did: "declared" });
     if (d.supersedes !== null) tell(tx, at, { norm: d.supersedes, did: "superseded" });
@@ -652,6 +656,10 @@ export async function declareNormRun<K extends string = never>(
     if (!judged.ok) return judged;
     const d = judged.value;
     const cites = [...passagesNamed(d.held, d.copy, d.period, d.basis), ...namedPassages(d.names)];
-    return accept({ cites, write: (undetermined) => writeNorm(state, ctx, d, undetermined, taking) });
+    return accept({
+      cites,
+      limit: limitOf(d.detail, d.names),
+      write: (undetermined, inText) => writeNorm(state, ctx, d, undetermined, inText, taking),
+    });
   });
 }

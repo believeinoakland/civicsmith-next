@@ -154,6 +154,9 @@ const within = (part: WorkTaken["part"], kind: unknown, ...ops: readonly unknown
   ...{ kind: kind as WorkTaken["kind"], part, told: null, only: ops as unknown as WorkTaken["only"] },
 });
 const [RECIPE_WORK, TABLE_WORK, LINT_WORK] = ANALYSIS_WORK_KINDS;
+// The third kind, which asks whether two records are of one person, is taken from nobody.
+// canon:m3dd1t — The assistant, where enabled, proposes people, roles and lines, labeled, only at a member's request
+const [PERSON_WORK, LINE_WORK] = ORGANISATIONS_WORK_KINDS;
 /** The kinds of work it takes. Each is the part that is asked for the like of it: what is read out of a document is
  *  extracting; what looks for more is investigating; what a member asks for in their own words, as a follow or a guide
  *  for reading, is asked; the rest is checking and planning, a guide for a procedure among it, whose routes rest on
@@ -165,7 +168,7 @@ export const WORK_TAKEN: readonly WorkTaken[] = [
   // sentence of a limited document could else come as one of the policy's.
   // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
   within("extract", POLICY_STATEMENTS_WORK),
-  ...work("extract", ...OBLIGATIONS_WORK_KINDS, ...ORGANISATIONS_WORK_KINDS, THEME_PLACEMENT_WORK, RESPONSE_WORK),
+  ...work("extract", ...OBLIGATIONS_WORK_KINDS, PERSON_WORK, LINE_WORK, THEME_PLACEMENT_WORK, RESPONSE_WORK),
   ...work("investigate", VERSION_WORK, HYPOTHESIS_WORK),
   ...work("ask", FOLLOW_WORK, STANDING_WORK, ...ofRegisters(REGISTER_WORK), GUIDE_WORK_KINDS[0]),
   ...work("check", GUIDE_WORK_KINDS[1], STEP_WORK, COMPARISON_WORK, ACTION_WORK, FILINGS_WORK, THEORIES_WORK),

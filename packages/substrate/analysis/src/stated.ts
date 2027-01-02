@@ -13,6 +13,7 @@ import {
   type Event,
   eventIdsSeen,
   eventKnownAs,
+  eventLost,
   eventOf,
   eventsListed,
   eventWithdrawn,
@@ -31,14 +32,17 @@ export const restStands = (state: AnalysisState, id: string, at: Instant): boole
   !bundleHeld(state.record, id as Id<string>) || state.standsIn(id, at);
 
 /** Whether the call may see an id that something kept here rests on, as it was read at that instant: an event through
- *  time, one withdrawn as it was till then, and by an id that the call knew it by, or that it had as it was read; anything else through the record; and a document that had gone before, where it could as that went. */
+ *  time, one withdrawn as it was till then, and by an id that the call knew it by, or that it had as it was read; anything else through the record; and a document that had gone before, where it could as that went.
+ *  What rests on one of which all that the call saw was withdrawn as another was joined into it (`eventLost`) is seen still,
+ *  and `restsOnWithdrawn` tells of it. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 function restSeen(state: AnalysisState, ctx: CallContext, id: string, at: Instant, gone: readonly string[]): boolean {
   if (id.startsWith("EVT-")) {
     const event = eventOf(state.time, ctx, id);
     if (event.ok && !event.value.aliases.some((one) => one.startsWith("EVT-"))) return true;
     const isSeen = event.ok || eventWithdrawn(state.time, ctx, id).length > 0;
-    return isSeen && knownBy(state.time, ctx, id as Id<string>, at).length > 0;
+    if (isSeen && knownBy(state.time, ctx, id as Id<string>, at).length > 0) return true;
+    return eventLost(state.time, ctx, id as Id<string>, at) === "withdrawn";
   }
   return gone.includes(id) ? state.saw(ctx, id) : state.sees(ctx, id) && restStands(state, id, at);
 }
@@ -315,7 +319,7 @@ export async function bindingRests(
       if (!facts.delete(id)) continue;
       stated.by(cites.document);
       if ("norm" in act) stated.by(act.norm);
-      else stated.happened(act.event, at);
+      else if ("event" in act) stated.happened(act.event, at);
       if ("event" in from) stated.happened(from.event, at);
     }
     for (const { id, by, cites } of whom.impositions) {
@@ -326,7 +330,7 @@ export async function bindingRests(
     for (const { id, decision, cites, at } of whom.reliances) {
       if (!facts.delete(id)) continue;
       stated.by(cites.document);
-      stated.happened(decision, at);
+      if (decision !== null) stated.happened(decision, at);
     }
     for (const { id, cites } of whom.outside) if (facts.delete(id)) stated.by(cites.document);
   }

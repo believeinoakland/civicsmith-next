@@ -24,7 +24,7 @@ import { PACKAGE_NAME } from "./declare.ts";
 import { fieldsOf, goneNow, type Held, seenHeld, usesSeen } from "./held.ts";
 import { governingOf } from "./matches.ts";
 import { matchedTo } from "./named.ts";
-import { matchSeen } from "./occurrences.ts";
+import { isProhibition, matchSeen } from "./occurrences.ts";
 import { accept } from "./outcome.ts";
 import { canonical, secondOf, text } from "./shapes.ts";
 import type { ObligationsState } from "./state.ts";
@@ -133,10 +133,12 @@ function derived(
 
 /** The events a member's governing matches meet the occurrences with that the call reads of an obligation, as known at the
  *  instant, each by the id it stands under, with who made the match: one that has surely happened by then, or that has no
- *  day. Whoever sees such an event, and not what set its occurrence off, is told of no line. */
+ *  day. Whoever sees such an event, and not what set its occurrence off, is told of no line. Nothing meets a prohibition,
+ *  so what a member matched to one is none of these. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 function metBy(state: ObligationsState, ctx: CallContext, held: Held, asOf: string): Map<string, string> {
   const out = new Map<string, string>();
+  if (isProhibition(fieldsOf(held))) return out;
   for (const { rows, corrects } of matchedTo(state, ctx, held, asOf)) {
     const { match } = governingOf(rows, (one) => matchSeen(state, ctx, one), corrects);
     const isMet = match !== null && match.event !== null && matchCame(state, ctx, match, asOf) === "yes";

@@ -19,6 +19,7 @@ import type {
   Timeline,
   TimelineItem,
 } from "../contract.ts";
+import { ofAsked, standingTo } from "./apart.ts";
 import { days, daysAround, instantKey, isInstantKey, order, startOf, within } from "./dates.ts";
 import {
   parseEventArgs,
@@ -32,6 +33,7 @@ import {
 import {
   attestationSeen,
   concernsSeen,
+  dayToOrder,
   entityHeld,
   eventIdOf,
   eventSeen,
@@ -74,7 +76,7 @@ export function eventFor(
   value: unknown,
 ): Outcome<Event, "arguments_malformed" | "event_unknown" | "when_stale"> {
   if (typeof value !== "string") return refuse("arguments_malformed");
-  const id = standing(state, value);
+  const id = standingTo(state, ctx, value);
   if (id === null) return refuse("event_unknown");
   const view = eventView(state, ctx, id);
   return typeof view === "string" ? refuse(view) : accept(view);
@@ -156,7 +158,7 @@ export async function relationsOfEventsRun(
   if (!args.ok) return args;
   const { events } = args.value;
   if (events.length === 0 || events.length > PAGE_MAX) return refuse("arguments_malformed");
-  const asked = JSON.stringify([...new Set(events.flatMap((id) => standing(state, id) ?? []))]);
+  const asked = JSON.stringify([...new Set(events.flatMap((id) => standingTo(state, ctx, id) ?? []))]);
   const rows = state
     .rows(
       sql`SELECT a.*, f.document AS fact_document, s.marked_at AS stale, i.in_text, f.author AS fact_author, f.method AS fact_method, r.id AS relation, r.from_event, r.to_event, r.author AS related_by, r.made_at AS related_at FROM ${RELATION} r JOIN ${ATTESTATION} a ON a.id = r.attestation LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact LEFT JOIN ${STALE} s ON s.fact = a.dated_fact LEFT JOIN ${IN_TEXT} i ON i.fact = a.dated_fact WHERE r.withdrawn_at IS NULL AND (r.from_event IN (SELECT value FROM json_each(${asked})) OR r.to_event IN (SELECT value FROM json_each(${asked}))) ORDER BY r.seq`,
@@ -366,7 +368,8 @@ export function eventIdsConcerningRun(
   return held === null ? refuse("entity_unknown") : accept(linkedEvents(state, ctx, held, [kind], null));
 }
 
-/** The event an old act's identifier is an alias of, or `null`, as for an event the call may not see. */
+/** The event an old act's identifier is an alias of, or `null`, as for an event the call may not see, and for an act of one
+ *  that is another event to the call than the one it was joined to (`sidesOf`). */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 export async function eventForActRun(
   state: TimeState,
@@ -376,7 +379,9 @@ export async function eventForActRun(
   const args = parseEventForAct(given);
   if (!args.ok) return args;
   const [row] = state.rows(sql`SELECT event FROM ${ALIAS} WHERE act = ${args.value.act}`);
-  return accept({ event: row === undefined ? null : seenStanding(state, ctx, row.event) });
+  const event = row === undefined ? null : seenStanding(state, ctx, row.event);
+  const isOf = event === null || ofAsked(state, ctx, event, event)(args.value.act, "alias");
+  return accept({ event: isOf ? event : null });
 }
 
 /** Who was sent, copied or present, as the attestations the call may see state it. */
@@ -397,7 +402,7 @@ export async function whoWasSentRun(
   const args = parseEventArgs(given);
   if (!args.ok) return args;
   if (typeof args.value.event !== "string") return refuse("arguments_malformed");
-  const id = standing(state, args.value.event);
+  const id = standingTo(state, ctx, args.value.event);
   const view = id === null ? "event_unknown" : eventView(state, ctx, id, true);
   if (id === null || typeof view === "string") return refuse("event_unknown");
   const of = (role: string) => view.participants.filter((part) => part.role === role);
@@ -470,9 +475,10 @@ export async function sequenceRun(
   if (!a.ok) return a;
   const b = eventFor(state, ctx, args.value.b);
   if (!b.ok) return b;
-  // Each when as the call may see it: a day only an attestation it may not see gives orders nothing.
+  // Each when as the call may see it: a day only an attestation it may not see gives orders nothing, nor does one that its
+  // words were found not to give, or on which the event didn't take place.
   // canon:p80hn5 — A fact from a public document follows that document's visibility
-  const dated = order(a.value.when, b.value.when);
+  const dated = order(dayToOrder(state, ctx, a.value.id), dayToOrder(state, ctx, b.value.id));
   // Each "precedes" by what the call may see of the attestation it rests on, as every relation is read.
   // canon:p80hn5 — A fact from a public document follows that document's visibility
   const cited = state
@@ -514,7 +520,7 @@ export function citesOf(state: TimeState, ctx: CallContext, event: Event): reado
  *  by an attestation the call may see, and, where the call doesn't see that event, by the very id that the link names; an entity's events, linked to it by an attestation the call may see. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 function eventsOver(state: TimeState, ctx: CallContext, id: string): readonly EventId[] {
-  const event = standing(state, id);
+  const event = standingTo(state, ctx, id);
   if (event !== null) {
     const linked = linkedEvents(state, ctx, event, null, null);
     if (eventSeen(state, ctx, event)) return [event, ...eventsWithin(state, ctx, event), ...linked];

@@ -30,6 +30,7 @@ import {
   deriveOccurrence,
   type EventRests,
   instantOf,
+  isDuty,
   notOwedOf,
   outsideOf,
   traced,
@@ -273,7 +274,7 @@ export async function startedByEventRun(
           obligation: text(held.row.id) as ObligationId,
           act: fields.performance.act,
           occurrence: occurrence.key,
-          overdue: [occurrence.state, occurrence.transitions.at(-1)?.state].includes("overdue"),
+          overdue: isDuty(fields) && [occurrence.state, occurrence.transitions.at(-1)?.state].includes("overdue"),
         },
       ];
     }),

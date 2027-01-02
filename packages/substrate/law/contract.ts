@@ -27,6 +27,7 @@ import type {
   EffectiveMissing,
   EventUnknown,
   InForceAnswer,
+  InForceUndone,
   KindsClosed,
   NormId,
   NormKind,
@@ -254,7 +255,10 @@ export type ReadingLimit = "not_in_force_answered" | "no_definition_linked" | "r
  *  `relatedRemoved` tells whoever may see a letter, or could see a document since gone, that something read there was removed, and the day, that bore on
  *  whether an exception or a definition was in force on the date (`InForceAnswer.removed`), as its repeal: so one may
  *  be read here, or left out, by what is left. Of the provision itself `inForce` tells it. It is this call's alone, and
- *  empty wherever nothing went. */
+ *  empty wherever nothing went.
+ *
+ *  `undone`, and `relatedUndone` of the exceptions and definitions, absent where there is none, tell which later events
+ *  that had borne on those answers count no more (`InForceUndone` of `substrate/norms`). */
 // canon:tnxf4b — The removal of cited material is never silent
 // canon:9s14ee — Definitions, cross-references and exceptions are referential relations, so a requirement is read with its exceptions
 // canon:s6q2d5 — Law is held at the version in force on the date of an act, at section level, with the standing of the copy
@@ -268,6 +272,8 @@ export type ProvisionReading = {
   readonly definitions: readonly Relation[];
   readonly references: readonly Relation[];
   readonly relatedRemoved: readonly RemovedNote[];
+  readonly undone?: InForceUndone;
+  readonly relatedUndone?: InForceUndone;
   readonly limits: readonly ReadingLimit[];
 };
 

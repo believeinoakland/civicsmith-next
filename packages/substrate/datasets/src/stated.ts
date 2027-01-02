@@ -14,6 +14,7 @@ import {
   datedFactOf,
   type Event,
   eventKnownAs,
+  eventLost,
   eventOf,
   eventsListed,
   eventWithdrawn,
@@ -43,7 +44,10 @@ function goneAmong(state: DatasetsState, ctx: CallContext, ids: readonly string[
 }
 
 /** Whether the call may see an id that something kept here rests on, as it was read at that instant: an event through
- *  time, one withdrawn as it was till then, and by an id that the call knew it by, or that it had as it was read; anything else through the record; and a document that had gone before (`goneAmong`), where it could as that went. */
+ *  time, one withdrawn as it was till then, and by an id that the call knew it by, or that it had as it was read; anything else through the record; and a document that had gone before (`goneAmong`), where it could as that went.
+ *  Of an event of which all that the call saw was withdrawn as another was joined into it (`eventLost`), what rests on it
+ *  is seen still, but where a row names it (`named`): that id is the other's to the call since. */
+// canon:8ghvb1 — Undetermined is a first-class answer
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export function restSeen(
   state: DatasetsState,
@@ -51,12 +55,14 @@ export function restSeen(
   id: string,
   at: Instant,
   gone: readonly string[],
+  named: readonly string[],
 ): boolean {
   if (isEvent(id)) {
     const event = eventOf(state.time, ctx, id);
     if (event.ok && !event.value.aliases.some(isEvent)) return true;
     const isSeen = event.ok || eventWithdrawn(state.time, ctx, id).length > 0;
-    return isSeen && knownBy(state.time, ctx, id as Id<string>, at).length > 0;
+    if (isSeen && knownBy(state.time, ctx, id as Id<string>, at).length > 0) return true;
+    return !named.includes(id) && eventLost(state.time, ctx, id as Id<string>, at) === "withdrawn";
   }
   return gone.includes(id) ? state.saw(ctx, id) : state.sees(ctx, id) && restStands(state, id, at);
 }
@@ -66,10 +72,10 @@ export function restSeen(
 export const restsSeen = (
   state: DatasetsState,
   ctx: CallContext,
-  { rests, gone }: { readonly rests: Rests; readonly gone: readonly string[] },
+  { rests, gone, events }: Pick<UsesRead, "rests" | "gone" | "events">,
   at: Instant,
 ): boolean =>
-  rests.every((statements) => statements.some((ids) => ids.every((id) => restSeen(state, ctx, id, at, gone))));
+  rests.every((statements) => statements.some((ids) => ids.every((id) => restSeen(state, ctx, id, at, gone, events))));
 
 /** What a power that a frozen table of acts tells of was seen by as it was frozen: the ids of `obligationRests`. */
 export type PowerRests = { readonly power: string; readonly on: readonly string[] };
@@ -98,10 +104,10 @@ const powersRest = (state: DatasetsState, ctx: CallContext, powers: Iterable<str
 export function lostOf(
   state: DatasetsState,
   ctx: CallContext,
-  { rests, powers, gone }: Pick<UsesRead, "rests" | "powers" | "gone">,
+  { rests, powers, gone, events }: Pick<UsesRead, "rests" | "powers" | "gone" | "events">,
   at: Instant,
 ): readonly string[] {
-  const isSeen = (id: string) => restSeen(state, ctx, id, at, gone);
+  const isSeen = (id: string) => restSeen(state, ctx, id, at, gone, events);
   /** The documents by which a power went that the call saw till then; none where it is one, or where it didn't. */
   const wentBy = (id: string): readonly string[] => {
     const on = powers.find(({ power }) => power === id)?.on ?? [];
@@ -151,10 +157,17 @@ export class Stated {
   }
 
   /** A value told by what an id names: an event by the id that whoever makes the table knows it by, so that they see their
-   *  table still once two events that were joined are parted. The table's own cells name the one that stands, for everybody
-   *  alike. */
+   *  table still once two events that were joined are parted, where it names no other. */
   by(id: string): void {
     this.#hold([[isEvent(id) ? eventKnownAs(this.#state.time, this.#ctx, id as Id<string>) : id]]);
+  }
+
+  /** An event that a cell names, which is the one that stands, for everybody alike: where whoever makes the table knows it
+   *  by another id, it is told by both, so that once the two are parted nobody reads there the id of one they never knew. */
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  named(event: string): void {
+    this.by(event);
+    this.#hold([[event]]);
   }
 
   /** A value told by any one of these, each the ids it takes to see it. One that takes none, as a member's testimony, is

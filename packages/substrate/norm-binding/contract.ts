@@ -179,6 +179,7 @@ import type {
   ForceUnknown,
   HeldMalformed,
   HeldPortion,
+  InForceUndone,
   InquiryUnseen,
   Issuer,
   KindUnregistered,
@@ -444,16 +445,21 @@ export const partTaken: (value: unknown) => PartTaken | null = partTakenImpl;
  *  (a held norm, with the portion of it that adopts where one was named, or a dated event), the passage of the act that states it, when it starts (a date or an event), how much of
  *  the norm it takes in (as not recorded, of one from before that was asked), its
  *  kind's detail (a standard's edition, local amendments and mode), the member, the instant, the reason, the proposal
- *  it takes up (`null` too to a viewer who may not see that proposal), and its withdrawal or `null`. */
+ *  it takes up (`null` too to a viewer who may not see that proposal), and its withdrawal or `null`. Its act or its start is
+ *  `withdrawn` where that is an event of which all that the call saw was withdrawn as another was joined into it
+ *  (`eventLost` of `substrate/time`), which is named nowhere: whether the adoption had begun can't be told. */
 // canon:gak90s — The adopting act is a held norm or a dated event the record holds, and the adoption starts at a date or an event
 // canon:nxfm3b — An adoption cites the passage of the adopting act that states it, and the adopting body is that act's issuer
 export type Adoption = {
   readonly id: BindingFactId;
   readonly norm: NormId;
   readonly body: EntityId;
-  readonly act: { readonly norm: NormId; readonly path?: PortionPath | null } | { readonly event: EventId };
+  readonly act:
+    | { readonly norm: NormId; readonly path?: PortionPath | null }
+    | { readonly event: EventId }
+    | { readonly withdrawn: true };
   readonly cites: CitedPassage;
-  readonly from: { readonly date: string } | { readonly event: EventId };
+  readonly from: { readonly date: string } | { readonly event: EventId } | { readonly withdrawn: true };
   readonly takes: PartTaken;
   readonly detail: JsonValue;
   readonly proposal: ProposalId | null;
@@ -562,14 +568,14 @@ export const recordImposition: Op<
 > = recordImpositionImpl;
 
 /** That an office relied on a policy or a commitment to justify one of its decisions: its id, the norm, the office, the
- *  decision, as an event, the passage in which the office does so, the member, the instant, the reason, and its withdrawal
+ *  decision, as an event, `null` for one that was lost to the call (`Adoption`), the passage in which the office does so, the member, the instant, the reason, and its withdrawal
  *  or `null`. */
 // canon:eznhp2 — An office that relied on a policy for one decision is held to it in its others
 export type Reliance = {
   readonly id: BindingFactId;
   readonly norm: NormId;
   readonly body: EntityId;
-  readonly decision: EventId;
+  readonly decision: EventId | null;
   readonly cites: CitedPassage;
   readonly by: Actor;
   readonly at: Instant;
@@ -814,11 +820,16 @@ export const binds: (
   },
 ) => Outcome<BindingRead, NormUnknown | EntityUnknown | DateMalformed> = bindsImpl;
 
+/** What `bindsAt` answers: as `binds`; and, absent where there is none, `undone`, each later event that counts no more for
+ *  the call (`InForceUndone` of `substrate/norms`) and had reversed or amended what an adoption rests on, or what a norm or
+ *  a law does, by which that was answered. `binds` doesn't tell it. */
+export type BindsAtTold = BindingRead & { readonly undone?: InForceUndone };
+
 /** Takes a norm, a body and a date, and answers whether the norm, asked whole, binds the body then, as `binds` does. */
 // canon:np67qm — The binding answer is binds, benchmark or undetermined, each naming what it rests on
 export const bindsAt: Op<
   { readonly norm: string; readonly body: string; readonly date: string },
-  BindingRead,
+  BindsAtTold,
   ArgumentsMalformed | NormUnknown | EntityUnknown | DateMalformed,
   "look"
 > = bindsAtImpl;

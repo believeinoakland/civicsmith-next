@@ -7,9 +7,11 @@ import type { Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { type Row, sql } from "@civicsmith/kernel-store";
 import type { CitedPassage, DocumentId, PositionMalformed } from "@civicsmith/substrate-entities";
+import type { EventId } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import { NAMES_MAX, parseNamesOfNorms, parseNormsIn, parseVersionsOf } from "./declare.ts";
-import { forceFrom, knownFrom } from "./facts.ts";
+import { eventsNamed } from "./declare-norm.ts";
+import { forceFrom, knownFrom, namedBy, TABLE_OF } from "./facts.ts";
 import { endedBy, inForceOf, supersededBy, versionRows } from "./inforce.ts";
 import {
   forceSeen,
@@ -29,9 +31,9 @@ import {
 } from "./norms.ts";
 import { accept, refuse } from "./outcome.ts";
 import { WHOLE } from "./portions.ts";
-import { calendarDate, json, text } from "./shapes.ts";
+import { calendarDate, canonical, json, text } from "./shapes.ts";
 import { type Asker, madeAt, NO_SIGHT, NormsState, placeOf } from "./state.ts";
-import { FORCE, KNOWN, PORTION } from "./tables.ts";
+import { FORCE, KNOWN, NORM, PORTION } from "./tables.ts";
 import { othersOf } from "./taken-back.ts";
 
 type Answer<T, Codes extends string> = Promise<Outcome<T, Codes, OffendingItems>>;
@@ -75,6 +77,24 @@ export const normDocuments = (
     if (held.state === "cited") return documentsOf(state, ctx, row, held.citedBy === null ? [] : [held.citedBy]);
     return textKnown(state, ctx, row) ? [...documentsOf(state, ctx, row, held.text)].sort() : [];
   });
+
+/** The events that norms, and the relations and overrides of norms, name as kept, each with when that was recorded. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export const normEvents: typeof C.normEvents = (norms, of) => {
+  const state = NormsState.of(norms).serve();
+  const asked = canonical(of as never);
+  const told = (row: Row, events: readonly string[]) =>
+    events.map((event) => ({ event: event as EventId, at: madeAt(row) }));
+  const ofNorms = state
+    .rows(sql`SELECT * FROM ${NORM} WHERE id IN (SELECT value FROM json_each(${asked})) ORDER BY id`)
+    .flatMap((row) => told(row, eventsNamed(json(row.period), row.basis === null ? null : json(row.basis))));
+  const ofFacts = (["relation", "override"] as const).flatMap((kind) =>
+    state
+      .rows(sql`SELECT * FROM ${TABLE_OF[kind]} WHERE id IN (SELECT value FROM json_each(${asked})) ORDER BY id`)
+      .flatMap((row) => told(row, namedBy(kind, row).events)),
+  );
+  return [...ofNorms, ...ofFacts];
+};
 
 export function normHeld(norms: C.Norms, norm: unknown, date: string): C.NormHeld | null {
   const state = NormsState.of(norms).serve();

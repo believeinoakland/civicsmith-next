@@ -17,7 +17,7 @@ import { accept, must } from "./outcome.ts";
 import { Reading, type Stated } from "./reading.ts";
 import { asJson, json, text } from "./shapes.ts";
 import { runIn, type SumsState } from "./state.ts";
-import { axesOf, sumRefused, type Taken, take, unsaidIn } from "./sums.ts";
+import { axesOf, judgedAmong, sumRefused, type Taken, take, unsaidIn } from "./sums.ts";
 import { DETECTOR_RESULT, DETECTOR_VERSION, DETECTORS_RUN } from "./tables.ts";
 
 /** The consumer's phase, after the kernel's own. */
@@ -55,6 +55,15 @@ const FACT_FIELDS: TableInput["fields"] = [
 /** A result as its row holds it: the version and when it was found stand in columns of their own. */
 export type HeldNoticed = Omit<Noticed, "version" | "found">;
 
+/** What a reader has to see for a result to be shown, as its row holds it: the facts that it read and what they adjust;
+ *  and what the run was told that each of these concerned, and each other fact of the subject that might be one payment
+ *  with one of them but for that, where it concerned anything. */
+// canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
+export type HeldRests = {
+  readonly facts: readonly MoneyFactId[];
+  readonly concerned: readonly (readonly [MoneyFactId, readonly Id<string>[]])[];
+};
+
 /** A held figure as the amount cell a recipe reads: the figure itself, already read and held as canonical decimals, so it
  *  is never read again as text in any locale; its currency stands in its own field. */
 // canon:xn3q5q — A figure two locales would read differently, with no locale stated, is undetermined
@@ -80,7 +89,8 @@ const boundFact = (figure: Stated, fact: MoneyFact): { readonly [field: string]:
 
 /** A subject of a run: the figures it groups within one set of the summation rule's axes, by a key that puts the groups
  *  in an order that stays; the part of the population that lies in the same, or can't be told not to, which `among`
- *  names; and which facts of all that the subject groups may state one payment, though nobody has said so. */
+ *  names; and of all that the subject groups, which facts may state one payment, though nobody has said so, and the
+ *  figures that concern anything, by which alone two are told apart that else might. */
 type Subject = {
   readonly subject: string;
   readonly key: string;
@@ -88,6 +98,7 @@ type Subject = {
   readonly among: string;
   readonly population: () => readonly Stated[];
   readonly unsaid: () => readonly (readonly MoneyFactId[])[];
+  readonly concerning: () => readonly Stated[];
 };
 
 /** Whether a figure whose period isn't placed, or whose bounds aren't known, may lie in a group's period: it can't be told
@@ -99,6 +110,18 @@ function mayLieIn(figure: Stated, group: Stated): boolean {
   if (other === null) return false;
   const compared = comparePeriods(one, other);
   return "refused" in compared || compared.same !== "no";
+}
+
+/** Of the figures given, and those that they adjust, the ones that concern an event, an entity or a line. */
+const concerningIn = (reading: Reading, figures: Iterable<Stated>): readonly Stated[] =>
+  [...judgedAmong(reading, figures)].filter(({ states }) => states.some(({ fact }) => fact.concerns.length > 0));
+
+/** Whether two figures might be one payment but for what they concern, as far as their kind, phase, currency and period
+ *  tell: only money tells it whole, so this holds too of some that it tells apart by something else. */
+function mightBeOne(a: Stated, b: Stated): boolean {
+  const [one, other] = [a.states[0]?.fact, b.states[0]?.fact];
+  if (one === undefined || other === undefined || one.kind !== other.kind || one.phase !== other.phase) return false;
+  return one.figure.currency === other.figure.currency && (mayLieIn(a, b) || mayLieIn(b, a));
 }
 
 /** Adds to the list under a key. */
@@ -176,6 +199,7 @@ function subjectsOf(
   const groups = new Map<string, Subject & { readonly figures: Set<Stated> }>();
   const whole = new Map<string, Stated[]>();
   const open = new Map<string, readonly (readonly MoneyFactId[])[]>();
+  const concerning = new Map<string, readonly Stated[]>();
   for (const { figure, axes, among } of of)
     for (const subject of under(figure)) {
       put(whole, subject, figure);
@@ -192,6 +216,11 @@ function subjectsOf(
         unsaid: () => {
           const known = open.get(subject) ?? unsaidIn(reading, whole.get(subject) ?? []);
           open.set(subject, known);
+          return known;
+        },
+        concerning: () => {
+          const known = concerning.get(subject) ?? concerningIn(reading, whole.get(subject) ?? []);
+          concerning.set(subject, known);
           return known;
         },
       };
@@ -212,7 +241,7 @@ type Result = {
   readonly grouped: string;
   readonly noticed: HeldNoticed;
   readonly undetermined: string | null;
-  readonly rests: readonly MoneyFactId[];
+  readonly rests: HeldRests;
 };
 
 /** A version's parameters by name, or `null` where one states nothing any more, so that the version states no
@@ -236,7 +265,7 @@ function statedIn(state: SumsState, version: Row): Readonly<Record<string, Figur
 function evaluateSubject(
   version: Row,
   stated: Readonly<Record<string, Figure>> | null,
-  { subject, key: grouped, figures, unsaid }: Subject,
+  { subject, key: grouped, figures, unsaid, concerning }: Subject,
   reading: Reading,
   taken: Taken,
   population: TableInput,
@@ -254,6 +283,21 @@ function evaluateSubject(
   const of = subject.startsWith("MNY-") ? (counted[0]?.fact.id ?? subject) : subject;
   const key = sha256(canonicalJson({ detector, version: Number(version.version), subject: of, inputs }));
   const shown = (figure: unknown) => canonicalJson(asJson(figure) ?? null);
+  const rests = (): HeldRests => {
+    const facts = reading.withAdjusted(inputs);
+    // One of those that it is asked of alike.
+    const own = new Map(concerningIn(reading, figures).map((one) => [`${axesOf(one)}${one.periodKey}`, one]));
+    const beside =
+      own.size === 0 ? [] : concerning().filter((one) => [...own.values()].some((mine) => mightBeOne(mine, one)));
+    const told = [...new Set([...facts, ...beside.flatMap(({ ids }) => ids)])];
+    return {
+      facts,
+      concerned: told.flatMap((id) => {
+        const concerns = reading.fact(id)?.concerns ?? [];
+        return concerns.length === 0 ? [] : [[id, concerns] as const];
+      }),
+    };
+  };
   const result = (derivation: string, undetermined: string | null): Result => ({
     key,
     grouped,
@@ -266,7 +310,7 @@ function evaluateSubject(
       level: "meaning" as const,
     },
     undetermined,
-    rests: reading.withAdjusted(inputs),
+    rests: rests(),
   });
   const undetermined = (why: string) => result(`undetermined=${why}`, why);
   const refused = sumRefused(taken, "nothing_counts");
@@ -411,7 +455,7 @@ async function runVersion(
     for (const { key, grouped, noticed, undetermined, rests } of results.values())
       runIn(
         tx,
-        sql`INSERT INTO ${DETECTOR_RESULT} (result_key, detector, version, subject, grouped, noticed, undetermined, rests, made_at) VALUES (${key}, ${detector}, ${number}, ${noticed.subject}, ${grouped}, ${canonicalJson(noticed as unknown as JsonValue)}, ${undetermined}, ${canonicalJson(rests as unknown as JsonValue)}, ${state.now()}) ON CONFLICT (result_key) DO UPDATE SET grouped = excluded.grouped, made_at = CASE WHEN noticed IS excluded.noticed THEN made_at ELSE excluded.made_at END, noticed = excluded.noticed, undetermined = excluded.undetermined WHERE noticed IS NOT excluded.noticed OR grouped IS NOT excluded.grouped`,
+        sql`INSERT INTO ${DETECTOR_RESULT} (result_key, detector, version, subject, grouped, noticed, undetermined, rests, made_at) VALUES (${key}, ${detector}, ${number}, ${noticed.subject}, ${grouped}, ${canonicalJson(noticed as unknown as JsonValue)}, ${undetermined}, ${canonicalJson(rests as unknown as JsonValue)}, ${state.now()}) ON CONFLICT (result_key) DO UPDATE SET grouped = excluded.grouped, made_at = CASE WHEN noticed IS excluded.noticed THEN made_at ELSE excluded.made_at END, noticed = excluded.noticed, undetermined = excluded.undetermined, rests = excluded.rests WHERE noticed IS NOT excluded.noticed OR grouped IS NOT excluded.grouped OR rests IS NOT excluded.rests`,
       );
     for (const row of runIn(
       tx,

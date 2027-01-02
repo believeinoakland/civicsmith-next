@@ -27,7 +27,7 @@ import {
   deriveOccurrence,
   governingMatch,
   instantOf,
-  isOwed,
+  isDuty,
   type SourceForce,
   timedFromTrigger,
   traced,
@@ -88,8 +88,8 @@ function latestBy(
  *  of its rule. There is none where no due date can be counted, for the same reason on the first day and the last. */
 function walksOf(state: ObligationsState, ctx: CallContext, held: Held, asOf: Instant, until: number): readonly Walk[] {
   const fields = fieldsOf(held);
-  // Nothing falls due under a power, and going through one would only end a page of what does sooner.
-  if (!isOwed(fields)) return [];
+  // Nothing falls due under a power or a prohibition, and going through one would only end a page of what does sooner.
+  if (!isDuty(fields)) return [];
   const today = dayOf(state, asOf);
   const from = windowStart(state, held, today);
   const ahead = lastAhead(state, fields, today);

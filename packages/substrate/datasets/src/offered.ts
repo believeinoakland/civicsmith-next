@@ -28,6 +28,8 @@ import type {
   TableWhole,
 } from "../contract.ts";
 import {
+  declarationsOf,
+  isReadSeen,
   isSupersessionSeen,
   isTableKept,
   rowsOf,
@@ -37,13 +39,13 @@ import {
   tableRow,
   takeUpRun,
 } from "./datasets.ts";
-import { accountOf, drawRow, sampleOf, setRow, standingsOf, UNDETERMINED_CAPTURE } from "./drawing.ts";
+import { accountOf, drawRow, drawSeen, sampleOf, setRow, standingsOf, UNDETERMINED_CAPTURE } from "./drawing.ts";
 import { accept, refuse } from "./outcome.ts";
 import { standsBy } from "./said.ts";
 import { drawOf, setOf } from "./sets.ts";
 import { text } from "./shapes.ts";
 import { DatasetsState } from "./state.ts";
-import { DATA_TABLE } from "./tables.ts";
+import { DATA_TABLE, DRAW } from "./tables.ts";
 
 export function tableWhole(datasets: Datasets, ctx: CallContext, table: TableKey): Outcome<TableWhole, TableUnknown> {
   const state = DatasetsState.of(datasets).serve();
@@ -75,6 +77,18 @@ const ungraded = (key: string): CountedFacts => ({
   why: "no_capture",
   document: null,
 });
+
+/** A table, by a declaration that the call may see but for the events that its rows name, or a draw from one. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export function countedLost(datasets: Datasets, ctx: CallContext, counted: CountedRef): boolean {
+  const state = DatasetsState.of(datasets).serve();
+  const isSeen = (table: string): boolean =>
+    declarationsOf(state, table).some((row) => state.open(ctx, row.focus) && isReadSeen(state, ctx, row, []));
+  if ("table" in counted) return isSeen(counted.table);
+  if ("set" in counted) return false;
+  const [draw] = state.rows(sql`SELECT * FROM ${DRAW} WHERE key = ${counted.draw}`);
+  return draw !== undefined && drawSeen(state, ctx, draw) && isSeen(text(draw.frame));
+}
 
 // canon:h3d8hy — Each input states the fingerprint of the bytes it was computed over
 // canon:bqt7qs — Each input carries its capture grade, capped by derivation, and the calculation's grade is its weakest input's

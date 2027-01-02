@@ -1,11 +1,12 @@
 // The standing facts about a norm that a call sees, and when an adoption among them starts. When one ends is `src/adoption-ends.ts`.
+import type { Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { Row } from "@civicsmith/kernel-store";
 import type { EventId } from "@civicsmith/substrate-time";
 import { rowSeen } from "./facts.ts";
 import type { FactKind } from "./feed.ts";
 import { held, type Whose } from "./removed.ts";
-import { dayBand, json } from "./shapes.ts";
+import { dayBand, json, text } from "./shapes.ts";
 import type { BindingState } from "./state.ts";
 
 /** The standing facts of the kind about a norm the call sees, for the body or for any, oldest first: each whose own
@@ -34,7 +35,9 @@ export function adoptionStart(
 ): { readonly earliest: string | null; readonly latest: string | null; readonly unadopted: boolean } {
   const start = json<{ date?: string; event?: EventId }>(row.start);
   const dayOf = (event: EventId | undefined) =>
-    event !== undefined && without.has(event) ? null : state.whenOf(ctx, event);
+    event !== undefined && (without.has(event) || !state.seesEvent(ctx, event, madeAt(row)))
+      ? null
+      : state.whenOf(ctx, event);
   const when = start.date === undefined ? dayOf(start.event) : null;
   const stated =
     start.date !== undefined
@@ -46,6 +49,12 @@ export function adoptionStart(
   return { ...stated, unadopted: act.event !== undefined && dayOf(act.event) === null };
 }
 
-/** The events at which an adoption starts or by which it was made. */
-export const adoptionEvents = ({ start, act }: Row): readonly EventId[] =>
-  [start, act].flatMap((one) => json<{ readonly event?: EventId }>(one).event ?? []);
+/** When a fact was recorded. */
+export const madeAt = (row: Row): Instant => text(row.at) as Instant;
+
+/** The events at which an adoption starts or by which it was made, but one that was lost to the call, whose id is another's
+ *  to it since. */
+export const adoptionEvents = (state: BindingState, ctx: CallContext, row: Row): readonly EventId[] =>
+  [row.start, row.act]
+    .flatMap((one) => json<{ readonly event?: EventId }>(one).event ?? [])
+    .filter((event) => !state.isLost(ctx, event, madeAt(row)));

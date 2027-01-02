@@ -49,12 +49,14 @@ export type PeriodHeld = C.DeclarationGiven["period"];
 export type BoundHeld = PeriodHeld["start"];
 
 /** A period's bound as the call may read it, of a norm declared at that instant: one resting on a passage or an event it
- *  may not see reads not stated. */
+ *  may not see reads not stated, and at an event that was lost to it (`isLost`) not stated for that. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 export function boundSeen(state: NormsState, ctx: Asker, bound: BoundHeld, at: Instant): BoundHeld {
   if (!bound.stated) return bound;
   const seen = "event" in bound ? state.seesEvent(ctx, bound.event, at) : state.seesPassage(ctx, bound.cites, at);
-  return seen ? bound : { stated: false };
+  if (seen) return bound;
+  const isLost = "event" in bound && state.isLost(ctx, bound.event, at);
+  return isLost ? { stated: false, removed: [], withdrawn: true } : { stated: false };
 }
 /** A bound, and what a norm was enacted by, with the id by which the call knows an event that either is: as it is answered,
  *  and as it is written. */
@@ -75,7 +77,9 @@ export function periodSeen(state: NormsState, ctx: CallContext, norm: Row): C.Pe
     const bound = boundSeen(state, ctx, period[name], madeAt(norm));
     return bound.stated
       ? boundKnown(state, ctx, bound)
-      : { stated: false, removed: boundRemoved(state, ctx, norm, name) };
+      : "withdrawn" in bound
+        ? bound
+        : { stated: false, removed: boundRemoved(state, ctx, norm, name) };
   };
   return { start: read("start"), end: read("end") };
 }
@@ -166,9 +170,9 @@ function standings(state: NormsState, ctx: CallContext, held: C.Held): C.Passage
   });
 }
 
-/** The norm's detail as the call may read it, its named parts withheld by `normDetailSeen`: what every read answers
- *  and every validator is shown of it. */
-export const normDetail = (state: NormsState, ctx: CallContext, row: Row): JsonValue =>
+/** The norm's detail as the call may read it, its named parts withheld by `normDetailSeen`, and whether the limit of its
+ *  target was found. */
+const detailTold = (state: NormsState, ctx: CallContext, row: Row) =>
   normDetailSeen(
     state,
     ctx,
@@ -178,6 +182,10 @@ export const normDetail = (state: NormsState, ctx: CallContext, row: Row): JsonV
     textStanding(state, row),
     textReadable(state, ctx, text(row.kind), json(row.detail)),
   );
+
+/** The detail alone: what every validator is shown of it. */
+export const normDetail = (state: NormsState, ctx: CallContext, row: Row): JsonValue =>
+  detailTold(state, ctx, row).detail;
 
 /** The passages a norm was declared on whose place could not be told, as the call may read them: none of the held text
  *  where that is kept from the caller. */
@@ -224,7 +232,7 @@ export function normFrom(state: NormsState, ctx: CallContext, row: Row): C.Norm 
     inquiry:
       inquiry !== null && heldAndVisible(state.record, ctx, inquiry as Id<string>).ok ? (inquiry as Id<string>) : null,
     notPublic: notPublicOf(state, ctx, row),
-    detail: normDetail(state, ctx, row),
+    ...detailTold(state, ctx, row),
     passages: standings(state, ctx, held),
     placeUndetermined: undeterminedSeen(state, ctx, row),
     removed: normRemoved(state, ctx, row),

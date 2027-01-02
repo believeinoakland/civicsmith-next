@@ -8,7 +8,14 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import { append, sql } from "@civicsmith/kernel-store";
 import type { EntityId } from "@civicsmith/substrate-entities";
 import type { InForceRead, ObligationSource } from "@civicsmith/substrate-obligations";
-import { type ActHeld, type ActRead, type SourceWords, saidOfActs } from "@civicsmith/substrate-office-acts";
+import {
+  type ActHeld,
+  type ActRead,
+  type SourceWords,
+  type StatementId,
+  saidOfActs,
+  statementKnownBy,
+} from "@civicsmith/substrate-office-acts";
 import { dateGiven, type Event, type eventsConcerning } from "@civicsmith/substrate-time";
 import type { CellUndetermined, CellWhy, ClassBy, Column, FrozenOf, FrozenUses, TableRow } from "../contract.ts";
 import {
@@ -164,7 +171,7 @@ export function takingPart(event: Event, role: "decider" | "subject", stated: St
 
 /** What of an act its event alone says: its id and kind, who took part, and its day, month and year. */
 export function eventCells(event: Event, offices: readonly EntityId[], stated: Stated) {
-  stated.by(event.id);
+  stated.named(event.id);
   stated.dated(event);
   if (event.kindBy !== null) stated.attested(event, [event.kindBy]);
   const named = takingPart(event, "decider", stated);
@@ -195,7 +202,7 @@ type OfficeSaid = { readonly said: string; readonly value: Cell };
 
 const documentOf = (words: SourceWords): string => (words.cites === null ? words.document : words.cites.document);
 
-type Said = SourceWords & { readonly said: string };
+type Said = SourceWords & { readonly id: StatementId; readonly said: string };
 /** The statements that tell what an office said, and how: its own whose words their document's text holds, else those of
  *  others; or that none was found there, or that it can't be told of one (`not_checked`). */
 // canon:8ghvb1 — Undetermined is a first-class answer
@@ -218,34 +225,40 @@ export function tellingOf(all: readonly Said[]): {
   return { said: "not_found", told: all, isTold: false };
 }
 
+/** The ways to see a statement, or word that none is there, each the ids it takes: its document, and with it, where its
+ *  event was joined to another, the documents by which the call knew that event as it was said. */
+type WaysOf = (one: { readonly id: StatementId }, document: string) => readonly (readonly string[])[];
+
 /** What one office said of a part, holding what each statement that a cell is made of was read in. */
 function officeSaid(
   part: ActRead["reason"] | NonNullable<ActRead["decision"]>,
+  waysOf: WaysOf,
   stated: Stated,
   places: Place[],
 ): OfficeSaid {
   if (part.is === "not_looked_for") return { said: "not_looked_for", value: { why: "not_looked_for" } };
   if (part.is === "none_stated") {
-    stated.byAny(part.read.map(({ document }) => [document]));
+    stated.byAny(part.read.flatMap((one) => waysOf(one, one.document)));
     return { said: "none_stated", value: { why: "none_stated" } };
   }
   const { said, told, isTold } = tellingOf(part.statements);
-  stated.byAny(told.map((one) => [documentOf(one)]));
+  stated.byAny(told.flatMap((one) => waysOf(one, documentOf(one))));
   if (!isTold) return { said, value: NOT_SETTLED };
   if ("decided" in part) {
     // Whether the statements agree is told by every one of them, a reported one too.
-    const by = new Map<string, string[][]>();
-    for (const one of part.statements) by.set(one.decided, [...(by.get(one.decided) ?? []), [documentOf(one)]]);
+    const by = new Map<string, (readonly string[])[]>();
+    for (const one of part.statements)
+      by.set(one.decided, [...(by.get(one.decided) ?? []), ...waysOf(one, documentOf(one))]);
     for (const documents of by.values()) stated.byAny(documents);
     // What is made of a text kept inside the team stays there, a decision's code too.
     for (const { cites } of part.statements)
       if (cites !== null) places.push({ document: cites.document, extent: cites.extent as unknown as Extent });
     return { said, value: part.decided === null || part.decided === "differ" ? NOT_SETTLED : part.decided };
   }
-  const by = new Map<string, string[][]>();
+  const by = new Map<string, (readonly string[])[]>();
   for (const one of told) {
     if (one.words === null) continue;
-    by.set(one.words, [...(by.get(one.words) ?? []), [documentOf(one)]]);
+    by.set(one.words, [...(by.get(one.words) ?? []), ...waysOf(one, documentOf(one))]);
     places.push({ document: one.cites.document, extent: one.cites.extent as unknown as Extent });
   }
   for (const documents of by.values()) stated.byAny(documents);
@@ -261,8 +274,12 @@ function ofAll(each: readonly OfficeSaid[]): readonly [said: Cell, value: Cell] 
   return [first.said, each.every(({ value }) => sameCell(value, first.value)) ? first.value : NOT_SETTLED];
 }
 
+const idsSaid = (part: ActRead["reason"] | NonNullable<ActRead["decision"]>): readonly StatementId[] =>
+  (part.is === "stated" ? part.statements : part.is === "none_stated" ? part.read : []).map(({ id }) => id);
+
 /** Reads what is stated of acts, and answers for each of them, by the places its askings have in the list, its cells. */
 // canon:0qkhff — That an office stated no reason is a member's word on a document they read
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export function saidReader(
   state: DatasetsState,
   ctx: CallContext,
@@ -273,12 +290,19 @@ export function saidReader(
   const read: ActRead[] = [];
   for (let from = 0; from < acts.length; from += ACTS_MAX)
     read.push(...saidOfActs(state.officeActs, ctx, acts.slice(from, from + ACTS_MAX)));
+  const ids = read.flatMap(({ reason, decision }) => [
+    ...idsSaid(reason),
+    ...(decision === null ? [] : idsSaid(decision)),
+  ]);
+  const known = statementKnownBy(state.officeActs, ctx, ids);
+  const waysOf: WaysOf = ({ id }, document) =>
+    known.get(id)?.map((documents) => [document, ...documents]) ?? [[document]];
   return (at, withDecision) => {
     const of = at.flatMap((i) => read[i] ?? []);
-    const [reasonSaid, reason] = ofAll(of.map((one) => officeSaid(one.reason, stated, places)));
+    const [reasonSaid, reason] = ofAll(of.map((one) => officeSaid(one.reason, waysOf, stated, places)));
     if (!withDecision) return { reason_said: reasonSaid, reason };
     const [decisionSaid, decision] = ofAll(
-      of.flatMap((one) => (one.decision === null ? [] : [officeSaid(one.decision, stated, places)])),
+      of.flatMap((one) => (one.decision === null ? [] : [officeSaid(one.decision, waysOf, stated, places)])),
     );
     return { reason_said: reasonSaid, reason, decision_said: decisionSaid, decision };
   };

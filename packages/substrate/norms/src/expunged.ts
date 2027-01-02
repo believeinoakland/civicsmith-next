@@ -32,6 +32,7 @@ import { type FactKind, namedBy, TABLE_OF } from "./facts.ts";
 import { tell } from "./feed.ts";
 import { materialConsumer } from "./follow-material.ts";
 import { marksConsumer } from "./marks.ts";
+import type { PartHeld } from "./named.ts";
 import { factIndex } from "./norms.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { canonical, isObject, json, text } from "./shapes.ts";
@@ -266,12 +267,17 @@ function without(row: Row, { columns }: Holder, document: string, parts: readonl
     const held = row[column] ?? null;
     if (held !== null) now[column] = canonical(bared(json(held), document));
   }
-  // A detail's part stands from then on where what it stated went, so that every reader is told nothing is there.
+  // A detail's part stands from then on where what it stated went, so that every reader is told nothing is there; and what
+  // was found of a target's limit goes with the target.
   if (row.names !== undefined)
     now.names = canonical(
-      json<readonly C.DetailPart[]>(row.names).map((part) => {
+      json<readonly PartHeld[]>(row.names).map(({ inText, ...part }) => {
         const isGone = part.rests.some((one) => isWorded(one, document));
-        return { ...part, ...(isGone && { at: statedAt(part.at) }), rests: bared(part.rests as never, document) };
+        return {
+          ...part,
+          ...(isGone ? { at: statedAt(part.at) } : inText !== undefined && { inText }),
+          rests: bared(part.rests as never, document),
+        };
       }) as never,
     );
   if (parts.length > 0) now.detail = canonical(parts.reduce(emptied, json<JsonValue>(row.detail)));
@@ -307,7 +313,7 @@ function takeRows(state: NormsState, tx: Transaction, went: ExpungedDocument): v
   for (const [{ table, row }, subjects] of keys)
     if (table === DETAIL_NAMES)
       for (const subject of subjects) {
-        const names = json<readonly C.DetailPart[]>(runIn(tx, row(subject))[0]?.names);
+        const names = json<readonly PartHeld[]>(runIn(tx, row(subject))[0]?.names);
         const resting = names.filter(({ rests }) => rests.some((one) => isWorded(one, document)));
         parts.set(
           subject,

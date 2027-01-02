@@ -10,6 +10,7 @@ import {
   knownThroughOf,
   type Norm,
   type NormId,
+  normEvents,
   normOf,
   overridesAt,
   type Relation,
@@ -18,12 +19,12 @@ import {
   takenBack,
   versionInForce,
 } from "@civicsmith/substrate-norms";
-import { eventOf, limitedTo, seenOrGone } from "@civicsmith/substrate-time";
+import { type EventId, eventOf, limitedTo, seenOrGone } from "@civicsmith/substrate-time";
 import type { InForceRead, ObligationFields } from "../contract.ts";
 import { attestedIn, isDayIn, type PortionAt } from "./behind.ts";
 import { bindingBehind, type KeptEvent, type NormSource, type Owed } from "./displaced.ts";
 import { actsOn, endedBy, endingNorms, endReader } from "./ended.ts";
-import { waysKnown } from "./event-keys.ts";
+import { isLost, waysKnown } from "./event-keys.ts";
 import { type Gone, goneSeen, inForceOn, periodOf, turnsOf } from "./held.ts";
 import { isWithdrawn } from "./occurrences.ts";
 import { type DatedBy, datedBeside, datedBy, eventSeen, idsIn, type Rests } from "./rests.ts";
@@ -222,6 +223,11 @@ export function forceBehind(
     events.add(event);
     keep(event, at);
   };
+  const lost = new Set<string>();
+  /** What a norm, a relation or an override goes by that was lost to the call (`isLost`), by the id that it was kept by. */
+  const takeLost = (of: NormId | Relation["id"]): void => {
+    for (const one of normEvents(state.norms, [of])) if (isLost(state, ctx, one)) lost.add(one.event);
+  };
   const listed = state.listedBy(ctx);
   if (!("answer" in read)) return { documents, norms: beside, events: [], withdrawn: [], portions: [] };
   const portions: PortionAt[] = [];
@@ -256,14 +262,16 @@ export function forceBehind(
   };
   /** What says when a version began: its stated bound, and the two captures that it rests on, which may shut out a day that
    *  the bound doesn't. */
-  const startOf = ({ period: { start }, basis, at }: Norm): readonly string[] => {
+  const startOf = ({ id, period: { start }, basis, at }: Norm): readonly string[] => {
     const captures = basis !== null && "captures" in basis ? basis.captures.map((one) => one.document) : [];
+    if (!start.stated && start.withdrawn === true) takeLost(id);
     if (!start.stated) return captures;
     if (!("event" in start)) return [start.cites.document, ...captures];
     take(start.event, at);
     return captures;
   };
-  const endOf = ({ period: { end }, at }: Norm): readonly string[] => {
+  const endOf = ({ id, period: { end }, at }: Norm): readonly string[] => {
+    if (!end.stated && end.withdrawn === true) takeLost(id);
     if (!end.stated) return [];
     if (!("event" in end)) return [end.cites.document];
     take(end.event, at);
@@ -273,10 +281,11 @@ export function forceBehind(
     const relations = relationsAt(state.norms, ctx, id, "temporal");
     return (relations.ok ? relations.value : []).filter(({ to }) => to.norm === id);
   };
-  const takeAct = ({ from, cites, effective, at }: Relation): void => {
+  const takeAct = ({ id, from, cites, effective, at }: Relation): void => {
     documents.push(cites.document);
     beside.push(from.norm);
-    if (effective !== null && "event" in effective) take(effective.event, at);
+    if (effective === null) takeLost(id);
+    else if ("event" in effective) take(effective.event, at);
   };
   /** The event of something that is passed over, but where the documents that tell of that thing give its day, since
    *  whoever sees them reads it. */
@@ -431,6 +440,7 @@ export function forceBehind(
         documents.push(override.cites.document);
         beside.push(by.norm);
         // Whoever doesn't know the event that ended it isn't told of it either, and reads the same.
+        if ("withdrawn" in override.until) takeLost(override.id);
         if (!("event" in override.until)) continue;
         if (isOver) events.add(override.until.event);
         else take(override.until.event, override.at);
@@ -446,7 +456,10 @@ export function forceBehind(
     const binding = bindingBehind(state, ctx, by, obligor as NonNullable<Owed["obligor"]>);
     documents.push(...binding.documents);
     for (const event of binding.events) events.add(event);
-    for (const { event, at } of binding.kept()) keep(event, at);
+    for (const { event, at } of binding.kept()) {
+      keep(event, at);
+      if (isLost(state, ctx, { event: event as EventId, ...(at !== null && { at }) })) lost.add(event);
+    }
     for (const id of binding.norms) leading.add(id);
     // By which section one is imposed, taken in or adopted: what displaces that counts, and a later version or a correction
     // of the law, by which it isn't known whether that section says so still.
@@ -493,7 +506,7 @@ export function forceBehind(
     documents: [...new Set(documents)].sort(),
     norms: [...new Set([...beside, ...named])].sort(),
     events: dated,
-    withdrawn: [...new Set(withdrawn)].sort(),
+    withdrawn: [...new Set([...withdrawn, ...lost])].sort(),
     portions,
   };
 }

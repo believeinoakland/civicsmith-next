@@ -23,7 +23,7 @@ import {
 export const Cases = casesObject({
   // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
   // canon:2pb6vf — A member may freeze the held uses of powers they may see, or the acts that a duty covers, into a table, one row per act; a machine never does
-  "a table that was frozen of two events joined is still told, once they are parted, to who knew one of them alone":
+  "a table frozen of two events joined is read by who knew one of them alone while they are one, and not once they are parted":
     async (s) => {
       const w = await world(s);
       const { events, power } = await heldUses(w, ["discretion"]);
@@ -45,7 +45,9 @@ export const Cases = casesObject({
         );
       assert.deepEqual(await acts(), [hidden.id], "a row names the one that stands");
       await wrote(w, partEvents, { event: his, theirs: [], reason: "They are two." });
-      assert.deepEqual(await acts(), [hidden.id]);
+      const reads = (ctx?: typeof w.ctx.bo) => act(w, readTable, { table: table.key, after: null, limit: 9 }, ctx);
+      assert.equal((await reads(w.ctx.bo)).ok, false, "it names one that he never knew");
+      assert.ok((await reads()).ok, "who knew both reads it still");
     },
 
   // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see

@@ -11,7 +11,7 @@ import {
   signOut,
 } from "@civicsmith/kernel-credentials";
 import { canonicalJson, type Id, type JsonValue, type Outcome, type Sha256Hex } from "@civicsmith/kernel-grammar";
-import { admitCaller, type BrowserHint, type CallContext, describeOp, offered, serve } from "@civicsmith/kernel-ops";
+import { admitCaller, type BrowserHint, type CallContext, describeOp, offered } from "@civicsmith/kernel-ops";
 import { writeCompleteEdition } from "@civicsmith/slice-case-document";
 import { importedDocument } from "@civicsmith/slice-import";
 import {
@@ -396,7 +396,7 @@ async function ask(instance: Instance, request: Request, asked: Loose): Promise<
   const from = (name: string) => headers.get(name) ?? undefined;
   const { credential } = presented(headers);
   const takesMark = TAKES_MARK.has(asked.op) && isObject(asked.args);
-  const said = await serve(instance.ops, {
+  const said = await instance.answers({
     op: asked.op,
     args: takesMark ? { ...(asked.args as Loose), browser: cookieIn(headers, BROWSER_COOKIE) } : asked.args,
     dryRun: asked.dryRun,

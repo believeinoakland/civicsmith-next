@@ -162,7 +162,9 @@ export function apartFrom(view: StandardView, { given: { norm, whom }, names }: 
                 words: together(said("screen.standard.relied"), gapless, entityNamed(names, is.body)),
                 end: act(OPS.withdrawBinding, asWithdrawal(is.id)),
                 beneath: [
-                  together(said("screen.standard.relied-for"), gapless, eventNamed(names, is.decision)),
+                  is.decision === null
+                    ? null
+                    : together(said("screen.standard.relied-for"), gapless, eventNamed(names, is.decision)),
                   passageNamed(names, placed(is.cites, is.placeUndetermined)),
                   recordedBy(is.by, is.at),
                   written(is.reason),

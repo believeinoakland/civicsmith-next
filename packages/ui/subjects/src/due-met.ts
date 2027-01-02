@@ -102,14 +102,26 @@ const UNSETTLED: readonly (string | null)[] = [
   "event_withdrawn",
   "paid_amount_not_found",
 ];
+type Evidence = Occurrence["evidence"][number];
+/** Whether a calculation counts for the time it was worked out for. */
+const isCounting = ({ current, when }: Evidence): boolean => current && when !== null;
+/** Whether a time is one of a prohibition, which nothing meets, as far as how it stands tells it. */
+export const isKeptUntold = ({ reason }: Pick<Occurrence, "reason">): boolean => reason === "kept_untold";
+/** Whether a calculation was held against a prohibition by the prohibition's own rule. What came of it is for whoever opens it
+ *  to read: no page says whether a prohibition was kept. */
+// canon:5wvpvb — "Overdue" raises a question, shown as "Noticed" with its derivation, and never asserts a violation
+export const isHeldAgainst = (one: Pick<Occurrence, "reason" | "evidence">): boolean =>
+  isKeptUntold(one) && one.evidence.some((each) => isCounting(each) && each.meets !== null);
 /** What a time says of what met it. */
 type Met = Pick<Time, "match" | "matchTakenBack" | "matched" | "met" | "evidence" | "state" | "reason">;
 /** What a member said to have met it, who said so, when and why, called what met it only where it did, since it may be
- *  still to come; else what had been said and was taken back, by whom and why; and the calculation it was measured by. */
+ *  still to come; else what had been said and was taken back, by whom and why; and the calculation it was measured by. Nothing
+ *  met a prohibition: each calculation worked out for it is told, and none as what met it. */
 // canon:nee22w — Matching an event to an occurrence is a member's act, recorded with who, when and why, and correctable by a later act that keeps the earlier one
 // canon:kqg8pf — A measured occurrence may cite a calculation as its evidence
 export function metBy({ match, matchTakenBack: back, matched, met, evidence, state: is, reason }: Met): View | null {
-  const counting = evidence.filter(({ current, when }) => current && when !== null);
+  const counting = evidence.filter(isCounting);
+  const isUntold = isKeptUntold({ reason });
   // Only one by which the duty's own rule is met says what met it; a figure that isn't judged by that is told as such.
   // Beside a match it is what met it where the duty was met on its day, and that isn't the day of the event matched.
   const isOnItsDay = match !== null && matched?.is === "read" && matched.value.when?.value === met?.value;
@@ -119,12 +131,14 @@ export function metBy({ match, matchTakenBack: back, matched, met, evidence, sta
       : counting.find(({ meets, when }) => meets === true && (match === null || when?.value === met.value));
   // Where nothing met it by now, one that says that the rule is met tells of days that aren't over.
   const isWaiting = is === "pending" || is === "overdue" || UNSETTLED.includes(reason);
-  const unjudged =
-    measured === undefined && (match === null || isWaiting)
+  const unjudged = isUntold
+    ? counting
+    : measured === undefined && (match === null || isWaiting)
       ? counting.filter(({ meets }) => meets === null || (meets === true && isWaiting))
       : [];
   if (match === null && back === undefined && measured === undefined && unjudged.length === 0) return null;
-  const isByMatch = match !== null && (match.exception !== null || (met !== null && measured === undefined));
+  const isByMatch =
+    match !== null && !isUntold && (match.exception !== null || (met !== null && measured === undefined));
   return facts([
     ...(match === null
       ? []
@@ -148,7 +162,12 @@ export function metBy({ match, matchTakenBack: back, matched, met, evidence, sta
           ],
         ] as const)),
     ...unjudged.map(({ calculation, meets }) => {
-      const what = meets === null ? "screen.due-date.worked-out-unjudged" : "screen.due-date.worked-out-so-far";
+      const what =
+        meets === null
+          ? "screen.due-date.worked-out-unjudged"
+          : isUntold
+            ? "screen.due-date.worked-out-held"
+            : "screen.due-date.worked-out-so-far";
       return ["screen.due-date.worked-out", link(calculationAt(calculation), said(what))] as const;
     }),
   ]);
@@ -157,13 +176,20 @@ export function metBy({ match, matchTakenBack: back, matched, met, evidence, sta
 // ---- saying what met it ----
 
 const DAY = 86_400_000;
+/** The days that a time may fall on, as they are held; none where that isn't known. */
+const duesOf = (due: Occurrence["due"]): readonly string[] =>
+  (!("due" in due) ? [] : "candidates" in due.due ? due.due.candidates : [due.due]).map((one) =>
+    typeof one === "string" ? one : one.value,
+  );
+/** Whether a time is still to come: that of a prohibition, which nobody waits for, by its day alone. */
+export const isToCome = (one: Occurrence, today: string): boolean =>
+  one.state === "pending" || (isKeptUntold(one) && duesOf(one.due).some((each) => (daysOf(each)?.[1] ?? "") >= today));
 /** The first day from which events are listed: that of the event which set it off, unless it was due before that, as a
  *  notice of a meeting is; else a year before it was due. `null` where neither day is known. */
 // canon:m9j4zm — An occurrence is matched to the events that discharge or miss it
 export function firstDay({ trigger, due }: Pick<Occurrence, "trigger" | "due">, last: string): string | null {
-  const dues = !("due" in due) ? [] : "candidates" in due.due ? due.due.candidates : [due.due];
-  const [by = null] = dues
-    .map((one) => daysOf(typeof one === "string" ? one : one.value)?.[0] ?? "")
+  const [by = null] = duesOf(due)
+    .map((one) => daysOf(one)?.[0] ?? "")
     .filter((one) => one !== "")
     .toSorted();
   const begun = trigger.kind === "event" && trigger.when !== null ? (daysOf(trigger.when.value)?.[0] ?? "") : "";
