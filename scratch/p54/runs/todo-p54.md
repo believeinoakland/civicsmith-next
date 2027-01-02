@@ -40,3 +40,11 @@
 - b39e2fb084 (n04bwzq9w) on br-b2-joint, read by me.
 - removal-question LOWER PART built 0caaa86893; NEEDS A READER (first free place), then its builder a417343ef60d26bd9 goes on: edge/words, ui/shell, ui/document, ui/intake, app/plane. Settle: by_actor, ground in store__locked written, unread.
 - 16:30 removal-question lower part: reader running. L: time.md, entities.md WHOLE (blind readers owed; questions to Arch told; splitEvent flaw notice text in time.md §9 to raise).
+- S head 16e6402ca3 (told joiner). GIVEN TO PORT B: nv5rba03s, nd9mchpzk (understanding), nhwz20pm2 (citing, case-preparation), after the joint.
+- L designs all whole (obligations, money-sums too; analysis waits); one BLIND READER of the four runs (landing-l/read-designs.md). Three questions to Arch.
+- ARCH on L's questions: answers given to the blind reader, which writes them in. AFTER L: job "splits": substrate/money and substrate/analysis, each split, before any slice job that would use them; nqsh977ry weighed there; n47rpg6gh, nkzcjq4c2, nh4n3902f stay open till then. HAND OVER AT HALF, P1 landed or not.
+- removal-question lower part READ c9481a9fee; hole (text quoting two removed docs) closed in held-copies by ids (Arch told, no objection = go); builder a417... goes on to the top.
+- limit-confirm WHOLE a0f5d6cc41; reader of the upper part runs (read-upper.md), then into the joint.
+- 16:50 P1 LIST PASSED WHOLE; main in; PR 1527 open; merge26.sh runs; then tell Arch #49 (needless: 2) and let the joiner take main in.
+- PORT B #36 STOPS; Bob starts #37: send it the joint's head (find its id by list_sessions).
+- L designs READ BLIND, buildable (read-designs.md); L must NOT close ngmcxzp3d, n47rpg6gh, nkzcjq4c2, nh4n3902f. Building L: over claude/br-joint's head, contract commits first, lowest up (#55). HANDOFF WRITER runs (claude/p54-handover).

@@ -20,17 +20,20 @@ Both can be settled now. **Two things differ from the notices:** the rule drawn 
 ```ts
 /** Takes an id of an event that something was kept by, and when, and answers the id to ask of it by: that one; or, where
  *  that event had been joined to another by then and is one apart to the call (`eventWithdrawn`), the other's, if the call
- *  knew that one by then: what is kept since is of both. Asked before `eventOf`, `eventWithdrawn`, `knownBy` and
- *  `eventLost`. Internal: a package names the event by `eventKnownAs` of it. */
+ *  knew that one by then: what is kept since is of both. Of what took the place of something kept before, it is given when
+ *  the first was kept. Asked before `eventOf`, `eventWithdrawn`, `knownBy` and `eventLost`; whoever lists by an event
+ *  leaves out what this answers as another. Internal: a package names the event by `eventKnownAs` of it. */
 export const eventAskedAs: (time: Time, ctx: CallContext, id: Id<string>, at: Instant | null) => Id<string>
 ```
 
 **How it is judged,** by what `src/apart.ts` and `src/ids-seen.ts` have already:
 1. `at` is `null`, the id stands itself, or nothing was joined (`sidesOf` is `null`): the id. So nearly every call costs one look.
-2. Else go up from the id's side (`sideOf`). While that side isn't the one that stands and `at` is after its joining: the next is `sideOf(joined.into)`; if `knownThrough(state, ctx, id, at, next)` has an entry, it is the answer so far. Go on from it.
+2. Else go up from the id's side (`sideOf(id)`). While that side was joined (`joinings.get(side)`) and `at` is after that joining: if `knownThrough(state, ctx, joined.into, at)` has an entry, `joined.into` is the answer so far. Go on from `sideOf(joined.into)`.
 3. The last answer so far, or the id.
 
-Step 2's test is the one by which B's page finds the payment, so the two can't differ. It is needed: to a Bo who sees nothing of B, or came to see B only after the payment, the payment stays one of A, as if nothing had been joined. Without it, it would vanish for him, and that tells of B.
+(reader) The first draft answered `sideOf(joined.into)`, the one that stands. That loses a payment: A into B, the payment kept by A, then B into C, and Bo, who lost A, reads B's paper. C would be answered; `knownBy(C, at)`, asked next, goes by the second joining, which is later than the payment, and lists nothing. So the payment is withheld from him, though B's page has it. By B, the id next above, `knownBy(B, at)` lists B's paper, and `eventOf(B)` reads the one that stands. An id that he never knew is named to nobody, since each package names by `eventKnownAs`.
+
+Step 2's test answers as the one by which B's page finds the payment (`knownBy(A, at, as B)`): for an instant after the joining the two are the same, worked out from `idsSeenBy`, so they can't differ. It is needed: to a Bo who sees nothing of B, or came to see B only after the payment, the payment stays one of A, as if nothing had been joined. Without it, it would vanish for him, and that tells of B.
 
 **The walk.**
 
@@ -42,6 +45,9 @@ Step 2's test is the one by which B's page finds the payment, so the two can't d
 | after it, and Bo sees nothing of B, or saw it only later | of A | step 2 |
 | after it, A the id that was **kept**, B joined in | as today: the id is B's to him | `eventLost` and `knownBy` do that already |
 | A into B into C, he reads C alone | of C | step 2 goes on |
+| A into B, kept, then B into C; he reads B's paper (reader) | of B, which reads as C | step 2 answers the id next above |
+| after it, by Carol, in place of one kept before it: a later determination of a line, a success that replaces one (reader) | of A, all of the line | the instant given is the first one's. Else Bo reads in one line that the older is of a withdrawn event and the newer of B, and knows that A was joined into B |
+| Bo looks at A's own page, where he brings it back (reader) | Carol's payment isn't listed there | it reads as of B now, and there it would show B's day under A. `knownBy(A, at)` still says yes, so the list has to ask this read |
 | after a parting | of A again | A stands by itself |
 | once he brings A back | the one event | nothing is apart any more |
 
@@ -79,7 +85,7 @@ export type FirstAttestation = "first_attestation";
 ```
 and `| FirstAttestation` in `splitEvent`'s refusals. Words for `edge/words`: "That is the first source recorded of this event, and what your team kept of the event stays with it." / "Split the other sources off instead."
 
-**What it doesn't mend,** for splitting at all: whoever sees only what was split off, P2, loses what was matched while it was one event, for that stays under the old id. No refusal can help: the caller may see both and others not. See question 1.
+**What it doesn't mend,** for splitting at all: whoever sees only what was split off, P2, loses what was matched while it was one event, for that stays under the old id. (reader) And so does one who sees P2 and P3 where P1 is hidden from them: Ann, who sees all three, may split P2 off; the other reads the old id by P3 alone from then on, and is told nothing of what was matched between P2 and P3. No refusal can help: the caller may see what others don't. See question 1.
 
 ## 3. The contract items
 
@@ -103,9 +109,9 @@ So 14 with time itself. By item 1442 only the files that reach a changed item ar
 | now | 99,627 |
 | `eventAskedAs` with its comment | + 690 |
 | `FirstAttestation`, and in `splitEvent` | + 294 |
-| together | 100,611: over by 611 |
+| together | 100,611: over by 611; some 200 more with the reader's two sentences in `eventAskedAs` |
 
-**Recommended: shorten first, in comments alone.** 3,257 bytes are `// canon:` lines that stand twice or more; `8vc2p7` alone stands eleven times at 117. Keep it at `eventWithdrawn`, `knownBy` and the new read and take it from the other eight (some 940 bytes), then one of each pair of `72kdx3`, `5qbxm3`, `chgaaz` and `tfvt4k` (some 600). That leaves about **99,050**. Comments aren't counted in what tests rest on, so nobody is due, and `src` cites each key still. br-undo did the same.
+**Recommended: shorten first, in comments alone.** 3,257 bytes are `// canon:` lines that stand twice or more; `8vc2p7` alone stands eleven times at 117. Keep it at `eventWithdrawn`, `knownBy` and the new read and take it from the other eight (some 940 bytes), then one of each pair of `72kdx3`, `5qbxm3`, `chgaaz` and `tfvt4k` (some 600). That leaves about **99,250**. Comments aren't counted in what tests rest on, so nobody is due, and `src` cites each key still. br-undo did the same.
 
 **If it is to be split all the same,** or for the next growth: pass the plain types of "time as the whole team sees it" (`TeamEvent`, `TeamDocument`, `TeamTime`) and of what was put right (`EventBefore`, `EventPutRight`) down to `substrate/event-forms`, which has 10,943 bytes and is made for that: 5,500 bytes, no table and no code. Due then: the ten, and calendar, norms, obligations, norm-answers, register-list, watches. **Not** the proposals, though `substrate/analysis-proposals` looks like the pattern: `TIME_WORK_KIND` and `TimeStart` make 48 due, and a dated fact reads the proposals' table for whom it was drawn (`src/dated-facts.ts:145`), so both sides would work out one fact (BUILDERS 14).
 
@@ -126,7 +132,7 @@ So 14 with time itself. By item 1442 only the files that reach a changed item ar
 
 | Package | Where | How much |
 |---|---|---|
-| money | `eventTold`, src/facts.ts | 1 place; `concernsTold`, `tiesOf`, `together.ts` come through it |
+| money | `eventTold`, src/facts.ts; **and** `factsNamedTo` there, asked of a withdrawn event (reader); `datesRemoved` (src/removed.ts) | 3; `concernsTold`, `tiesOf`, `together.ts` come through the first |
 | organisations | `resolveValidity`, src/validity.ts | 1; `knewEvent` then goes by the same |
 | norms | `seesEvent` and `isLost` have the instant; `whenOf` and `knownAs` don't (src/state.ts) | 2, and some 10 callers, whose rows have it |
 | norm-binding | the same | 2, and some 8 callers |
@@ -136,8 +142,21 @@ So 14 with time itself. By item 1442 only the files that reach a changed item ar
 | **analysis** | not `restSeen`: same answer. `restsOnWithdrawn`, src/withdrawn.ts, once it keeps beside a calculation which events its maker read as withdrawn | 1 and a field |
 | datasets | nothing: `restSeen` answers the same by either id | 0 |
 | **filing-facts** | `isWithdrawn`, `keptEvent` (src/blanks.ts), which have the instant | 2 |
+| **people** (reader) | `eventSeen`, src/sight.ts: a link kept since is withheld from him, not told wrongly | 1 |
 
-Of `slice/determinations`, `norm-answers`, `success-records`, `breach-effects`, `filings`, `action-dates` and `plans` I saw that each asks of a kept id, and didn't walk them. Their notice says "look whether what is kept since the joining is asked by the kept id". For determinations qd3qzv sets a limit: of one made since, whoever had lost the act isn't told which act it is of.
+**The seven slices, walked (reader).** In each case: Bo lost A, A was joined into B, he reads B, and Carol kept something by A since. The one read does for all seven; none needs another item of time.
+
+| Package | Today | Owes |
+|---|---|---|
+| determinations | `actToCall` says "withdrawn" of the act, and B's determination isn't told as B's | everything that takes an act's event with `madeAt`: `isActSeen`, `isActSeenAs`, `isActOfAll`, `actToCall`, `isActLost`, `actUntil` (src/standing.ts), and the reads by `kept.event` in src/reading.ts, acting.ts, saying.ts, removed.ts, comparisons.ts. **By the instant of the line's first determination,** not its own: qd3qzv says that one made since in a line that he knew doesn't tell him which act it is of, and `lineTold` keeps it apart. By its own instant it would stand in one line with the first, one withdrawn and one of B. One function beside `eventNow` (src/spelling.ts) that gives a determination's event to a call, and all go through it |
+| norm-answers | right: a page is of the act asked for, and what was kept since is found by `knownBy(its, at, as)` and told as of that one; A's own page is refused | nothing |
+| success-records | the success reads `withheld`, with no matter | `successShown` and the list's `eventKnown(about.id)` (src/successes.ts), 2; of one that replaces another, the first's instant. `eventIs` goes by determinations |
+| breach-effects | right: a cure's document is told to be the office's by the papers of an event, before any joining, whenever the cure was linked; a later act goes by determinations | nothing. `eventWithdrawnAt` takes the id that a caller worked out |
+| filings | what filled a blank is called withheld | `sourceSeen` and `sourceKnown` (src/outgoing.ts), with the version's instant, 2 |
+| action-dates | the date reads as by an event out of sight, and has no day | the basis as a call reads it: `hidesEvent` (src/eyes.ts), `dueSeen`, `isUnfound`, `goneOf` (src/stands.ts), `basisKnown`, and `knewEvent` of a proposal (src/proposals.ts). Best once, where a date is taken up for a call, with `date.at` |
+| plans | the option's date is withheld | `sawThen` and `knew` (src/sight.ts), `counted` and `asKnown` (src/option-dates.ts), src/removed.ts, all with `statedAt`, which is already when the basis was last given |
+
+`slice/projects` `measurements` (src/readers.ts) asks the same with an instant: 1 place.
 
 **For `splitEvent`:** `edge/words`, the two sentences, **in L itself** (its test goes through every code). Nobody else.
 
@@ -146,7 +165,7 @@ Of `slice/determinations`, `norm-answers`, `success-records`, `breach-effects`, 
 New, `test/workers/asked-as.cases.ts`:
 1. Bo, A lost, B read: kept before, in the same second, after; `at` `null`.
 2. The same after, where Bo sees nothing of B, and where he first saw B later: A.
-3. Three joined; parted again; brought back.
+3. Three joined; parted again; brought back. (reader) Among them: kept between the two joinings, with Bo reading the middle one's paper: the id answered is the middle one's, and `knownBy` of it has his paper.
 4. Carol, and somebody who sees all: always the id given.
 
 New, `test/workers/split-first.cases.ts`:
@@ -164,9 +183,9 @@ New, `test/workers/split-first.cases.ts`:
 
 ## 9. For Arch
 
-1. **What was kept by who sees only the part split off is lost to them** (section 2, end). It needs "until when" beside `since` in `eventIdsSeen`, which five packages read. *Recommended:* a flaw notice on `splitEvent`, weight 2, "before a screen splits an event", and not in L. Text: "Whoever sees only what was split from an event loses what was matched to it before: that stays under the old id, which they no longer see, and the duty reads overdue to them. `splitEvent` refuses the first source, which keeps it for who sees that one alone. Should: a splitting is told by `eventIdsSeen` as a joining is, until when the two were one."
-2. **Shorten or split?** *Recommended:* shorten (section 4). 
-3. `ntp0jstd3`'s text is to be corrected as it closes: "the first that the call sees".
+1. **What was kept by who sees only the part split off is lost to them** (section 2, end). It needs "until when" beside `since` in `eventIdsSeen`, which five packages read. **Arch: yes, a notice of weight 2** (reader: raised, wider than drawn here, onto `ngmcxzp3d` of `eventIdsSeen`, where the mend lies; the canon adds a flaw to the open notice of its item, and on `splitEvent` that is `ntp0jstd3`, which L closes).
+2. **Shorten or split?** **Arch: shorten** (section 4).
+3. `ntp0jstd3`'s text is corrected as it closes: "the first that the call sees". **Arch: yes.**
 
 **For Bob: nothing.** 8vc2p7, 8ghvb1, qd3qzv and hwv8dh settle it.
 

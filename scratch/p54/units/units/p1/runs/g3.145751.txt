@@ -28,3 +28,24 @@ ran and passed: packages/slice/filings/test/people-counts.test.ts
 ran and passed: packages/slice/filings/test/quoted-again.test.ts
 ran and passed: packages/slice/filings/test/quoted-sent.test.ts
 ran and passed: packages/slice/filings/test/owners-told.test.ts
+ran and passed: packages/slice/filings/test/quoted-short.test.ts
+ran and passed: packages/slice/filings/test/quoted.test.ts
+ran and passed: packages/slice/filings/test/readers.test.ts
+ran and passed: packages/slice/filings/test/sentences.test.ts
+ran and passed: packages/slice/filings/test/small-kept.test.ts
+ran and passed: packages/slice/filings/test/stands.test.ts
+ran and passed: packages/slice/filings/test/small-told.test.ts
+ran and passed: packages/slice/filings/test/stays.test.ts
+ran and passed: packages/slice/filings/test/templates.test.ts
+ran and passed: packages/slice/filings/test/texts.test.ts
+ran and passed: packages/slice/filings/test/told-otherwise.test.ts
+ran and passed: packages/slice/filings/test/typed-blanks.test.ts
+ran and passed: packages/slice/filings/test/withdrawn-alike.test.ts
+ran and passed: packages/slice/filings/test/stating.test.ts
+Passed: 173 tasks in 0.0 minutes
+  173 had passed before (0 from the shared cache, 173 from this machine's)
+  0 ran, 0 failed
+  40 new passes kept for everyone, by Cloudflare's API
+  @civicsmith/slice-filings#test: 2 of 40 test files had passed before by themselves, 38 ran
+  the shared cache failed 1 times while the tests ran (it answered 429); before that it had answered for all of them
+  the whole output: .turbo/check-1798901886000.log

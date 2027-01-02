@@ -1,5 +1,6 @@
 # Left
-1. A reader for 032874dc51 and eb45902cdb.
-2. Then edge/words (limit_not_open, confirm_norm_limit, "member"), ui/subjects (againstTarget, part B), app/plane/CLAUDE.md; till then ui/subjects doesn't compile.
-3. Reading 3: the line on the duty's page, the met day in slice/filing-facts, and a look at a case's document.
-4. owed/limit-confirm.md, body.md, folds.md, closes.md, first.txt: after 2 and 3.
+1. A reader for what follows a7ea2122b3.
+2. The cases of first.txt, once, in the joint's one list; none has run.
+3. slice/determinations: an amount worked out by a limit that can't be told goes into a letter's blanks with no mark (account.md). It needs a field in that contract: for the coordinator to decide.
+4. n3x6ybnyc: keep its last report (part C) when B2 closes it.
+5. Part C after the joint.

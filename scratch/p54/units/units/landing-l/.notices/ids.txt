@@ -1,0 +1,9 @@
+On substrate/time `splitEvent` and `eventIdsSeen`, kind flaw. Weight 2, of a government. Read in the code of landing B2, not run. Before any screen splits an event; none does, and no package calls `splitEvent`. It stands here and not on `splitEvent`, since the mend lies in `eventIdsSeen`, and `ntp0jstd3` there is closed by landing L.
+
+Landing L has `splitEvent` refuse the first source that the caller sees. That keeps what was matched to the event for whoever sees that source. It can't for others, whom the caller doesn't know of:
+1. Bo sees P2 alone. Ann sees P1 and P2 and splits P2 off. What was matched to the event since P2 was added stays under the old id, which Bo no longer sees, and the duty reads overdue to him.
+2. Bo sees P2 and P3, and P1 is hidden from him. Ann splits P2 off. He reads the old id by P3 alone from then on, so nothing that was matched between P2 and P3 is told to him any more, and the duty reads overdue.
+
+Should: what was matched to an event goes on counting for whoever saw it by a paper that it had then. A splitting is told by `eventIdsSeen` and `knownBy` as a joining is, with until when the two were one; the splitting is logged already (`split_out`).
+
+It waits, by Arch's word of 2 January 2027, and holds up no job above till a screen is to split events (harvest map section 6, item 1442, reading 1).

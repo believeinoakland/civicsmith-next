@@ -1,4 +1,4 @@
-# limit-confirm, built so far: substrate/norms, norm-binding, analysis (2 January 2027)
+# limit-confirm, the lower part, as it stood at eb45902cdb: substrate/norms, norm-binding, analysis (2 January 2027)
 Branch claude/br-limit-confirm, head eb45902cdb (032874dc51 norms, eb45902cdb the other two), over 0e01f1102d. Pushed. **No test was run.** Type checks pass: the three, and slice/norm-answers, determinations, case-checks, filing-facts, substrate/analysis-proposals, obligations. **ui/subjects fails to compile, as expected until the next step:** edge/words lacks words for `limit_not_open`. So nothing above may be landed from this head.
 
 ## As built, where the design left it open
@@ -47,3 +47,30 @@ Would change a contract item that we or the joint use:
 - **nk11dd1v5** (analysis `CalculationKind`): recipes for like cases; its contract work is substrate/like-cases, whether analysis' too I can't tell.
 Code alone, no item changes as far as the notice says: n4qnr2qc6 (waits on `normEvents`, which is there; nqc1my2ee of norms closes with it), nqmy24r91, nhfsbtkzf (before a page binds a workbook's input).
 Met by B2, closing with the joint: nkxdyawpv, nzjx277ar, nz5nm8x03, naw5txw8v, ng65nex4d. Ours: nvcdx4787. norm-binding has none.
+
+# The rest (after the reader's a7ea2122b3, joined with 9f6447f675)
+**No test was run.** Type checks pass: edge/words, ui/subjects, slice/filing-facts, slice/case-checks.
+
+## Traced: what leaves the team, or states a duty
+| Where | What I found | Done |
+|---|---|---|
+| slice/filing-facts `occurrenceTexts` | the day a duty was met was borne out where only a calculation held to such a limit says so | left out (`isMetByUntoldLimit`), unless an event said to have met it has that very day |
+| `calculationTold` | the limit's figure and the result were borne out where the recipe reads the limit as its threshold, itself or through a calculation beneath | the calculation bears out nothing (`countsUntoldLimit`), a member's reading or none. One only set beside the limit bears out what it did |
+| a case's document | states no target as met or missed, and of a duty only a member's match with an event. But an input that is a rule's limit stood there with no mark | `limitEntered` of slice/case-checks: the mark that a figure typed in has. A member's reading reads "can't be told": a case names no reading |
+| slice/case-checks src/ended.ts | asks whether a duty was met in time to leave out that its law ended; says nothing of it | nothing |
+| slice/determinations | states no duty as met or overdue and no target. It gives a calculation's figure with `countsUnfound`, true for a limit that wasn't found; of one that can't be told it says nothing, as of every figure of which it can't | nothing; **left open:** its amount can enter a letter by src/points.ts with no mark where it is worked out by such a limit. I read `isAmountUnfound` there and didn't change it, since the mark would be a field of slice/determinations' contract |
+| slice/filings basis, action dates | "overdue" there is of an action's own dates | nothing |
+
+## The duty's page
+`limitSaid` of ui/subjects src/due-date.ts: where the time reads met or overdue and a calculation that counts says so, the page says who read the limit, from the rule that it reads already. **No case draws it.**
+
+## New text told to an AI in this part: none. told.mjs: ask 73.7, check 74.9, case_account 70.0.
+
+## The three lists of BUILDERS.md
+1. Nothing. 2. The act and the refusal have words; `Calculation` and `Trial` stand in test/unmet-types.ts as `shape`, since `member` is a code written in them. 3. Nothing: ui/subjects asked norms already.
+test/say.test.ts has no list that a screen's sentence with a placeholder goes into, as far as I read it.
+
+## Cases, held against the code (not run)
+- filing-facts limit-read: `declare_norm` with the fields of policies' detail; `create_calculation` with the recipe of limit-unfound, whose threshold is the norm's; `confirm_norm_limit`: `null` to Ann, none stands. **Least sure of all:** that world's policies with a real reader of passages; whether `found` is asked after it is set (it is read as the act asks).
+- ui target-form, limit-in-text: given readings; fields by the names that the form gives them.
+- **Without a case:** the met day in a letter, the mark in a case, the sentence on a duty's page.
