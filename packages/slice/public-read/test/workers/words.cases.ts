@@ -31,8 +31,8 @@ export const Cases = casesObject({
     const w = await world(state, env);
     const of = newCase(w);
     // Six lines of some 2,750 characters, so that no answer holds them all.
-    const scope = [1, 2, 3, 4, 5, 6].map((n) =>
-      own(`${"The lease covers the berth ".repeat(100)}and no more, part ${n}.`),
+    const scope = ["pier", "quay", "shed", "road", "gate", "yard"].map((last) =>
+      own(`${"The lease covers the berth ".repeat(100)}and the ${last}.`),
     );
     await publish(w, caseOf(of, { statements: { ...caseOf(of).statements, scope } }));
     w.clock.advance(60_000);
