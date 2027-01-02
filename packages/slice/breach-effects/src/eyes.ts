@@ -11,10 +11,9 @@ import type * as D from "@civicsmith/slice-determinations";
 import { determinationSight } from "@civicsmith/slice-determinations";
 import { type ProjectGate, tellsOfSource, thingsSeen } from "@civicsmith/slice-project-stances";
 import { type EntityId, entityOf } from "@civicsmith/substrate-entities";
-import { eventWithdrawn } from "@civicsmith/substrate-time";
 import { CONSEQUENCE_ID } from "./declare.ts";
 import { type ConsequenceKept, type CureKept, consequenceKept, cureKept, replacedBy, type UndoneKept } from "./kept.ts";
-import { type InLine, lineOf } from "./line.ts";
+import { type InLine, lineOf, withdrawnAt } from "./line.ts";
 import type { State } from "./state.ts";
 import { undoneNot } from "./undoing.ts";
 import { accept, refuse } from "./values.ts";
@@ -196,11 +195,9 @@ export function actsBecame(state: State, ctx: CallContext, { breach, by, ...norm
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 function isLinkedSince(state: State, ctx: CallContext, { cure }: CureKept, by: UndoneKept, act: InLine): boolean {
   if (ctx.class === "scheduler") return false;
-  const withdrawn = eventWithdrawn(state.given.time, ctx, by.shownIn);
-  const at = withdrawn.length === 0 ? undefined : actKept(state, cure)?.at;
-  return (
-    at !== undefined && withdrawn.every((one) => at >= one.at) && undoneNot(state, ctx, by, act) === "not_the_office"
-  );
+  const since = withdrawnAt(state, ctx, by.shownIn);
+  const at = since === null ? undefined : actKept(state, cure)?.at;
+  return since !== null && at !== undefined && at >= since && undoneNot(state, ctx, by, act) === "not_the_office";
 }
 /** A cure is seen by who sees what it joins: both determinations, or the breach's and the office's document. To any other
  *  it is as none, so nothing tells that it is withheld. `eyes` are those on the breach's project, whose record it is. */
