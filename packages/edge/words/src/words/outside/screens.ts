@@ -1444,7 +1444,7 @@ export const OUTSIDE_SCREEN_WORDS = {
     en: "Worked out by list {list}, version {version} ({sha256}), with the calendar of {place} ({place_sha256}). Both are in the case file, and anybody can work it out again.",
   },
   "screen.published.rule-teams_word": {
-    en: "These are the team's word: that the rule stood so; that the office belonged that day to the body whose records the questions ask for; that each document is about this act or about another, and of the kind said; that the days read are the ones meant; that a sum of money said to be another one is; that a record was read through, and words that a machine read were checked; that a copy was had from the body itself, or an unnamed source's document is genuine, where that is said; and that the team holds nothing else by which a question would read otherwise.",
+    en: "These are the team's word: that the rule stood so; that the office belonged that day to the body whose records the questions ask for; that each document is about this act or about another, and of the kind said; that the days read are the ones meant; that a sum of money said to be another one is; that a record was read through, and words that a machine read were checked; that a copy was had from the body itself, or was given to the team by it, or an unnamed source's document is genuine, where that is said; and that the team holds nothing else by which a question would read otherwise.",
   },
   "screen.published.against-had_to_follow": { en: "Against: {office}. What it had to do, by {cited_as}: {words}" },
   "screen.published.against-compared_with": {

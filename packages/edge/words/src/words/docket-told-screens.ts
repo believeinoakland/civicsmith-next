@@ -10,11 +10,11 @@ import type { ScreenWord } from "./outside/screens.ts";
 export const DOCKET_TOLD_SCREEN_WORDS = {
   "screen.docket.contacts": { en: "Addresses and phone numbers in this document" },
   "screen.docket.contacts-means": {
-    en: "Civicsmith looks through the document's text for what reads as a street address or a phone number. An office's may stand, and no person's home address or own number may.",
+    en: "Civicsmith looks through the document's text for what reads as a street address or a phone number. An office's may stand, and no person's home address or own number may. It doesn't look for email addresses, so look for a person's own yourself.",
     protected: true,
   },
   "screen.docket.contacts-none": {
-    en: "Nothing in its text reads as a street address or a phone number. The look can miss some, so look through the document yourself too.",
+    en: "Nothing in its text reads as a street address or a phone number. The look can miss some, and doesn't look for email addresses, so look through the document yourself too.",
     protected: true,
   },
   "screen.docket.contacts-unsaid": {
@@ -22,7 +22,7 @@ export const DOCKET_TOLD_SCREEN_WORDS = {
     protected: true,
   },
   "screen.docket.contacts-none-numbers": {
-    en: "Nothing in its text reads as a phone number. The look can miss some, so look through the document yourself too.",
+    en: "Nothing in its text reads as a phone number. The look can miss some, and doesn't look for email addresses, so look through the document yourself too.",
     protected: true,
   },
   "screen.docket.contacts-back": { en: "Take back what was said of:" },

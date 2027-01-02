@@ -11649,7 +11649,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.case.home-close-means": { en: "Closes this without saving anything." },
   "screen.case.home-of": { en: "In" },
   "screen.case.home-say": {
-    en: "Where a person lives and their telephone number are published only in a document that anybody could get. In this one, all that was found is covered unless you say that it is nobody's. The search misses some, so open the document and look through it yourself before you save.",
+    en: "Where a person lives and their telephone number are published only in a document that anybody could get. In this one, all that was found is covered unless you say that it is nobody's. The search misses some, and doesn't look for email addresses, so open the document and look through it yourself before you save.",
   },
   "screen.case.home-public": {
     en: "Civicsmith got this document from a page that anybody can open without signing in, so the case carries it as it is. There is nothing you have to do. You can still mark a place to be covered.",
@@ -11683,7 +11683,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.case.home-checked": { en: "Last looked through" },
   "screen.case.home-none": { en: "Nothing was found. Look through it yourself all the same." },
   "screen.case.home-holds": {
-    en: "The names of the files in this archive, with their folders, go out with it. Read them yourself, and what was written into the archive beside the files, its comments, which aren't shown here. Where somebody's home address or telephone number stands there, don't save this: the files cut from it then go along without it.",
+    en: "The names of the files in this archive, with their folders, go out with it. Read them yourself, and what was written into the archive beside the files, its comments, which aren't shown here. Where somebody's home address, telephone number or own email address stands there, don't save this: the files cut from it then go along without it.",
   },
   "screen.case.home-holds-part": {
     en: "Not all that is in this archive is known, so this can't be saved.",
