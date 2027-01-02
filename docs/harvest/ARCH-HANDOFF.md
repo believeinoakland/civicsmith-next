@@ -22,7 +22,6 @@ As of 2 January 2027, 14:20 UTC, by **Arch #48**, for **Arch #49**, on the same 
 | **1437** | The stronger AI's look when an answer goes into a case or a letter: [`ai-look-at-use.md`](../engineering/slices/port/owed/ai-look-at-use.md) | On paper; after the flow. Who of Port builds it is to be agreed | |
 | **B2** | Notices | Port; its joint bc9c788d7f, three commits unread. What `ask` and `check` are told stands at 78 hundredths, over the 75 that `tools.ts` sets (`main` has 77): to be cut in B2. Answered for Port #54: two members who both wrote a letter, with nobody else to approve it, may say "Anybody can get it"; the history says so | |
 | **1435, 1436** | PDF pages; the docket | Port B: 1435 is being built, 1436 drawn | Fold `jnzxdh` with 1435 (text in `b35-pdf/paper-read.md`); three folds with 1436 |
-
 | **The joint** (1441) | 1426, P2, B2, S, item 1421's cases (`claude/sm-b34-cases`), and `nascd1dx1` and `nvcdx4787` if they are settled | Port #54 makes it once P1 is on `main`; two readers; then the list over three machines, with the runner of 1442 | All their folds, after it |
 | **L** | The lower contracts still to change, before any other job on a slice or screen (1442): `time`, `entities`, `obligations`, `analysis`, `money-sums`; the table of every low notice is `scratch/arch49/low-notices.md` on `claude/arch49-scratch` | Port draws it on paper now | |
 | **The runner** (1442) | `claude/arch49-reach`, `tools/build-cache`: only the tests that a change reaches | Being built by a worker of Arch | Read, land, fold `6arkxn` |
