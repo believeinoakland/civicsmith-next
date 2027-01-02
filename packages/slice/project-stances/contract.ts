@@ -500,10 +500,10 @@ export const tellsOfSource: (
  *  - `gone`: it is held no longer, and the call could see it as it went: it is given by its id, and said to be gone.
  *  - `withheld`: it is held and the call may not see it, or it is gone and the call could not see it as it went: it is
  *    left out, and the answer says that something is.
- *  - `untold`: it is held no longer, and nobody may be told of it, since a purge cleared it, or can be, since it is a
- *    row, whose going the record doesn't keep, so that none can say who could see it. It is left out, and the answer
- *    says that something is, from every reader alike. But a flag that has it for a cause says to all of them that it
- *    has such a one, and any who may act clears it, since nobody could else (`FlagStands`). */
+ *  - `untold`: it is held no longer, and nobody may be told of it, since a purge cleared it, or can be, since none can
+ *    say who could see it: a row, whose going the record doesn't keep, or a question, which goes whole only with an AI's
+ *    words. It is left out as what is withheld, for every reader. But a flag that has it for a cause says so to all, and
+ *    any who may act clears it, since nobody else could (`FlagStands`). */
 // canon:arfayn — Purging one record item leaves its observations, withheld from every member
 // canon:s801ga — An ancestor a member may not see is stated only as an incompleteness
 export type ThingSeen = "seen" | "gone" | "withheld" | "untold";
@@ -529,7 +529,7 @@ export const thingsSeen: (
 
 /** Takes the handle and a thing the record holds, and answers whether every member may see it, so that what names it
  *  may be told outside the project and the team: `false` for one limited to projects now, or as it went; for a
- *  question that still stands in the words an AI raised it in; for a row,
+ *  question that stands, or went, in the words an AI raised it in; for a row,
  *  held or not, whose owner says who sees it of a caller alone, so that its documents are asked in its place; and for
  *  one purged. It asks no caller. */
 // canon:98qhc1 — Opened to the team, a hidden project's thinking is not public, and a source the case withholds stays withheld whichever option is chosen

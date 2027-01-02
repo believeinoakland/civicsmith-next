@@ -14,12 +14,13 @@ import type * as C from "../contract.ts";
 import type { Eyes } from "./gate.ts";
 import { State } from "./state.ts";
 
-/** Whether the record tells nothing of a thing: a purge cleared it; or the record holds neither it nor that it was
- *  removed, as of a row, and in a copy put back of what a purge had cleared, since what a project names was held when it
- *  was named. */
+/** Whether nobody can say who could see a thing that is held no longer: a purge cleared it; the record holds neither it
+ *  nor that it was removed, as of a row, and in a copy put back of what a purge had cleared, since what a project names
+ *  was held when it was named; or it is a question, which but for a purge goes whole only with the AI's words that it
+ *  stood in, and its limit says nothing of who could be told those (`isKeptQuestion`). */
 // canon:arfayn — Purging one record item leaves its observations, withheld from every member
 function isUntold(record: RecordHold, thing: Id<string>): boolean {
-  if (purgedBundle(record, thing)) return true;
+  if (purgedBundle(record, thing) || parseId(INQUIRY_ID, thing).ok) return true;
   const focus = focusOf(record, thing);
   return !focus.ok && focus.code === "bundle_unknown";
 }
