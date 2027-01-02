@@ -16,7 +16,7 @@ const path = orNull(text("The portion's path; null for the whole norm."));
 export const MODEL_USES: Readonly<Record<string, ModelUse>> = {
   norms_in: {
     purpose:
-      "List the norms held, by kind, instrument, portion or citation, or only those in force on a date. `removed`, on a norm or a bound of its period, names a document from which something read there was removed, and the day: say so.",
+      "List the norms held, by kind, instrument, portion or citation, or only those in force on a date. `removed`, on a norm or a bound of its period, names a document from which something read there was removed, and the day: say so. Where `targetInText` is false, the figure of its target wasn't found in the passage cited for it: say that it is its declarer's word.",
     args: record("Which norms.", {
       kind: orNull(text("The kind of norm, such as statute, policy or court; null for every kind.")),
       instrument: orNull(text("The key of the instrument they are versions of; null for every one.")),
@@ -33,7 +33,7 @@ export const MODEL_USES: Readonly<Record<string, ModelUse>> = {
   },
   norm_in_force_at: {
     purpose:
-      "Find what was in force on a date: whether a norm was, or which version of an instrument. `removed` names a document from which something that bore on the answer was removed, and the day: say so, and that the answer is what is left.",
+      "Find what was in force on a date: whether a norm was, or which version of an instrument. `removed` names a document from which something that bore on the answer was removed, and the day: say so, and that the answer is what is left. `undone` names later events that had reversed or amended a vote or another event behind the norm, or behind another version of it, and when they were withdrawn as recorded by mistake: say that they count no more, and not which version they bore on.",
     args: record("A norm or an instrument, and the date.", {
       norm: orNull(text("The norm's id; null where an instrument is given.")),
       instrument: orNull(text("The instrument's key; null where a norm is given.")),

@@ -60,6 +60,15 @@ test("no part is given more tools than every provider takes, each tells a model 
   }
 });
 
+// canon:m3dd1t — The assistant, where enabled, proposes people, roles and lines, labeled, only at a member's request
+test("people and lines are taken to be proposed, and never whether two records are of one person", () => {
+  const taken = WORK_TAKEN.filter(({ kind }) => kind.receiver.name === "propose_to_organisations");
+  assert.deepEqual(
+    taken.map(({ kind }) => kind.name),
+    ["organisations_person_proposal", "organisations_line_proposal"],
+  );
+});
+
 // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
 test("what is sought in the registers for a project is its members' to do, and a search is the asker's alone", async () => {
   // Nothing of the record is asked for these: the project is named, or there is none.

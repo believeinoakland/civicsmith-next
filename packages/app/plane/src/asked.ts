@@ -384,7 +384,8 @@ const ASKED: ReadonlyMap<string, Row<JsonValue>> = new Map([
 ]);
 
 /** The kinds that no member can ask for by an act. A run of their part has the tools of themes and guides; those of money,
- *  norms, time, obligations and organisations can't be asked for yet, and nothing proposes them (notice nn913fa1k). */
+ *  norms, time, obligations and organisations can't be asked for yet, and nothing proposes them (notice nn913fa1k). The one
+ *  of organisations that holds two people's records against each other is never asked of an AI (src/assisting.ts). */
 const UNASKED: ReadonlySet<string> = new Set(
   [
     ...[...MONEY_WORK_KINDS, NORMS_WORK_KIND, TIME_WORK_KIND, THEME_PLACEMENT_WORK],

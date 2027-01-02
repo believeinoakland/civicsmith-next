@@ -84,10 +84,10 @@ export async function bringEventBackRun(
   if (!args.ok) return args;
   if (!isMember(ctx)) return refuse("not_a_member");
   const event = standing(state, args.value.event);
-  if (event === null || withdrawnSeen(state, ctx, event).length === 0) return refuse("event_unknown");
+  if (event === null || withdrawnSeen(state, ctx, args.value.event).length === 0) return refuse("event_unknown");
   const reached = inTransaction(state, ctx, (tx) => {
     settleFirst(state, tx, ctx, event);
-    const marked = withdrawnSeen(state, ctx, event, tx);
+    const marked = withdrawnSeen(state, ctx, args.value.event, tx);
     const told = toTell(state, tx, ctx, event, marked);
     runIn(
       tx,

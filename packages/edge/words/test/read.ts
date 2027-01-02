@@ -12,6 +12,7 @@ export const TOLD_AS: Readonly<Record<string, string>> = {
   "slice/run-states": "slice/assistant",
   "substrate/dataset-forms": "substrate/datasets",
   "substrate/event-forms": "substrate/time",
+  "substrate/norm-forms": "substrate/norms",
   "substrate/organisation-forms": "substrate/organisations",
 };
 

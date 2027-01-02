@@ -28,6 +28,7 @@ const LIBRARIES = [
   "slice/use-counts",
   "substrate/dataset-forms",
   "substrate/event-forms",
+  "substrate/norm-forms",
   "substrate/obligation-forms",
   "substrate/organisation-forms",
 ];

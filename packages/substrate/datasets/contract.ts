@@ -169,6 +169,7 @@ import {
 } from "./src/handle.ts";
 import { bindingResolver as bindingResolverImpl, tableSources as tableSourcesImpl } from "./src/ingest.ts";
 import {
+  countedLost as countedLostImpl,
   countedOf as countedOfImpl,
   drawWhole as drawWholeImpl,
   papersOfTable as papersOfTableImpl,
@@ -1256,6 +1257,14 @@ export const countedOf: (
   counted: CountedRef,
 ) => Outcome<CountedFacts, TableUnknown | SetUnknown> = countedOfImpl;
 
+/** Takes the same, and answers whether the call may see a table, or a draw made from one, or could but that a row of the
+ *  table names an event of which all that the call saw was withdrawn as another was joined into it (`eventLost` of
+ *  `substrate/time`): that id is the other's to the call since, so the table is withheld. Internal: a package goes by it to
+ *  say that something can't be told, and tells nobody of the table. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export const countedLost: (datasets: Datasets, ctx: CallContext, counted: CountedRef) => boolean = countedLostImpl;
+
 /** That a declaration of another table with the same vintage and period supersedes one (rule: which of two tables is the
  *  later), with the declarations by which that one would stand, for a call that sees them: opaque, the same in a team's
  *  copy put back, and kept by the package that computes as what made a calculation stale. It is shown to nobody. */
@@ -1388,11 +1397,13 @@ export const datasetsOutside: (datasets: Datasets, hidden: HiddenReader, stands:
   datasetsOutsideImpl;
 
 /** One way by which something counted is seen: the project it was made in, `null` for none, every id it takes to see,
- *  and, of each further thing told, the statements any one of which tells it, each the ids that one takes. */
+ *  and, of each further thing told, the statements any one of which tells it, each the ids that one takes; and when it was
+ *  declared, frozen or drawn, by which an id of an event among these is read as it was then. */
 export type SeenThrough = {
   readonly project: Id<string> | null;
   readonly ids: readonly Id<string>[];
   readonly stated: readonly (readonly (readonly Id<string>[])[])[];
+  readonly at: Instant;
 };
 
 /** Takes the handle and a table's, a set's or a draw's key, or a table's stand-in, and answers what it takes to see that: every part, and of

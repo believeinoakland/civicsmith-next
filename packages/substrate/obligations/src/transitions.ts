@@ -43,6 +43,7 @@ import {
   evidenceFor,
   type Instance,
   instancesOf,
+  isDuty,
   isEndless,
   isWithin,
   limitsOfEvent,
@@ -941,7 +942,7 @@ function owesNothingBy(state: ObligationsState): (obligation: string) => boolean
     let owesNothing = memo.get(obligation);
     if (owesNothing === undefined) {
       const [row] = state.rows(sql`SELECT withdrawn_at, modality FROM ${OBLIGATION} WHERE id = ${obligation}`);
-      owesNothing = row === undefined || row.withdrawn_at !== null || text(row.modality) === "power";
+      owesNothing = row === undefined || row.withdrawn_at !== null || text(row.modality) !== "duty";
       memo.set(obligation, owesNothing);
     }
     return owesNothing;
@@ -970,7 +971,7 @@ export function benchmarkedFor(state: ObligationsState, ctx: CallContext): (obli
 /** The transitions to overdue of adopted obligations recorded after the position that the call may see, each once,
  *  with the position to read after: the feed the slice that shows "Noticed" reads. A position is one this read made
  *  for a call that may see it, so one naming a transition the call may not see is refused as one this package did not
- *  make. An obligation withdrawn, one that a revision made a power, or a person's under a law that is a benchmark for
+ *  make. An obligation withdrawn, a prohibition, one that a revision made a power, or a person's under a law that is a benchmark for
  *  them today, is left out. */
 // canon:6t0dsw — An overdue occurrence of an adopted obligation reaches members once
 // canon:p80hn5 — A fact from a public document follows that document's visibility
@@ -1012,7 +1013,7 @@ const LIVE: ReadonlySet<string> = new Set(["pending", "overdue", "undetermined"]
 
 /** The live deadlines time reads under the name `obligations`: each occurrence of a standing obligation whose last
  *  recorded transition that the call sees leaves it pending, overdue or undetermined, where the
- *  obligation is not a person's under a law that is a benchmark for them today and still gives what started it, with
+ *  obligation is a duty, is not a person's under a law that is a benchmark for them today and still gives what started it, with
  *  what its due date is counted from as that stands now. Which they are is read from the recorded transitions alone: the
  *  last of each occurrence that is told to the call (`Rests.told`), picked in storage. */
 // canon:c6qy4p — A confirmation lapses at its horizon, and the facts a live deadline reads that are due for confirmation are listed
@@ -1031,7 +1032,7 @@ export function liveDeadlinesRead(
     const obligation = text(latest.obligation);
     if (!byObligation.has(obligation)) byObligation.set(obligation, seenHeld(state, ctx, obligation));
     const held = byObligation.get(obligation) ?? null;
-    if (held === null) continue;
+    if (held === null || !isDuty(fieldsOf(held))) continue;
     // The last may be one that stands no more, which a hold keeps, one told to others alone, or one that rests on what the
     // call doesn't see, as a match: it counts for nothing, and the one before it for all. One that says again what the last
     // before it says (`changesTold`) says the same state, so it isn't asked for.

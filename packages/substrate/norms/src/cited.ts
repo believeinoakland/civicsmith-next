@@ -9,6 +9,7 @@ import { heldAndVisible, readBundle } from "@civicsmith/kernel-record";
 import { append, sql, type Transaction } from "@civicsmith/kernel-store";
 import type { CitedPassage, UncheckedBound } from "@civicsmith/substrate-entities";
 import type * as C from "../contract.ts";
+import type { Limit } from "./named.ts";
 import { accept, refuse } from "./outcome.ts";
 import { canonical, json } from "./shapes.ts";
 import type { NormsState } from "./state.ts";
@@ -103,12 +104,13 @@ export async function citedJudged(
   }
 }
 
-/** An act judged and ready to be written: every passage it cites, and its write, given those whose place could not be
- *  told. */
+/** An act judged and ready to be written: every passage it cites, the limit of a target that it declares, and its write,
+ *  given those whose place could not be told, and whether the limit was found in the passage cited for it. */
 export type Ready<T, Codes extends string, D extends object = Record<never, never>> = Outcome<
   {
     readonly cites: readonly CitedPassage[];
-    readonly write: (undetermined: C.PlaceUndetermined) => Outcome<T, Codes, D>;
+    readonly limit?: Limit | null;
+    readonly write: (undetermined: C.PlaceUndetermined, inText: boolean | null) => Outcome<T, Codes, D>;
   },
   Codes,
   D
@@ -117,7 +119,8 @@ export type Ready<T, Codes extends string, D extends object = Record<never, neve
 /** Runs an act that cites: judges it, asks the record of its passages, then judges it again and writes it with nothing
  *  between, so what changed during the wait (a norm superseded, a fact withdrawn, a document revised, the proposal
  *  decided) is seen. A document revised meanwhile is asked of again, so what is written was judged on the version it
- *  is written from. Of a proposal being taken up, `open` is asked before each judging. */
+ *  is written from; so is the limit of a target, asked of last, so that nobody is asked of an act that is refused. Of a
+ *  proposal being taken up, `open` is asked before each judging. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 export async function acted<T, Codes extends string, D extends object, K extends string = never>(
   state: NormsState,
@@ -132,14 +135,21 @@ export async function acted<T, Codes extends string, D extends object, K extends
     return already === null ? judge() : (refuse(already) as Outcome<never, K, object> as Outcome<never, K, D>);
   };
   const judged: Judged = new Map();
+  const found = new Map<string, boolean | null>();
   for (;;) {
     const now = judgeNow();
     if (!now.ok) return now;
     const cited = settled(state, ctx, now.value.cites, judged);
-    if (cited !== null)
-      return cited.ok
-        ? now.value.write(cited.value)
-        : (cited as Outcome<never, C.CitationRefused, object> as Outcome<T, C.CitationRefused, D>);
+    if (cited !== null) {
+      if (!cited.ok) return cited as Outcome<never, C.CitationRefused, object> as Outcome<T, C.CitationRefused, D>;
+      const limit = now.value.limit ?? null;
+      if (limit === null || state.limits === null) return now.value.write(cited.value, null);
+      const of = JSON.stringify([canonical(limit), liveVersion(state, ctx, limit.passage)]);
+      const inText = found.get(of);
+      if (inText !== undefined) return now.value.write(cited.value, inText);
+      found.set(of, await state.limits(ctx, limit.passage, limit.figure));
+      continue;
+    }
     const asked = await ask(state, ctx, now.value.cites, judged);
     if (asked.ok) continue;
     const again = judgeNow();
