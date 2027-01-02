@@ -51,3 +51,12 @@
 - 23:56 UNIT 2 BUILT 16385fc38; its READER going (b33-b2/code-read-rests.md). To raise: b33-raised/table-proposed-in.md. Left to start: unit 1 (datasets, money, obligations; after mender 2), acts-draw, judge's build, plain.md's B2 part, handOverJudge (two.md part 2), member-words.
 - 23:59 B3 HELD: 116820915, sound; its three commits READ BY ME (see next line if a doubt). 11 suites. Tell Arch: explain_rule's bound at 75 (12 -> 11 calls would give 69), not changed.
 - 23:59 acts-draw going (last one begun by #33). HANDOVER to #34 once mender 2, judge, rests reader, acts-draw are back.
+- 00:00 ARCH: explain_rule stays 12 (HANDOVER: the next look that tells more there brings 11). Arch's readers hold claude/sm-b33-ai now; its suites wait for Arch's line AND 1418. 1399's suites split over two machines; WHEN 1418's LIST STARTS: tell Arch its groups, it takes half. #34 started by me unless Bob says that he does.
+- 00:00 JUDGE redrawn: b33-b2/judge.md (governs; 8: 580 lines, 9: 130; NOT read blind in its new form: a blind reader first), script judge-edit.py.txt. Asked Arch: closes nj1rr41cy by a hand-kept list?
+- 00:00 ARCH on the judge: yes, on a condition (b33-b2/arch-answers.md 4); brief judge-blind.md is written. B3 TAKES claude/arch46-words IN before its suites (two small mends of slice/assistant question-words.ts, Arch's worker). New flaw on found/reading + found/formats-pdf (needsPdfWorker, some 7 lines): with B2 or a landing that opens them.
+- 00:01 UNIT 2 READ, SOUND 16385fc38. nqc1my2ee stays open with known-after-purge.md's text (weight 1).
+- 00:03 ACTS drawn (b33-b2/acts.md, 480 lines; blind reading next). RAISED on ui/subjects dueDate: a prohibition reads 'Overdue' (weight 4; draw with unit 1 or 8 of B2: obligations). nk11dd1v5 keeps its rest open (alike acts, which ended otherwise).
+- 00:04 ARCH: ORDER NOW 1418, B3, S (new: ai-sight.md, kernel/*), B2 without kernel, T. Nothing of S begun by #33; #34 reads ai-sight.md first.
+- 00:04 ARCH: the prohibition's 'Overdue' goes into 1418 if small: brief b33-held/prohibition.md, #34's first worker, before b33-held/read.md.
+- 00:07 B3 = ITEM 1426, held by Arch: sound; five small mends: brief b33-ai/mend.md (explain_rule 11 after all), for #34 at once.
+- 00:08 1418's MENDER 2 back: head c07a8d5b03, all five but lost-rests.md (weight 3, 60 lines; asked Arch). HANDING OVER.
