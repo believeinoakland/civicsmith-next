@@ -64,7 +64,7 @@ export const caseChecks = vocabulary<Met, Record<never, never>, typeof ELSEWHERE
     order_untold:
       "because the days that the record has don't show any more that what put it right came after the act. Look at the day of each.",
     not_the_office:
-      "because the record doesn't tell any more that the document is the office's own. Record there that the office wrote, signed or sent it, from the document's own words.",
+      "because the record doesn't tell any more that the document is the office's own. Record there that the office wrote, signed or sent it, from words of the document that name the office or whoever held it then.",
     harm_replaced:
       "because what is recorded of this harm was revised since. Take this back, and carry what is said of the revised record.",
     statement_replaced:
