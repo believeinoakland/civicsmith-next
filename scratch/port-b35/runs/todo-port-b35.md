@@ -42,3 +42,8 @@
 - 16:25 S's MENDS built 531c4d79a6; READER going (read-9.md); then head to Arch #49. Raised: slice/assistant runSeen (looks by reads; T).
 - PR 1517 (1435, unit A) MERGED. TO RAISE once Arch has closed ndv66jegx, nvdt7bzcp: b35-pdf/raise-formats-pdf.md (found/formats-pdf), raise-reading.md (found/reading), raise-pdf-worker.md (fleet/pdf-worker).
 - S's MENDS READ, SOUND: head b778199c2b (read-9.md; read by me). Sent to ARCH #49 with one point for it: a hidden flag of another kind, flagged AFTER a pass-over, is refused (flagRun isStanding).
+- PR 1518 (the handover) MERGED. #35 STOPS. Newest, over the page:
+  1. ARCH #49 (14:31): YES, a passed-over flag bars only its own kind (intake/withholding redacting.ts `isStanding`; a place may come back once per kind): **#36 builds it first, on claude/sm-b35-s (b778199c2b), with a reader, before any suite**; landing.md ruling 22 then. Arch holds b778199c2b against r1434.md and sends what it finds to #36 in ONE message.
+  2. Two turned-down things still come back (weight 4, as on main; read-9.md "Left"): raise one notice for them if none stands.
+  3. 1517 is being folded: raise b35-pdf/raise-*.md once ndv66jegx and nvdt7bzcp read closed.
+  4. Trees and branches of #35: all pushed; nothing runs.
