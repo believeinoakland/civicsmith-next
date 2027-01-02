@@ -6,7 +6,7 @@ import type { AnswerSearched, AnswerSentence, RunResult } from "@civicsmith/slic
 import { called, day, fold, layout, paragraph, said, together, type View } from "@civicsmith/ui-shell";
 import { line, listing, sentences, space } from "./parts.ts";
 
-type Notes = Pick<AnswerSearched, "differ" | "notes" | "with" | "first">;
+type Notes = Pick<AnswerSearched, "differ" | "differBy" | "notes" | "with" | "first">;
 /** An answer with its sentences in the order in which a member reads them, which every place in it then goes by: each that answers,
  *  with those behind it that are to be read with it, where no earlier one has them; and last those that were named at first alone.
  *  What goes back to an AI as said before has this order too. */
@@ -80,13 +80,16 @@ const SHOWN = 8;
 export function papersShown(
   shown: readonly View[],
   all: readonly AnswerSentence[],
-  { differ, notes, with: needed = [], first = [] }: Notes,
+  { differ, differBy = [], notes, with: needed = [], first = [] }: Notes,
   name = "",
 ): readonly View[] {
   const lines = namedAlone(all, notes).map((one) => one.words.replace(/\s+/g, " ").trim());
-  /** By each set that a sentence is in, those that may differ from it. One with its very words, in another paper, doesn't. */
-  const othersOf = (at: number): readonly (readonly number[])[] =>
-    differ.filter((set) => set.includes(at)).map((set) => set.filter((other) => lines[other] !== lines[at]));
+  /** By each set that a sentence is in, those that may differ from it, and by what that is proved. One with its very words, in another
+   *  paper, doesn't. */
+  const othersOf = (at: number): readonly Differing[] =>
+    differ.flatMap((set, n) =>
+      set.includes(at) ? [{ by: differBy[n] ?? null, others: set.filter((other) => lines[other] !== lines[at]) }] : [],
+    );
   /** For each sentence those that stand beneath it, and those that stand beneath an earlier one. */
   const beneathOf = new Map<number, { readonly own: readonly number[]; readonly others: readonly number[] }>();
   const placed = new Set<number>();
@@ -97,7 +100,7 @@ export function papersShown(
   const spokenOf = new Set([
     ...[...beneathOf.values()].flatMap(({ others }) => others),
     ...notes.flatMap((note) => (note.why === "next_shown" ? [note.next] : [])),
-    ...shown.flatMap((_, at) => othersOf(at).flat()),
+    ...shown.flatMap((_, at) => othersOf(at).flatMap(({ others }) => others)),
   ]);
   const isOnce = notes.filter(({ why }) => why === "around").length >= SAID_ONCE;
   const drawn = shown.map((sentence, at) => {
@@ -150,13 +153,19 @@ export function papersShown(
   ];
 }
 
-/** From which of the others a sentence differs. Of more than one nobody knows which: two of three may agree. */
-function differsFrom(others: readonly number[]): View {
+type Differing = { readonly by: "amount" | "day" | null; readonly others: readonly number[] };
+/** From which of the others a sentence differs, and whether by what the program proves or by the AI's word. Of more than one nobody
+ *  knows which: two of three may agree. */
+function differsFrom({ by, others }: Differing): View {
   const [first, ...more] = others.map((at) => at + 1);
-  if (first === undefined) return said("screen.assistant.paper-differs");
-  if (more.length === 0) return said({ key: "screen.assistant.papers-differ", values: { number: first } });
+  const proved = by === null ? "" : (`-${by}` as const);
+  if (first === undefined) return said(`screen.assistant.paper-differs${proved}`);
+  if (more.length === 0) {
+    const key = by === null ? "screen.assistant.papers-differ" : codeWord("answer-check.answer-searched.differ-by", by);
+    return said({ key, values: { number: first } });
+  }
   const all = [first, ...more].map((number) => called(String(number)));
-  return together(said("screen.assistant.some-differ"), space, listing(...all));
+  return together(said(`screen.assistant.some-differ${proved}`), space, listing(...all));
 }
 
 const quoted = (words: readonly string[]): View => listing(...words.map((one) => called(`“${one}”`)));
