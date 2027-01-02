@@ -25,7 +25,11 @@ export const modelUses: Readonly<Record<string, ModelUse>> = {
       "List the legal proceedings held, in the order they were registered. `removed` names a document from which something read there was removed, and the day: say so.",
     args: record("Which proceedings.", {
       forum: orNull(text("The forum's entity id; null for every forum.")),
-      kind: orNull(text("The kind of proceeding, as registered; null for every kind.")),
+      kind: orNull(
+        text(
+          "The kind of proceeding, as registered; `kind_not_listed` for those of a kind that the team's places don't list; null for every kind.",
+        ),
+      ),
       after,
       limit: limit(200),
     }),

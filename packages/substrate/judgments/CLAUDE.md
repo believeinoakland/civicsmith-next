@@ -19,6 +19,8 @@ Judgments over the norms core: a court's decisions and orders, and a regulator's
 
 **Who is given a facet's number and description** (`src/given.ts`): they count as read where the caption lies, so whoever may not see that document reads them empty, as the caption is `null`. A version with no caption is everybody's. What the version before says in the same words, and so on back unbroken, stays for whoever may see where that one was read; once a version's own words are taken out, `restated` names the fields in which it said the same. A new read of either asks `readThere`.
 
+**A kind that the team's places don't list** is stated as just that, `KIND_NOT_LISTED`; any other word that no place gives, or that two give differently, is refused.
+
 **A proceeding entered twice** (`src/entered-twice.ts`) is withdrawn for one that stands, in a table of its own by the facet's version, and never as a new version, which would be a later reading and bring back what a file that went said. `proceedings` leaves it out; every other read answers it as before; a correction, being a later version, has it stand again. `proceedingPutRight` tells of it on both by ids alone, so a number or a description follows its caption's paper there too.
 
 **Limiting a document afterward:** `proceedingsResting` tells `intake/withholding` which proceedings' captions rest, by no edge, on what is to be limited; a judgment is told of by `substrate/norms`.
