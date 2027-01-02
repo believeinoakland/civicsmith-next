@@ -50,13 +50,18 @@ const RECORDED = "recorded";
 const PARTS: readonly Part[] = Object.freeze(["affected"] as const);
 export const BREACH_EFFECTS_TYPES: readonly BundleType[] = Object.freeze([
   must(
-    declareBundleType(CONSEQUENCE_TYPE, CONSEQUENCE_ID, [
-      {
-        version: 1,
-        headings: PARTS.map((part) => headings[part]),
-        machine: { states: [RECORDED], legacyStates: [], transitions: [], retired: [], lowest: RECORDED },
-      },
-    ]),
+    declareBundleType(
+      CONSEQUENCE_TYPE,
+      CONSEQUENCE_ID,
+      [
+        {
+          version: 1,
+          headings: PARTS.map((part) => headings[part]),
+          machine: { states: [RECORDED], legacyStates: [], transitions: [], retired: [], lowest: RECORDED },
+        },
+      ],
+      "own_work",
+    ),
     `the type ${CONSEQUENCE_TYPE}`,
   ),
 ]);

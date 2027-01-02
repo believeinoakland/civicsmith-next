@@ -1,7 +1,7 @@
 // What is kept, beside each document that still holds bytes expunged from another home, of that removal; and the reads
 // of it: as a caller may be told, and by the package that made the removal.
 import type { Id, Sha256Hex } from "@civicsmith/kernel-grammar";
-import type { CallContext } from "@civicsmith/kernel-ops";
+import { type CallContext, joinedOf } from "@civicsmith/kernel-ops";
 import { originalsOf, wholeExpunging } from "@civicsmith/kernel-record";
 import { append, type ExpungeGround, joinTransaction, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import type { Provenance, RemovalNumber, RemovedElsewhere } from "../contract.ts";
@@ -10,9 +10,9 @@ import { Kernel, limitedNow, limitedTo, must, numbered, openNow, rows, runIn, se
 import { projectOf, text } from "./rows.ts";
 import { REGISTER, REMOVAL_COUNT, REMOVALS, REMOVALS_TOLD } from "./tables.ts";
 
-/** The projects one of which a caller must see to have seen the document, read before its rows go: every one the record
- *  restricts it to, or those its row names where the record holds none. `null` for one open to the
- *  team, and on a ground whose removals are told whoever could see it. */
+/** The projects one of which a caller must have joined to have seen the document, read before its rows go: every one the
+ *  record restricts it to, or those its row names where the record holds none. `null` for one open to the team, and on
+ *  a ground whose removals are told whoever could see it. */
 // canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
 export function couldSee(
   kernel: Kernel,
@@ -91,10 +91,10 @@ export function tellFileGone(
 // canon:c93069 — A project's "no AI" covers what is its own; material it shares follows the team's setting
 function isTold({ sight }: CallContext, row: Row): boolean {
   if (row.limited_to === null) return true;
-  const { projects, keptAway = [] } = sight;
-  if (projects === "all") return true;
-  if (keptAway.length > 0) return false;
-  return (JSON.parse(text(row, "limited_to")) as Id<string>[]).some((project) => projects.includes(project));
+  const joined = joinedOf(sight);
+  if (joined === "all") return true;
+  if ((sight.keptAway ?? []).length > 0) return false;
+  return (JSON.parse(text(row, "limited_to")) as Id<string>[]).some((project) => joined.includes(project));
 }
 
 export function removedElsewhere(

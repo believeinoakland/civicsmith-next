@@ -38,13 +38,14 @@ export type Followed = {
 
 /** What the keeper has of the conversation: what the device keeps, as it was last read there and never otherwise, `null`
  *  until that is known; when that reading began, `null` once a later one failed, since another tab may have kept more by
- *  now; and what is followed, by its run. */
+ *  now; whether the newest reading failed, and not that none has ended yet; and what is followed, by its run. */
 export type Held = {
   readonly kept: readonly Kept[] | null;
   readonly readAt: number | null;
+  readonly isUnreadable: boolean;
   readonly followed: Readonly<Record<string, Followed>>;
 };
-export const HELD_NOTHING: Held = { kept: null, readAt: null, followed: {} };
+export const HELD_NOTHING: Held = { kept: null, readAt: null, isUnreadable: false, followed: {} };
 
 /** What the reader is about to ask, with what it would take; how many of the oldest turns this page left out, as the
  *  program counts them (`RunQuoted.leavesOut` of `slice/assistant`); and the piece of work that waits for them to accept
@@ -328,14 +329,15 @@ export class Keeper {
     const readAt = this.#desk.now();
     this.#last.set("kept", readAt);
     if (this.#desk.kept === null) {
-      this.#hold({ kept: [], readAt });
+      this.#hold({ kept: [], readAt, isUnreadable: false });
       return true;
     }
     this.#reads += 1;
     const read = this.#reads;
     const all = await this.#desk.kept.all();
     if (all === null) {
-      if (read > this.#newest && this.#held.readAt !== null) this.#hold({ readAt: null });
+      if (read > this.#newest && (this.#held.readAt !== null || !this.#held.isUnreadable))
+        this.#hold({ readAt: null, isUnreadable: true });
       return false;
     }
     // Of two readings at once the one begun last is the newer, in whatever order they come.
@@ -343,7 +345,7 @@ export class Keeper {
     this.#newest = read;
     // What an earlier release kept in another form is left where it is, and not shown.
     const kept = (all as unknown as readonly Kept[]).filter((one) => one?.form === 1);
-    this.#hold({ kept, readAt });
+    this.#hold({ kept, readAt, isUnreadable: false });
     return true;
   }
 

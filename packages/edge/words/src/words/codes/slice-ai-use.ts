@@ -39,7 +39,7 @@ export const aiUse = vocabulary<Met, Record<never, never>, typeof ELSEWHERE>()(
     unattended_ruled_out: "The provider of this account does not allow work while nobody is there.",
     suggestions_off: "Suggestions are switched off.",
     no_ai_offered: "None of the AIs this account reaches may be used for this work.",
-    limit_reached: "The account has reached its limit.",
+    limit_reached: "A limit leaves the account no room for this.",
     free_amount_used: "What the built-in AI does for nothing is used up for today.",
     room_taken: "What is left within the limit is taken by work already under way.",
     payer_not_agreed: "Another account would pay for this, and you have not agreed to that yet.",
@@ -52,7 +52,7 @@ export const aiUse = vocabulary<Met, Record<never, never>, typeof ELSEWHERE>()(
 );
 
 export const aiUseMovedFromWhy = vocabulary<Codes<At<AiUse.Chosen, "movedFrom.why">>>()({
-  limit: "because the account before reached a limit",
+  limit: "because a limit on the account before left no room",
   free_amount_used: "because the account before has used its free amount for today",
   no_credit: "because the account before has no credit left",
   no_ai_offered: "because the account before reaches no AI that is offered now",
@@ -62,13 +62,13 @@ export const aiUseMovedFromWhy = vocabulary<Codes<At<AiUse.Chosen, "movedFrom.wh
 });
 
 export const aiUseAiAttentionAbout = vocabulary<Codes<At<AiUse.AiAttention, "about">>>()({
-  limit: "A limit was reached.",
+  limit: "A limit leaves no room for more of what it covers.",
   stopped: "An account was stopped, because it would have cost your hosting account money.",
-  alert: "An amount you asked to be told of was reached.",
+  alert: "Use, with anything set aside for it, came to an amount you asked to be told of.",
   no_credit: "An account has no credit left.",
   free_amount_used: "The free amount is used up for today.",
   exploring: "Something to explore today",
-  loan_limit: "A limit on a loan was reached.",
+  loan_limit: "A limit on a loan leaves no room for more of what it covers.",
   limit_unmeasurable: "A limit can't be measured any more.",
   objection: "An account's AI objected when it was told how the account is used.",
   looks_on: "It pays for looking through documents kept to certain projects.",

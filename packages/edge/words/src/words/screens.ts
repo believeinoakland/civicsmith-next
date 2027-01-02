@@ -203,6 +203,10 @@ const INSIDE_SCREEN_WORDS = {
     en: "Nor were documents limited to another project, or kept away from AI.",
   },
   "screen.assistant.looked": { en: "What it searched, and where it looked" },
+  // Behind it stands what it worked over.
+  "screen.assistant.looks-by-words": {
+    en: "The log of searches shows you nothing of it. What it looks for by words in what your team holds is never put there. It worked over:",
+  },
   "screen.assistant.looks-more": { en: "It looked in more places than these." },
   "screen.assistant.may-do": { en: "What it may do, and how much" },
   "screen.assistant.minutes": { en: "{count} minutes" },
@@ -263,7 +267,7 @@ const INSIDE_SCREEN_WORDS = {
     en: "This AI searches the web by a search of its own. What that keeps of a search is for its provider to say: its terms are listed with it, on",
   },
   "screen.assistant.searches-kept": {
-    en: "Each search it makes in what your team holds is kept in your team's log of searches.",
+    en: "Where it looks for what your documents say of one person, body or place is kept in your team's log of searches. What it looks for by words in what your team holds isn't put there.",
   },
   "screen.assistant.searches-maybe-itself": {
     en: "If this AI has a search of its own, it uses that, and its provider's terms say what is kept. They are listed on",
@@ -318,7 +322,9 @@ const INSIDE_SCREEN_WORDS = {
   "screen.assistant.until-anew": {
     en: "Just now no account can be settled on for it, or it can't be read whether your team's material is kept away from AI. It is tried again every minute, and goes on by itself.",
   },
-  "screen.assistant.until-limit": { en: "The account it works on has reached a limit, or used up its free amount." },
+  "screen.assistant.until-limit": {
+    en: "A limit leaves the account it works on no room, or its free amount is used up.",
+  },
   "screen.assistant.until-room": {
     en: "What is left within the limit is taken by other work. It is tried again every minute, and goes on by itself.",
   },
@@ -341,7 +347,9 @@ const INSIDE_SCREEN_WORDS = {
   "screen.assistant.was-right": { en: "It was right" },
   "screen.assistant.was-wrong": { en: "It was wrong" },
   "screen.assistant.where-looked": { en: "Show where it looked" },
-  "screen.assistant.where-looked-means": { en: "Shows each place the assistant looked for this, and what came of it." },
+  "screen.assistant.where-looked-means": {
+    en: "Shows what you may see of this work in your team's log of searches.",
+  },
   "screen.assistant.which-account": { en: "The account:" },
   "screen.assistant.which-limit": { en: "The limit:" },
   "screen.assistant.without": { en: "Go on without AI" },
@@ -10346,7 +10354,9 @@ const INSIDE_SCREEN_WORDS = {
   "screen.ai.keep-no-more": { en: "Let AI read it again" },
   "screen.ai.keep-part": { en: "Keep material away from AI" },
   "screen.ai.keep-project-says": { en: "You can keep what belongs to this project away from every AI." },
-  "screen.ai.keep-shared": { en: "What the project shares with others follows your team's setting." },
+  "screen.ai.keep-shared": {
+    en: "What the project shares with others, and every case it has published, follows your team's setting.",
+  },
   "screen.ai.keep-team-says": {
     en: "You can keep all of your team's material away from every AI. Nobody can then use the assistant, whoever pays for it.",
   },
@@ -11140,8 +11150,6 @@ const INSIDE_SCREEN_WORDS = {
   "screen.test-ai.unsealed": { en: "These results can't be sent." },
   "screen.test-ai.untested": { en: "Not tested" },
   "screen.test-ai.what": { en: "The AI to test" },
-  "screen.test-ai.with-key": { en: "Does its address ask for a key?" },
-  "screen.test-ai.with-key-needed": { en: "Choose whether its address asks for a key first." },
   "screen.test-ai.without": { en: "Passed without:" },
   "screen.test-ai.would-cost": { en: "This test would cost about" },
   "screen.test-ai.yours": { en: "The AIs your team added" },

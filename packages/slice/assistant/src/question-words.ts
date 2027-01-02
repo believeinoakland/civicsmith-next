@@ -51,13 +51,14 @@ const WRITTEN: readonly { readonly as: RegExp; readonly at: readonly [year: numb
   { as: new RegExp(`\\b${MONTH},? (\\d{4})\\b`, "gi"), at: [2, 1, 0] },
   { as: new RegExp(`\\b${MONTH} ${DAY}\\b(?!,? \\d)`, "gi"), at: [0, 1, 2] },
 ];
-/** Every way in which a paper may write a day, as phrases. */
+/** Every way in which a paper may write a day, as phrases; a month of a year by the two with one word between them at most, so that
+ *  "June 2051" finds "June 14, 2051" too. */
 function dayQuery(year: string, month: number, day: string): string | null {
   const long = MONTHS[month - 1];
   if (long === undefined || Number(day || 1) < 1 || Number(day || 1) > 31) return null;
   const names = [long, long.slice(0, 3)];
   const end = year === "" ? "" : ` ${year}`;
-  if (day === "") return anyOf(names.map((name) => phrase(`${name}${end}`)));
+  if (day === "") return anyOf(names.map((name) => `NEAR(${phrase(name)} ${phrase(year)}, 1)`));
   const d = String(Number(day));
   const th = `${d}${/^1[123]$/.test(d) ? "th" : (["th", "st", "nd", "rd"][Number(d) % 10] ?? "th")}`;
   const two = (number: string): string => number.padStart(2, "0");
@@ -80,10 +81,20 @@ function beginning(word: string): string {
   return stem.length >= 4 ? `${stem}*` : word;
 }
 
-const LARGE = "\\p{Lu}[\\p{L}\\p{N}'’.-]*";
+/** A word with a large letter, or one with an "&" in it however it is written: "AT&T", "at&t". */
+const LARGE = "(?:\\p{Lu}|\\p{L}+&(?=\\p{L}))(?:[\\p{L}\\p{N}'’.-]|&(?=\\p{L}))*";
 /** Words with large letters beside each other, with what joins them and a figure at the end: "Marrow & Finch", "Department of
  *  Finance", "Phase 2". */
 const NAME = new RegExp(`${LARGE}(?:(?: & | of | of the | )${LARGE})*(?: \\d+)?`, "gu");
+/** An "&" between one or two capitals on each side, as in "AT & T", makes one word of them, since each alone stands anywhere; one
+ *  beside a word of three letters or more stands between two words. */
+const ampersands = (text: string): string =>
+  text
+    .replace(/(?<=\p{L}{3})&(?=\p{L})|(?<=\p{L})&(?=\p{L}{3})/gu, " & ")
+    .replace(/(?<![\p{L}\p{N}])(\p{Lu}{1,2}) & (?=\p{Lu}{1,2}(?![\p{L}\p{N}]))/gu, "$1&");
+/** Words as they stand, and with "and" for an "&" in them, which a search reads over. */
+const spelled = (query: (as: (word: string) => string) => string): string =>
+  anyOf([query(phrase), query((word) => phrase(word.replaceAll("&", " and ")))]);
 const bare = (word: string): string => word.replace(/['’]s?$/, "").replace(/[.]+$/, "");
 
 /** What a question is searched by, each once, in the order: quoted words, days, numbers, names, other words. */
@@ -123,24 +134,28 @@ export function soughtIn(question: string): readonly Sought[] {
     return true;
   });
   const names: Sought[] = [];
+  left = ampersands(left);
   take(NAME, ([match = ""]) => {
     const parts = match.split(" ").map(bare);
-    while (parts.length > 0 && (LITTLE.has((parts[0] ?? "").toLowerCase()) || parts[0] === "&")) parts.shift();
+    // A little word beside an "&" is part of the name, as in "Over & Under".
+    const isLittle = (part: string, n: number): boolean =>
+      LITTLE.has(part.toLowerCase()) && parts[n - 1] !== "&" && parts[n + 1] !== "&";
+    while (parts[0] !== undefined && isLittle(parts[0], 0)) parts.shift();
     const said = parts.join(" ");
-    const own = parts.filter((part) => hasWord(part) && !LITTLE.has(part.toLowerCase()));
+    const own = parts.filter((part, n) => hasWord(part) && !isLittle(part, n));
     if (own.length === 0) return true;
     // The first word of a sentence has a large letter whatever it is.
     const isFirst = new RegExp(`(?:^|[.?!]\\s+)${match.split(" ")[0]?.replace(/[.*+?^$()|[\]\\]/g, "\\$&")}`).test(
       question,
     );
-    if (own.length === 1 && isFirst && parts.length === match.split(" ").length) return false;
-    if (own.length === 1) names.push({ kind: "name", says: own.join(), query: phrase(own.join()) });
+    if (own.length === 1 && isFirst && !said.includes("&") && parts.length === match.split(" ").length) return false;
+    if (own.length === 1) names.push({ kind: "name", says: own.join(), query: spelled((as) => own.map(as).join()) });
     else {
       // Its words near each other: a middle name, an "and" or an "Inc." may stand between them, or the surname first.
-      names.push({ kind: "name", says: said, query: `NEAR(${own.map(phrase).join(" ")}, 3)` });
+      names.push({ kind: "name", says: said, query: spelled((as) => `NEAR(${own.map(as).join(" ")}, 3)`) });
       for (const part of own)
-        if (part.length > 2 && !/^\d/.test(part))
-          names.push({ kind: "word", says: part, query: phrase(part), partOf: said });
+        if (part.length > 2 && !/^\d/.test(part) && !LITTLE.has(part.toLowerCase()))
+          names.push({ kind: "word", says: part, query: spelled((as) => as(part)), partOf: said });
     }
     return true;
   });

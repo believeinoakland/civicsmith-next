@@ -114,19 +114,19 @@ function create(
 }
 
 /** A project's standing as read from the call's sight alone, for a caller that is not a member's own session: such a
- *  caller holds no owner's act, and a project in its sight is one it works in. */
+ *  caller holds no owner's act, and a project in its sight is one it works in, but for one that it only reads. */
 function standingFromSight(auth: Authority, ctx: CallContext, project: ProjectId): ProjectStanding | null {
   const row = projectRow(auth, project);
   if (row === null) return null;
-  const { projects, skeleton, administers } = ctx.sight;
-  const all = projects === "all";
-  const position = all
-    ? "uninvited"
-    : projects.includes(project)
-      ? "joined"
-      : skeleton.includes(project)
-        ? "invited"
-        : null;
+  const { projects, skeleton, administers, readsOnly = [] } = ctx.sight;
+  const position =
+    projects === "all" || readsOnly.includes(project)
+      ? "uninvited"
+      : projects.includes(project)
+        ? "joined"
+        : skeleton.includes(project)
+          ? "invited"
+          : null;
   if (position === null) return null;
   return { project, name: row.name, position, administrator: administers, sight: row.sight, active: row.active };
 }

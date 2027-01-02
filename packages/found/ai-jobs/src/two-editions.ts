@@ -23,7 +23,7 @@ import { figuresNotIn } from "./names.ts";
 import { type Answer, AT_ONCE, answersOf, haveEnded, OF_A_PART, TEXT_IN_PARTS } from "./parts.ts";
 import type { Sentence } from "./sentences.ts";
 
-const VERSION = "3";
+const VERSION = "4";
 /** The most sentences that are asked about once more by themselves, each with its likest. */
 const MOST_PAIRS = 20;
 

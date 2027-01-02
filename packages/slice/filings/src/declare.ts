@@ -93,13 +93,18 @@ export const TYPE = Object.freeze({
 // canon:c9dcdt — State and its transitions are legal for the type
 export const FILINGS_TYPES: readonly BundleType[] = Object.freeze([
   must(
-    declareBundleType(TYPE.name, TEXT_ID, [
-      {
-        version: SCHEMA_VERSION,
-        headings: Object.values(TYPE.sections),
-        machine: { states: ["prepared"], legacyStates: [], transitions: [], retired: [], lowest: TYPE.lowest },
-      },
-    ]),
+    declareBundleType(
+      TYPE.name,
+      TEXT_ID,
+      [
+        {
+          version: SCHEMA_VERSION,
+          headings: Object.values(TYPE.sections),
+          machine: { states: ["prepared"], legacyStates: [], transitions: [], retired: [], lowest: TYPE.lowest },
+        },
+      ],
+      "own_work",
+    ),
     "the type of a text",
   ),
 ]);

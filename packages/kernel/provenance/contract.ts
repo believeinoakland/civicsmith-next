@@ -687,7 +687,8 @@ export const isObservationSound: (observed: Observation, ctx: CallContext) => bo
  *  observation; assigns the content authority where it can be determined mechanically (the host the document's address
  *  names, when that host alone served and supplied a direct capture, or a page's part, from an address of its own) and
  *  otherwise records it undetermined with its dated basis, naming every other origin that served or supplied it, marked
- *  for a member to determine, writing in the same transaction the row that raises its task (see `undeterminedRaised`);
+ *  for a member to determine, writing in the same transaction the row that raises its task (see `undeterminedRaised`; of
+ *  a record that the member says they made or got in person too, for which the task inbox makes none);
  *  and records the receipt with the real instant, or, where the document has a receipt of that very millisecond, the next
  *  at which it has none, so that a document and an instant name one receipt; and returns it; or refuses. An unpacked
  *  capture's depth is bounded by `found/runtime-limits`' archive depth. It works only when the caller's transaction is
@@ -1243,7 +1244,7 @@ export type RemovedElsewhere = {
 /** Takes provenance's handle, the call's context and a document, and returns the removals from other homes of the bytes
  *  that document was a home of then and holds still, the first first, as the context may be told of them: none of a
  *  document it may not see; on the confidential ground, only one from a document that was open to the team, or limited
- *  to projects of which the context sees one, and none of the latter to a call from which some project's material is
+ *  to projects of which the caller has joined one, and none of the latter to a call from which some project's material is
  *  kept away; on the other three grounds, each. Bytes homed after a removal are not told of it. A document that holds
  *  the bytes otherwise, as an archive holds its files, is not a home of them, and nothing is said of it here. Which of
  *  those who see the document may act on it, and so are told, is the caller's to say. A team's copy put back tells of

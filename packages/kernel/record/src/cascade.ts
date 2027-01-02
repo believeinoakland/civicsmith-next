@@ -32,7 +32,8 @@ import {
   inSight,
   query,
   type Reach,
-  restrictionOf,
+  seesAt,
+  seesScope,
   statement,
   visible,
 } from "./rows.ts";
@@ -83,14 +84,15 @@ export function flagDependents(
   for (const held of edgesTo(kernel, reach, event.source, null)) {
     if (held.derived.from === event.source) continue;
     if (held.project === reach.project && bundleRow(reach, held.derived.from) !== null) sources.add(held.derived.from);
-    else if (visible(ctx.sight, held.project, held.restrictedTo)) unreached.add(held.derived.from);
+    else if (visible(kernel, ctx.sight, held.project, { bundle: held.derived.from, to: held.restrictedTo }))
+      unreached.add(held.derived.from);
   }
   // Every dependent is flagged; those the caller may not see are flagged and not named.
   // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
   const flagged: Id<string>[] = [];
   for (const id of [...sources].sort()) {
     flagOne(reach, ctx, id, setOff, at);
-    if (visible(ctx.sight, reach.project, restrictionOf(reach, id))) flagged.push(id);
+    if (seesAt(kernel, reach, ctx.sight, id)) flagged.push(id);
   }
   return { flagged, unreached: [...unreached].sort() };
 }
@@ -133,7 +135,7 @@ export function flagUnseenCiters(kernel: Kernel, reach: Reach, ctx: CallContext,
   for (const held of edgesTo(kernel, reach, bundle, null)) {
     const from = held.derived.from;
     if (from === bundle || held.derived.edge.status === "severed") continue;
-    if (visible(ctx.sight, held.project, held.restrictedTo)) continue;
+    if (visible(kernel, ctx.sight, held.project, { bundle: from, to: held.restrictedTo })) continue;
     if (held.project === reach.project && bundleRow(reach, from) !== null) unseen.add(from);
   }
   for (const id of [...unseen].sort()) flagOne(reach, ctx, id, setOff, at);
@@ -162,7 +164,7 @@ export function cascade(
   // canon:yw3b6b — A hidden project answers as an id that names nothing
   const source = typeof event.source === "string" ? event.source : "";
   const held =
-    visible(ctx.sight, reach.project) &&
+    seesScope(ctx.sight, reach.project) &&
     (bundleSeen(hold, ctx.sight, source) !== null ||
       hold.kernel.declared.rowKind(source)?.owner === hold.owner ||
       rowSeen(hold.kernel, source, ctx) !== null);
@@ -222,7 +224,7 @@ export function agedFlags(
   const reach = readReach(hold);
   const from = Number.isSafeInteger(after) && after > 0 ? after : 0;
   const size = Number.isSafeInteger(limit) && limit > 0 ? Math.min(limit, PAGE_LIMIT) : 0;
-  if (reach === null || size === 0 || !visible(ctx.sight, reach.project) || !(ageMilliseconds >= 0)) {
+  if (reach === null || size === 0 || !seesScope(ctx.sight, reach.project) || !(ageMilliseconds >= 0)) {
     return { flags: [], next: from };
   }
   const cutoff = instantAt(hold.kernel.clock.now() - ageMilliseconds, "millisecond");
@@ -231,7 +233,7 @@ export function agedFlags(
   // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
   const rows = bundleRows(
     reach,
-    statement`SELECT b.* FROM ${BUNDLES} AS b WHERE b.project IS ${reach.project} AND b.flag_at IS NOT NULL AND b.flag_at < ${cutoff} AND ${inSight(ctx.sight, "b.id")} ORDER BY b.flag_at, b.id LIMIT ${size} OFFSET ${from}`,
+    statement`SELECT b.* FROM ${BUNDLES} AS b WHERE b.project IS ${reach.project} AND b.flag_at IS NOT NULL AND b.flag_at < ${cutoff} AND ${inSight(hold.kernel.declared.ownWork, ctx.sight, "b.id")} ORDER BY b.flag_at, b.id LIMIT ${size} OFFSET ${from}`,
   );
   return { flags: rows.map((row) => flagFrom(reach, row)), next: from + rows.length };
 }

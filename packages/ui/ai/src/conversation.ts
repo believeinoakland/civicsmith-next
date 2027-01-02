@@ -83,12 +83,15 @@ export type Turn = {
   readonly mark: string | null;
   /** What was read of how far it is; `null` for what this device keeps. */
   readonly progress: Followed["progress"] | null;
-  /** Whether it is known what this device keeps of it, or that it keeps nothing. */
-  readonly isDeviceRead: boolean;
+  /** Whether it is known what this device keeps of it, or that it keeps nothing: it is; it is still being read for the
+   *  first time; or it can't be read, or wasn't since the work ended. */
+  readonly device: DeviceRead;
   /** Until when this device keeps it, in milliseconds; or why it doesn't. */
   readonly kept: number | null;
   readonly notKept: Followed["notKept"];
 };
+
+type DeviceRead = "read" | "waiting" | "unreadable";
 
 const DAY = 86_400_000;
 /** An answer the device keeps is whole, though the work it is of may go on, as one that reads for a standing question
@@ -103,7 +106,7 @@ const ofKept = ({ mark, shown, asked, came, at }: Kept): Turn => ({
   counts: null,
   mark,
   progress: null,
-  isDeviceRead: true,
+  device: "read",
   kept: at + KEPT_DAYS * DAY,
   notKept: null,
 });
@@ -112,7 +115,7 @@ const ofKept = ({ mark, shown, asked, came, at }: Kept): Turn => ({
 const keyOf = (run: string, mark: string | null, news: string | null): string =>
   mark === null || news === null ? run : `${run} ${mark}`;
 /** One whose answer the device keeps already is shown without it, since that is a turn by itself. */
-function ofFollowed({ shown, asked, progress, notKept }: Followed, isDeviceRead: boolean, isHeld = false): Turn {
+function ofFollowed({ shown, asked, progress, notKept }: Followed, device: DeviceRead, isHeld = false): Turn {
   const read = progress.is === "read" ? progress.value : null;
   const answer = isHeld ? null : read;
   return {
@@ -125,13 +128,13 @@ function ofFollowed({ shown, asked, progress, notKept }: Followed, isDeviceRead:
     counts: read,
     mark: answer?.mark ?? null,
     progress,
-    isDeviceRead,
+    device,
     kept: null,
     notKept,
   };
 }
-export const ofListed = (shown: Shown, isDeviceRead: boolean): Turn =>
-  ofFollowed({ shown, asked: shown.own?.asked ?? null, progress: { is: "waiting" }, notKept: null }, isDeviceRead);
+export const ofListed = (shown: Shown, device: DeviceRead): Turn =>
+  ofFollowed({ shown, asked: shown.own?.asked ?? null, progress: { is: "waiting" }, notKept: null }, device);
 
 /** Which of the answers of one piece of work is the newer: one this device has no room for, then those it keeps, the last
  *  taken over first, then the work itself as it goes on. */
@@ -140,9 +143,9 @@ const answeredAt = ({ kept, mark }: Turn): number =>
 
 /** All of the reader's turns, the newest first: those their device keeps, those under way, and those of whose words
  *  neither this device nor the team's copy has any more. */
-export function turnsOf({ kept, readAt, followed }: Held, listed: readonly Shown[]): readonly Turn[] {
+export function turnsOf({ kept, readAt, isUnreadable, followed }: Held, listed: readonly Shown[]): readonly Turn[] {
   const mine = kept ?? [];
-  const isDeviceRead = kept !== null && readAt !== null;
+  const device = kept !== null && readAt !== null ? "read" : isUnreadable ? "unreadable" : "waiting";
   const isKept = (run: string): boolean => mine.some(({ shown }) => shown.run === run);
   const marks = new Set<string | null>(mine.map(({ mark }) => mark));
   const isHeld = ({ progress }: Followed): boolean => progress.is === "read" && marks.has(progress.value.mark);
@@ -158,10 +161,15 @@ export function turnsOf({ kept, readAt, followed }: Held, listed: readonly Shown
   const rest = listed.filter(({ run, own }) => own !== null && followed[run] === undefined && !isKept(run));
   const all = [
     ...mine.map(ofKept),
-    ...goesOn.map((one) => ofFollowed(one, isDeviceRead, isHeld(one))),
+    ...goesOn.map((one) => ofFollowed(one, device, isHeld(one))),
     // Another tab may have kept it since, where it ended only after this one read the device.
     ...rest.map((one) =>
-      ofListed(one, isDeviceRead && (one.state.state !== "ended" || Date.parse(one.state.at) <= readAt)),
+      ofListed(
+        one,
+        device === "read" && one.state.state === "ended" && Date.parse(one.state.at) > (readAt ?? 0)
+          ? "unreadable"
+          : device,
+      ),
     ),
   ].toSorted((one, other) => {
     const opened = other.shown.opened.localeCompare(one.shown.opened);
@@ -342,6 +350,12 @@ export function askedShown(asked: AskedOf, { names, known }: Pick<Speaking, "nam
   return line(what, about === null ? null : named(about, names, known), words === "" ? null : written(words));
 }
 
+/** The same of a turn; `null` where it isn't known and the device, which may have it, wasn't read: nothing says then that it
+ *  is gone. */
+// canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
+const askedOf = ({ asked, device, isAgain }: Turn, at: Speaking): View | null =>
+  asked === null && device !== "read" ? null : askedShown(asked, at, isAgain);
+
 /** What a piece of work is over, by its name. */
 export function overNamed(over: OverAsked | Shown["over"], { names, known }: Pick<Speaking, "names" | "known">): View {
   const home = itemOf(over);
@@ -359,9 +373,10 @@ const byMember = (member: Shown["for"]): View =>
 // canon:gzmswj — A member sees the assistant's progress as it happens, and its answer only after the system's check
 export function turnShown(turn: Turn, at: Speaking): View {
   const { shown, asked, state: stands, came } = turn;
+  const wasAsked = askedOf(turn, at);
   return layout(
     "stack",
-    message(askedShown(asked, at, turn.isAgain)),
+    wasAsked === null ? null : message(wasAsked),
     came?.understood == null
       ? null
       : layout("small", strong(said("screen.assistant.understood")), space, spoken(came.understood)),
@@ -375,7 +390,7 @@ export function turnShown(turn: Turn, at: Speaking): View {
         : answerMissing(turn)
       : resultShown(came.result, turn, at),
     statedShown(turn, at.stated, at.known),
-    madeShown(shown, at),
+    madeShown(shown, at, asked === null ? null : askedAbout(asked)),
     came === null ? null : lookedShown(turn, at),
     boundsShown(turn),
     costShown(shown, at),
@@ -488,9 +503,10 @@ const ANSWERED: ReadonlySet<string> = new Set(["finished", "nothing_new"] satisf
 type Ended = Extract<State, { readonly state: "ended" }>;
 
 /** Why the answer of work that ended isn't here: its record shows that it gave none; it is still to be read, or can't be;
- *  whether this device keeps it isn't known; or it is gone, and whether there was one may not be known either. */
+ *  whether this device keeps it isn't known; or it is gone, and whether there was one may not be known either. `null` where
+ *  not even what was asked is known, and the device is still being read. */
 // canon:7z23py — Transcripts are internal notes, never in the record
-function answerMissing({ mark, progress, shown, state: stands, isDeviceRead }: Turn): View {
+function answerMissing({ mark, progress, shown, asked, state: stands, device }: Turn): View | null {
   const small = (words: Phrase): View => layout("small", said(words));
   // What was given comes with its mark, whatever it came to, and what the device keeps has one too.
   if (mark !== null) return small("screen.assistant.answer-none");
@@ -499,7 +515,8 @@ function answerMissing({ mark, progress, shown, state: stands, isDeviceRead }: T
     return progress.is === "waiting"
       ? small("screen.assistant.answer-unread")
       : state(progress, () => [] as readonly View[]);
-  if (!isDeviceRead) return small("screen.assistant.answer-device-unread");
+  if (device === "waiting" && asked === null) return null;
+  if (device !== "read") return small("screen.assistant.answer-device-unread");
   return small(
     stands?.state === "ended" && ANSWERED.has(stands.end.why)
       ? "screen.assistant.answer-gone"
@@ -705,18 +722,24 @@ const PAGELESS: Readonly<
   propose_step: { kind: "screen.project-aside.steps", says: "screen.assistant.steps-says", leads: true },
 };
 
+/** The act that marks a passage, which answers with the passage's address and no id of the record. */
+const MARKS = "propose_citable";
+
 /** What it proposed, by the act that holds each, with the way to where it is held, or that no page takes it up yet: what
- *  becomes of it is for a member to decide, and nothing here does. */
+ *  becomes of it is for a member to decide, and nothing here does. Passages that were marked have no name of their own: in
+ *  their place stands the document that the work was asked `about`, whose page shows each with its words, or nothing. */
 // canon:zjwnw1 — A request to the assistant is to find, to create or to act, each with its own ceremony
 export function madeShown(
   { run, made, over }: Shown,
   { names, known }: Pick<Speaking, "names" | "known">,
+  about: string | null = null,
 ): View | null {
   if (made.length === 0) return null;
   const by = [...new Set(made.map((one) => one.by))].map(
     (name) => [name, made.filter((one) => one.by === name)] as const,
   );
   const home = itemOf(over);
+  const marked = about !== null && kindOf(about) === "document" ? [about] : [];
   return layout(
     "stack",
     paragraph(strong(said("screen.assistant.proposed")), space, quiet(said("screen.assistant.proposed-says"))),
@@ -724,9 +747,10 @@ export function madeShown(
       "sheet",
       ...by.map(([name, all]) => {
         const pageless = PAGELESS[name];
-        const at = [
-          ...new Set(all.flatMap(({ as }) => (as === null || as === "not_known" ? [] : [madeAt(as) ?? home]))),
-        ];
+        const at =
+          name === MARKS
+            ? marked
+            : [...new Set(all.flatMap(({ as }) => (as === null || as === "not_known" ? [] : [madeAt(as) ?? home])))];
         const untold = all.filter(({ as }) => as === "not_known").length;
         return row({
           key: `${run}-${name}`,
@@ -809,9 +833,11 @@ function insteadShown({ others, askAgain, ownBrowser }: Searched, at: Speaking):
   );
 }
 
-/** What it searched for on the open web, and where it looked in what the team holds. */
+/** What it searched for on the open web, and where it looked in what the team holds. The log has its searches of
+ *  the web, without their words, and its looks for what documents say of one person, body or place, and none by words in what
+ *  the team holds: where it shows nothing, that is said, with what the work was over. */
 // canon:d7c9f2 — The observation log records where a search went, and is never a transcript
-function lookedShown({ key, shown: { run, did, own }, came }: Turn, at: Speaking): View {
+function lookedShown({ key, shown: { run, over, did, own }, came }: Turn, at: Speaking): View {
   const tried = own?.tried ?? [];
   const searches = came?.searches ?? [];
   return fold(
@@ -860,9 +886,14 @@ function lookedShown({ key, shown: { run, did, own }, came }: Turn, at: Speaking
               ),
               next === null ? null : layout("small", said("screen.assistant.looks-more")),
             ],
-            { none: ({ items }) => items.length === 0 },
+            {
+              none: ({ items }) => items.length === 0,
+              empty: layout("small", said("screen.assistant.looks-by-words"), space, overNamed(over, at)),
+            },
           )
-        : layout("acts", at.log.open(run)),
+        : did.looks > 0 || did.web > 0
+          ? layout("acts", at.log.open(run))
+          : null,
     ),
   );
 }
@@ -1027,15 +1058,16 @@ export const teamsShown = (all: readonly Shown[], isMore: boolean, at: Pick<Spea
 export const elsewhereShown = (turns: readonly Turn[], at: Speaking): View =>
   layout(
     "stack",
-    ...turns.map((turn) =>
-      layout(
+    ...turns.map((turn) => {
+      const wasAsked = askedOf(turn, at);
+      return layout(
         "stack",
-        paragraph(overNamed(turn.shown.over, at), called(" · "), askedShown(turn.asked, at, turn.isAgain)),
+        paragraph(overNamed(turn.shown.over, at), ...(wasAsked === null ? [] : [called(" · "), wasAsked])),
         turn.state === null || turn.state.state === "ended"
           ? layout("small", withIcon("accepted", said("screen.assistant.ended-elsewhere")))
           : underWay(turn, turn.state, at),
-      ),
-    ),
+      );
+    }),
   );
 /** For how long work that ended elsewhere is still told of. */
 const JUST_ENDED = 3_600_000;

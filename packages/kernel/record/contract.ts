@@ -20,7 +20,7 @@ import type {
   Sha256Hex,
   TeamSlugMalformed,
 } from "@civicsmith/kernel-grammar";
-import type { CallContext } from "@civicsmith/kernel-ops";
+import type { CallContext, Sight } from "@civicsmith/kernel-ops";
 import type {
   BaseUnknown,
   Branch,
@@ -180,6 +180,7 @@ import { readFile as readFileImpl, readOwnFile as readOwnFileImpl } from "./src/
 import { focusOf as focusOfImpl } from "./src/focus.ts";
 import { bundleHeld as bundleHeldImpl, heldAndVisible as heldAndVisibleImpl } from "./src/held.ts";
 import { bindRecordPackage as bindRecordPackageImpl, createRecord as createRecordImpl } from "./src/kernel.ts";
+import { kindsOfOwnWork as kindsOfOwnWorkImpl, limitLetsIn as limitLetsInImpl } from "./src/limits.ts";
 import { positionRead as positionReadImpl, positionShown as positionShownImpl } from "./src/positions.ts";
 import {
   projectedBundle as projectedBundleImpl,
@@ -635,8 +636,8 @@ export const bundleHistory: (
 > = bundleHistoryImpl;
 
 /** Takes a package's hold, the call's context and a bundle's id, and returns every edge whose target it is, from the
- *  bundles the context may see (a restricted dependent only when it sees one of its projects, the sight applied in the
- *  statement that reads them), held where the hold is and in each team-wide scope, as their front matter holds them
+ *  bundles the context may see (a restricted dependent as `Creation` says, the sight applied in the statement that
+ *  reads them), held where the hold is and in each team-wide scope, as their front matter holds them
  *  now; or refuses as `readBundle` does. A dependent in a project's scope is read only through a hold opened on that
  *  project. */
 // canon:qa6me6 — An edge is written on the object that depends on its target
@@ -699,6 +700,28 @@ export const purgedBundle: (hold: RecordHold, bundle: Id<string>) => boolean = p
 // canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
 export const wholeRestriction: (hold: RecordHold, bundle: Id<string>) => readonly Id<string>[] | null =
   wholeRestrictionImpl;
+
+/** Takes a package's hold, a sight, a bundle's id and projects, and returns whether the sight lets in who holds it where
+ *  that bundle is limited to those projects: it holds every project, or one of those, which the caller has joined where
+ *  a limit of a bundle of that kind is a confidence (`BundleType.limit`); and the material of none is kept away from it.
+ *  It is what every read of the record asks of a limit, for a package that must judge by one it kept of a bundle that
+ *  may be gone (`wholeRestriction`). Whether the bundle is held, and limited so, is not asked; an id of a kind that no
+ *  bundle type is of is judged as a confidence. */
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
+// canon:ckmj2n — The head computes a member's sight at the start of a call, and each scope applies it in its own SQL
+// canon:c93069 — A project's "no AI" covers what is its own; material it shares follows the team's setting
+export const limitLetsIn: (
+  hold: RecordHold,
+  sight: Sight,
+  bundle: Id<string>,
+  limitedTo: readonly Id<string>[],
+) => boolean = limitLetsInImpl;
+
+/** Takes a package's hold, and returns the prefixes of the id kinds of which a limit says whose work a bundle is, and
+ *  not to whom it was confided: for a statement that applies the sight to a list of bundles of every kind. A limit of
+ *  any other kind is a confidence. One bundle is judged by `limitLetsIn`. */
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
+export const kindsOfOwnWork: (hold: RecordHold) => readonly string[] = kindsOfOwnWorkImpl;
 
 // ---- focus ----
 
@@ -1202,8 +1225,8 @@ export const releaseRestriction: (
 
 /** Takes a package's hold, the caller's open transaction on its own handle, which the record joins with its own, the
  *  call's context and a widening, and adds the projects named to those a live restricted bundle is restricted to: from
- *  its commit whoever sees one of them sees the bundle as those of the first projects do, its history and its earlier
- *  changes included, and it is kept from AI where any of them keeps its material away. It never takes a project away
+ *  its commit each of them opens the bundle as the first projects do (`Creation`), its history and its earlier changes
+ *  included, and it is kept from AI where any of them keeps its material away. It never takes a project away
  *  and is never undone. A litigation hold on a project added covers the bundle from then on (`FocusReader`). The
  *  widening is recorded with the caller, the instant and the reason, and reported as a change in the feed.
  *
@@ -1326,8 +1349,8 @@ export const recordReevaluation: (
 > = recordReevaluationImpl;
 
 /** Takes a package's hold, the call's context, an age in milliseconds, a position to read after (0 for the start) and
- *  a limit, and returns the flags the context may see that are older than the age (a restricted bundle's only when it
- *  sees one of its projects), with the position to read the next page after. The sight is applied in the statement
+ *  a limit, and returns the flags the context may see that are older than the age (a restricted bundle's as `Creation`
+ *  says), with the position to read the next page after. The sight is applied in the statement
  *  that reads the page, so its positions count only flags the context may see. Each is a finding to surface. */
 // canon:92rbqw — A flag older than the policy age is a surfaced finding
 export const agedFlags: (

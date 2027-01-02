@@ -116,13 +116,18 @@ const machine = {
   lowest: "draft",
 };
 
-/** A type with two schema versions, each with one heading and the same machine. */
-export function typeOf(name: string, kind: IdKind<string>): BundleType {
+/** A type with two schema versions, each with one heading and the same machine, and what it says of its limits. */
+export function typeOf(name: string, kind: IdKind<string>, limit?: "own_work"): BundleType {
   return value(
-    declareBundleType(name as ObjectTypeName, kind, [
-      { version: 1, headings: [heading("## Question")], machine },
-      { version: 2, headings: [heading("## Question")], machine },
-    ]),
+    declareBundleType(
+      name as ObjectTypeName,
+      kind,
+      [
+        { version: 1, headings: [heading("## Question")], machine },
+        { version: 2, headings: [heading("## Question")], machine },
+      ],
+      limit,
+    ),
   );
 }
 
@@ -190,6 +195,7 @@ export const CASES = (): PackageDeclaration<"project"> => ({
 const CALLERS: Readonly<Record<string, ResolvedCaller>> = {
   ann: { caller: actor("ann"), class: "interface", actsFor: actor("ann"), session: "s-1" as SessionId },
   bo: { caller: actor("bo"), class: "interface", actsFor: actor("bo"), session: "s-2" as SessionId },
+  fay: { caller: actor("fay"), class: "interface", actsFor: actor("fay"), session: "s-3" as SessionId },
   // Ann, while she is away.
   away: { caller: actor("ann"), class: "interface", actsFor: actor("ann"), session: null, away: true },
   assistant: { caller: actor("ai-1"), class: "assistant", actsFor: actor("ann"), session: null },
@@ -202,12 +208,14 @@ const CALLERS: Readonly<Record<string, ResolvedCaller>> = {
 const SIGHTS: Readonly<Record<string, Sight>> = {
   ann: { projects: [PROJECT_A], skeleton: [], administers: false },
   bo: { projects: [PROJECT_B], skeleton: [PROJECT_A], administers: false },
+  // An administrator, who has joined B and only reads A.
+  fay: { projects: [PROJECT_A, PROJECT_B], skeleton: [], administers: true, readsOnly: [PROJECT_A] },
   run: { projects: [PROJECT_A], skeleton: [], administers: false, keptAway: [PROJECT_B] },
 };
 
 /** Contexts admitted through ops for each test caller. */
 export type Contexts = Readonly<
-  Record<"ann" | "bo" | "away" | "assistant" | "run" | "scheduler" | "operator", CallContext>
+  Record<"ann" | "bo" | "fay" | "away" | "assistant" | "run" | "scheduler" | "operator", CallContext>
 >;
 
 export async function contexts(clock: Clock): Promise<Contexts> {
