@@ -53,10 +53,10 @@ test("each paper that bears the question's name gets its nearest page before one
   const got = await searchedFor(QUESTION, "here", record(long, found), room(15));
   assert.ok(got.ok);
   assert.deepEqual(numbers(got.papers), { plan: TO_TEN, report: [0], note: [2], letter: [1], other: [0] });
-  // One bears the name in its title alone, and one not at all.
+  // One bears the name in its title alone, and one not at all. Of two the nearest page was read, and another has the roof too.
   assert.deepEqual(got.named, [
-    titled("plan", 0),
-    titled("report", 0),
+    titled("plan", 12),
+    titled("report", 3),
     titled("note", 2),
     titled("letter", 1, "Letter to Bly"),
   ]);
@@ -67,6 +67,25 @@ test("each paper that bears the question's name gets its nearest page before one
   assert.ok(many.ok);
   const eight = Object.fromEntries(Array.from({ length: 8 }, (_, n) => [`n${n}`, [0]]));
   assert.deepEqual(numbers(many.papers), { plan: TO_TEN, ...eight });
+});
+
+// canon:kpwtmx — The program does all that code can do, and an AI is asked only to read, judge and word
+test("a paper's page by the member's words comes first, and then, behind the nearest page of all, its nearest by these and an AI's", async () => {
+  const tiles = [...[12, 15, 18, 21].map((page) => at("plan", page)), at("note", 6), at("memo", 5), at("note", 9)];
+  const found = {
+    '"Bly"': [...tenOf("plan"), at("note", 0), at("memo", 0)],
+    "roof*": tenOf("plan"),
+    "tile*": tiles,
+  };
+  const looks = record({ plan: 40, note: 12, memo: 12 }, found);
+  // Nine of the thirteen pages are the member's: eight of the plan, and the first of the note, which has the name.
+  const shared: Room = { ...room(13), own: 1_800 };
+  const others = { words: ["tiles"], mayLook: () => true };
+  const got = await searchedFor(QUESTION, "here", looks, shared, null, others);
+  assert.ok(got.ok);
+  assert.deepEqual(numbers(got.papers), { plan: [0, 1, 2, 3, 4, 5, 6, 7, 11, 12, 13], note: [0, 6] });
+  // The memo's page with the name wasn't read yet, so that it isn't passed over for the one by the AI's word.
+  assert.deepEqual(got.named, [titled("plan", 15), titled("note", 9), titled("memo", 0)]);
 });
 
 test("where the question has no name three other papers get a page before one takes more than eight", async () => {
