@@ -104,6 +104,11 @@ export async function madeUp(): Promise<string> {
     "dist/bundler/node_modules/@civicsmith/ui-interface/index.js": `
       export const startCivicsmith = async ({ window, now }) => window.told(typeof now(), (await import("./later.js")).later);`,
     "dist/bundler/node_modules/@civicsmith/ui-interface/later.js": `export const later = "later";`,
+    "dist/bundler/node_modules/@civicsmith/found-lawyer-file/index.js": `
+      import { opens } from "made-up-locks";
+      export const startLawyersPage = (words) => opens(document, words);`,
+    "dist/bundler/node_modules/made-up-locks/index.js": `export const opens = (page, { title }) => { page.title = title; };`,
+    "dist/bundler/node_modules/made-up-locks/LICENSE": "May be given along\r\nwith “these” words alone.\r\n",
   };
   const folder = await folderOf(
     Object.fromEntries(Object.entries(files).map(([place, content]) => [`packages/${place}`, content])),
