@@ -68,7 +68,7 @@ export function actsBeside(view: ProjectView): View {
                     ),
                     // That the act's event was withdrawn for the reader tells why the rest of it is withheld.
                     says:
-                      one.act.withdrawn === true
+                      one.act.withdrawn === true && one.act.event !== null
                         ? layout("small", said("screen.matter.event-withdrawn"))
                         : one.withheld
                           ? layout("small", said("screen.projects.some-withheld"))

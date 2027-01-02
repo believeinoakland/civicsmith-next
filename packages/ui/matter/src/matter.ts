@@ -196,7 +196,8 @@ function shown(view: MatterView, known: Known): View {
     judged.withheld ? small(said("screen.projects.some-withheld")) : null,
     mayAnew ? layout("acts", replacing(view, known)) : null,
     howItStands(known),
-    mayAct && !mayAnew ? small(said("screen.matter.anew-withdrawn")) : null,
+    // Of an event that isn't named to the reader any more, as once another was joined into it, no page is there to go to.
+    mayAct && !mayAnew && judged.act.event !== null ? small(said("screen.matter.anew-withdrawn")) : null,
     mayAnew ? lookingAgain(view, known) : null,
     ...judged.norms.map((one) => ruleShown(view, known, one, mayAct)),
     theActShown(view, known),
