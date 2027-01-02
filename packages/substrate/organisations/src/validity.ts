@@ -152,8 +152,8 @@ export function judgeValidity(
  *  it, by the id that the call knows it by; or `null` where an event is not seen, or the call didn't know it by the id held,
  *  since what rests on an unseen event is withheld whole. One whose day is being worked out again, and
  *  one of which all that the call saw was withdrawn, bounds it still, by no day known; as does one that was withdrawn so as
- *  another was joined into it (`eventLost`), which is named nowhere: the bound is told as not stated, by which nothing is
- *  ever told for certain either. */
+ *  another was joined into it (`eventLost`). That one's id is the other's to the call now, so the bound has an empty one
+ *  and no day: it is stated, and can't be told, which is another thing than an end that nobody states. */
 // canon:8ghvb1 — Undetermined is a first-class answer
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 export function resolveValidity(
@@ -166,7 +166,9 @@ export function resolveValidity(
     if (bound === null || typeof bound === "string") return bound;
     const event = eventOf(state.time, ctx, bound.event);
     if (!knewEvent(state, ctx, event, bound.event, recorded))
-      return eventLost(state.time, ctx, bound.event as Id<string>, recorded) === "withdrawn" ? null : undefined;
+      return eventLost(state.time, ctx, bound.event as Id<string>, recorded) === "withdrawn"
+        ? { event: "", edge: bound.edge, at: null }
+        : undefined;
     const id = isAlone(event) ? bound.event : eventKnownAs(state.time, ctx, bound.event as Id<string>);
     if (!event.ok) {
       const isHeld = event.code === "when_stale" || eventWithdrawn(state.time, ctx, bound.event).length > 0;

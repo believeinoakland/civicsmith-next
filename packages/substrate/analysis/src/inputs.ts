@@ -10,6 +10,7 @@ import { type Row, sql } from "@civicsmith/kernel-store";
 import {
   type Column,
   type CountedRef,
+  countedLost,
   countedOf,
   type DrawKey,
   drawWhole,
@@ -465,7 +466,8 @@ function moneyInput(
 /** A calculation held, when it is not fenced from the call and the call may see every input it names, its threshold's
  *  passage or norm, what states whether its target binds the body, and, for a workbook, its capture and every binding's
  *  source; one it may not see is answered as absent, and so to everybody is one that rested on a document deleted
- *  since, or read in a file that gave way. */
+ *  since, or read in a file that gave way. With `lost`, one too that is withheld only since a table that it counts has a
+ *  row of an event that the call lost (`countedLost`), which is for `occurrenceEvidence` alone. */
 // canon:j5jjrt — Calculations, tables, frozen sets, draws and workbooks are records of the team, with the project they were made in as focus
 // canon:wh3v52 — A calculation with any input the viewer may not see is withheld whole, answered as an absent one
 // canon:4xadaf — A workbook whose capture, or any bound source, the viewer may not see is withheld whole
@@ -474,11 +476,12 @@ export function calculationRow(
   ctx: CallContext,
   id: string,
   seen: Set<string> = new Set(),
+  lost = false,
 ): Row | null {
   const [row] = state.rows(sql`SELECT * FROM ${CALCULATION} WHERE id = ${id}`);
   if (row === undefined || row.gone !== null || seen.has(id) || !state.open(ctx, row.focus)) return null;
   const within = new Set([...seen, id]);
-  for (const { ref } of inputsHeld(state, id)) if (!refStands(state, ctx, row, ref, within)) return null;
+  for (const { ref } of inputsHeld(state, id)) if (!refStands(state, ctx, row, ref, within, lost)) return null;
   if (!measureSeen(state, ctx, row)) return null;
   if (chosenHeld(row) !== null && !besideSeen(state, ctx, row)) return null;
   if (row.workbook !== null && !workbookSeen(state, ctx, text(row.id))) return null;
@@ -526,20 +529,37 @@ export const factsUnder = (
 export const inputsHeld = (state: AnalysisState, calculation: string): readonly Input[] =>
   heldOf<readonly Input[]>(state, heldAs.inputs(calculation));
 
+/** Whether the call may see what is counted; with `lost`, or could but for an event that it lost (`countedLost`). */
+const isCounted = (state: AnalysisState, ctx: CallContext, ref: CountedRef, lost: boolean): boolean =>
+  countedSeen(state, ctx, ref) !== null || (lost && countedLost(state.datasets, ctx, ref));
+
 /** Whether the call may see what one input refers to, as it now stands. */
-export function refSeen(state: AnalysisState, ctx: CallContext, ref: InputRef, seen: Set<string> = new Set()): boolean {
+export function refSeen(
+  state: AnalysisState,
+  ctx: CallContext,
+  ref: InputRef,
+  seen: Set<string> = new Set(),
+  lost = false,
+): boolean {
   if ("moneyFacts" in ref) return ref.moneyFacts.every((id) => factOf(state.money, ctx, id).ok);
   if ("figure" in ref) return state.sees(ctx, ref.cites.document);
-  if ("calculation" in ref) return calculationRow(state, ctx, ref.calculation, seen) !== null;
-  return countedSeen(state, ctx, ref) !== null;
+  if ("calculation" in ref) return calculationRow(state, ctx, ref.calculation, seen, lost) !== null;
+  return isCounted(state, ctx, ref, lost);
 }
 
 /** The same of what a calculation held refers to, as it was read when that was made: a table that came in again after
  *  it was expunged isn't it, nor is a figure whose passage stood in a file that gave way since. */
-const refStands = (state: AnalysisState, ctx: CallContext, row: Row, ref: InputRef, seen?: Set<string>): boolean =>
+const refStands = (
+  state: AnalysisState,
+  ctx: CallContext,
+  row: Row,
+  ref: InputRef,
+  seen?: Set<string>,
+  lost = false,
+): boolean =>
   "figure" in ref
     ? state.reads(ctx, ref.cites, madeAt(row))
-    : refSeen(state, ctx, ref, seen) && (!("table" in ref) || isTableThen(state, text(row.id), ref.table));
+    : refSeen(state, ctx, ref, seen, lost) && (!("table" in ref) || isTableThen(state, text(row.id), ref.table));
 
 /** Whether the call may see the source of a binding of a workbook, as it was read when that was made. */
 export function bindingSeen(state: AnalysisState, ctx: CallContext, binding: Row): boolean {
