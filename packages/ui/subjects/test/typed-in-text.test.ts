@@ -45,7 +45,7 @@ const TIED: Workbook["bindings"][number] = {
 const book = (tie: Partial<Workbook["bindings"][number]>): Workbook => ({
   ...{ calculation: ID, capture: "b".repeat(64) as Workbook["capture"], bindings: [{ ...TIED, ...tie }] },
   comparisons: [{ binding: TIED.id, agree: 1, differ: 0, differing: [] }],
-  ...{ recomputes: [], atAcceptance: null, lint: [], methodNotes: [], checks: [], grade: GRADE },
+  ...{ recomputes: [], atAcceptance: null, lint: [], methodNotes: [], checks: [], results: null, grade: GRADE },
 });
 
 const SAID = [

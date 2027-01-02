@@ -180,7 +180,7 @@ export const modelUses = (lists: Lists): Readonly<Record<string, ModelUse>> => {
     },
     read_workbook: {
       purpose:
-        "Read a workbook a member brought: what its input cells are bound to and how they compare, its recomputes and which was kept with its acceptance, its lint findings, and members' notes and checks. `inText` tells whether the words cited for a figure that cells are tied to have it: false, they don't, and it is what a member entered; null, it can't be told. Where membersOnly is given, cells are left out, since only members may read them.",
+        "Read a workbook a member brought: what its input cells are bound to and how they compare, its recomputes and which was kept with its acceptance, its lint findings, and members' notes and checks. `inText` tells whether the words cited for a figure that cells are tied to have it: false, they don't, and it is what a member entered; null, it can't be told. `results` are the cells its results stand in, with what the file holds there: say that they are the file's own, and were not worked out here. `more` counts those beyond the ones listed, and `untold` those the file holds no value of, or of which a telephone number or a street address was left out; where `allRead` is false, one told may not be a result. Where membersOnly is given, cells are left out, since only members may read them.",
       args: record("The workbook.", { calculation: text("The workbook's calculation id.") }),
     },
   };

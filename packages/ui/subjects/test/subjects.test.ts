@@ -3405,6 +3405,7 @@ const book = {
   lint: [],
   methodNotes: [],
   checks: [],
+  results: null,
   grade: { inputs: [] },
 };
 

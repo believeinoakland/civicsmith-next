@@ -660,7 +660,7 @@ export type TypedInText = { readonly amount: boolean | null; readonly period?: b
  *
  *  `inText` tells of each figure typed into it, by its input's name, as `threshold`, or by the id of a workbook's standing
  *  tie; absent where there is none. `countsUnfound` says that a figure that its result counts,
- *  itself or by one beneath it, a money fact's too, wasn't found as entered: the result is then no fact that the record shows.
+ *  itself or by one beneath it, a money fact's or a norm's limit too, wasn't found as entered: the result is then no fact that the record shows.
  *
  *  Beside these, and as told to this call now, what went with a document or its file: of whether a threshold's norm was in
  *  force, or a target binds or was displaced (`targetRemoved`; absent where no norm is the threshold); and of the standing and the states
@@ -1338,7 +1338,8 @@ export type SecondCheck = {
  *  inputs it may read, undetermined as `formula_unread`). Nothing held of it is a gate: what a recompute, lint or a
  *  second check found refuses, delays and warns of nothing, its acceptance (`acceptCalculation`) included.
  *
- *  `membersOnly` says that something is left out (rule: what is kept inside the team). */
+ *  `results` are the cells its results stand in, as the file holds them (`WorkbookForCase`), `null` where kept from the
+ *  call; `membersOnly` says that something is left out (rule: what is kept inside the team). */
 // canon:wsb20m — Workbook
 // canon:cc06b1 — A workbook is a calculation whose engine is a held capture of a member's spreadsheet, keyed by that file
 // canon:4zqt8h — A workbook's grade facts: bound inputs by capture, unbound inputs as testimony, formula results undetermined
@@ -1353,6 +1354,7 @@ export type Workbook = {
   readonly lint: readonly LintFinding[];
   readonly methodNotes: readonly MethodNote[];
   readonly checks: readonly SecondCheck[];
+  readonly results: WorkbookForCase["results"] | null;
   readonly grade: GradeFacts;
   readonly membersOnly?: true;
 };
@@ -1546,12 +1548,16 @@ export const sheetHeldAs: (
 ) => Promise<Outcome<string | null, WorkbookUnknown>> = above.sheetHeldAs;
 
 /** What a package above has done here as a member takes up what it holds proposed. What it makes: a calculation of a
- *  recipe, under that note on its method, with no threshold, evidence or focus; or a note against a finding of lint.
+ *  recipe, under that note on its method, with no threshold or evidence, made in `project` where the caller takes part in it; or a note against a finding of lint.
  *  `open`, which answers why the proposal can no longer be decided, or `null`. And `mark`, which marks it as taken up,
  *  given the transaction and the calculation made, `null` for a note. */
 export type AnalysisTaking<C extends string> = {
   readonly makes:
-    | { readonly recipe: Readonly<Record<keyof RecipeFor, unknown>>; readonly methodNote: string }
+    | {
+        readonly recipe: Readonly<Record<keyof RecipeFor, unknown>>;
+        readonly methodNote: string;
+        readonly project: Id<string> | null;
+      }
     | {
         readonly noted: {
           readonly calculation: string;
