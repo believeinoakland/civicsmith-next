@@ -441,11 +441,20 @@ async function told(
   step: string,
   call: Parameters<Desk["told"]>[2],
 ): ReturnType<Desk["told"]> {
+  // Nothing here knows how low an effort an AI takes, or how much it may write at most. One whose reply was cut, and whose provider
+  // refuses the other way that it was asked then, gave an empty reply, and is asked in the usual way again.
+  const now = stillAt(state, held, step);
+  const isOtherRefused =
+    (call.trouble?.what === "form_refused" || call.trouble?.what === "too_long") &&
+    call.opening === null &&
+    now !== null &&
+    cutsBefore(state, now) > 0;
   // Counted before anything is judged, the bearer and the run among it.
-  const counted = tells(state, call as CallTold);
+  const counted = tells(state, (isOtherRefused ? { ...call, trouble: null } : call) as CallTold);
   const entered = await enters(state, held, step, false);
   if (counted !== null) await keepSearches(state, counted, call, entered !== null);
   if (entered === null || counted === null) return HALT;
+  if (isOtherRefused) return { go: true };
   const what = call.trouble?.what;
   // The statement to an account may be refused and the work not. And what passed the check goes out, though its AI
   // declines to mend the rest, and a question is searched though it declines to give other words first.
