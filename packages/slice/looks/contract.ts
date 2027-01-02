@@ -693,8 +693,9 @@ export type LookCut = { readonly address: string; readonly kept: string; readonl
  *  two addresses apart, save where that alone is cut: then only looks at what followed it are. A cut address can be cut further, by its shorter form; every look
  *  that is kept under that form is then cut.
  *
- *  The longer address is destroyed as an expunging on the confidential ground destroys, so while a hold stands, or it
- *  cannot be told whether one does, it is refused; and it is made through the store's `expunge`, so a tombstone of that
+ *  The longer address is destroyed as an expunging on the confidential ground destroys, so a hold does to it what
+ *  `slice/litigation-holds` says ("what is covered, and what is locked"); and it is made through the store's `expunge`,
+ *  so a tombstone of that
  *  ground names each row by its key, beside the one that took its place. An answer asked of one bundle is a defect and
  *  throws, and so is a shorter address that is not the longer one cut back (`kernel/provenance`'s `isCutBack`). Internal: it applies no sight, and answers nothing of what it reached; whether somebody's public look at the
  *  address keeps it whole is the caller's to weigh first. It works only when the caller's transaction is open in the
@@ -1128,14 +1129,16 @@ export type DemandKindUnlisted = "demand_kind_unlisted";
  *  words then kept through `kernel/store`, leaving a tombstone and never the words, as the act of a named member in
  *  their own session. The rows that say who looked, when, why and what the look found stay, since the log loses a row
  *  only to a purge of the whole store. A reason for sharing written after a lead's words were expunged is expunged by
- *  calling again. The words belong to no bundle, so the litigation hold is asked of the whole store: while any stands,
- *  or it cannot be told, the confidential ground is refused for a lead or a look.
+ *  calling again. The words belong to no bundle, so the litigation hold is asked of the whole store, and of a lead that
+ *  its author never shared as of what is theirs alone. What it does to the confidential ground `slice/litigation-holds`
+ *  says ("what is covered, and what is locked").
  *
  *  By something purged, any member may ask, whoever could see the looks before: nobody can read those words any more,
  *  so expunging them takes nothing from anyone. It reaches no look that names only what is still held, and a capture
  *  counts as purged when every document that was its home at the look was. It answers `WordsNotSaid` whatever it did, and
- *  neither `look_unknown`, `nothing_to_expunge`, `hold_in_place` nor `hold_unknown`: words a hold keeps stay, and the
- *  answer does not say so. Where it did nothing, no tombstone is left. Admits the interface alone. Rung: terminal;
+ *  neither `look_unknown`, `nothing_to_expunge`, `hold_in_place` nor `hold_unknown`: where the holds can't be read the
+ *  words stay, and the answer does not say so. Where it did nothing, no tombstone is left. Admits the interface alone.
+ *  Rung: terminal;
  *  it can never be undone. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
@@ -1162,8 +1165,9 @@ export const expungeWords: Op<
  *  source), leaving a tombstone for each table, which names the source alone; or refuses, and the caller then removes
  *  nothing. A look not made on its account keeps its words and its address, though it be at the same one. Where nothing
  *  is held it answers the same, and a look handed over later is still recorded without what was taken from it; called
- *  again it does nothing. While a hold stands, or it cannot be told, the confidential ground is refused. It tells no
- *  one: `wordsExpungedUnderHold` has no word of it, since the package whose act it is tells of that act. The composition
+ *  again it does nothing. Where the answer given is that a hold covers it, or can't be told, the confidential ground is
+ *  refused. It tells no one: `wordsExpungedUnderHold` has no word of it, since the package whose act it is tells of
+ *  that act. The composition
  *  root gives it to `intake/withholding` (`registerDocumentForgetter`), where a refusal is thrown. Nothing calls it for
  *  an act, whose addresses stay. Internal: it applies no sight and judges no caller. It works only when the caller's
  *  transaction is open in the corpus scope: passing any other is a defect and throws. */

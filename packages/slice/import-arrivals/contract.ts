@@ -670,8 +670,9 @@ export const docketSeen: Op<
  *  the publisher did by it: an acceptance it raised stays raised, and an edition it withdrew stays withdrawn. The words
  *  are not kept again when the docket or a page is next read, and an entry first read after this is kept as expunged.
  *  Where neither what it says nor a reason listed for it is held, there is nothing to remove. No hold is asked of a
- *  project, since an imported case belongs to none: while any stands in the team the confidential ground waits, and the
- *  other three go on. Any member who holds contribute may. Rung: terminal; it can never be undone. */
+ *  project, since an imported case belongs to none, but any in the team. What it does to the confidential ground
+ *  `slice/litigation-holds` says ("what is covered, and what is locked"); the other three go on. Any member who holds
+ *  contribute may. Rung: terminal; it can never be undone. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone

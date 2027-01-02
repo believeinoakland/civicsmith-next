@@ -65,7 +65,7 @@
 // | a hold reaches it as `named` or `kept`, and everybody who sees it may see what that hold is on | `covered`: it is refused |
 // | its owner's alone, who was told of no dispute that stands | `free`: it goes for good |
 // | its owner's alone, who was told | by what they said of it in the last ten minutes (`sayItBears`): any yes, `locked`; a no for every dispute they were told of, `free`; else `unknown`, by which they are asked. Of a dispute whose sentence was removed they can't be asked: `locked` |
-// | anything else | `locked`: it is out of sight at once, and the store keeps a copy that nobody can open |
+// | anything else | `locked`: it is out of sight at once, and the store keeps a copy that nobody can open but a lawyer, by `slice/held-copies` |
 //
 // That everybody who sees a thing may see a hold is so where the hold is on something of no project, or is on that very
 // case; or where the thing is of the hold's project and of no other, and is limited to it or held in its own scope: a

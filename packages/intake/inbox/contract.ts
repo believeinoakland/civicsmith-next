@@ -857,8 +857,9 @@ export const setGatekeeper: Op<
 
 // ---- expunging ----
 
-/** What an expunging here or in `intake/sources` removed: what it was; the ground; whether a litigation hold stood; and
- *  what still holds an item's file, of what the caller may see: another item with the same bytes, or a document, the
+/** What an expunging here or in `intake/sources` removed: what it was; the ground; whether a litigation hold covered
+ *  it, or none could be asked; and what still holds an item's file, of what the caller may see: another item with the
+ *  same bytes, or a document, the
  *  one a pulled item became among them. Both are empty for a detail. That others hold it is not told here, but by
  *  `SOURCES_ITEMS`. */
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
@@ -878,9 +879,10 @@ export type SourceExpunged = {
  *  document a pulled one became stays, and is expunged by itself; when a document is expunged, its item loses the same
  *  by itself. A source's answer cannot be expunged. The reason is kept for good, so it never holds what was removed.
  *
- *  While any litigation hold stands in the team, or none can be asked about (`kernel/store`'s `askHold`, of the whole
- *  store, since a hold cannot be matched to an inbox item), the confidential ground is refused; the other three proceed
- *  and record it, a lawful demand only where its kind is one an active profile lists. Its rung is terminal, and it can
+ *  What a litigation hold does to the confidential ground `slice/litigation-holds` says ("what is covered, and what is
+ *  locked"); it is asked of the whole store (`kernel/store`'s `askHold`), since a hold cannot be matched to an inbox
+ *  item. The other three proceed and record what was answered, a lawful demand only where its kind is one an active
+ *  profile lists. Its rung is terminal, and it can
  *  never be undone, by a part of a team's copy opened later either (rule: a copy put back). Admitted to a session of a
  *  member who holds contribute and may see the item. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
@@ -958,8 +960,8 @@ export const SOURCES_ITEMS: readonly [ItemKind<FileHeldCode>] = SOURCES_ITEMSImp
 export const SOURCE_ID: IdKind<"SRC"> = SOURCE_IDImpl;
 /** A source's id. A source is the person behind something given to the team: one for each secret presented at the
  *  doorbell, and one more where a part of a team's copy brings a sender back whose secret had made another here
- *  (`Sender.same`), one for each knock without one, and one for each giver a member states (`recordGiver` of
- *  `intake/sources`). */
+ *  (`Sender.same`), one for each knock without one, and one for each person a member states as a giver (`recordGiver`
+ *  of `intake/sources`): an office that gave something is none. */
 // canon:d5fzkw — Source and disclosure
 // canon:8wv430 — A knocker's secret shows several knocks are one source's, and proves possession, never identity
 export type SourceId = Id<"SRC">;

@@ -751,8 +751,10 @@ export type TextHeld = Written | { readonly proposal: WorkProposalId };
  *  distance, as a copy, as what it was copied from, or as a proposal for it, made on a request that started from it, or
  *  that became it. It names none for a
  *  reason, and leaves out a proposal the caller may not see or is not told of. A file already given away is beyond reach, and so is what
- *  a request for a script said. While a litigation hold stands, on anything in the team or, for a proposal kept to a project whose
- *  words are a member's, on that project, or it can't be told, the confidential ground is refused; a lawful demand is taken only of a kind an active profile lists. Any member who contributes may do it. It
+ *  a request for a script said. What a litigation hold does to the confidential ground `slice/litigation-holds` says
+ *  ("what is covered, and what is locked"); it is asked of anything in the team or, for a proposal kept to a project
+ *  whose words are a member's, of that project. A lawful demand is taken only of a kind an active profile lists. Any
+ *  member who contributes may do it. It
  *  asks for the password, and can never be undone. Admitted to a member's session. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action

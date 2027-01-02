@@ -335,8 +335,9 @@ export const takeOffStatement: Op<
 /** Takes an application, one taken off too, by the id it was answered with, the ground and a reason, and removes for
  *  good why it was made, and why it was taken off, leaving that this was done, by whom, when and on what ground. The
  *  application itself stays as it is, and bears as it did (`AppliedHere`); the case's history tells nothing of it. A
- *  litigation hold is asked of the project whose application it is, or, of one of the team's, of any in the team: while
- *  one covers it the confidential ground waits, and the other three go on. Any contributing member may, of one of the
+ *  litigation hold is asked of the project whose application it is, or, of one of the team's, of any in the team. What
+ *  it does to the confidential ground `slice/litigation-holds` says ("what is covered, and what is locked"); the other
+ *  three go on. Any contributing member may, of one of the
  *  team's; of a project's, one who sees the project. The reason given here goes with the edition alone, so one that
  *  begins with a web address is refused (`TextMalformed`). Rung: terminal; it can never be undone. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds

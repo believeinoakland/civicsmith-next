@@ -568,10 +568,10 @@ export const secondLooks: Op<
  *  says that its note is expunged, by whom, when and on what ground (`SecondLook`). A note on a document that is itself
  *  expunged is gone already.
  *
- *  Any member who contributes and may see the item may, their own words or another's. While a litigation hold on the
- *  item stands, or it cannot be told, the confidential ground is refused; so it is, while any hold stands in the team,
- *  for an item that is no document and belongs to no project, an entity among them. The other grounds proceed, the
- *  tombstone saying that a hold stood; a lawful demand only of a kind an active profile lists. Admitted to a member's
+ *  Any member who contributes and may see the item may, their own words or another's. What a litigation hold does to
+ *  the confidential ground `slice/litigation-holds` says ("what is covered, and what is locked"). It is asked of the
+ *  item; and of any in the team for an item that is no document and belongs to no project, an entity among them. The
+ *  other grounds proceed; a lawful demand only of a kind an active profile lists. Admitted to a member's
  *  session. Rung: terminal; it can never be undone. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
