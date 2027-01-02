@@ -12,7 +12,7 @@ import { type Bundle, bundled, maybe, pageAt, type Turned, valueOf } from "./par
 export type Hold = LitigationHold;
 export type Pressure = PressureListed;
 
-/** What the address names, told by the form of its id: a hold, one taking out of its locked copies (or a member's own file beside one), an action, a case or a project;
+/** What the address names, told by the form of its id: a hold, one taking out of its locked copies (or a member's own file beside one, or one that every member is told of), an action, a case or a project;
  *  or nothing, for all that the
  *  reader may see. */
 export type Which =
@@ -24,7 +24,7 @@ export const whichOf = (subject: string | null): Which =>
     : {
         is: subject.startsWith("LHOLD-")
           ? "hold"
-          : subject.startsWith("LTAKE-")
+          : subject.startsWith("LTAKE-") || subject.startsWith("held-copies.")
             ? "taking"
             : subject.startsWith("ACTN-")
               ? "action"
@@ -64,6 +64,8 @@ export type Reads = {
   readonly underWay?: Answer<"openTakings">;
   /** The reader's own files for a lawyer, which nobody else is told of. */
   readonly ownFiles?: Answer<"myLawyersFiles">;
+  /** The files for a lawyer that every member is told of, the reader among them. */
+  readonly toldFiles?: Answer<"toldFiles">;
   readonly held?: Answer<"search">;
   readonly persons?: Persons;
 };
@@ -214,6 +216,7 @@ export function asks(
     ...((is === "all" || is === "taking") && {
       underWay: refreshed(look(OPS.openTakings, {})),
       ownFiles: refreshed(look(OPS.myLawyersFiles, {})),
+      toldFiles: refreshed(look(OPS.toldFiles, {})),
     }),
     members: look(OPS.membersByHandle, { beginning: null, after: null, limit: MEMBERS }),
     ...(held !== null && { held }),

@@ -39,11 +39,11 @@ test("a member makes a file of their own with a passphrase that no act is given,
   assert.ok(ready.text.includes("my_lawyers_file") && ready.says("screen.hold.take-own-hand"));
 });
 
-test("whoever has none is told of none, and that nothing stands at an address only once both were read", () => {
+test("whoever has none is told of none, and that nothing stands at an address only once all were read", () => {
   const at = (readings: object) => drawn(litigationHold, { subject: "LTAKE-2", readings: readings as never });
-  const none = { underWay: yes({ takings: [] }), ownFiles: yes({ files: [] }) };
+  const none = { underWay: yes({ takings: [] }), ownFiles: yes({ files: [] }), toldFiles: yes({ files: [] }) };
   assert.ok(at(none).says("screen.hold.take-gone"));
   assert.ok(!at({ underWay: none.underWay }).says("screen.hold.take-gone"));
   const all = drawn(litigationHold, { readings: none as never });
-  assert.ok(!all.says("screen.hold.take-own") && !all.says("screen.hold.take-wanted"));
+  assert.ok(!["own", "wanted", "team"].some((one) => all.says(`screen.hold.take-${one}`)));
 });

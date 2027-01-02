@@ -29,6 +29,7 @@ import {
 } from "@civicsmith/ui-shell";
 import { ownFileAlone } from "./hold-own-file.ts";
 import type { HoldView } from "./hold-seen.ts";
+import { toldFileAlone } from "./hold-team-told.ts";
 import { downloadsShown, partsToTake, stepsSaid, withPassphrase } from "./lawyers-file.ts";
 import { type Answer, OPS } from "./ops.ts";
 import { AT, asked, byAndWhen, courtBefore, line, note, small, space, valueOf } from "./parts.ts";
@@ -223,20 +224,22 @@ const GONE = (): View =>
     note(said("screen.hold.take-gone")),
     layout("links", link(screenAddress(AT.hold, {}), said("screen.hold.take-all"))),
   );
-/** One taking by itself, or the reader's own file, whose ids are of one kind, as an item about it leads here: whoever has
+/** One taking by itself, or the reader's own file, or one that every member is told of, as an item about it leads here: whoever has
  *  a part in it reads it, though they may not see the hold. */
 export function oneTaking(view: HoldView): View {
   const { readings, address } = view;
   const own = valueOf(readings.ownFiles)?.files.find(({ file }) => String(file) === address.subject);
   if (own !== undefined) return section("screen.hold.take-own", ownFileAlone(view, own));
+  const told = valueOf(readings.toldFiles)?.files.find(({ file }) => file === address.subject);
+  if (told !== undefined) return section("screen.hold.take-team", toldFileAlone(told));
   return section(
     "screen.hold.take",
     state(asked(readings.underWay), ({ takings }) => {
       const one = takings.find(({ taking }) => String(taking) === address.subject);
       return one !== undefined
         ? layout("sheet", takingShown(view, one))
-        : // It may be a file of their own, while those aren't read.
-          state(asked(readings.ownFiles), GONE);
+        : // It may be a file of their own, or one that every member is told of, while those aren't read.
+          state(asked(readings.ownFiles), () => state(asked(readings.toldFiles), GONE));
     }),
   );
 }

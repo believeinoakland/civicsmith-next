@@ -76,6 +76,7 @@ export const PARSE = {
   }),
   make: parser<ArgsOf<typeof C.makeMyLawyersFile>>({ file: text, lock: text }),
   stopOwn: parser<ArgsOf<typeof C.stopMyLawyersFile>>({ file: text }),
+  stopTold: parser<ArgsOf<typeof C.stopToldFile>>({ file: text }),
   ownPart: parser<{ readonly file: string; readonly part: number }>({ file: text, part: aPart }),
   expunge: parser<ArgsOf<typeof C.expungeFromTaking>>({ taking: text, ground }),
 };
@@ -95,6 +96,8 @@ export const openTakings: typeof C.openTakings = look("locked_copies_under_way",
 export const makeMyLawyersFile: typeof C.makeMyLawyersFile = act("make_my_lawyers_file", PARSE.make, "terminal", true);
 export const stopMyLawyersFile: typeof C.stopMyLawyersFile = act("stop_my_lawyers_file", PARSE.stopOwn, "reversible");
 export const myLawyersFiles: typeof C.myLawyersFiles = look("my_lawyers_files", PARSE.open);
+export const toldFiles: typeof C.toldFiles = look("told_lawyers_files", PARSE.open);
+export const stopToldFile: typeof C.stopToldFile = act("stop_told_lawyers_file", PARSE.stopTold, "reversible");
 export const expungeFromTaking: typeof C.expungeFromTaking = act(
   "expunge_from_taking",
   PARSE.expunge,

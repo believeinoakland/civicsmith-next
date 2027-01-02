@@ -33,7 +33,7 @@ export const TAKING_SCREEN_WORDS = {
     protected: true,
   },
   "screen.hold.take-gone": {
-    en: "Nothing that is under way, and that you have a part in, stands here. If it was stopped or is over, the page of its hold shows who did what, if you can see that hold.",
+    en: "Nothing that is under way, and that you have a part in, stands here. If it was stopped or is over, the page of its hold shows who did what, if you can see that hold. Nor is there a file for a lawyer here that you were told of.",
   },
   "screen.hold.take-hand": {
     en: "Hand the file to the lawyer yourself, in person or on a USB drive. That is the safest way: then nobody can change it on its way. Have its fingerprint compared all the same, since it can have been changed on the device it was downloaded to.",
@@ -133,8 +133,16 @@ export const TAKING_SCREEN_WORDS = {
     en: "Tell the lawyer the passphrase only once every character is the same. They then open the very file that they compared, and type it there. If one character differs, don't tell them the passphrase, and download the file again.",
     protected: true,
   },
+  "screen.hold.take-team": { en: "Files for a lawyer that every member is told of" },
+  "screen.hold.take-team-once": {
+    en: "You have stopped this one time already, and it was asked for again. Each member can stop it one time. If it still isn't right, talk about it in your team.",
+  },
+  "screen.hold.take-team-says": {
+    en: "A locked file for a lawyer was asked for, for a legal dispute, and an administrator agreed. Every member is told, so that somebody notices if it isn't right. It isn't said here who asked, why or for which dispute. If you didn't expect this, talk about it in your team.",
+    protected: true,
+  },
   "screen.hold.take-told": {
-    en: "Whoever asked, whoever placed the hold and every administrator are told at each step, and each of them can stop it. If fewer than two of these had been with you for 30 days when it was asked for, or only whoever asked and whoever agreed had, every member is told once it is agreed to: that a file for a lawyer is being made and when it can be downloaded, but not by whom, why or for which dispute. An administrator's 30 days begin when they are made one.",
+    en: "Whoever asked, whoever placed the hold and every administrator are told at each step, and each of them can stop it. If fewer than two of these had been with you for 30 days when it was asked for, or only whoever asked and whoever agreed had, every member is told once it is agreed to: that a file for a lawyer is being made and when it can be downloaded, but not by whom, why or for which dispute, and each of them can stop it one time. An administrator's 30 days begin when they are made one.",
     protected: true,
   },
   "screen.hold.take-unfinished": {

@@ -1,7 +1,8 @@
 // The contract of `slice/held-copies`: a litigation hold's locked copies, taken out for a lawyer. Whoever placed the hold
 // asks, with a reason; an administrator who isn't the one who asked agrees, with their password, and a day later the one
 // who asked can download one locked file. Whoever placed the hold and every administrator are told at each step, and each
-// of them, and the one who asked, can stop it. The record keeps who did what and when, and why it was asked.
+// of them, and the one who asked, can stop it. Where that is nobody but the two, every member is told that a file is made,
+// and each can stop one. The record keeps who did what and when, and why it was asked.
 //
 // What tells who a source is stays out of that file. Each member who may see something of it is told that a file was made,
 // and can make a locked file of their own, of what they may see.
@@ -23,8 +24,8 @@
 // | whoever placed the hold | yes | yes | yes |
 // | every administrator, seeing the hold or not | yes, and a To-do to agree, unless they asked | yes | yes |
 // | whoever asked | yes | yes | yes |
-// | any other member who may see the hold | no | yes | no |
-// | any other member | no | no, nor that there is a hold, but for what the next rule and the rule on a member's own file tell them | no |
+// | any other member who may see the hold | no | yes | no, but for the next rule |
+// | any other member | no | no, nor that there is a hold, but for what the next rule and the rule on a member's own file tell them | no, but for the next rule |
 //
 // None of them is told, by any answer, how much there is, of what, whose or by whom it was removed, or whether anything
 // stayed out: every answer is the same where there is nothing at all. Only in the sealed file are any of these told. One
@@ -60,8 +61,14 @@
 // nobody else of long standing administers the team, or placed the hold; whoever administers can be read in the members'
 // list. Who has a part reads the steps themselves, and isn't told this beside.
 //
-// It gives nobody a part. In such a taking so nobody can stop it but the two, and an administrator made since; any other
-// member can only speak up, or, where they may release the hold, end it by that.
+// Each who is told can stop it (`stopToldFile`), by an id that names no taking, and reads nothing more of it by that. One
+// member does so once for a hold, counting any stop of theirs of a taking of it, whatever part they had in that: else one
+// alone could keep from a lawyer for good what a court asks for. Where it is asked for again they are told again, and that
+// they can't stop it a second time; so they can tell that the two are for one dispute, and no more. Their stop is kept
+// with their name, and is told as any other: with it to who has a part, and that it was stopped to the other members.
+//
+// That the hold was released meanwhile, or that one of the two is lacking, isn't told them: until its time is over such a
+// file reads as it did, and can be stopped.
 
 // Rule: how a taking stands.
 //
@@ -215,8 +222,10 @@ import {
   openTakings as openTakingsImpl,
   stopLockedCopies as stopLockedCopiesImpl,
   stopMyLawyersFile as stopMyLawyersFileImpl,
+  stopToldFile as stopToldFileImpl,
   TAKING_ID as TAKING_IDImpl,
   takingsOf as takingsOfImpl,
+  toldFiles as toldFilesImpl,
 } from "./src/declare.ts";
 import {
   gaveWhole as gaveWholeImpl,
@@ -469,6 +478,47 @@ export const expungeFromTaking: Op<
   "authored"
 > = expungeFromTakingImpl;
 
+// ---- a file that every member is told of ----
+
+/** A file for a lawyer as every member is told of it (rule: when every member is told): its id, which names no taking; from
+ *  when to when it can be downloaded at the most; how it stands by its time and its stops alone, never `asked` or
+ *  `suspended`; and whether the caller may stop it: not, while it is `agreed` or `open`, where they stopped one for the
+ *  same hold before. */
+// canon:yw3b6b — A hidden project answers as an id that names nothing
+export type ToldFile = {
+  readonly file: string;
+  readonly from: Instant;
+  readonly until: Instant;
+  readonly stands: TakingStands;
+  readonly may: { readonly stop: boolean };
+};
+
+/** The caller is told of no such file: nor are they where there is one of which not every member is told, or in which they
+ *  have a part. */
+export type ToldFileUnknown = "told_file_unknown";
+/** The caller stopped one for the same hold before, and each member can once. */
+export type StoppedOnce = "stopped_once";
+
+/** Takes nothing, and answers the files that the caller is told of as every member is, the newest first. Who has a part in
+ *  the taking reads that instead (`openTakings`), and not this. */
+// canon:yw3b6b — A hidden project answers as an id that names nothing
+export const toldFiles: Op<
+  Record<never, never>,
+  { readonly files: readonly ToldFile[] },
+  ArgumentsMalformed | NotASession,
+  "look"
+> = toldFilesImpl;
+
+/** Takes the id of a file that the caller is told of as every member is, and stops it for good, as `stopLockedCopies`
+ *  does. Each member does this once for a hold. Rung: reversible, since another can be asked for. */
+// canon:y830vm — An administrator's powers beyond membership, and nothing else
+export const stopToldFile: Op<
+  { readonly file: string },
+  { readonly file: ToldFile },
+  ArgumentsMalformed | NotASession | ToldFileUnknown | TakingOver | StoppedOnce,
+  "authored"
+> = stopToldFileImpl;
+
 // ---- a member's own file ----
 
 /** How a member's own file stands (rule: a member's own file). */
@@ -701,7 +751,7 @@ export type OwnFileToldCode = "own_file_offered" | "own_file_made" | "own_file_d
  *  project: to any other it says only that it is for a legal dispute.
  *
  *  A Status of the same kind to every other member (rule: when every member is told), which names neither the taking nor
- *  the hold, and stands under no project.
+ *  the hold, stands under no project, and leads to stopping it for whoever may.
  *
  *  And a Status to a member of their own file, and of each step of it, for nobody else (rule: a member's own file). */
 // canon:y830vm — An administrator's powers beyond membership, and nothing else

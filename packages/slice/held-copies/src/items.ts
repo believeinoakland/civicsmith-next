@@ -1,6 +1,6 @@
 // What members are told of a taking: a To-do for the administrators who can agree, and a Status for each step to everyone
 // who has a part in it. Each is worked out at every reading, under the caller's own sight.
-import { type Id, type Instant, instantAt } from "@civicsmith/kernel-grammar";
+import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import { declareItemKind, type Item, type ItemProducerSpec } from "@civicsmith/kernel-notice";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { Actor } from "@civicsmith/kernel-store";
@@ -14,21 +14,14 @@ import {
   PACKAGE_NAME,
   stopLockedCopies,
   stopMyLawyersFile,
+  stopToldFile,
+  toldFiles,
 } from "./declare.ts";
 import { mayStopOwn, type OwnDid, ownOf, ownStands } from "./own.ts";
 import { factsOf, hasPart, holdSeen, ownFacts, projectOf } from "./sight.ts";
 import type { State } from "./state.ts";
-import {
-  type Did,
-  type Held,
-  isTeamTold,
-  mayStop,
-  OPEN_FOR,
-  standsByTime,
-  standsNow,
-  takingsHeld,
-  WAITS,
-} from "./states.ts";
+import { type Did, type Held, mayStop, standsNow, takingsHeld } from "./states.ts";
+import { toldTo } from "./team-told.ts";
 import { accept, must } from "./values.ts";
 
 const base = { owner: PACKAGE_NAME, aboutBody: false, machineWork: false } as const;
@@ -167,36 +160,25 @@ async function told(state: State, ctx: CallContext): Promise<readonly Raised[]> 
 
 /** To every other member, where nobody would be told but who asked and who agreed: that a file for a lawyer is being made,
  *  and when it can be downloaded; and that it was stopped. By whom, why and for which dispute isn't said, nor how often it
- *  was downloaded, and that to who may see the hold too; what it is about has an id that names nothing to anybody. Once an
- *  act was written while it was so, it stays told. */
+ *  was downloaded, and that to who may see the hold too; what it is about has an id that names no taking. */
 // canon:yw3b6b — A hidden project answers as an id that names nothing
 function toTeam(state: State, ctx: CallContext): readonly Raised[] {
-  const since = ctx.class === "interface" ? state.given.memberSince(ctx.caller) : null;
-  if (since === null) return [];
-  return takingsHeld(state).flatMap((held) => {
-    const { agreed, stopped, deeds } = held;
-    const made = deeds.find(({ did }) => did === "agreed");
-    if (agreed === null || made === undefined || hasPart(ctx, held)) return [];
-    const isOn = mayStop(standsByTime(state, held).stands);
-    if (!deeds.some(({ forTeam }) => forTeam) && !(isOn && isTeamTold(state, held, agreed.by))) return [];
-    const opens = Date.parse(agreed.at) + WAITS;
-    // Whoever joined once its time was over isn't told of it.
-    if (Date.parse(since) >= opens + OPEN_FOR) return [];
-    const day = (at: number) => dayOf(state, instantAt(at, "millisecond"));
-    const thing = { kind: "lawyers_file", id: made.act } as const;
+  return toldTo(state, ctx).flatMap(({ file: { file, from, until, may }, agreedAt, stoppedAt }) => {
+    const thing = { kind: "lawyers_file", id: file } as const;
+    const look = { op: toldFiles, on: null } as const;
     const raised = (key: string, code: C.CopiesToldCode, at: Instant): Raised => {
-      const said = { code, values: { from: day(opens), until: day(opens + OPEN_FOR) } } as const;
+      const said = { code, values: { from: dayOf(state, from), until: dayOf(state, until) } } as const;
       const item: Item<C.CopiesToldCode> = {
         ...{ kind: TOLD, key, subject: { ...thing, title: null }, instances: [], case: null },
         ...{ basis: { rests: [thing], derivation: null }, summary: said, detail: said },
-        ...{ door: [{ op: openTakings, on: null }], options: [], raised: { at }, deadline: null },
-        addressed: "all_who_see",
+        ...{ door: [may.stop ? { op: stopToldFile, on: null } : look], options: may.stop ? [look] : [] },
+        ...{ raised: { at }, deadline: null, addressed: "all_who_see" },
       };
       return { at, item };
     };
     return [
-      raised(`${made.act}.team`, "copies_for_team", agreed.at),
-      ...(stopped === null ? [] : [raised(`${made.act}.team-stopped`, "copies_for_team_stopped", stopped.at)]),
+      raised(`${file}.team`, "copies_for_team", agreedAt),
+      ...(stoppedAt === null ? [] : [raised(`${file}.team-stopped`, "copies_for_team_stopped", stoppedAt)]),
     ];
   });
 }

@@ -112,7 +112,9 @@ type Owned = Pick<typeof authority, "joinProject" | "ownProjects"> &
     | "openTakings"
     | "stopLockedCopies"
     | "stopMyLawyersFile"
+    | "stopToldFile"
     | "takingsOf"
+    | "toldFiles"
   > &
   Pick<
     typeof holds,
@@ -253,6 +255,7 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   successRecords: opRef("success_records"),
   stopLockedCopies: opRef("stop_locked_copies"),
   stopMyLawyersFile: opRef("stop_my_lawyers_file"),
+  stopToldFile: opRef("stop_told_lawyers_file"),
   suggestOffices: opRef("suggest_offices"),
   takeBackApproval: opRef("take_back_approval"),
   takeBackEntry: opRef("take_back_entry"),
@@ -260,6 +263,7 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   teamZone: opRef("team_zone"),
   templates: opRef("templates"),
   texts: opRef("outgoing_texts"),
+  toldFiles: opRef("told_lawyers_files"),
   toldOfCourt: opRef("told_of_court"),
   useTemplate: opRef("use_template"),
   whereEvidenceStands: opRef("where_evidence_stands"),
