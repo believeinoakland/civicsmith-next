@@ -1,7 +1,7 @@
 // A document that gives way to a redacted copy of itself, in one act.
 import { armCapture, fileDocument, readyFile } from "@civicsmith/intake-capture";
 import { keptFiles } from "@civicsmith/intake-captured-files";
-import { askHold } from "@civicsmith/kernel-store";
+import { askHoldOf } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { COPY_FILING, evidenceOf, notMismatched, seenOf } from "./redacting.ts";
 import { areWords, holdRefused, isIncomplete, remove } from "./removing.ts";
@@ -35,7 +35,8 @@ export const giveWayToCopy: typeof C.giveWayToCopy = async (withholding, ctx, gi
   const ready = await readyFile(captureHold, kept.value, null);
   if (!ready.ok) return refuse(ready.code);
 
-  const done = await askHold(store, { form: "bundle", bundle: document }, (hold) =>
+  const over = { form: "bundle", bundle: document } as const;
+  const done = await askHoldOf(store, { over, ground: ground.ground }, (hold) =>
     state.transact(ctx, (tx) => {
       const judged = judge();
       if (!judged.ok) return judged;

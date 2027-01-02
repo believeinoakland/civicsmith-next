@@ -6,7 +6,7 @@ import { forgetsWords } from "@civicsmith/kernel-passages";
 import { beginsWithAddress } from "@civicsmith/kernel-provenance";
 import {
   append,
-  askHold,
+  askHoldOf,
   type ExpungeGround,
   expunge,
   type HoldAnswer,
@@ -193,23 +193,26 @@ function removeIn(
   return accept(true as const);
 }
 
-/** Removes by the hold's answer for the whole team, which covers the action too: what is confidential, where no hold stands
- *  there, and on the other grounds whatever has words with it that rest on what a machine's run had read. Else by that for
+/** Removes by the hold's answer for the whole team, which covers the action too: what is confidential, where that lets it
+ *  go, and on the other grounds whatever has words with it that rest on what a machine's run had read. Else by that for
  *  the action, and then such words stay, where they are confidential. */
 async function underHold<T extends object>(
   state: State,
-  action: Parameters<typeof askHold>[1],
+  action: ActionId,
   ground: ExpungeGround,
   removing: (staying: Staying) => (hold: HoldAnswer) => T,
   rests: () => boolean,
 ): Promise<T> {
   const { store } = state.given;
-  if (ground.ground !== "confidential") return askHold(store, rests() ? { form: "whole" } : action, removing(null));
-  const all = await askHold(store, { form: "whole" }, (hold) => {
+  const over = { form: "bundle", bundle: action } as const;
+  const saying = { ground: ground.ground };
+  if (ground.ground !== "confidential")
+    return askHoldOf(store, { over: rests() ? { form: "whole" } : over, ...saying }, removing(null));
+  const all = await askHoldOf(store, { over: { form: "whole" }, ...saying, about: [action] }, (hold) => {
     const staying = stayingBy(ground, hold.stands);
     return staying === null ? removing(null)(hold) : staying;
   });
-  return typeof all === "string" ? askHold(store, action, removing(all)) : all;
+  return typeof all === "string" ? askHoldOf(store, { over, ...saying }, removing(all)) : all;
 }
 
 const blank = (ground: ExpungeGround): boolean =>
@@ -235,18 +238,20 @@ export async function expungeRun(
   if ("nothing" in found) return refuse("nothing_there", { items: [found.nothing as ActionId] });
   if (found.size === 0) return refuse("nothing_there");
 
-  const TEAM = { form: "whole" } as const;
-  const over = (action: string) => ({ form: "bundle", bundle: action as ActionId }) as const;
   // Every hold is asked before anything goes, so that a refusal leaves all of it where it was.
   for (const [action] of found) {
     const refused = actRefused(state, ctx, action);
     if (refused !== null) return refuse(refused === "action_unknown" ? "nothing_there" : refused);
-    const stands = await askHold(state.given.store, over(action), (hold) => hold.stands);
+    const over = { form: "bundle", bundle: action as ActionId } as const;
+    const stands = await askHoldOf(state.given.store, { over, ground: ground.ground }, (hold) => hold.stands);
     if (ground.ground === "confidential" && stands !== false)
       return refuse(stands === null ? "hold_unknown" : "hold_in_place", { items: [action as ActionId] });
   }
   // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
-  const staying = stayingBy(ground, await askHold(state.given.store, TEAM, (hold) => hold.stands));
+  const staying = stayingBy(
+    ground,
+    await askHoldOf(state.given.store, { over: { form: "whole" } }, (hold) => hold.stands),
+  );
   if (staying !== null)
     for (const [action, of] of found)
       if (anyRests(state, ctx, [...of.proposals, ...besideOf(state, action, of)]))
@@ -261,7 +266,7 @@ export async function expungeRun(
     if (!copies.ok) return copies;
     const removing = (stays: Staying) => (hold: HoldAnswer) =>
       state.transact(ctx, (tx) => removeIn(state, tx, ctx, action, of, asked, hold, stays));
-    const gone = await underHold(state, over(action), ground, removing, () =>
+    const gone = await underHold(state, action, ground, removing, () =>
       anyRests(state, null, [...of.proposals, ...besideOf(state, action, of)]),
     );
     if (!gone.ok) return gone;

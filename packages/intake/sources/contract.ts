@@ -1421,9 +1421,9 @@ export type PaidMark = {
  *  again may cut it further; one taken back brings nothing back, nor does a part of a team's copy opened later (rule: a
  *  copy put back). What was searched for is not asked, and is not to be written: so no reason is taken but the service.
  *
- *  While any litigation hold stands in the team, or none can be asked about, no service can be named, since that
- *  destroys what a hold keeps, and the arrival, where it was signed in, stays lowered as it is; a mark can be taken
- *  back. Its rung is terminal, and what it destroys can never be brought back. Admitted to a session of the member who
+ *  A litigation hold does what `slice/litigation-holds` says, "what is covered, and what is locked". Where none can be
+ *  asked about no service can be named, and the arrival, if signed in, stays lowered; a mark can be taken back. Its
+ *  rung is terminal, and what it destroys can never be brought back. Admitted to a session of the member who
  *  captured it, holding contribute. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 // canon:pv4be6 — A paid or account-gated result is marked only by its capturer

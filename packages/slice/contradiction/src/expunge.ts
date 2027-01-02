@@ -5,10 +5,10 @@ import { type Id, type Instant, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import {
   type Actor,
-  askHold,
   askHoldOf,
   type ExpungeGround,
   type GroundIncomplete,
+  type HoldAsking,
   type HoldInPlace,
   type HoldUnknown,
   type Row,
@@ -89,7 +89,7 @@ const projectOf = (words: C.ExpungedWords): string | null =>
   "asked" in words ? words.asked.project : "response" in words ? words.response.project : null;
 /** What a litigation hold is asked of: the project, where every word named is one project's own; else the whole team. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
-function askedOver(words: readonly C.ExpungedWords[]): Parameters<typeof askHold>[1] {
+function askedOver(words: readonly C.ExpungedWords[]): HoldAsking["over"] {
   const [project = null, ...others] = new Set(words.map(projectOf));
   return project !== null && others.length === 0 ? { form: "bundle", bundle: idOf(project) } : { form: "whole" };
 }
@@ -225,7 +225,7 @@ export async function expungeRun(
   };
   const first = judge();
   if (!first.ok) return first;
-  return askHold(state.given.store, askedOver(args.words), (hold) =>
+  return askHoldOf(state.given.store, { over: askedOver(args.words), ground: args.ground.ground }, (hold) =>
     state.transact(ctx, (tx): Awaited<ReturnType<typeof expungeRun>> => {
       const again = judge();
       if (!again.ok) return again;

@@ -95,7 +95,7 @@ export async function expungeRun(state: State, ctx: CallContext, asked: ExpungeA
   const removed =
     (await failed(expungeJournalWords(journalJoining, ctx, project, journal.value.held, ground, reason))) ??
     (await failed(expungeStanceWords(stancesJoining, ctx, project, stances.value.held, ground, reason))) ??
-    (await failed(expungeWorkWords(state, ctx, project, work.value.held, ground, why.value)));
+    (await failed(expungeWorkWords(state, ctx, project, work.value.held, ground, why.value, !isPurged)));
   if (removed !== null && !isPurged) return removed;
   return accept({ expunged: isPurged ? ("not_said" as const) : (true as const) });
 }

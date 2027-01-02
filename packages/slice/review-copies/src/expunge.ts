@@ -9,7 +9,7 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import { call } from "@civicsmith/kernel-ops";
 import {
   type Actor,
-  askHold,
+  askHoldOf,
   type ExpungeGround,
   expunge,
   type HoldAnswer,
@@ -138,12 +138,13 @@ export const expungeRun: RunOf<typeof C.expungeFromDraft> = async (state, ctx, a
   const all =
     runWords() === null
       ? null
-      : await askHold(shelf.store, { form: "whole" }, (hold) => {
+      : await askHoldOf(shelf.store, { over: { form: "whole" }, ground: ground.ground }, (hold) => {
           if (ground.ground !== "confidential" || hold.stands === false) return removing(hold);
           if (runWords() !== "told") return null;
           return refuse(hold.stands === null ? ("hold_unknown" as const) : ("hold_in_place" as const));
         });
-  const done = all ?? (await askHold(shelf.store, { form: "bundle", bundle: shelf.project }, removing));
+  const over = { form: "bundle", bundle: shelf.project } as const;
+  const done = all ?? (await askHoldOf(shelf.store, { over, ground: ground.ground }, removing));
   if (!done.ok) return done;
   await draw(shelf, ctx, draft.draft, done.value.count);
   const stillInInbox: InboxId[] = [];

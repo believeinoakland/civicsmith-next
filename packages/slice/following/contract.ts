@@ -18,7 +18,7 @@
 // for why another member set it aside, and for why they did themself once another removed the rest. What a member took
 // as it was proposed, or left as it was, is theirs; what they weren't told isn't. Nobody expunges by itself a proposal
 // of which they are told no word. Once something that the run had read is expunged, the words of an AI's that are left
-// go for good, with why one was set aside, by a litigation hold on anything in the team: one that was those words goes
+// go the way that it went, for good or into a locked copy, with why one was set aside: one that was those words goes
 // whole. What is followed stays.
 
 import type { Capturing, InformationId } from "@civicsmith/intake-capture";
@@ -630,13 +630,14 @@ export type FollowWordsExpunged = { readonly expunged: true; readonly remains: F
  *  But of one of an AI's all of whose words the caller may not be told, the words alone go, and the rest stands, hold or
  *  none, since that it went would tell them what else stood there.
  *
- *  Any member who contributes may expunge what they may read, their own words or another's. While a litigation hold
- *  stands, or it cannot be told, the confidential ground is refused: a hold on the follow, or on the project of a
- *  proposal, and any hold in the team for what belongs to no project, a follow for the team at large among it, and for
- *  an AI's own words that no member made theirs, with why such a proposal was set aside, whether they are named or lie
- *  beneath a follow. Where the caller isn't told all of that, it stays by itself, and nothing says so; it goes for good
- *  once no hold stands (`LeftWordsTaker` of `kernel/work`). The other grounds proceed, the tombstone saying that a hold
- *  stood; a lawful demand only of a kind an active profile lists. Admitted to a member's session. Rung: terminal; it
+ *  Any member who contributes may expunge what they may read, their own words or another's. What a litigation hold does
+ *  to the confidential ground `slice/litigation-holds` says ("what is covered, and what is locked"). It is asked of the
+ *  follow, or of the project of a proposal; and of any in the team for what belongs to no project, a follow for the
+ *  team at large among it, and for an AI's own words that no member made theirs, with why such a proposal was set
+ *  aside, whether they are named or lie beneath a follow. Where the caller isn't told all of that and the holds can't
+ *  be read, it stays by itself, and nothing says so; it goes for good once no hold stands (`LeftWordsTaker` of
+ *  `kernel/work`). The other grounds proceed; a lawful demand only of a kind an active profile lists. Admitted to a
+ *  member's session. Rung: terminal; it
  *  can never be undone. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action

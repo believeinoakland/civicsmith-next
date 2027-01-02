@@ -1087,8 +1087,9 @@ export type NothingToExpunge = "nothing_to_expunge";
  *  name the address and no member, project or act. A mark stays, with the ground, by whom and when, and the reason is
  *  kept for good, so it never holds what was removed, and one that begins with a web address, which might be a paid
  *  result's and nothing more, is refused (`reason_malformed`). A register belongs to no project, so any litigation hold
- *  in the team covers it: the confidential ground is then refused, and the others proceed, the mark saying that a hold
- *  stood (`registerWordsExpungedUnderHold`). A lawful demand only of a kind an active profile lists. Admitted to a
+ *  in the team is asked about. What it does to the confidential ground `slice/litigation-holds` says ("what is covered,
+ *  and what is locked"); the others proceed, the mark keeping what was answered (`registerWordsExpungedUnderHold`). A
+ *  lawful demand only of a kind an active profile lists. Admitted to a
  *  session of a member who holds contribute; rung: terminal; it asks for the member's password, and can never be
  *  undone. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds

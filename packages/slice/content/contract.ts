@@ -1077,9 +1077,9 @@ export type DemandKindUnlisted = "demand_kind_unlisted";
  *  forget it in the same transaction, and a throw by any undoes it whole; the others are told by
  *  `observationsChangedAfter`. The reason is kept for good, so it never holds what was removed, nor begins with a web
  *  address (`words_malformed`); past published editions stay. The litigation hold is asked as for a document
- *  (`intake/withholding`'s `expungeDocument`): under one, or where it cannot be asked, the confidential ground is
- *  refused and the other three proceed, recording it. Admitted to a session of a member who holds contribute and may
- *  see the observation, its author or not. Rung: terminal; it can never be undone. */
+ *  (`intake/withholding`'s `expungeDocument`), and does the same to the confidential ground; the other three proceed,
+ *  recording it. Admitted to a session of a member who holds contribute and may see the observation, its author or
+ *  not. Rung: terminal; it can never be undone. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone

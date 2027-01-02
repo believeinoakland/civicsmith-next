@@ -494,7 +494,7 @@ export type MatterUnknown = "matter_unknown";
  *  was sent; `acting`, something else was sent under an action of the plan; `stopped`, its escalation was stopped;
  *  `fixed`, a cure stands; `ended`, its escalation ended, whichever ending (`EscalationEnding`). A matter is told or
  *  counted as put right only where recognition is offered for it. `undetermined`, where what the call may not see, or
- *  can't be read, could make it another, but for a cure (rule: what is withheld). */
+ *  can't be read, could make it another, save a hidden cure (rule: what is withheld). */
 // canon:h9ewz1 — Each matter records what the team wants of it, in its own words, and shows a plain state
 // canon:pdvwdd — No ending is rated, and a matter's progress is a plain state
 // canon:8ghvb1 — Undetermined is a first-class answer
@@ -1234,8 +1234,8 @@ export const planNotes: Op<
  *  they can't be read. It rates nothing.
  *
  *  The copy kept at closing holds what whoever closed the plan could see. Each word is kept with what it turned on,
- *  and reads `undetermined` to who may not see that, but for a cure (rule: what is withheld); a date is kept by its
- *  id and its day, its basis being read anew. A date owed no more to who closed the plan, its law having ended, and a
+ *  and reads `undetermined` to who may not see that, save a hidden cure (rule: what is withheld); a date is kept by
+ *  its id and its day, its basis read anew. A date owed no more to who closed the plan, its law having ended, and a
  *  checkpoint that waited for such, are told to who sees no such end as they read them. */
 // canon:e49y3a — Managing the work as it goes: one timeline, a decision log, reviews, preparation items and "where it stands"
 // canon:06k47v — A closed plan keeps its reason, a frozen closing summary and an optional note

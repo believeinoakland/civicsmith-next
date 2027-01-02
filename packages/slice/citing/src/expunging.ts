@@ -3,7 +3,6 @@ import type { Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import {
   type Actor,
-  askHold,
   askHoldOf,
   type ExpungeGround,
   expunge,
@@ -61,8 +60,8 @@ function forgetLegs(tx: Transaction, after: HeldQuestion): void {
 }
 
 /** Asks the hold and writes by its answer. An AI's own words on a question may rest on anything in the team, so where there
- *  are any the whole of it is asked, which covers the question too; and where a hold stands there, what is confidential
- *  goes by the question's own hold without them. */
+ *  are any the whole of it is asked, which covers the question too; and where that doesn't let them go, what is
+ *  confidential goes by the question's own hold without them. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 async function underHold<T extends Outcome<unknown, string, object>>(
   state: State,
@@ -85,7 +84,7 @@ async function underHold<T extends Outcome<unknown, string, object>>(
     });
     if (all !== null) return all;
   }
-  return askHold(store, { form: "bundle", bundle: before.id }, (hold) =>
+  return askHoldOf(store, { over: { form: "bundle", bundle: before.id }, ground }, (hold) =>
     state.transact(ctx, (tx) => write(tx, hold, kept)),
   );
 }

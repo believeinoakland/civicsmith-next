@@ -124,9 +124,10 @@ function replaced(of: Removing, { id, isOpen }: HeldProposal, left: HeldProposal
   if (gone.ok && left !== null && row !== undefined) putBack(of.tx, row, left);
   return gone;
 }
-/** Whether a member names a follow that was taken up from an AI's words all of which they may be told: a hold anywhere in
- *  the team bars what is confidential then, so that nobody is told that words went which they can still read. One that
- *  names what they may not see, or whose words are shown to nobody any more, is as one not there. */
+/** Whether a member names a follow that was taken up from an AI's words all of which they may be told. Where the answer
+ *  for the whole team keeps those, as where the holds can't be read, what is confidential is barred then, so that nobody
+ *  is told that words went which they can still read. One that names what they may not see, or whose words are shown to
+ *  nobody any more, is as one not there. */
 const isBeneathTold = (state: State, ctx: CallContext, item: C.FollowWordsItem): boolean =>
   "follow" in item &&
   seenBy(state, ctx, item.follow) !== null &&
@@ -241,12 +242,13 @@ export async function expungeRun(
     const { over } = asked.value;
     // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
     if (ground.ground === "confidential" && isBeneathTold(state, ctx, item)) {
-      const stands = await askHold(state.given.store, { form: "whole" }, (hold) => hold.stands);
+      const asking = { over: { form: "whole" }, ground: ground.ground } as const;
+      const stands = await askHoldOf(state.given.store, asking, (hold) => hold.stands);
       if (stands !== false) return refuse(stands === null ? "hold_unknown" : "hold_in_place");
     }
-    const done = await askHold(
+    const done = await askHoldOf(
       state.given.store,
-      over === null ? { form: "whole" } : { form: "bundle", bundle: over },
+      { over: over === null ? { form: "whole" } : { form: "bundle", bundle: over }, ground: ground.ground },
       (hold) =>
         state.transact(ctx, (tx) => {
           const now = wordsAt(state, ctx, item);

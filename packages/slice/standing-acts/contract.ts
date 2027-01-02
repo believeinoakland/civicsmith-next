@@ -1038,8 +1038,8 @@ export type StandingWordsExpunged = { readonly expunged: true; readonly remains:
  *  its history, to which this act is then added. The proposal it was taken up from goes with it. It runs on as it did,
  *  and stands for whom it stood for; a run of a sweep under way is cut where `instead` is given, as at any change.
  *  A proposal of which the caller is told no word, since it is an AI's whose run had read what they may not see, is never
- *  all that there is to take; and where it goes with other words, but a hold keeps it, it stays until no hold stands in
- *  the team, and nothing says so.
+ *  all that there is to take; and where it goes with other words, but the holds can't be read, it stays until no hold
+ *  stands in the team, and nothing says so.
  *  Where all that went was a proposal's words that not everybody is told, the act's history says nothing, since it would
  *  tell of them.
  *  Whether `instead` may stand is judged by the act's kind, as any title or description of its is
@@ -1055,11 +1055,12 @@ export type StandingWordsExpunged = { readonly expunged: true; readonly remains:
  *  again takes what is left. A title or description that may not stand is refused with the field and what is wrong with
  *  it (`FieldFault`).
  *
- *  Any member who contributes may expunge what they may read, their own words or another's. While a litigation hold
- *  stands, or it cannot be told, the confidential ground is refused: a hold on the act, or on the project of a
- *  proposal or a declining, and any hold in the team for what belongs to no project, a watch or a request for the team
- *  at large among it, and for an AI's own words in a proposal that no member made theirs, with why it was set aside. The other grounds proceed, the tombstone saying that a hold stood; a lawful demand only of a
- *  kind an active profile lists. Admitted to a member's session. Rung: terminal; it can never be undone. */
+ *  Any member who contributes may expunge what they may read, their own words or another's. What a litigation hold does
+ *  to the confidential ground `slice/litigation-holds` says ("what is covered, and what is locked"). It is asked of the
+ *  act, or of the project of a proposal or a declining; and of any in the team for what belongs to no project, a watch
+ *  or a request for the team at large among it, and for an AI's own words in a proposal that no member made theirs,
+ *  with why it was set aside. The other grounds proceed; a lawful demand only of a kind an active profile lists.
+ *  Admitted to a member's session. Rung: terminal; it can never be undone. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
@@ -1121,7 +1122,7 @@ export const wordsExpungedBy: (acts: StandingActs, act: ActId, since: Instant) =
  *  that package's tables in the transaction given, leaving a tombstone, or answers the refusal, and all is undone.
  *  With `rests` they rest on what an AI's run had read, so any hold in the team covers them, whatever project is given.
  *  With `left`, such words lie beneath these that the call isn't told: it finds them once these went, `null` for none, and
- *  they go by themselves, or stay by such a hold, which nothing says. */
+ *  they go by themselves, or stay where the holds can't be read, which nothing says. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 export type WordsHeld = {
   readonly rests?: true;

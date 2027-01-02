@@ -475,10 +475,11 @@ export const planTimeline: Op<
  *  why, and why it was set aside, leaving a tombstone. That one was proposed, by whom and when, stays, and so do the
  *  ids of what it named, so that whom it was withheld from is told no more of it. One that was adopted has no words
  *  here but why it had been set aside before, which goes so; the others go by `expungeFromPlan` of `slice/plans`, with
- *  the option. What the member isn't told, a reason too, is `nothing_there`. A litigation hold is asked of the proposal's
- *  plan, and counts as it does there; but an AI's proposal goes by any hold in the team, since its words may rest on
- *  anything: the confidential ground waits for each, and the other three go on, with that recorded and told
- *  (`optionWordsExpungedUnderHold`). Every hold is asked before anything goes, and what
+ *  the option. What the member isn't told, a reason too, is `nothing_there`. A litigation hold is asked of the
+ *  proposal's plan, and for an AI's proposal of any in the team too, since its words may rest on anything. What it does
+ *  to the confidential ground `slice/litigation-holds` says ("what is covered, and what is locked"); the other three go
+ *  on, with what was answered recorded and told (`optionWordsExpungedUnderHold`). Every hold is asked before anything
+ *  goes, and what
  *  is gone already is passed over, so the act is repeated after an interruption. A
  *  reason that begins with a web address can't be cut later, and is `text_malformed`. It asks for the member's
  *  password. Rung: terminal, and never undone. */

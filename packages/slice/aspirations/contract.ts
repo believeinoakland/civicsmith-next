@@ -690,8 +690,9 @@ export const aspirationWords: Op<
 
 /** Takes the acts whose words are to go, the ground and why; and removes those words for good wherever they show,
  *  leaving that the act was done, by whom and when, and a tombstone. An aspiration or a goal whose present words went
- *  has none until it is revised. While a litigation hold stands the confidential ground waits, and the other three go
- *  on: a hold on the project, where all that is named was done for one project, and otherwise any in the team. It asks
+ *  has none until it is revised. What a litigation hold does to the confidential ground `slice/litigation-holds` says
+ *  ("what is covered, and what is locked"); the other three go on. It is asked of the project, where all that is named
+ *  was done for one project, and otherwise of any in the team. It asks
  *  for the password. The reason is kept where nothing can cut it later, so one that begins with a web address is
  *  `text_malformed`. Rung: terminal; it can never be undone. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds

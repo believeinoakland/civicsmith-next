@@ -6,7 +6,14 @@ import type { Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { beginsWithAddress } from "@civicsmith/kernel-provenance";
 import { arm } from "@civicsmith/kernel-scheduler";
-import { askHold, type ExpungeGround, expunge, type HoldAnswer, sql, type Transaction } from "@civicsmith/kernel-store";
+import {
+  askHoldOf,
+  type ExpungeGround,
+  expunge,
+  type HoldAnswer,
+  sql,
+  type Transaction,
+} from "@civicsmith/kernel-store";
 import type { RemovedUnderHold } from "@civicsmith/slice-litigation-holds";
 import type * as C from "../contract.ts";
 import type { ArgsOf } from "./declare.ts";
@@ -170,11 +177,12 @@ export async function expungeRun(
     acts.flatMap(({ act }) => (holdsAisWords(rows, act) ? [act] : [])),
   );
 
-  const over = ({ rows }: OfOnePlan) => ({ form: "bundle", bundle: rows.plan }) as const;
+  const asking = ({ rows }: OfOnePlan) =>
+    ({ over: { form: "bundle", bundle: rows.plan }, ground: ground.value.ground }) as const;
   // Every hold is asked before anything goes, so that what one of them stops leaves the other plans whole too.
   if (ground.value.ground === "confidential")
     for (const of of going) {
-      const stands = await askHold(store, over(of), (hold) => hold.stands);
+      const stands = await askHoldOf(store, asking(of), (hold) => hold.stands);
       if (stands !== false)
         return refuse(
           stands === null ? "hold_unknown" : "hold_in_place",
@@ -182,7 +190,7 @@ export async function expungeRun(
         );
     }
   for (const of of going) {
-    const done = await askHold(store, over(of), (hold) =>
+    const done = await askHoldOf(store, asking(of), (hold) =>
       state.transact(ctx, (tx): Outcome<true, Refused, OffendingItems> => {
         const now = found(
           state,

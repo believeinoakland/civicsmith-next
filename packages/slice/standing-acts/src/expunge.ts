@@ -6,7 +6,7 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import { bundleHistory, expungeHistory, type VersionKey } from "@civicsmith/kernel-record";
 import {
   type Actor,
-  askHold,
+  askHoldOf,
   type ExpungeGround,
   expunge,
   type GroundIncomplete,
@@ -108,17 +108,21 @@ function tell(
 const kept = (stands: true | null): HoldInPlace | HoldUnknown => (stands === null ? "hold_unknown" : "hold_in_place");
 
 /** Asks the hold and takes the words out in one transaction, judging again inside it what there is to take. `told` holds
- *  the projects this member's act was told under already, and gains the one it is told under now. */
+ *  the projects this member's act was told under already, and gains the one it is told under now. What they aren't told
+ *  goes as on a schedule (`isUnsaid`): they can't be asked whether it bears on a dispute, and a refusal would say that it
+ *  stands there. */
 async function take(
   state: ActsState,
   ctx: CallContext,
   ground: ExpungeGround,
   find: () => Holding | null,
   told: Set<string | null> = new Set(),
+  isUnsaid = false,
 ): Promise<Outcome<true, NothingToExpunge | Barred>> {
   const first = find();
   if (first === null) return refuse("nothing_to_expunge");
-  return askHold(state.given.store, first.over, (hold) =>
+  const { over } = first;
+  return askHoldOf(state.given.store, isUnsaid ? { over } : { over, ground: ground.ground }, (hold) =>
     state.commit(ctx.caller, (tx): Outcome<true, NothingToExpunge | Barred> => {
       const now = find();
       if (now === null) return refuse("nothing_to_expunge");
@@ -308,7 +312,8 @@ async function expungeAct(
   if (!hasOwn && !isLeft) return refuse("nothing_to_expunge");
   if (ground.ground === "confidential")
     for (const held of named()) {
-      const stands = await askHold(state.given.store, overProject(coveredBy(held)), (hold) => hold.stands);
+      const asking = { over: overProject(coveredBy(held)), ground: ground.ground };
+      const stands = await askHoldOf(state.given.store, asking, (hold) => hold.stands);
       if (stands !== false) return refuse(kept(stands));
     }
   let isDone = false;
@@ -322,7 +327,8 @@ async function expungeAct(
   for (const whom of ["to_all", "to_call", "to_others"] as const) {
     if (whom === "to_others" && !isDone) break;
     for (let left = beneath(state, ctx, act, whom).length; left > 0; left -= 1) {
-      const done = await take(state, ctx, ground, firstBeneath(state, ctx, act, whom, isDone, ground), told);
+      const next = firstBeneath(state, ctx, act, whom, isDone, ground);
+      const done = await take(state, ctx, ground, next, told, whom === "to_others");
       // One that another call has expunged meanwhile is gone as asked.
       if (!done.ok && done.code !== "nothing_to_expunge" && whom !== "to_others") return done;
       isDone ||= done.ok;
@@ -399,7 +405,7 @@ async function expungeOther(
     return held === null ? null : holdingOf(held, ground, ctx.caller);
   };
   // Neither whether these go nor what keeps them is answered.
-  if (left !== undefined) await take(state, ctx, ground, beneathIt, told);
+  if (left !== undefined) await take(state, ctx, ground, beneathIt, told, true);
   // canon:yw3b6b — A hidden project answers as an id that names nothing
   return accept({ expunged: true, remains: act === null || seenAct(state, ctx, act) === null ? null : act });
 }

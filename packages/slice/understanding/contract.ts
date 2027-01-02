@@ -32,8 +32,8 @@
 // took it up as it was, or, in an edit that left that sentence as it was, is told it there: that is theirs. How it was
 // worked out, and what each thing contributes, then stand as a text of nothing, as where the AI gave none, but where
 // all was taken up as proposed; and why another member set it aside is `null`. Once something that the run had read is
-// expunged, the words of an AI's that are left go for good, with why one was set aside, by a litigation hold on
-// anything in the team. The hypothesis that a member holds of it stays.
+// expunged, the words of an AI's that are left go the way that it went, for good or into a locked copy, with why one
+// was set aside. The hypothesis that a member holds of it stays.
 //
 // Rule: two acts that meet. An act judges all it rests on, and in the transaction that writes, which waits for nothing,
 // judges again what is held here, the question, the caller's place in a project and who sees each thing named. So the
@@ -294,8 +294,8 @@ export type RegistrationRefused = "registration_refused";
  *  decision on something noticed that rests on it, or on something drawn from it, with what the finding said, since any
  *  may repeat it; and those of a hypothesis taken up from such a proposal as it was proposed; leaving a tombstone for
  *  each, written last. A proposal still open closes, as `expungeFromHypotheses` has it. From the moment
- *  the document is gone nobody is answered any of those words, since every read asks the record. Where it was
- *  confidential and a litigation hold stands by then, the removal waits for the hold's release. */
+ *  the document is gone nobody is answered any of those words, since every read asks the record. They go the way that
+ *  the document went, for good or locked (`slice/litigation-holds`, "what is covered, and what is locked"). */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
@@ -1336,9 +1336,10 @@ export type DemandKindUnlisted = "demand_kind_unlisted";
  *  whose present words went has none until it is revised. Words written in `slice/reevaluation` or `slice/aspirations`
  *  go by an act there. A private note is no part of this: its author deletes it.
  *
- *  While a litigation hold stands the confidential ground waits, and the other three go on: a hold on the project,
- *  where all that is named was made for one project, and otherwise any in the team, as for an AI's own words that no
- *  member made theirs, and why such a proposal was set aside. Of those, what the caller isn't told, or what lies beneath an
+ *  What a litigation hold does to the confidential ground `slice/litigation-holds` says ("what is covered, and what is
+ *  locked"); the other three go on. It is asked of the project, where all that is named was made for one project, and
+ *  otherwise of any in the team, as for an AI's own words that no member made theirs, and why such a proposal was set
+ *  aside. Of those, what the caller isn't told, or what lies beneath an
  *  act named, is left as what the caller may not see is. It asks for the password. The
  *  reason is kept where nothing can cut it later, so one that begins with a web address is `text_malformed`. Rung:
  *  terminal; it can never be undone.
@@ -1348,7 +1349,8 @@ export type DemandKindUnlisted = "demand_kind_unlisted";
  *  from it, and what a finding decided on said that rests on it. Nobody can be shown those, so the thing is named
  *  instead, and any contributing member may, whoever could see them before. It reaches nothing that names only what is
  *  still held. The answer is `not_said` whatever it did, the one answer for an id that was purged, is held, is hidden
- *  from the call or names nothing: that there was nothing there, or that a hold keeps the words, is not told, and where
+ *  from the call or names nothing: that there was nothing there, that a locked copy stays, or that the holds can't be
+ *  read, is not told, and where
  *  nothing was removed no tombstone is left. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action

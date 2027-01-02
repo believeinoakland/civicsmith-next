@@ -3,9 +3,10 @@ import type { Id, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { bundleHistory, expungeHistory, type HeldFile, type VersionKey } from "@civicsmith/kernel-record";
 import {
-  askHold,
+  askHoldOf,
   type ExpungeGround,
   type HoldAnswer,
+  type HoldAsking,
   type HoldInPlace,
   type HoldUnknown,
   sql,
@@ -166,6 +167,26 @@ function stoppedBy(hold: HoldAnswer, ground: ExpungeGround, bundle: Id<string>):
   return refuse(hold.stands === null ? "hold_unknown" : "hold_in_place", { items: [bundle] });
 }
 
+/** What a hold is asked of some acts of a bundle. Of words that nobody can be shown any more the member isn't asked
+ *  whether they bear on a dispute, and no answer says that they stood here: they go as on a schedule. */
+// canon:arfayn — Purging one record item leaves its observations, withheld from every member
+function asking(
+  state: State,
+  ctx: CallContext,
+  project: Id<string>,
+  places: readonly Placed[],
+  { ground }: ExpungeGround,
+  bundle: Id<string>,
+): HoldAsking {
+  const handle = state as unknown as C.ProjectStances;
+  const isShown = ({ act, question }: Placed): boolean => {
+    if (question !== null && thingsSeen(handle, ctx, [question])[0] === "untold") return false;
+    const kept = actKept(state, project, bundle, act);
+    return kept.did !== "flag_looked_at" || flagLookSeen(handle, ctx, project, bundle, kept.settled) !== "nobody";
+  };
+  return { over: { form: "bundle", bundle }, ...(places.some(isShown) ? { ground } : {}) };
+}
+
 export const askStanceWords: typeof C.askStanceWords = async (joining, ctx, project, words, ground) => {
   const state = Joining.of(joining);
   const held: Placed[] = [];
@@ -176,9 +197,9 @@ export const askStanceWords: typeof C.askStanceWords = async (joining, ctx, proj
     else if (left === "gone") gone.push(place.act);
   }
   for (const bundle of new Set(held.map((one) => one.bundle))) {
-    const stopped = await askHold(state.store(project), { form: "bundle", bundle }, (hold) =>
-      stoppedBy(hold, ground, bundle),
-    );
+    const places = held.filter((one) => one.bundle === bundle);
+    const saying = asking(state, ctx, project, places, ground, bundle);
+    const stopped = await askHoldOf(state.store(project), saying, (hold) => stoppedBy(hold, ground, bundle));
     if (stopped !== null) return stopped;
   }
   return accept({ held: held.map(({ act }) => act), gone });
@@ -217,7 +238,7 @@ function removeFrom(
   reason: string,
 ): Promise<Outcome<true, HoldRefusal, OffendingItems>> {
   const { bundle } = places[0];
-  return askHold(state.store(project), { form: "bundle", bundle }, (hold) => {
+  return askHoldOf(state.store(project), asking(state, ctx, project, places, ground, bundle), (hold) => {
     const stopped = stoppedBy(hold, ground, bundle);
     if (stopped !== null) return stopped;
     return state.transact(ctx, project, (tx): Outcome<true, HoldRefusal, OffendingItems> => {

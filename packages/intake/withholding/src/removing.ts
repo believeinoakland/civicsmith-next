@@ -10,7 +10,7 @@ import { tellFileGone } from "@civicsmith/kernel-provenance";
 import { expungedSeen, wholeExpunging } from "@civicsmith/kernel-record";
 import {
   append,
-  askHold,
+  askHoldOf,
   type ExpungeGround,
   expunge,
   type HoldAnswer,
@@ -208,7 +208,7 @@ export async function expungeRun(state: State, ctx: CallContext, args: Expunging
   const first = judge();
   if (!first.ok) return first;
   const over = { form: "bundle", bundle: args.document as Id<string> } as const;
-  const done = await askHold(state.given.store, over, (hold) =>
+  const done = await askHoldOf(state.given.store, { over, ground: args.ground.ground }, (hold) =>
     state.transact(ctx, (tx) => {
       const judged = judge();
       if (!judged.ok) return judged;
