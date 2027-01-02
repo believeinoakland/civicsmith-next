@@ -68,3 +68,13 @@ ran and passed: packages/slice/success-records/test/outcomes.test.ts
 ran and passed: packages/slice/success-records/test/said.test.ts
 ran and passed: packages/slice/success-records/test/rules-moved.test.ts
 ran and passed: packages/slice/success-records/test/successes.test.ts
+ran and passed: packages/slice/success-records/test/undone-unseen.test.ts
+ran and passed: packages/slice/success-records/test/uncarried.test.ts
+ran and passed: packages/slice/success-records/test/why-no-words.test.ts
+ran and passed: packages/slice/success-records/test/why-out.test.ts
+ran and passed: packages/slice/success-records/test/undone.test.ts
+ran and passed: packages/slice/success-records/test/withdrawn-holds.test.ts
+ran and passed: packages/slice/success-records/test/withdrawn-since.test.ts
+ran and passed: packages/slice/success-records/test/words-gone.test.ts
+ran and passed: packages/slice/success-records/test/words-since.test.ts
+ran and passed: packages/slice/success-records/test/withdrawn.test.ts
