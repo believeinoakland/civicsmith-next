@@ -562,8 +562,10 @@ const wentOf = ({ removed, period }: Norm): readonly RemovedFrom[] => [
   ...removed,
   ...[period.start, period.end].flatMap((bound) => (bound.stated ? [] : bound.removed)),
 ];
+/** A bound as it is said; `null` where none is stated. One stated at an event that was lost to the member is no such bound: it
+ *  reads as it did once that event was withdrawn, but leads to none. */
 const boundSaid = (bound: Bound, names: Names): View | null => {
-  if (!bound.stated) return null;
+  if (!bound.stated) return bound.withdrawn === true ? said("screen.explore.an-event") : null;
   if ("date" in bound) return dateShown(dateOf(bound.date as never) ?? bound.date.value);
   return eventNamed(names, bound.event);
 };
