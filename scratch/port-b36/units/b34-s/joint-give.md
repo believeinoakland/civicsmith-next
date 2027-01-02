@@ -1,5 +1,5 @@
 # S, for the joint
-- **Head:** claude/sm-b35-s 92dbc158f8, settled (Arch's yes to flaw11.patch; every commit read).
+- **Head:** claude/sm-b35-s 16e6402ca3, settled (Arch's yes to flaw11.patch; every commit read).
 - **Description:** `$S/p19/b34-s/landing.md`.
 - **first.txt:** 20 files: old test files that S changed and that never ran so, with slice/assistant test/fenced.test.ts first (its last case changed). S's new small files (`reads-only`, `fenced`, `own-work`, `sight`, `question-gone`, `flagged-again`) each passed once on the branch of their part, or since; they run with their suites. The files of the AI part of 1426 that S carries (found/ai-jobs, ui/ai, app/plane) are not in it.
 - **ids.txt:** nbazc03t2, nms45spe3, n9b9ksb6t, nfwn6cmp2.
