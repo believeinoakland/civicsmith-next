@@ -33,9 +33,10 @@ export const Cases = casesObject({
       await w.done("ann", answerSuggestion, { suggestion: first, taken: false });
       assert.deepEqual([await dismissed("ann"), await dismissed("bo")], [[[first, why]], []]);
 
-      // To a run that may not be told of it, it stands in the way of nothing.
-      const second = await suggest("assistant-bo");
-      assert.notEqual(second, first);
+      // A run that isn't told of it learns that it was dismissed, and nothing else, and may suggest it for something else.
+      const again = { document, question, reason: why, connects: ["the lessee"] };
+      assert.equal(await w.refused("assistant-bo", suggestHeldCapture, again), "suggestion_dismissed");
+      const second = (await w.done("assistant-bo", suggestHeldCapture, { ...again, connects: ["the lot"] })).suggestion;
       assert.deepEqual([await standing("ann"), await standing("bo")], [[[second, why]], [[second, why]]]);
 
       await w.done("ann", answerSuggestion, { suggestion: first, taken: true });

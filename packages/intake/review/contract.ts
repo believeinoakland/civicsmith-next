@@ -1018,8 +1018,8 @@ export type SuggestionDismissed = "suggestion_dismissed";
  *  Given again by one run for the same document and question while its suggestion stands, whatever then connects them,
  *  it answers the suggestion held and makes no second; another run's that stands, or another member's, is no answer,
  *  and one of this run's own is made beside it. One made in a run over a project is told, and answered, only by a call
- *  that sees that project, and that may be told of it as a proposal; to any other call it is as one never made, and
- *  keeps nothing from being suggested anew. `reason` may be a text of nothing. Admitted to the
+ *  that sees that project, and that may be told of it as a proposal; to any other call it is as one never made. It keeps
+ *  nothing from being suggested anew, but where it was dismissed and the call sees its project. `reason` may be a text of nothing. Admitted to the
  *  assistant, for what its run may see. */
 // canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
 // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant

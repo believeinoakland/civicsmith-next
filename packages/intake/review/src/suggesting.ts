@@ -22,19 +22,20 @@ const suggestionOf = (row: Row): C.HeldSuggestion => ({
 const madeOf = (row: Row) => ({ ...suggestionOf(row), takenUp: row.state === "taken" });
 /** That a member took one up, whose reason stays the machine's: it isn't kept what of it they were told. */
 const TAKEN_UP: Uptake<JsonValue> = { uptake: "own_words", content: null };
+/** Whether the project that a suggestion's run was over, if any, is one that the call sees. */
+// canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
+const isOfSeen = ({ sight }: CallContext, { project }: Row): boolean =>
+  project === null || sight.projects === "all" || (sight.projects as readonly string[]).includes(String(project));
+
 type Told = { readonly row: Row; readonly isWhole: boolean };
 /** What tells each suggestion of one answer to a call: `null` where there is none to it, whole, or without its reason.
  *  The project that its run was over is judged here, since its reason may tell of that; and what that run had read by
  *  `proposalsTold`. One of before its run was kept rests on what isn't known. */
 // canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
-// canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
 function toldTo(state: State, ctx: CallContext): (row: Row) => Told | null {
   const told = proposalsTold(state.given.work, ctx, SUGGESTION_FREE_WORDS);
-  const { projects } = ctx.sight;
-  const isOfSeen = ({ project }: Row): boolean =>
-    project === null || projects === "all" || (projects as readonly string[]).includes(String(project));
   return (row) => {
-    if (!isOfSeen(row)) return null;
+    if (!isOfSeen(ctx, row)) return null;
     const dismissed = row.state === "dismissed" ? actOf(row.dismissed_by, row.dismissed_at) : null;
     const held = {
       proposal: { reason: String(row.reason), connects: namedBy(row) },
@@ -55,13 +56,12 @@ const isNamed = (names: readonly string[], by: readonly Row[]): boolean => {
   const named = new Set(by.flatMap(namedBy));
   return names.every((one) => named.has(one));
 };
-/** The suggestions of a pair that the call may be told of, as they are held, the latest that ended first among those that
- *  did. */
-const ofPair = (tx: Transaction, told: ReturnType<typeof toldTo>, question: string, document: string): readonly Row[] =>
+/** The suggestions of a pair that count, as they are held, the latest that ended first among those that did. */
+const ofPair = (tx: Transaction, counts: (row: Row) => boolean, question: string, document: string): readonly Row[] =>
   runIn(
     tx,
     sql`SELECT * FROM ${SUGGESTION} WHERE question = ${question} AND document = ${document} ORDER BY coalesce(ended, 0) DESC, n DESC`,
-  ).filter((row) => told(row) !== null);
+  ).filter(counts);
 /** How many of the acts that dismissed some suggestions of a pair leave none of what they ended dismissed. */
 function actsUndone(tx: Transaction, dismissed: readonly Row[]): number {
   const acts = new Map(dismissed.map((row) => [JSON.stringify([row.dismissed_by, row.dismissed_at]), row]));
@@ -94,7 +94,9 @@ export async function suggestRun(state: State, ctx: CallContext, args: Asked) {
     const isKept = (words: string) => isWords(words, WORDS_MAX) && addressIn(state, ctx, document, words) !== "cut";
     if (![...(reason === "" ? [] : [reason]), ...connects].every(isKept)) return refuse("words_malformed");
     const told = toldTo(state, ctx);
-    const before = ofPair(tx, told, question, document);
+    // What a member dismissed isn't suggested again for that this run isn't told of it: it learns that alone.
+    const isDismissed = (row: Row) => row.state === "dismissed" && isOfSeen(ctx, row);
+    const before = ofPair(tx, (row) => told(row) !== null || isDismissed(row), question, document);
     const run = ctx.run?.id ?? ctx.caller;
     const project = ctx.run?.context.kind === "project" ? ctx.run.context.item : null;
     const own = before.find((one) => one.state === "standing" && one.run === run);
@@ -211,7 +213,7 @@ export async function answerRun(
     const how = args.taken ? "taken" : "dismissed";
     // Another run's that names nothing beyond what members have answered is nothing new to them, and ends with this
     // one: before it, so that this is the latest that ended.
-    const pair = ofPair(tx, told, String(row.question), String(row.document));
+    const pair = ofPair(tx, (one) => told(one) !== null, String(row.question), String(row.document));
     const others = pair.filter(
       (one) =>
         (one.state === "standing" || (isLater && one.state === "dismissed")) && one.suggestion !== row.suggestion,
