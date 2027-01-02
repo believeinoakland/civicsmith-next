@@ -21,7 +21,7 @@ const overHttps = (address: string): PublicAddress =>
   must(readPublicAddress(`https://${alikeOf(address)}`), "an address over https");
 const hostOf = (address: string): string => alikeOf(address).split(/[/?#]/, 1)[0] ?? "";
 
-/** What showed an address: a search or a page; the member; or a document of the record. */
+/** What showed an address: a search, a page or a published case; the member; or a document of the record. */
 export type ByWhat = { readonly by: "found" | "member" } | { readonly by: "document"; readonly document: string };
 
 /** Keeps addresses as sent by the run. */
@@ -73,8 +73,11 @@ const told = (
 };
 export const showMembers: typeof C.showMembers = (web, run, words) =>
   told(web, run, [words], (tx, to, addresses) => show(tx, to, addresses, { by: "member" }));
-export const showDocument: typeof C.showDocument = (web, run, document, words) =>
-  told(web, run, words, (tx, to, addresses) => show(tx, to, addresses, { by: "document", document }));
+// A published case is no document of the record: anybody reads it, so nothing that it shows is in confidence.
+export const showDocument: typeof C.showDocument = (web, run, document, words) => {
+  const what: ByWhat = document.startsWith("CASE-") ? { by: "found" } : { by: "document", document };
+  told(web, run, words, (tx, to, addresses) => show(tx, to, addresses, what));
+};
 export const sentByRun: typeof C.sentByRun = (web, run, words) =>
   told(web, run, [words], (tx, to, addresses) => send(tx, to.run, addresses));
 
