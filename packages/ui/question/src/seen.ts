@@ -1,6 +1,6 @@
 // What this screen reads and remembers, and which reading of the question stands before the member.
 
-import { askPersons, type Chosen } from "@civicsmith/ui-apart";
+import { alikeIn, askChosen, askPersons, type Chosen } from "@civicsmith/ui-apart";
 import {
   type Address,
   type Arguments,
@@ -66,6 +66,8 @@ export type Reads = {
   /** The work that members asked for about it. */
   readonly askedWork: AskedRead;
   readonly question: Naming<Question>;
+  /** What tells those apart whom it is about and who share a name (`alikeAmong`), in their order. */
+  readonly aboutApart?: { readonly each: readonly Reading<{ readonly each: readonly Reading<Chosen>[] }>[] };
   /** Its strength as it stands now, by no version. */
   readonly strength: Strength;
   /** The version the member chose to see, and its strength. */
@@ -334,6 +336,16 @@ export const questionsNamedIn = ({ origin, dividedInto }: Question): readonly st
 /** What the question is about, by the ids the registry names. */
 export const entitiesOf = ({ about }: Question): readonly string[] =>
   about.flatMap((one) => ("entity" in one ? [one.entity] : []));
+/** The most of those it is about that are told apart from another of the name at once. */
+const APART = 20;
+/** Those of them that share a name with another of them. */
+// canon:b2hfhj — There is one entity per person across every role and every source
+export const alikeAmong = (told: Told): readonly string[] =>
+  told.of !== "labels"
+    ? []
+    : alikeIn(told.labels.flatMap(({ id, label }) => (label === null ? [] : [{ id, label, aliases: [] }])))
+        .slice(0, APART)
+        .map(({ id }) => id);
 
 /** What is asked for a question as it is read: what its live basis rests on, and what its head names. */
 export const claimsWith = (question: Question, project: string | null): readonly Side[] =>
@@ -751,6 +763,13 @@ export function asks(address: Address, memory: Memory, now: () => number): Asked
     question: each(look(OPS.readQuestion, { question }), (read) =>
       wantedBy(read, every, project).map(({ ask }) => ask),
     ),
+    // Nothing more is asked where no two of them share a name.
+    aboutApart: each(look(OPS.readQuestion, { question }), (read) => {
+      const ids = entitiesOf(read);
+      return ids.length < 2
+        ? []
+        : [each(labelsAsk(ids).ask, (told) => alikeAmong(told).map((id) => askChosen(id, now)))];
+    }),
     strength: strength(null),
     versions: each(look(OPS.versionsOf, { question, after: null, limit: MANY }), ({ items }) =>
       listedIn(memory, items).map((one) => strength(addressOf(one))),
