@@ -35,8 +35,8 @@
 //      open               -> taken      `redactDocument` removes that very place
 //      passed             -> taken      the same
 //      open               -> passed     `passOverCandidates`, of each kind that the member was shown at that place
-//      none               -> looked_at  the same, where a flag is left there whose kind is kept from the member: it says that
-//                                       they looked, to them alone, and stops nobody
+//      none               -> looked_at  the same, of a place told alone, once for each kind of the flags there that are kept
+//                                       from the member: it says that they looked, to them alone, and stops nobody
 //      any                -> the same   a machine's reason goes (`forgetFlagWords`), and the place stays
 //      any                -> none       the document is expunged, or a passage goes from it
 //

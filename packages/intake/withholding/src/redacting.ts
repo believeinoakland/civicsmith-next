@@ -173,7 +173,9 @@ export async function passOverRun(
     // A flag there of a kind that the member wasn't shown may be for what they can't know of: it stands for who can.
     const shown = new Set(passed.map(({ removal }) => ofKind(removal)));
     end(state, tx, ctx, document, (removal) => shown.has(ofKind(removal)), "passed");
-    lookedAt(state, tx, ctx, document, new Set(passed.map(({ removal }) => placeOf(removal))));
+    // Only who was shown the place alone looked at what is kept from them: after a kind they were shown, the place comes next.
+    const lines = passed.filter(({ removal }) => removal.class === null);
+    lookedAt(state, tx, ctx, document, new Set(lines.map(({ removal }) => placeOf(removal))));
     return accept({ passed: passed.length });
   });
 }
@@ -181,7 +183,8 @@ export async function passOverRun(
 // ---- a machine's own words for a flagged place ----
 
 export const FLAG_FREE_WORDS: FreeWords = Object.freeze({ whole: [], beside: ["reason"] });
-/** The state of a row that says no more than that its member looked at a place where a flag is kept from them. */
+/** The state of a row that says no more than that its member looked at a place where a flag of its kind is kept from them.
+ *  The kind is told to nobody, them neither. */
 const LOOKED_AT = "looked_at";
 type Flagged = { readonly candidate: number; readonly byAssistant: boolean; readonly removal: C.FlaggedPlace };
 /** The place of a flag, and nothing of what it is flagged for. */
@@ -201,7 +204,8 @@ const madeBy = (row: Row) => ({
   at: String(row.at) as Instant,
 });
 /** The places that stand flagged, as the call is told of them: each once, by the first flag on it that is there for the
- *  call, or, where none is, by its place alone, until the member has looked at it. */
+ *  call, or, where none is, by its place alone, while a flag of a kind is kept from the member there for which they haven't
+ *  looked at it. */
 // canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
 function flaggedTold(state: State, ctx: CallContext, document: string): readonly Flagged[] {
   const told = proposalsTold(state.given.work, ctx, FLAG_FREE_WORDS);
@@ -214,37 +218,38 @@ function flaggedTold(state: State, ctx: CallContext, document: string): readonly
       : [{ candidate, byAssistant: row.by_assistant === 1, removal: one.proposal as unknown as C.Removal }];
   });
   const looked = lookedBy(ctx, held);
-  const kept = held.flatMap((one) => (looked.has(placeOf(one.removal)) ? [] : (alone(one) ?? [])));
+  const kept = held.flatMap((one) => (looked.has(ofKind(one.removal)) ? [] : (alone(one) ?? [])));
   const places = new Map<string, Flagged>();
   for (const one of [...whole, ...kept]) if (!places.has(placeOf(one.removal))) places.set(placeOf(one.removal), one);
   return [...places.values()].sort((a, b) => a.candidate - b.candidate);
 }
-/** The places at which the caller looked so. */
+/** The places at which the caller looked so, each with the kind of a flag that was kept from them there. */
 const lookedBy = (ctx: CallContext, held: readonly Candidate[]): ReadonlySet<string> =>
   new Set(
     held.flatMap(({ state: stands, removal, row }) =>
-      stands === LOOKED_AT && row.by_actor === ctx.caller ? [placeOf(removal)] : [],
+      stands === LOOKED_AT && row.by_actor === ctx.caller ? [ofKind(removal)] : [],
     ),
   );
-/** Keeps that the member looked at places where a flag still stands that is kept from them, for them alone: it ends
- *  nothing, and stops no machine. */
+/** Keeps that the member looked at places where flags still stand that are kept from them, once for each kind there, for
+ *  them alone: it ends nothing, and stops no machine. */
 function lookedAt(state: State, tx: Transaction, ctx: CallContext, document: string, at: ReadonlySet<string>): void {
   const alone = placesAlone(state, ctx);
   const held = candidatesOf(state, document);
   const before = lookedBy(ctx, held);
   const left = new Map(
     held.flatMap((one) => {
-      const [place, kept] = [placeOf(one.removal), alone(one)?.removal];
-      return kept !== undefined && at.has(place) && !before.has(place) ? [[place, kept] as const] : [];
+      const { place, class: kind } = one.removal;
+      const isLeft = at.has(placeOf(one.removal)) && !before.has(ofKind(one.removal)) && alone(one) !== null;
+      return isLeft ? [[ofKind(one.removal), { place, class: kind, reason: "" }] as const] : [];
     }),
   );
   // Numbered below the flags: a number left out among those would tell the member that more was there than they were told.
   const lowest = Math.min(1, held[0]?.candidate ?? 1);
-  [...left.values()].forEach((place, n) => {
+  [...left.values()].forEach((looked, n) => {
     const now = state.instant();
     runIn(
       tx,
-      sql`INSERT INTO ${CANDIDATE} (document, candidate, removal, by_actor, by_assistant, at, state, ended_by, ended_at) VALUES (${document}, ${lowest - 1 - n}, ${JSON.stringify(place)}, ${ctx.caller}, 0, ${now}, ${LOOKED_AT}, ${ctx.caller}, ${now})`,
+      sql`INSERT INTO ${CANDIDATE} (document, candidate, removal, by_actor, by_assistant, at, state, ended_by, ended_at) VALUES (${document}, ${lowest - 1 - n}, ${JSON.stringify(looked)}, ${ctx.caller}, 0, ${now}, ${LOOKED_AT}, ${ctx.caller}, ${now})`,
     );
   });
 }
