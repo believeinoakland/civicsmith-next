@@ -18,3 +18,5 @@
 **Due by this unit:** `slice/held-copies` (new), `edge/words`, and by its contract whatever rests on it.
 
 **After the reading (read-l1.md):** the door isn't opened before L3 is in (item 1366). `l1-l2.md` takes the place of "To agree with L2". "Known and not mended" is wrong: the plane allows 50,000 requests to storage in one call, so thousands of files can go out; only the time isn't known. J fills `team` and members' names in `about`.
+
+**After the second reading (read-l1-2.md):** for J: `part.download` goes to `gaveWhole(held, { download, fingerprint })` before the last bytes are sent; a refusal breaks the file off. For A: `Taking.downloads[].part` and `.fingerprint` (`null`: not finished). For L3: its own file needs a download row and `gaveWhole` too; today `gaveWhole` knows the rows of `deed` alone. Open: a fresh reading of the fingerprint's commit (and of the small mend before it); then the package's first run: two-members, goes-in, fingerprint, shapes. Arch may look once at this: the number of a downloaded part tells an administrator that more than 200 MB are locked.

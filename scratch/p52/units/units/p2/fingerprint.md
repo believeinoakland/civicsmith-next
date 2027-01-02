@@ -18,8 +18,8 @@ Decided by Arch. What `found/lawyer-file` has (c4448a6285): the contract's rule 
 
 ## A, the hold's screen in `ui/action`
 In this order, at a taking that is open, and after each download:
-1. **First: hand it over.** "Hand the file to the lawyer yourself, in person or on a USB drive. That is the safest way, and then nothing below is needed."
-2. **If it has to be sent,** the fingerprint of each download, beside its part and time: `fingerprintGroups` gives sixteen groups of four; four to a line, in a face with fixed widths, and not broken within a group. For one that is `null`: "This download wasn't finished. Download it again."
+1. **First: hand it over.** "Hand the file to the lawyer yourself, in person or on a USB drive. That is the safest way: then nobody can change it on its way." Then, as the second sentence: "Have its fingerprint compared all the same, since it can have been changed on the device it was downloaded to." (Corrected by Port #52 after read-l2-3.md, 1: "nothing below is needed" was untrue. Best read out by the administrator who agreed, not by whoever gave the file; and the lawyer then opens the very file that was compared.)
+2. **Handed over or sent,** the fingerprint of each download, beside its part and time: `fingerprintGroups` gives sixteen groups of four; four to a line, in a face with fixed widths, and not broken within a group. For one that is `null`: "This download wasn't finished. Download it again."
 3. **"Read it to the lawyer by telephone. Never put it in the message with the file, and call them at a number you already had."**
 4. **The steps the lawyer follows,** for the member to say, since the page's own could have been changed: the words of `check.windows` and `check.mac` in `edge/words` `words/lawyer-page.ts`. Both must go on saying the same.
 5. **The passphrase only after it fits:** "Tell them the passphrase only once every character is the same." This is the strongest of the five: it holds even where a changed page tells the lawyer to skip the check.

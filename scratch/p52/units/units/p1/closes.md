@@ -60,3 +60,5 @@ Every notice was read in the canon on 1 January 2027, about 23:45 UTC, its "from
 | `ngjvy04w3` slice/looks `LookAuthority` | The question behind a search that a run or a step made isn't told where a case's writer picks it (ui/case `lookedFor`). Raised there and not on ui/case `theCase`, whose `n8kzxc041` this landing closes |
 | `nayna2wx2` slice/case-check-forms `CannotGo` | Of a document deleted for cause Case leads to the paper's page, and what can be done stands at the deletion's entry on the docket |
 | `nh4ty6q9h` slice/norm-answers `NormStatement` | One paper laid twice for a list, once with the words of its own day: two days for one document, and a case that states the rule is refused with no way on |
+
+**Added by Port #52:** `n631f75tw` (a prohibition cited by its day): slice/case-checks src/cited.ts `occurrenceStated` (`isForbidden`), src/said.ts `PROHIBITED`. No case of its own. So thirty notices.

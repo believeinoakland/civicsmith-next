@@ -1,6 +1,6 @@
 # A case, a letter and the docket say no more, and no less, than each reader may know; what is published reads plainer; and email addresses are found at a case's ways out (landing P1, with the email half of item 1409)
 
-Twenty-eight notices on the case, from the packages beneath it up to its screens, and the first step of item 1409. Technical (items 208 and 243): **none of it is Bob's own word, and he may overturn each.** One ruling behind it has his words, item 1402, on addresses, phone numbers and email addresses: "that information is not published unless it's already public and is material to the case." How it is done here is the sessions'. What each reader meets; each *tradeoff* beside it.
+Thirty notices on the case, from the packages beneath it up to its screens, and the first step of item 1409. Technical (items 208 and 243): **none of it is Bob's own word, and he may overturn each.** One ruling behind it has his words, item 1402, on addresses, phone numbers and email addresses: "that information is not published unless it's already public and is material to the case." How it is done here is the sessions'. What each reader meets; each *tradeoff* beside it.
 
 ### What a hidden paper may not tell (`8vc2p7`)
 "Gone" means that every paper by which somebody knew an act was removed for good. "Hidden" means a paper that they may not see, and that attests the act still.
@@ -13,7 +13,7 @@ Twenty-eight notices on the case, from the packages beneath it up to its screens
 
 ### A cure or a harm whose papers are gone
 6. **Whoever was told of a cure, or of a harm, until the papers of its act went goes on being told,** with why it stands no more: "What showed the act that this goes by was removed for good. Bring in another document that shows it." So on the act's page and in a case as it is prepared. A plan doesn't tell them whether the cure stands. Until now the case stated the breach and said nothing. To an owner who knew the later act and wasn't told of the cure, the case waits.
-7. **Before a letter or a counsel packet that states a breach goes out, whoever lets it out is told of each cure that they see and that it leaves unsaid,** also of one that stands no more though nothing shows that it didn't put the breach right: its document is gone, the days don't tell the order, or how the later act stood is undetermined. The owners of the letter's project who see it have a To-do. Nothing is held back. *More is pointed out than before, and now and then of a cure that was none.*
+7. **Before a letter or a counsel packet that states a breach goes out, whoever lets it out is told of each cure that they see, where its text names none,** also of one that stands no more though nothing shows that it didn't put the breach right: its document is gone, the days don't tell the order, or how the later act stood is undetermined. The owners of the letter's project who see it have a To-do. Nothing is held back. *More is pointed out than before, and now and then of a cure that was none; and where the text names one cure, another that it leaves unsaid isn't told.*
 8. **A day that the cited words were found not to give orders no breach and no cure.** So an office's own correction no longer falls away by a day that no paper gives; and where the act's only day is such a one, an undoing of it isn't told to come after it. *An order that a member stated holds beside such a day.*
 
 ### The docket
@@ -30,6 +30,8 @@ Twenty-eight notices on the case, from the packages beneath it up to its screens
 17. **An amount that rests on another figure says so where that one wasn't found in the words cited for it:** "it is what a member of the team entered, and not the source's own words." So in the signed text, on the public page, in a draft, in a review copy and in its file; and no sentence of fact can rest on it. *A draft that states such a conflict by the cited words states it anew, of the amount.*
 18. **Before preparing and before signing, the owners are told where the office judged has another of its name in the team's registry and the case gives no number of it.** The public text says nothing (`s4een1`). It holds nothing back. *No screen records a published number yet, so the page that it leads to can't mend it (raised on ui/subjects `person`).*
 
+**Of what an office may not do, a case says no more than is known** (beside item 1418, by which nothing shows whether a prohibition was kept). Where an event was matched to one, a case says "was matched to" and "A member set this event beside it, which doesn't show whether it was kept.", and no longer "was met by". Where a case cites one by a day, its act is followed by "(what it may not do, by a prohibition)", and no day is given on which it was due (`n631f75tw`). *The day from which it holds isn't told in that place: a reader finds it in the document cited.*
+
 **What becomes of a case that is under way.** The form stays version 1, since no case is signed in it. A draft holds none of these words. A case that was prepared and waits for its signature, and has one of the old sentences or a passage of a PDF beneath a rule, can't be read any more: its owners are told that this version of Civicsmith writes cases otherwise, and prepare it again. ***This may land only while no team has published a case.*** The sessions' papers say that none has; nobody looked at a team's record for it.
 
 ### Case and letters, for whoever writes them
@@ -37,7 +39,7 @@ Twenty-eight notices on the case, from the packages beneath it up to its screens
 20. **What can be cited is named by what it is of:** a calculation by its question, with its id beside it; a search by its words, or that it has none here, why, and for what kind of thing it was made.
 21. **Where papers stand in the way of a rule, the way leads to each paper's own page;** to the rule where its words are missing; to the act only where something is to be done there.
 22. **The documents' own words that were laid for a determination bear out a sentence that cites it.** So "The contract is for £72,000." stands, and £50,000 doesn't, where only the rule's limit has it. What a question asks still shows nothing.
-23. **In an English letter, "the council should never", "must not", "should not" and "ought to" are pointed out as policy positions,** for 21 words for those who govern. What stands in quotation marks is not. The member resolves it, as before. *It also points at a rule in the member's own words, such as "the board must not meet in secret": they say that it is one.*
+23. **In an English letter, "the council should never", "must not", "should not" and "ought to" are pointed out as policy positions,** for 22 words for those who govern. What stands in quotation marks is not. The member resolves it, as before. *It also points at a rule in the member's own words, such as "the board must not meet in secret": they say that it is one.*
 24. Two payments stay a pair where the year of one wasn't found, and that is kept beside the pair and counted. *No screen shows pairs of amounts yet.* An export says of a figure read from another whether that one was found in its words.
 
 ### Email addresses, and addresses written with signs that show nothing (the first step of item 1409)
@@ -61,6 +63,7 @@ Twenty-eight notices on the case, from the packages beneath it up to its screens
 - A public reason that was refused was gone from its form.
 
 ### How it is built (technical)
+- **Beginning a determination weighs "reversible", and no longer "reasoned"** (`n5p8w0b1d`): it asks for no reason, and adds to the record without ending anything, which is how `21ce86` has the first rung; "reasoned" is an act that requires a reason.
 - `determinationJudged` (slice/determinations) is the one place: the whole record's reading, but of an act that is gone to, or was never known by, a given sight as if nothing attested it. slice/success-records asks it by the project's own sight (`heldFor`), slice/filing-facts by the member's (`determinationFor`).
 - `knewUntil` (slice/determinations) tells until when a call knew an act, by `knownByEach` of substrate/time. `act_gone` is a new reason of a cure and a harm.
 - `OutcomeStands` (slice/case-checks) is given for each outcome and act that the record bears out, whatever the docket says; slice/docket-signing owes it only while the docket's last entry on the same thing, of the newest edition, says otherwise.
@@ -89,7 +92,7 @@ In folds.md, a row for each entry with its new text. In short: `8vc2p7`, `ar00xf
 Nobody: every user of a changed contract item is changed here or reads it with no change. Each contract's line stands in the unit's page (docs/engineering/slices/port/owed/p1-picture-up.md).
 
 ### Notices
-Closed, each with the line that meets it in closes.md: `nak7qjn3r`, `n39etd8ha`, `n2r9zd00w`, `n1xy9wm8w`, `nm1svmrq5`, `n2a95kbv7`, `n7pnp0178`, `nym3gzt75`, `nmmpxp948`, `nxm5d7z1r`, `nbn2tmtjf`, `ns17s3gag`, `nre2ge7at`, `n5p8w0b1d`, `npgaz2y28`, `nt9q6bh59`, `n8ac9xgrx`, `nvxzztmsy`, `nhac29emv`, `n675v3cwq`, `nv7hw1rr3`, `n8kzxc041`, `nw0pn2wtw`, `ny1y39v5v`, `napz5fc8f`, `nf9ghac3k`, `n90stz729`, `n4w7cdn0m`, and `nw8en5kxb`, by item 1418's `eventLost`, which P1's packages ask.
+Closed, each with the line that meets it in closes.md: `nak7qjn3r`, `n39etd8ha`, `n2r9zd00w`, `n1xy9wm8w`, `nm1svmrq5`, `n2a95kbv7`, `n7pnp0178`, `nym3gzt75`, `nmmpxp948`, `nxm5d7z1r`, `nbn2tmtjf`, `ns17s3gag`, `nre2ge7at`, `n5p8w0b1d`, `npgaz2y28`, `nt9q6bh59`, `n8ac9xgrx`, `nvxzztmsy`, `nhac29emv`, `n675v3cwq`, `nv7hw1rr3`, `n8kzxc041`, `nw0pn2wtw`, `ny1y39v5v`, `napz5fc8f`, `nf9ghac3k`, `n90stz729`, `n4w7cdn0m`, `n631f75tw`, and `nw8en5kxb`, by item 1418's `eventLost`, which P1's packages ask.
 Open: `nb37g643z`, `nv8hqpgxx`, `ng976mh7s`, `n9kwmdb60`, `n83s5dtva` (its second part), `nvmz6sak3`, the third report of `ndr52tnr3`, and three raised with this landing: `ngjvy04w3`, `nayna2wx2`, `nh4ty6q9h`.
 
 ### Runs

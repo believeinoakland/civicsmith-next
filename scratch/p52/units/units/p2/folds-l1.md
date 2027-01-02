@@ -16,3 +16,5 @@
 **Must act:** new items only; nobody uses them yet: none.
 
 **After the reading:** `7vkb7r` gets besides: while whoever asked can't see the hold, or whoever agreed is no administrator any more, the taking is suspended; its time runs on, and it can be stopped.
+
+**After the second reading:** `7vkb7r` gets besides: each download is listed with its part and the fingerprint of its file, which a member reads to the lawyer; one that wasn't finished has none. Nothing else changes; still owed by `app/plane` (J: takes the digest and keeps it) and `ui/action` (A: shows it). `yeq2a5`: "each download" may add "with the fingerprint of the file"; `slice/held-copies` owes nothing for it.

@@ -10,3 +10,11 @@ Rulings, each with its tradeoff:
 - Where the holder isn't known, words other than a day count as today. *Tradeoff:* a letter somebody else signed still counts there.
 - Only the words cited are judged, one word of a name is enough, and a shortened word or first letters leave it untold. *Tradeoff:* a true letter cited by its date alone stops counting until words that name the office are cited; "City of Oakland" counts for "City Clerk".
 - An edition's owners are told "undetermined". *Tradeoff:* none.
+
+After the second reading (read-b-2.md):
+| Entry | The sentence | Which packages still owe something |
+|---|---|---|
+| ar00xf | nothing: "whether the team stands by it no more or its record leaves it undetermined" covers it | none |
+
+- What another paper says never makes a letter the office's, also where P1's cases had it so. *Tradeoff:* who sees such a paper must read it in the letter itself before a cure counts.
+- Days that no longer tell that a letter came after the act leave the undoing undetermined; that it is older is told by what the whole project sees. *Tradeoff:* who sees more reads "undetermined" too.

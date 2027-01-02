@@ -1,5 +1,5 @@
 # P2, F: account (claude/br-p2-f, from 2aae70d2d1; 1857cf0c50, 09f785d438, bc2afedccc, a721853821)
-**No test was run, my new cases neither.** Type checks pass: filing-facts, filings, counsel-packets, edge/words, plans, plan-replies (with their tests), assistant, ui/document, ui/projects, app/plane with its test workers. **`ui/action` doesn't compile until unit A** (left-f.md). Biome is clean; parse.mjs reads the three packages and edge/words; the key lists hold. All four commits are read by nobody but me.
+**No test was run, my new cases neither.** Type checks pass: filing-facts, filings, counsel-packets, edge/words, plans, plan-replies (with their tests), assistant, ui/document, ui/projects, app/plane with its test workers. **`ui/action` doesn't compile until unit A** (left-f.md). Biome is clean; parse.mjs reads the three packages and edge/words; the key lists hold. All four commits have been read by two readers since (read-f.md, read-f-2.md). **Newest: ab84f848e0 and d95e85f681, by the second reader, read by nobody else.**
 
 ## What leaves the team, and what it says of an office or a person (drawn first)
 | What | Whose sight is asked | Refused | The writer/approver is told | The owners | The reader of the letter |
@@ -9,17 +9,17 @@
 | The same in the name or address that the file calls a document by | the approver's (`attributionOf`) | `detail_unsaid` until said, either way | the whole name | nothing | the name, or "a document" (`unnamed`) |
 | A document that the approver may not see | theirs | as before (`text_withheld`), by nothing new | nothing, nor that its name holds anything | nothing | |
 | A reader who sees a document that the approver saw no name for, or that is called otherwise since | the reader's | | `unnamed` of the approval | the same | "a document" |
-| An exhibit that lists people by race and the like | the caller's: headings of tables that **this** call sees; a member's mark on a photo | `exhibit_lists_people`, naming the documents | that, by what they see; else nothing | **new:** a To-do (`approved_lists_people`) to an owner who sees it themself, as for the small count | never gets it |
+| An exhibit that lists people by race and the like | the caller's: headings of tables that **this** call sees; a member's mark on a photo | `exhibit_lists_people`, naming the documents | that, by what they see; else nothing. **Since ab84f848e0:** where a heading alone tells it and no value beneath names a race, a sex or the like, they may say "it lists nobody", with why, by the heading and the first five values | **new:** a To-do (`approved_lists_people`) to an owner who sees it themself, as for the small count | never gets it |
 | An asking ("We ask ...", "Please ...") | | nothing | no "nothing bears it out"; a figure in it that nothing shows is asked about | nothing | the sentence |
 | A packet's documents | the maker's | nothing | | | the lawyer gets them whole, names too |
 | A packet's reason, theory, remedy, briefing (own, a team's template, a blank filled with a member's words) with a number 1 to 9 | whoever makes it; then whoever takes its file out | `sentence_small_count`, field and number, where **they** see such a count beneath | that | nothing | "fewer than ten" |
 | The same over a count that they don't see | | **nothing, and nothing is said** | nothing | nothing: a packet has no items | the number (a tradeoff, drawn in the design; in the contract's "Not found") |
 
-An office's own address or phone in the profile's list isn't a detail (`detailFinder`). Nobody is newly kept out of an open project's work.
+Of an office in the profile only its **e-mail address** isn't a detail (`detailFinder`); its street address and phone are asked about like anybody's. Nobody is newly kept out of an open project's work.
 
 ## Built
 1. **One read.** `readOutgoing` answers `{ text, approving }`; `beforeApproving` the op is gone, its type `BeforeApproving` stays. One check of the sentences serves page and approval questions; `approveText` gives its own on to its answer while the basis is the same. Two checks in two requests in place of four. Not measured.
-2. **`listsPeople`** in filing-facts, with the slot `tableHeadings?`. `false` public, `true`, `null`.
+2. **`listsPeople`** in filing-facts, with the slot `tableColumns?` (was `tableHeadings`). `false` public, `null` nothing tells it, else what does: `{ marked, columns }`. `columnRead` reads beneath a column; `src/lists.ts` of filings has the rest.
 3. **Details,** `src/details.ts`. `calledOutside` gives names whole and loses `leftOut`; `FilingsStart.renditions` is gone.
 4. **A packet's own words,** `src/small.ts`, by a new `smallCounts` of filing-facts.
 5. **An asking,** `asksOnly`, `statedAs`.
@@ -31,7 +31,7 @@ An office's own address or phone in the profile's list isn't a detail (`detailFi
 - **An asking that a page gives back as "what the team does" is still one:** ui/action returns with each sentence how it was told, so the rule by "nobody marked it" would have ended at the first change of a letter, and its figure gone unasked. So also where a member marks it so, or as a fact with nothing cited.
 - **The owners' To-do** wasn't drawn. Without it a list declared after the approval, or in a project that the approver doesn't see, would go out with nobody told. Its words are one entry of `edge/words` `items.ts`, **which is A's file.**
 - **Six (2a, 2b) is cut,** as the design allows: left-f.md.
-- filings' contract is 96,959 bytes (drawn: 94,900): 3,000 left. filing-facts some 62,000; counsel-packets some 49,500.
+- filings' contract is 98,896 bytes (drawn: 94,900): 1,100 left. filing-facts 63,830; counsel-packets some 49,500.
 
 ## The new cases' acts against their refusals
 | Case | Act | Read at | Why it passes |

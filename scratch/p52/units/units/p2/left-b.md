@@ -1,9 +1,7 @@
-# P2, B: what is left
-1. **To be read by another:** all three commits of claude/br-p2-b; first finding 3's effect on P1's cases (account-b.md, "beyond", 1).
-2. **No test was run.** New: breach-effects test/named-by-nothing.test.ts, app/plane test/names-in-text.test.ts. Changed: breach-effects joined-own, withdrawn-removed, line-told and the world (so its whole suite); success-records outcomes-over, withdrawn-holds, withdrawn-since, withdrawn; case-checks outcome-over; edge/words (bound.test.ts).
-3. **Due by the contract of breach-effects:** the packages named in read-b.md §5, and case-checks and success-records by src. The unit's page for "Must act" (docs) isn't written: the lander's.
-4. **Not covered by a case:** `over.ts` giving `undetermined` to an owner from whom something of such a cure is withheld. With `not_the_office` the day is no reason to withhold (`cureShown`, cures.ts), so only a rule kept from that owner could bring it, and I found no case that sets this up.
-5. **Code that finding 3 leaves with almost no use, kept as it is:** `isUntold` and `cameBy` (undoing.ts), `isLinkedSince` (eyes.ts), the last clause of `isCarriedSince` (success-records outcomes.ts), `isSince` for a letter (cures-beside.ts). They guard against a hidden paper telling whose a letter is, which none can now. Taking them out is a job of its own, for whoever decides on P1's nym3gzt75.
-6. **A like of finding 6, not changed:** `order_untold` also reads to an edition's owners as "doesn't stand by that any more", though the days may only have ceased to tell. Unlike `not_the_office` it covers a day found to be before the act too, so one line doesn't settle it. No notice was raised.
-7. **Cures fall at the landing:** each that cites a date alone, names neither where the holder is known, or cites another paper; told within a day as `cure_moved`.
-8. notice np7aqkctv closes with the landing.
+# P2, B: what is left (after the second reading, read-b-2.md)
+1. **Nobody but their writer has read** the reader's three commits: bcb7605a08, 98cf19eba2, and the last, on `isSince`.
+2. **No test was run.** New: breach-effects test/named-by-nothing.test.ts, app/plane test/names-in-text.test.ts, success-records test/order-told.test.ts. Changed: breach-effects joined-own, withdrawn-removed, line-told, undoing and the world (so its whole suite); success-records outcomes-over, withdrawn-holds, withdrawn-since, withdrawn; case-checks outcome-over; edge/words (bound.test.ts).
+3. **Due by contract:** breach-effects (the packages in read-b.md §5) and now case-checks too (`OutcomeOver` has `not_after`): whoever uses it. `undoingOf` gives no `shownIn` any more, `isUndoingBefore` is new. The unit's page for "Must act" isn't written: the lander's.
+4. Not mended, weight 5: a letter still warns that a later act "may have put it right" where the days show that it came before the breach (`isLeftOpen`, cures-beside.ts). Too careful, not untrue.
+5. **Cures fall at the landing:** each that cites a date alone, names neither where the holder is known, or cites another paper; told within a day as `cure_moved`.
+6. Notice np7aqkctv closes with the landing.
