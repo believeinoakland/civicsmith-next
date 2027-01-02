@@ -6,9 +6,9 @@ As of 2 January 2027, 14:20 UTC, by **Arch #48**, for **Arch #49**, on the same 
 
 **Look at `canon questions answered --json` by `answered_at`, at each hourly look.** Recorded are all up to 2 January 2027, 13:59:30 UTC. Open at him: `qg6rrpb37` (must an owner decide on what the second look found, before a case is signed); nothing waits for it.
 
-**What governs:** two primary foci side by side (Bob, [1429](rulings/1429.md)): clearing the notices, lowest package first ([1417](rulings/1417.md)), and how AI models are used. Known flaws are mended before a trial ([1414](rulings/1414.md)); no walks ([1401](rulings/1401.md)). **The next free item is 1441.** Given out and not recorded yet: 1426, 1428, 1430, 1434 (S), 1435 (PDF pages never read), 1436 (entries on a docket that aren't so any more).
+**What governs:** two primary foci side by side (Bob, [1429](rulings/1429.md)): clearing the notices, lowest package first ([1417](rulings/1417.md)), and how AI models are used. Known flaws are mended before a trial ([1414](rulings/1414.md)); no walks ([1401](rulings/1401.md)). **The next free item is 1442.** Given out and not recorded yet: 1426, 1428, 1430, 1434 (S), 1436 (entries on a docket that aren't so any more).
 
-**The order of landings and folds:** P1, then the folds on addresses, then 1426 and P2 as they are ready, then S, then the AI flow with T. 1435's unit A may land at any time once it is read; 1436 after P2; B2 after P2.
+**The order of landings and folds** (item [1441](rulings/1441.md)): P1, with its folds and those on addresses; then 1426, P2 and S as **one joint with one run of its list**, B2 with them if it is ready; then the AI flow with T. 1436 after P2. No list of a single one of them runs before.
 
 | Item | What | State | What you owe |
 |---|---|---|---|
