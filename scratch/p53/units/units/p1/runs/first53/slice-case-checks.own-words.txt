@@ -1,0 +1,17 @@
+(node:23017) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-p1-u7
+> node --no-warnings tools/build-cache/src/cli.ts once test/own-words.test.ts
+
+✔ a claim, its question and grounds, an account quoted and a side that repeats a claim are put, and no document's words (2.340078ms)
+✔ a name told by title alone is cut from a claim and from a side that repeats it, and stays in a document's words (5.151574ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3451.523399
+ran and passed: packages/slice/case-checks/test/own-words.test.ts

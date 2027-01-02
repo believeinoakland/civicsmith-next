@@ -1,0 +1,16 @@
+13:13:50 slice/norm-answers named-by-papers passed
+13:14:47 slice/case-checks forbidden passed
+13:15:24 slice/case-checks joined-behind-bound passed
+13:15:54 slice/case-checks borne-out-told passed
+13:16:29 slice/case-checks joined-gone passed
+13:17:08 slice/case-checks joined-kept passed
+13:17:38 slice/case-checks office-alike passed
+13:18:13 slice/case-checks beneath-side passed
+13:18:39 slice/case-checks beneath-covered passed
+13:19:09 slice/case-checks outcome-over passed
+13:19:37 slice/case-checks own-words passed
+13:20:04 slice/case-checks email-told passed
+13:20:43 slice/case-checks address-kept passed
+13:21:15 slice/case-checks author-address passed
+13:21:52 slice/determinations gone-since FAILED 1
+13:21:52 stopped

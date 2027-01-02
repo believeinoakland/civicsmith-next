@@ -1,0 +1,20 @@
+(node:16550) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-p1-u7
+> node --no-warnings tools/build-cache/src/cli.ts once test/forbidden.test.ts
+
+▶ forbidden.cases.ts
+  ✔ what an office may not do reads as forbidden to it, with no day on which it was due, and that its law ended (10663.735263ms)
+  ✔ what sets off what an office may not do is told, and that it was canceled (8691.601167ms)
+  ✔ what a member says an exception excused is told so, owed or forbidden, and the exception where the case shows it (11114.854162ms)
+✔ forbidden.cases.ts (33415.36978ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 33925.827655
+ran and passed: packages/slice/case-checks/test/forbidden.test.ts

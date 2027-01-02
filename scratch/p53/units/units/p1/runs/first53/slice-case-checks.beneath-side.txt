@@ -1,0 +1,18 @@
+(node:21088) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-p1-u7
+> node --no-warnings tools/build-cache/src/cli.ts once test/beneath-side.test.ts
+
+▶ beneath-side.cases.ts
+  ✔ a case says of an amount that rests on a figure its passage doesn't have that this figure isn't the source's (6860.464281ms)
+✔ beneath-side.cases.ts (11868.784558ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 12352.158769
+ran and passed: packages/slice/case-checks/test/beneath-side.test.ts

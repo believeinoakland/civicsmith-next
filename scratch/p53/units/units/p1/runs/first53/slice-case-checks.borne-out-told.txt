@@ -1,0 +1,18 @@
+(node:17535) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-p1-u7
+> node --no-warnings tools/build-cache/src/cli.ts once test/borne-out-told.test.ts
+
+▶ borne-out-told.cases.ts
+  ✔ the docket is given each outcome and act that the record bears out, as one more way of the same thing, an act's by its edition, and owes nothing of it by itself (5670.206628ms)
+✔ borne-out-told.cases.ts (8505.945007ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 8914.279507
+ran and passed: packages/slice/case-checks/test/borne-out-told.test.ts

@@ -1,0 +1,18 @@
+(node:24637) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-p1-u7
+> node --no-warnings tools/build-cache/src/cli.ts once test/author-address.test.ts
+
+▶ author-address.cases.ts
+  ✔ of what else a document may come from no street address in a web address is told (4375.904715ms)
+✔ author-address.cases.ts (8124.642184ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 8546.001181
+ran and passed: packages/slice/case-checks/test/author-address.test.ts
