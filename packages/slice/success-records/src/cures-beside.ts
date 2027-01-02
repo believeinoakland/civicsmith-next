@@ -56,9 +56,10 @@ export const curesBeside: typeof C.curesBeside = (handle, ctx, { determination, 
     const { value } = read;
     const isGone = isCureGone(state, project, one);
     const isShown = one.document?.isOwnStill ?? cureEventIs(state, project, one) === "counts";
-    // Who linked it once the event was withdrawn for the project sees that event by another paper, of which this would tell.
+    // Who linked a later act once its event was withdrawn for the project sees that by another paper, of which this would tell.
+    // Of the office's own document no other paper tells anybody.
     const withdrawn = cureWithdrawnAt(state, project, one);
-    const isSince = withdrawn !== null && value.at >= withdrawn;
+    const isSince = one.document === null && withdrawn !== null && value.at >= withdrawn;
     // A later act judged in another project isn't told to all of this one, as `cureIs` has it.
     const isSeenByAll = one.document === null ? one.project === project : countsIn(state, project, one.document.id);
     const isOfAll = isSeenByAll && !isSince;
