@@ -60,7 +60,7 @@ export const LAWYERS_PAGE = {
   "hold.unchosen":
     "All the locked copies of that time that Civicsmith still had are here, or in the other parts if there are any, but for what stayed out, as said below. Nobody read them or chose among them for this file, and some may have nothing to do with the dispute.",
   "own.what":
-    "{by} made this file on {day}. It has what they themselves may see of the things that stayed out of the team's file for a lawyer.",
+    "{by} made this file on {day}. It has what they themselves may see of the things that stayed out of the team's file for a lawyer. A file that a stranger left with the team, and that the team set aside, was never checked for anything harmful: if there is one in here, open it with care.",
   days: "The days in here are by the clock of {zone}.",
   "counts.stayed_out":
     "Things that stayed out because they came from a person, or may tell who a source of the team is, or how something came to the team: {count}. Ask the team's members about them: one who may see such a thing may be able to hand it to you in a locked file of their own. But what a project itself wrote about a source, in a note or a step for example, no member can hand over that way. So more may exist than you are given, and a court may have to be told so.",

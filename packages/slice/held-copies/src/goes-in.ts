@@ -94,7 +94,7 @@ export const FILES_ALONE = "files";
 /** A copy that goes in. */
 export type Copied = {
   readonly is: "copy";
-  /** What tells it apart from any other, for the walk alone: it goes into no file. */
+  /** What tells it apart from any other, for the walk alone: no more of it goes into a file than `making` is made of. */
   readonly key: string;
   readonly at: Instant;
   readonly table: string;
