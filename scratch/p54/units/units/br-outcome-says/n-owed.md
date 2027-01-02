@@ -1,0 +1,7 @@
+On slice/docket-signing `Owed`, kind flaw. Weight 2, of an office. Found by reading, on claude/br-outcome-says, 1 January 2027; not by a test.
+
+A published edition states that an office didn't follow a rule. A member then withdraws the act's event, as recorded by mistake, and nothing that the project can see holds it any more: the act may never have been done. The next edition leaves it out, and its owners are told. Of the edition that is published no owner is told anything: `outcomesOver` (slice/success-records, src/over.ts) looks at the outcomes carried into an edition alone, and of those whose event was withdrawn it answers that nothing ended them; and a rule stated, which is the accusation itself, is looked at by nothing. The act's own page says it, and gives no To-do. The same holds where the event behind a cure that the edition states is withdrawn.
+
+Governed by ar00xf: the signed edition stays as it is, the owning project is notified, and a later edition discloses or resolves it. So it is also by z5zsfd.
+
+Should: the owners are told that an edition states a rule of an act, or an outcome, whose event was withdrawn since, which and of which edition, with what they can do: bring the event back, say it on the docket, publish a next edition, or withdraw. By what the whole project sees (`src/withdrawn.ts` of slice/success-records, `actIs` and `outcomeGone`), alike for each owner, and never that a hidden paper holds the event.

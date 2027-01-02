@@ -1,0 +1,12 @@
+office-numbers exit 0
+office-apart exit 0
+moved-by-itself exit 1
+origin-accuses exit 0
+line-told exit 1
+moved-by-itself second list exit 0
+line-told second list exit 0
+edition-says second list exit 1
+rules-moved second list exit 0
+withdrawn second list exit 0
+words-gone second list exit 0
+determined-apart second list exit 0

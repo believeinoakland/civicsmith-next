@@ -1,0 +1,63 @@
+(node:8674) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/ui-action
+> node --no-warnings tools/build-cache/src/cli.ts once test/bound.test.ts test/say.test.ts
+
+✔ every key is dotted, names a word once, and its English is one line that is not blank (40.429245ms)
+✔ a key the list has not is answered null (0.261257ms)
+✔ the grades, the scales, the gaps, the origins, the weights, the queue's kinds and the path are protected, each with its meaning (3.11672ms)
+✔ a package's code for a fixed term leads to the one word held for it, unless it is listed as meaning something else (17.14322ms)
+✔ what says who can see something, or warns of what leaves the team, is protected (0.185051ms)
+✔ no word uses an exclamation mark, the words Civicsmith avoids, or British English (42.995199ms)
+✔ what strangers read says nothing of a claim (4.110945ms)
+✔ a norm, a standard and a case that cites one are read in the same words (0.986918ms)
+✔ each placeholder is filled with its value, a number as it is written, and a brace in a value is left alone (0.417098ms)
+✔ a value may itself be something said, and is said in the same language (0.364018ms)
+✔ a word is said in the member's language where it is translated, and in English otherwise, word by word (0.280702ms)
+✔ a key the list has not, and a placeholder with no value, are defects and throw (0.426619ms)
+✔ the placeholders of a text are its names, each once, in their order (0.092173ms)
+✔ every code of every vocabulary leads to a word, its own or the one the vocabulary says has it (11.762479ms)
+✔ a code that means something else in one type has that type's words there (0.124335ms)
+✔ a code carried as text finds its owner's words, then the refusal's, then none (0.289389ms)
+✔ every refusal has its sentence and what to do next, and one a package means otherwise has that package's (9.609774ms)
+✔ an act with a recommendation of its own gives it, after the same sentence (0.551008ms)
+✔ a refusal carries the word that nothing was changed, and its own sentences leave that to it (6.503254ms)
+✔ a code the list has no words for is said by its code, never hidden (0.267351ms)
+✔ each fact a refusal tells is said in its order, by the words of its name and code, or by themselves where there are none (0.605472ms)
+✔ why a refusal came is said before its facts, a place as a person counts it, with the figure it is past (0.524065ms)
+✔ no refusal's sentence and no recommendation needs a value, since what a refusal tells is said beside them (18.069703ms)
+✔ a sentence of an item asks only for the values its package gives with that code (0.968539ms)
+✔ the programs' words are in the list, and each asks only for what its contract says fills it (0.871641ms)
+✔ a page begins with what somebody outside the team can meet, is told of any word it lacks, and says it once it has come (543.783008ms)
+ℹ tests 26
+ℹ suites 0
+ℹ pass 26
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1351.081528
+ran and passed: packages/edge/words/test/say.test.ts
+✔ the ops and the kinds of item of the built packages are found (0.974641ms)
+✔ every act has a name and a sentence of what it does, and no words are left of an act that is gone (4.842505ms)
+✔ what an act does is protected exactly where the act is signed, final, irreversible or outward (2.809514ms)
+✔ no act is said to be beyond undoing that isn't protected (8.512504ms)
+✔ every kind of item has a name and a sentence for each code it says, and for no other (1.930079ms)
+✔ every package is a dependency, so that one given its code is tested here before it merges (1.813496ms)
+✔ an edge package is none of those worded here, wherever its folder lies, but the feed (0.462508ms)
+✔ every type and every op's answer that writes codes has words for them, or is listed with why nobody meets it (14457.367605ms)
+✔ a new code is found though its text is another package's code, or it stands in an answer or an unexported type (82.582428ms)
+✔ a type read as another's words has them there for each of its codes (112.381377ms)
+✔ a refusal that several packages declare was read in each: one condition, or words of the package's own (14018.942449ms)
+✔ an act's own recommendation is for a code the act may refuse with (0.865674ms)
+✔ the ops the compiler finds are those that run, with their codes (1.024776ms)
+ℹ tests 13
+ℹ suites 0
+ℹ pass 13
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 41140.76138
+ran and passed: packages/edge/words/test/bound.test.ts

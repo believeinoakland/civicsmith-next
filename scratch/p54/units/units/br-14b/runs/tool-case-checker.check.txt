@@ -1,0 +1,18 @@
+(node:14390) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ check /home/user/br-14b
+> node --no-warnings tools/build-cache/src/cli.ts check packages/tool/case-checker
+
+ran and passed: packages/tool/case-checker/test/calculations.test.ts
+ran and passed: packages/tool/case-checker/test/check.test.ts
+ran and passed: packages/tool/case-checker/test/lens.test.ts
+ran and passed: packages/tool/case-checker/test/open.test.ts
+ran and passed: packages/tool/case-checker/test/seals.test.ts
+ran and passed: packages/tool/case-checker/test/rules.test.ts
+Passed: 23 tasks in 0.0 minutes
+  22 had passed before (0 from the shared cache, 22 from this machine's)
+  1 ran, 0 failed
+  9 new passes kept for everyone, by Cloudflare's API
+  @civicsmith/tool-case-checker#test: 2 of 8 test files had passed before by themselves, 6 ran
+  the whole output: .turbo/check-1798620975968.log

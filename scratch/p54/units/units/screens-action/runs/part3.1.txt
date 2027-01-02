@@ -1,0 +1,50 @@
+(node:1452) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/ui-action
+> node --no-warnings tools/build-cache/src/cli.ts once test/action-page.test.ts
+
+✔ a date of theirs that passed leads to a question about the silence, and one of the team's own doesn't (16.865654ms)
+✔ a confidential action says so, with what ending that would do (1.392854ms)
+✔ a hold is told, and one that can't be told of is never told as none (2.683599ms)
+✔ what Civicsmith states in it stands whole with how that stands now, and nothing where it is withheld (7.120085ms)
+✔ a letter out of whose file a passage was removed since says so, with the fingerprint of what was sent (21.877922ms)
+✔ a silence is recorded only where a reply is owed, and only of what nobody answered (2.333601ms)
+✔ what recording a reply would start stands before it is recorded, and what it did start after (1.938343ms)
+✔ a legal threat stands apart from the other letters and leads to the hold (1.036245ms)
+✔ a proposal is shown whole and as nobody's decision, and only this action's are (1.956706ms)
+✔ whoever takes no part in its project reads it and is offered nothing (0.781895ms)
+✔ whoever is invited and has not joined finds it in short form, with joining (0.445444ms)
+✔ a part that somebody else changed since its form began is begun again before it can be recorded (1.97346ms)
+✔ one that has ended says what came of it, and can only be taken up again (0.595259ms)
+ℹ tests 13
+ℹ suites 0
+ℹ pass 13
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 542.799748
+ran and passed: packages/ui/action/test/action-page.test.ts
+(node:1666) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/ui-action
+> node --no-warnings tools/build-cache/src/cli.ts once test/counsel.test.ts
+
+✔ a packet can be put together with nothing determined, and at the third tier a lawyer has to be named (4.006783ms)
+✔ every part of a packet and of its file carries its marks, and a deadline whose day isn't known is said (3.726832ms)
+✔ what went is told to whoever reads the packet and stays out of its file, which names no member and no reason why nothing stands (13.581034ms)
+✔ a reader who may not see all of a packet takes no file of it, and writes no next version of one whose parts are kept from them (1.699658ms)
+✔ a packet whose ground moved says so, and a next version begun before another was made is begun again (2.951082ms)
+✔ nothing typed for one version of a packet stands in the next, which begins with what the last holds (0.416044ms)
+✔ the file says which name could not be read, how to reach the lawyer, the act a deadline is counted from, and a template's version (0.481515ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 7
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 726.986104
+ran and passed: packages/ui/action/test/counsel.test.ts

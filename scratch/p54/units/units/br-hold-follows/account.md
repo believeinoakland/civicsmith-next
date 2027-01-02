@@ -1,0 +1,9 @@
+# Account of br-hold-follows
+- design.md: the table of places, made by search.
+- Built: see body.md. The one judge was there (`askHoldOf` with `follows`); what lacked was the asking.
+- The notices n91gdnxsc, n26qmsaj9, nc0b68374 and ngvrbg75w say only that 5qbxm3 changed; which place each means was taken from HANDOFF.md section 2 and the code: flags and passages of letters (intake/withholding), notes (slice/reevaluation), proposals (slice/sweeps), `forgetsWords` (kernel/passages). In each the contract's sentence of the old rule was put right too.
+- By the rule that a fault is looked for in its like, eight forgetters more ask the same way: docket-inbox, wizard-scripts, following, counsel-packets, guides, citing, contradiction, understanding. They have no case of their own here: only the helper and two of the four places do.
+- n018fy9zm: its first four reports were seen mended in `moved.ts` by reading (`hiddenMoved`, `calculationHere`, `questionMoveTold`); the fifth, with what stands "beside it", is mended here.
+- Tests: seven new small files, each by `pnpm -w once`. Six passed at the first run: kernel/work asked-to-forget, kernel/passages words-follow, intake/withholding passage-follows, slice/sweeps words-follow, slice/review-copies locked-drawing, slice/case-checks look-not-told. slice/reevaluation notes-follow failed once by the test's own fault (it bound the package's store a second time), was mended and passed: one run that reading would have saved. No suite, no pnpm check.
+- Types green over the whole repository (before the last commit, which changed comments; the two packages it touched were typed again). biome and parse.mjs clean. Nobody but the writer has read any commit.
+- Not in any case: `whatWent` over a real copy's evidence (the case of slice/review-copies uses a made-up composer), the migration of `drawn_words`, and the eight forgetters.

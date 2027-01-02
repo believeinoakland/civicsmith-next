@@ -1,0 +1,2 @@
+const ann=await who("ann"); await btn(ann,"Find one the team has"); await slow(ann,1000); say(ann.page.url()); await main(ann,"Find one",900); await fields(ann,"Find one",500); await open(ann,"More you can do with this question"); await cut(ann,"More you can do","WORK TOWARD",1200);
+await ann.go("/app/document/INFO-2027-"+DOC.res); await grep(ann,/question/gi,80,200,8); await links(ann,/^(button|summary)/);

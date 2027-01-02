@@ -1,0 +1,43 @@
+(node:4821) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-case-holds
+> node --no-warnings tools/build-cache/src/cli.ts once test/event-not-shown.test.ts
+
+▶ event-not-shown.cases.ts
+  ✖ a paper of another project on the event that met a duty keeps no owner from the case and voids none where it gives the same day, and is one conflict at the leg where it gives another (8798.188374ms)
+  ✔ an event of the timeline stands there by the project's own papers for every owner, and another day of it by such a paper is one conflict, which goes with the event (4705.784455ms)
+  ✔ a paper that is limited to another project and that the case carries is no record not shown, though it gives the event another day; one that it doesn't carry is (4253.601073ms)
+✖ event-not-shown.cases.ts (20415.350626ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 2
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 20793.938148
+
+✖ failing tests:
+
+test at ../../../tools/workers-test/suite.ts:124:17
+✖ a paper of another project on the event that met a duty keeps no owner from the case and voids none where it gives the same day, and is one conflict at the leg where it gives another (8798.188374ms)
+  Error [AssertionError]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+  + [ [ 'finding_moved', 'conflict_moved' ], false ]
+  - [ [ 'conflict_moved' ], false ]
+         ^
+      at test/workers/event-not-shown.cases.ts:81:10
+      at test/workers/event-not-shown.cases.ts:141:13
+      at ../../../tools/workers-test/cases.ts:36:9 {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    operator: 'deepStrictEqual',
+    diff: 'simple',
+    durableObjectId: '6cb4d2ef9a165367db13bf6826a3c82c7c1d06819193d40426ca04f55ea7ac1a',
+    remote: true,
+    [cause]: undefined
+  }
+FAILED: packages/slice/case-checks/test/event-not-shown.test.ts
+ ELIFECYCLE  Command failed with exit code 1.

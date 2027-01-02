@@ -1,0 +1,29 @@
+(node:4603) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-joint-36
+> node --no-warnings tools/build-cache/src/cli.ts once test/rules.test.ts
+
+✔ a determination by rules is read back as it was written, in each form, beside one of the earlier form (257.015445ms)
+✔ a form that mixes the two, or says beside an outcome or its lack what a member set out, is refused by its place (258.773855ms)
+✔ a rule named beneath a cure or a harm has the part it speaks of and what wasn't looked at, and no form lacks them (69.104706ms)
+✔ the page of a rule of which no outcome is stated holds the rule, the kind of reason and nothing else (15.54751ms)
+✔ what was left out though it points the other way stands beneath its act and among what is left out, and nowhere as nothing (25.864809ms)
+✔ evidence against a finding that isn't in the case is told as such, and a suggestion set aside apart from it, whose words nobody states (6.744148ms)
+✔ the page of an outcome opens with Civicsmith's sentences and holds every passage, what was looked through and what is the team's word (20.091851ms)
+✔ a finding is against an office by a rule not followed and by nothing else, a benchmark not met included (11.890528ms)
+✔ no words of a member or a document begin a line of their own, where they would read as Civicsmith's (23.387775ms)
+✔ a finding that something is shown by can't begin a line of its own by its name (2.621178ms)
+✔ a text of nothing but blanks, named by thousands of determinations, doesn't hold a reader up (783.4237ms)
+✔ a page says right after an outcome what an earlier edition read, and a form that would tell more is refused (73.322644ms)
+✔ what an earlier edition is said to have read is held to the editions (41.899949ms)
+✔ a sentence that cites a determination is held to what it is called by each rule, and to its passages (0.970342ms)
+ℹ tests 14
+ℹ suites 0
+ℹ pass 14
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 4566.407987
+ran and passed: packages/slice/case-document/test/rules.test.ts

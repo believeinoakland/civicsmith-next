@@ -1,0 +1,3 @@
+const ann=await who("ann"); const p=ann.page.locator("main"); await ann.go(M); await main(ann,"Outcome |",1700); await main(ann,"What the rule turns on",700); const s=p.getByRole("button",{name:"Set right how it was brought"}); say(await s.count());
+await s.last().click(); await ann.quiet(); await p.getByRole("button",{name:"Take out"}).nth(1).click(); await ann.quiet(); await p.getByRole("button",{name:"Choose the passage"}).nth(1).click(); await ann.quiet(); await p.getByRole("button",{name:"Choose this"}).first().click(); await ann.quiet(); await main(ann,"What would be read there",400); await btn(ann,"Bring this to the question"); await ann.page.waitForTimeout(2500); await ann.quiet(); 
+await main(ann,"Outcome |",3500); say(await ann.shot("07-outcome"));

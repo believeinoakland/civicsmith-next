@@ -1,0 +1,18 @@
+(node:11841) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-case-holds
+> node --no-warnings tools/build-cache/src/cli.ts once test/undone.test.ts
+
+✔ an act undone passes with its document, which stands in the case for that alone (296.91856ms)
+✔ one whose breach, document, words or day the case doesn't bear out is unsupported (68.067098ms)
+✔ with the case's files, words that aren't in the document and a day they don't give are found, naming the document alone (351.208885ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2007.514769
+ran and passed: packages/slice/case-judging/test/undone.test.ts

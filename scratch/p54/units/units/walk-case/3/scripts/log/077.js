@@ -1,0 +1,1 @@
+const q=await who("ann"); await tb(q,4,"Wilf Dray of 14 Capstan Street, telephone 555 0142, asked for it."); await cut(q,"Entry 4","Entry 5",2200); await tb(q,1,"Sent twice."); await cut(q,"Entry 1 ·","Entry 2 ·",2500);

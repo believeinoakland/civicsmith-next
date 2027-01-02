@@ -1,0 +1,11 @@
+# br-6b2, part E: account (29 December 2026, Port #30)
+**The four mends of read-c3.md, read:** right. One was too narrow (426be29b0): whether a paper of a named rule may hold a sold text was asked of these papers alone, though it was judged beside what the case carries. Mended (f03ff39c2), with the gap that c3/left.md names: a judged paper deleted for cause from another published case now moves a held case (`isUnlawful`, moved.ts), with a test.
+**Join.** Part, D, main (1162, 1169 since). Conflicts only where both added.
+**Built:** `part` in `RulesLeftOut`, both notices, the page, the checker, the published screens, ui/case; `samePart` in `Editions.before`, `statedKey` in `last` and `#statedNoMore`; `coversPart` in `isOfBreach`, `offices`, `showed.ts`; `removed` by rules (`RemovedForCases` went: one promise, one holder).
+**Found by the whole case (test/workers/whole.cases.ts), nowhere else:** `evidence_unreached` refused every paper of a rule whose determination rests on the last edition's finding once that finding is reworded (`ownFindings`, case-judging). The composer had always brought them by the question.
+**read-d2.md, 1 to 4:**
+1. `sees` takes `had` (`RulesHad`): rules, rows, causes that the case has. Two owners of a project seldom differ in a paper that counts there, so the leak was narrow; a cause of a rule that is held back shows it.
+2. `undated` of `normStatement` and `statementOf`: only a case asks by it, so a letter and an escalation answer as before. The outcome comes out "undetermined" (the rule can't be told to have been in force on a day nobody gives). *Not chosen:* to have readers find "June 2024" in words; it changes `daysIn`, which the checker and the lists share. A rule left out that comes out so is `others`, not named.
+3. The comment. 4. `determinationLine` gives event and office as read now.
+**Not an error, though it looks like one:** a paper limited to another project alone counts for nothing in the case's own, so the rule reads otherwise there and nothing "points the other way"; one limited to the case's own project gives `others`.
+**`againstOfficeStated` was left:** a finding reworded since isn't marked as against the office by a determination on its earlier words; the page says of which edition the finding is.

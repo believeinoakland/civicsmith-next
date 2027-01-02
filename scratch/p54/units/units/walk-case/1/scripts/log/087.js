@@ -1,0 +1,1 @@
+const ann=await who("ann"); await ann.go(PUB); await slow(ann,3000); await sign(ann,KA,PW); await slow(ann,3000); await main(ann,"",700); say((await ann.pressable()).split("\n").filter(x=>/public\//.test(x)).join("\n")); await ann.go(M); await cut(ann,"Outcome |","Civicsmith states",250); await cut(ann,"WHAT IT RESTS ON","WHAT CHANGED",300); say(await ann.shot("17-published"));

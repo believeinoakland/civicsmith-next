@@ -1,0 +1,1 @@
+const ann=await who("ann"); await sel(ann,"What kind of action",{label:"Request for comment"}); await slow(ann,1000); await main(ann,"Another kind of action",2500); await fields(ann,"What kind",1800);

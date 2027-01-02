@@ -1,0 +1,1 @@
+const a=await some("out"); await a.go("/public/cases/"+CASE); say((await a.pressable()).split("\n").filter(x=>/docket|respon|edition/i.test(x)).join("\n")); await a.go(PD); await see(a,"01-docket",{most:6000,pmost:2500});

@@ -1,0 +1,59 @@
+(node:10751) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ check /home/user/br-joint-1396-c
+> node --no-warnings tools/build-cache/src/cli.ts check --behind-main packages/slice/reevaluation packages/slice/case-evidence packages/slice/norm-answers packages/slice/projects packages/slice/case-check-forms packages/slice/case-checks packages/slice/case-preparation packages/slice/determinations
+
+ran and passed: packages/slice/norm-answers/test/answers.test.ts
+ran and passed: packages/slice/norm-answers/test/enough.test.ts
+ran and passed: packages/slice/norm-answers/test/between.test.ts
+ran and passed: packages/slice/norm-answers/test/handed-day.test.ts
+ran and passed: packages/slice/norm-answers/test/handed-office.test.ts
+ran and passed: packages/slice/norm-answers/test/imposed.test.ts
+ran and passed: packages/slice/norm-answers/test/joined-unknown.test.ts
+ran and passed: packages/slice/norm-answers/test/handed.test.ts
+ran and passed: packages/slice/norm-answers/test/lasting.test.ts
+ran and passed: packages/slice/norm-answers/test/misled.test.ts
+ran and passed: packages/slice/norm-answers/test/own-policy.test.ts
+ran and passed: packages/slice/norm-answers/test/part-taken.test.ts
+ran and passed: packages/slice/norm-answers/test/moved.test.ts
+ran and passed: packages/slice/norm-answers/test/provisions.test.ts
+ran and passed: packages/slice/norm-answers/test/passed-over.test.ts
+ran and passed: packages/slice/norm-answers/test/reading.test.ts
+ran and passed: packages/slice/norm-answers/test/removing.test.ts
+ran and passed: packages/slice/norm-answers/test/reversals.test.ts
+ran and passed: packages/slice/norm-answers/test/rival-version.test.ts
+ran and passed: packages/slice/norm-answers/test/sums.test.ts
+ran and passed: packages/slice/norm-answers/test/taken-back.test.ts
+ran and passed: packages/slice/norm-answers/test/told-apart.test.ts
+ran and passed: packages/slice/norm-answers/test/was-told.test.ts
+ran and passed: packages/slice/norm-answers/test/uncounted.test.ts
+ran and passed: packages/slice/norm-answers/test/withdrawn-provisions.test.ts
+--- @civicsmith/slice-case-checks#test
+✖ failing tests:
+
+test at ../../../tools/workers-test/suite.ts:124:17
+✖ a law imposes a rule still where another project's papers alone tell of its repeal and of what replaced it, or how long its copy is current, with the conflict beside it; and it isn't known to where only a paper that may not go out tells when an order or a later version began or ended, nor where a repeal's own letter counts; and a case is void once the vote at which an open later version was to begin is called off, and where only another project's paper says so for a conflict that it doesn't state (142121.864663ms)
+  Error: Durable Object storage operation exceeded timeout which caused object to be reset.
+      at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+      at async TestContext.<anonymous> (file:///home/user/br-joint-1396-c/tools/workers-test/suite.ts:126:13)
+      at async Test.run (node:internal/test_runner/test:1054:7)
+      at async TestContext.<anonymous> (file:///home/user/br-joint-1396-c/tools/workers-test/suite.ts:124:9)
+      at async Test.run (node:internal/test_runner/test:1054:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3) {
+    overloaded: true,
+    durableObjectReset: true,
+    [cause]: undefined
+  }
+ ELIFECYCLE  Test failed. See above for more details.
+
+FAILED: 169 tasks in 27.9 minutes
+  160 had passed before (17 from the shared cache, 143 from this machine's)
+  9 ran, 1 failed
+  failed: @civicsmith/slice-case-checks#test
+  slowest: @civicsmith/slice-case-checks#test 1299 s, @civicsmith/slice-case-preparation#test 435 s, @civicsmith/slice-determinations#test 427 s, @civicsmith/slice-case-evidence#test 303 s, @civicsmith/slice-case-checks#test:judging 219 s, @civicsmith/slice-projects#test 205 s, @civicsmith/slice-case-checks#test:moved 202 s, @civicsmith/slice-reevaluation#test 172 s
+  124 new passes kept for everyone, by Cloudflare's API
+  @civicsmith/slice-norm-answers#test: 1 of 26 test files had passed before by themselves, 25 ran
+  no test file, so nothing was tested: @civicsmith/slice-case-check-forms
+  the whole output: .turbo/check-1798821148782.log
+ ELIFECYCLE  Command failed with exit code 1.

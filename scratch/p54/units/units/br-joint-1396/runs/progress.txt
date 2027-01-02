@@ -1,0 +1,30 @@
+15:26:46 group 1 begins: 9 packages
+15:31:12 group 1 passed
+15:31:12 group 2 begins: 10 packages
+15:38:25 group 2 passed
+15:38:25 ended
+15:53:07 group 3 begins: 12 packages
+16:01:33 group 3 passed
+16:01:33 group 4 begins: 11 packages
+16:02:18 group 4 FAILED: /tmp/claude-0/s/176718746820/scratchpad/p19/units/br-joint-1396/runs/g4.160133.txt
+16:03:52 group 4 begins: 11 packages
+16:18:35 group 4 passed
+16:18:35 group 5 begins: 8 packages
+16:32:09 group 5 passed
+16:32:09 group 6 begins: 8 packages
+17:10:33 group 6 FAILED: /tmp/claude-0/s/176718746820/scratchpad/p19/units/br-joint-1396/runs/g6.163209.txt
+17:12:46 group 6 begins: 8 packages
+17:13:25 group 6 FAILED: /tmp/claude-0/s/176718746820/scratchpad/p19/units/br-joint-1396/runs/g6.171246.txt
+17:14:35 group 6: all passed on this code, case-checks file by file (suite's pass not kept: left to ci)
+17:14:35 group 7 begins: 9 packages
+17:48:40 group 7 passed
+17:48:40 group 8 begins: 13 packages
+18:01:56 group 8 passed
+18:01:56 group 9 begins: 8 packages
+18:03:40 group 9 passed
+18:03:40 group 10 begins: 1 packages
+18:04:06 group 10 passed
+18:04:06 group 11 begins: 2 packages
+18:17:51 group 11 FAILED: /tmp/claude-0/s/176718746820/scratchpad/p19/units/br-joint-1396/runs/g11.180406.txt
+18:26:26 rest begins: case-judging, case-checker, group 11
+18:31:47 rest passed: the list has ended

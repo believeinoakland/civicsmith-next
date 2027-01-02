@@ -1,0 +1,18 @@
+(node:30106) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-joint-38
+> node --no-warnings tools/build-cache/src/cli.ts once test/adopted.test.ts
+
+▶ adopted.cases.ts
+  ✔ a case is void once a later version is recorded of the act by which the office adopted the policy that it is measured against, by which it isn't known to bind (8278.677799ms)
+✔ adopted.cases.ts (12150.338517ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 12587.470547
+ran and passed: packages/slice/case-checks/test/adopted.test.ts

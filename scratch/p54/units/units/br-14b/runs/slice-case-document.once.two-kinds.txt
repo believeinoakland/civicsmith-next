@@ -1,0 +1,17 @@
+(node:10291) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-14b
+> node --no-warnings tools/build-cache/src/cli.ts once test/two-kinds.test.ts
+
+✔ what isn't stated as fact stands behind what it is, speaks of what it cites, and rests on nothing (7.629135ms)
+✔ what is recommended in a finding against an office shows nothing (12.968288ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 774.090281
+ran and passed: packages/slice/case-document/test/two-kinds.test.ts

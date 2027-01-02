@@ -1,0 +1,40 @@
+(node:2633) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/ui-action
+> node --no-warnings tools/build-cache/src/cli.ts once test/published.test.ts
+
+✔ each op is asked for by its own name (1.679226ms)
+✔ the addresses are the public door's own, and a page asks for no more than the door gives (0.5614ms)
+✔ an address that names an edition is never answered by asking for the newest (15.902568ms)
+✔ a finding gives its role, the bar, its own grades, and those another case gives it under that case (11.018043ms)
+✔ who else read what is left out is a list, nobody, or what the edition can't say (15.396425ms)
+✔ a contradiction whose other side was not seen is told with the one side alone (4.389395ms)
+✔ a case and its review copy say how far contradictions were looked for, and name the findings beneath its own, with none disclosed too (33.721494ms)
+✔ a document nothing outside vouches for says so, and one from an unnamed source says what is held back and why (2.97158ms)
+✔ the print of a case draws what it rests on, whom it names, and the findings beneath its own (2.072069ms)
+✔ an edition named elsewhere says what has become of it, and one a document was destroyed in says so in its place (22.195923ms)
+✔ in a copy put back every page about a case, and a file held, says that something later may be missing (35.591105ms)
+✔ a determination that an act fell short of nothing says nothing of a cause (2.202462ms)
+✔ a rule stands with Civicsmith's statement, what each question rests on and the team's word, and leads there from its finding (7.127738ms)
+✔ a rule of which no outcome is stated says why by its fixed word, and one held back tells nothing more (11.269202ms)
+✔ what was left out though it points the other way stands beneath its act and among what the case leaves out (4.46584ms)
+✔ a reason left out of what is opened of the project's thinking is said to be left out (3.571404ms)
+✔ a rule that a harm or a cure names stands there with the part it speaks of, or that it speaks of all of it (2.761277ms)
+✔ a list corrected since is told beside the edition, at its rule and above, and one that isn't is told of nowhere (4.505037ms)
+✔ a draft whose rules aren't worked out says that they aren't drawn, covers a statement wherever it stands, and leads to no file (6.361787ms)
+✔ a finding whose question was divided names the published questions beside it (2.51728ms)
+✔ the case to print has nothing left to open, and says whether it is whole (6.511997ms)
+✔ a reader's minimum leaves out what falls below it, on either side, and what shows no grade there (1.720419ms)
+✔ the signature is checked over the text shown, this case and edition, and the edition's key (18.618123ms)
+✔ a docket keeps reactions apart, and takes a response only where one can be sent and once its sender was told how (2.431941ms)
+✔ a review copy is opened by what stands after its address's # alone, and leads with what is left out (11.546367ms)
+ℹ tests 25
+ℹ suites 0
+ℹ pass 25
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3205.717125
+ran and passed: packages/ui/published/test/published.test.ts

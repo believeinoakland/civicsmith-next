@@ -1,0 +1,7 @@
+import {browser,end,PP,say,can,why,ops} from "./lib.ts";
+const S="/app/source/SRC-2027-8fmpz34ale5ug6ms"; const a=await browser.as("ann"); const p=PP(a); ops(a,/record_detail|link|withdraw/);
+await a.go(S); await p.locator("main label",{hasText:/^Everything, where/}).first().click(); await p.getByLabel("The day they said so").fill("2027-01-01"); await p.getByLabel(/^What shows that they said so/).fill("They want it all back."); await p.getByRole("button",{name:/^Record that they took it back/}).click(); await a.quiet(); await why(a,"x"); await say(a,"all taken back","WHAT MAY BE PUBLISHED",900);
+// A second entry, for Ann alone.
+await p.getByLabel("Something about them",{exact:true}).first().check(); await a.quiet(); await p.getByLabel(/^Store what it is/).check(); await p.getByLabel("The source told it").check(); await p.getByLabel("One member",{exact:true}).check(); await p.getByLabel(/^Members who may read it/).fill("ann"); await p.getByLabel(/^What shows it/).first().fill("Told me."); await p.getByLabel(/^What it is/).fill("Works nights at the ferry"); await p.getByRole("button",{name:/^Record what became known/}).click(); await a.quiet();
+// Who they are: part of a name, then the person.
+await p.getByLabel("Name",{exact:true}).fill("fenn"); await a.press("Look them up"); await say(a,"looked up","THE PERSON THEY ARE",900); await can(a,"person",/Fenn|link|Say this|read/); await a.shot("h4"); await end();

@@ -1,0 +1,1 @@
+const h=await who("ann"); await h.go("/app/question/INQ-2027-108h349q1a7a8glg"); await open(h,"More you can do with this question"); await open(h,"Set this question aside for the team"); await main(h,"Set this question aside",900); await fields(h,"Set this question aside",700);

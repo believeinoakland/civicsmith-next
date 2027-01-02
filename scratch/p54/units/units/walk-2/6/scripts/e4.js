@@ -1,0 +1,1 @@
+const h=await who("cleo"); for(const a of ["objective","project-dashboard","project-aside","action-plan"]){await h.go(`/app/${a}/PROJ-2027-jn4z8v3ypg1b7rdk`); const w=flat(await h.page.evaluate("document.querySelector('main').innerText")); say(a, w.slice(0,a=="objective"?1800:900), "CLERK?", w.includes("Ask the clerk"));}

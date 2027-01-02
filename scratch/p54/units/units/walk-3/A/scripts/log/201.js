@@ -1,0 +1,1 @@
+const ann=await who("ann"); await vis(ann,/^Put it in/); await slow(ann,4000); await ann.go(C2); await slow(ann,5000); await cut(ann,"Signing · Harbour","WHAT THIS CASE SAYS",4000); await cut(ann,"WHAT IT STILL NEEDS","One of the statements",1800); await cut(ann,"DOCUMENTS IT CARRIES","HOW MEMBERS",1800); await links(ann,/matter|pen the/);

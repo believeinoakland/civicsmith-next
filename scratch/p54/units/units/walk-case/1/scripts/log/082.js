@@ -1,0 +1,1 @@
+const ann=await who("ann"); await vis(ann,/^Prepare this case/); await slow(ann,800); await cut(ann,"Your word | I have","THE PREPARED",500); await prep(ann); await ann.go(M); await cut(ann,"Outcome |","Civicsmith states",300); await cut(ann,"WHAT IT RESTS ON","WHY IT",200);

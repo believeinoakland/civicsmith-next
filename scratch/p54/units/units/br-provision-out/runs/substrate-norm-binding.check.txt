@@ -1,0 +1,24 @@
+(node:27902) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ check /home/user/br-provision-out
+> node --no-warnings tools/build-cache/src/cli.ts check packages/substrate/norm-binding
+
+Suites run one group at a time on this machine. This one waits for /home/user/br-provision-out/, which runs `check packages/substrate/obligation-forms` (pid 27978).
+ran and passed: packages/substrate/norm-binding/test/force-days.test.ts
+ran and passed: packages/substrate/norm-binding/test/ends.test.ts
+ran and passed: packages/substrate/norm-binding/test/open.test.ts
+ran and passed: packages/substrate/norm-binding/test/part-on.test.ts
+ran and passed: packages/substrate/norm-binding/test/readings.test.ts
+ran and passed: packages/substrate/norm-binding/test/sections.test.ts
+ran and passed: packages/substrate/norm-binding/test/part-taken.test.ts
+ran and passed: packages/substrate/norm-binding/test/shapes.test.ts
+ran and passed: packages/substrate/norm-binding/test/words.test.ts
+ran and passed: packages/substrate/norm-binding/test/workers.test.ts
+Passed: 29 tasks in 0.0 minutes
+  29 had passed before (0 from the shared cache, 29 from this machine's)
+  0 ran, 0 failed
+  12 new passes kept for everyone, by Cloudflare's API
+  @civicsmith/substrate-norm-binding#test: 2 of 12 test files had passed before by themselves, 10 ran
+  @civicsmith/dist-installer is never kept, since it reads what it doesn't declare: packages/dist/installer/test/dockerfile.test.ts reads packages/fleet: name it in the inputs of "test" in packages/dist/installer/turbo.json, as "$TURBO_ROOT$/packages/fleet"
+  the whole output: .turbo/check-1798745713233.log

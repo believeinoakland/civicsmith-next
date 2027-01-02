@@ -1,0 +1,18 @@
+(node:1040) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-joint-1396-c
+> node --no-warnings tools/build-cache/src/cli.ts once '--again=the machine'"'"'s load: type checks and tests of four workers ran beside the list on four processors; the storage timed out, no assertion failed' test/law-not-shown.test.ts
+
+▶ law-not-shown.cases.ts
+  ✔ a law imposes a rule still where another project's papers alone tell of its repeal and of what replaced it, or how long its copy is current, with the conflict beside it; and it isn't known to where only a paper that may not go out tells when an order or a later version began or ended, nor where a repeal's own letter counts; and a case is void once the vote at which an open later version was to begin is called off, and where only another project's paper says so for a conflict that it doesn't state (59537.836377ms)
+✔ law-not-shown.cases.ts (62490.968589ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 62941.979019
+ran and passed: packages/slice/case-checks/test/law-not-shown.test.ts

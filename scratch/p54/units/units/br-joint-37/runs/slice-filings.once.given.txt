@@ -1,0 +1,28 @@
+(node:21678) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-joint-37
+> node --no-warnings tools/build-cache/src/cli.ts once test/given.test.ts
+
+▶ given.cases.ts
+  ✔ a blank is filled from the record and names what it was read from, and words of a member's that aren't published fill none (7194.408419ms)
+  ✔ a request to a County office has no venue of the City's, and is a communication (2515.436702ms)
+  ✔ a request to a federal office goes to a venue that no profile can name, and none is printed (2233.851845ms)
+  ✔ no standard is shown but that of the venue a letter goes to, and nothing of a request the call can't see is told by either (2503.111979ms)
+  ✔ nothing is filled that some reader of the text may not see, and who can't see it is told that something is withheld (5346.214766ms)
+  ✔ before a text is prepared a member sees the points of an account, the templates offered and what would refuse it (8145.488327ms)
+  ✔ an exhibit shows its grade beside what its venue accepts, and one the reader may not see is withheld (2617.938813ms)
+  ✔ all that an action and the findings cited rest on is disclosed once, and no list is told as whole that isn't (4933.214397ms)
+  ✔ a stamp has the project's stake as it stands and a credit that is the sender's own (2777.529054ms)
+  ✔ what a text rests on is told to have moved, and of what a member may not see only that something is withheld (8020.14193ms)
+  ✔ a briefing reads its template with the blanks as each reader sees them, and says when it is offered no more (5698.463405ms)
+✔ given.cases.ts (54929.827563ms)
+ℹ tests 12
+ℹ suites 0
+ℹ pass 12
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 55245.308721
+ran and passed: packages/slice/filings/test/given.test.ts

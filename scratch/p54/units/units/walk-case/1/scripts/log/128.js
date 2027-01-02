@@ -1,0 +1,1 @@
+const ann=await who("ann"); for (const d of ["x8xxdopkvb3txsua","p2f5pm7sbyrrisx7","ppvgpfr41hbj2l4r","urd4qs5nn08ji5pr","agvsc4onpcj88tql"]){ await gave(ann,d,/^Somebody your team has no page for yet/,null,"The Town Clerk's office handed it over."); await nameSrc(ann);}

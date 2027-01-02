@@ -1,0 +1,1230 @@
+(node:8187) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-case-holds
+> node --no-warnings tools/build-cache/src/cli.ts once test/undone.test.ts
+
+✖ an act undone is read back whole, and told by its document of that day with the words that show both (30.582752ms)
+✖ without its document's words or their day, or with another field, it is refused by its place (10.610726ms)
+✔ a sentence may rest on what the document says of the undoing, but on nothing that a machine alone read there (4.404724ms)
+✔ the day on which a member recorded a later act or a harm put right is told as that, and not as the day of either (8.639179ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 2
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 864.474398
+
+✖ failing tests:
+
+test at test/undone.test.ts:45:1
+✖ an act undone is read back whole, and told by its document of that day with the words that show both (30.582752ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    {
+  +   at: 'outcomes[0].carriedBy.name',
+  +   code: 'case_malformed',
+  +   ok: false
+  -   ok: true,
+  -   value: {
+  -     account: [
+  -       {
+  -         as: 'fact',
+  -         cites: [
+  -           {
+  -             finding: 'lease',
+  -             leg: 0,
+  -             to: 'leg'
+  -           }
+  -         ],
+  -         text: 'The Board approved the lease on March 3, 2024.'
+  -       }
+  -     ],
+  -     acknowledgments: {
+  -       draft: null,
+  -       leftOut: {
+  -         publisher: 0,
+  -         undetermined: 0,
+  -         writer: 1
+  -       },
+  -       read: []
+  -     },
+  -     actions: [],
+  -     addressed: {
+  -       for: 'a public vote',
+  -       to: 'the Port Board'
+  -     },
+  -     area: 'Port and harbor',
+  -     bar: {
+  -       capture: 'B',
+  -       connection: 'C',
+  -       declaredAt: '2026-09-01T10:00:00Z',
+  -       reason: 'Others must be able to check it'
+  -     },
+  -     calculations: [],
+  -     case: 'CASE-2026-0001-harbor-lease',
+  -     chain: [
+  -       {
+  -         againstOffice: null,
+  -         appliedToClaim: [],
+  -         claim: 'The lease was approved without a vote',
+  -         concludedUnder: 'in_force',
+  -         dividedFrom: null,
+  -         falsifier: {
+  -           stated: 'Minutes that record a vote'
+  -         },
+  -         grounds: [],
+  -         independence: {
+  -           shared: [],
+  -           state: 'not_asked'
+  -         },
+  -         inquiry: 'INQ-2026-0001-harbor-lease',
+  -         key: 'lease',
+  -         legs: [
+  -           {
+  -             facts: {
+  -               applied: [],
+  -               hunch: false,
+  -               independentOf: [],
+  -               own: {
+  -                 capture: [
+  -                   {
+  -                     kind: 'document_capture',
+  -                     letter: 'B'
+  -                   }
+  -                 ],
+  -                 connection: [
+  -                   {
+  -                     kind: 'edge',
+  -                     letter: 'B'
+  -                   }
+  -                 ]
+  -               }
+  -             },
+  -             ground: null,
+  -             passages: [
+  -               {
+  -                 address: '0e0b682fd04b6ca2a328718cc0bcbf257d1f4904cf616f7151473630efc8206b',
+  -                 capture: 'bc6ad68e1efa906b0b97eded6d352a90de5101b315bf0f5f2dc2780cf1f66c42',
+  -                 chain: null,
+  -                 extent: {
+  -                   kind: 'pdf-page',
+  -                   page: 3,
+  -                   ref: 'page 4'
+  -                 },
+  -                 quoted: 'The Board approved the lease on March 3, 2024, for $4,200.'
+  -               }
+  -             ],
+  -             role: 'supports',
+  -             target: {
+  -               address: '0e0b682fd04b6ca2a328718cc0bcbf257d1f4904cf616f7151473630efc8206b',
+  -               document: 'INFO-2026-0001-port-minutes',
+  -               kind: 'content'
+  -             },
+  -             version: {
+  -               capture: 'bc6ad68e1efa906b0b97eded6d352a90de5101b315bf0f5f2dc2780cf1f66c42'
+  -             }
+  -           },
+  -           {
+  -             facts: {
+  -               applied: [],
+  -               hunch: false,
+  -               independentOf: [],
+  -               own: {
+  -                 capture: [
+  -                   {
+  -                     kind: 'document_capture',
+  -                     letter: 'B'
+  -                   }
+  -                 ],
+  -                 connection: [
+  -                   {
+  -                     kind: 'edge',
+  -                     letter: 'B'
+  -                   }
+  -                 ]
+  -               }
+  -             },
+  -             ground: null,
+  -             passages: [
+  -               {
+  -                 address: '59bc3aa0cdeedc891171223055ea1d733e5d7e60aace62f6fbfacb525fcd22ae',
+  -                 capture: '6416ae629da4209db265b2a395331439cf9d0d4899577ca922dcba9bd91d1839',
+  -                 chain: null,
+  -                 extent: {
+  -                   kind: 'pdf-page',
+  -                   page: 3,
+  -                   ref: 'page 4'
+  -                 },
+  -                 quoted: 'Signed for the Port of Oakland.'
+  -               }
+  -             ],
+  -             role: 'supports',
+  -             target: {
+  -               address: '59bc3aa0cdeedc891171223055ea1d733e5d7e60aace62f6fbfacb525fcd22ae',
+  -               document: 'INFO-2026-0002-port-lease',
+  -               kind: 'content'
+  -             },
+  -             version: {
+  -               capture: '6416ae629da4209db265b2a395331439cf9d0d4899577ca922dcba9bd91d1839'
+  -             }
+  -           }
+  -         ],
+  -         question: 'Was the harbor lease put to a vote?',
+  -         version: 'first'
+  -       }
+  -     ],
+  -     comments: [],
+  -     contradictions: [],
+  -     determinations: [
+  -       {
+  -         act: {
+  -           actedBy: [
+  -             'Bo Chen'
+  -           ],
+  -           named: {
+  -             concerned: [],
+  -             days: null,
+  -             kind: 'other',
+  -             office: {
+  -               name: 'The Port Board',
+  -               numbers: []
+  -             },
+  -             parties: [],
+  -             rows: [],
+  -             settles: false,
+  -             within: null
+  -           },
+  -           office: 'The Port Board',
+  -           what: 'It approved the harbor lease',
+  -           when: null
+  -         },
+  -         at: '2026-09-01T10:00:00Z',
+  -         by: {
+  -           level: 'name',
+  -           name: 'ana-ruiz'
+  -         },
+  -         cause: {
+  -           says: 'The agenda left the vote out',
+  -           shownBy: [
+  -             {
+  -               material: 'bc6ad68e1efa906b0b97eded6d352a90de5101b315bf0f5f2dc2780cf1f66c42',
+  -               to: 'material'
+  -             }
+  -           ]
+  -         },
+  -         determination: 'DETR-2026-2k7m2p9qa3xtn6bw',
+  -         effect: null,
+  -         norms: [],
+  -         rests: [
+  -           {
+  -             finding: 'lease',
+  -             from: 'this_case'
+  -           }
+  -         ],
+  -         rules: [
+  -           {
+  -             answers: [
+  -               {
+  -                 keeper: [],
+  -                 laid: [
+  -                   {
+  -                     day: null,
+  -                     elsewhere: [
+  -                       {
+  -                         passage: {
+  -                           document: 'e75b45fdc2bfb98d37c9ed3f8e9158b565a3ef7393c0324119daa91c3dbaa11a',
+  -                           extent: {
+  -                             kind: 'document',
+  -                             ref: 'all of it'
+  -                           }
+  -                         },
+  -                         text: 'machine',
+  -                         words: 'a total of $72,000'
+  -                       }
+  -                     ],
+  -                     laid: 'laid-1',
+  -                     of: {
+  -                       as: 'contract',
+  -                       copy: 'B',
+  -                       dated: '2026-03-03',
+  -                       document: 'e75b45fdc2bfb98d37c9ed3f8e9158b565a3ef7393c0324119daa91c3dbaa11a',
+  -                       had: 'otherwise',
+  -                       marks: [
+  -                         {
+  -                           passage: {
+  -                             document: 'e75b45fdc2bfb98d37c9ed3f8e9158b565a3ef7393c0324119daa91c3dbaa11a',
+  -                             extent: {
+  -                               kind: 'document',
+  -                               ref: 'all of it'
+  -                             }
+  -                           },
+  -                           text: 'own',
+  -                           words: 'This agreement'
+  -                         }
+  -                       ]
+  -                     },
+  -                     shows: {
+  -                       passage: {
+  -                         document: 'e75b45fdc2bfb98d37c9ed3f8e9158b565a3ef7393c0324119daa91c3dbaa11a',
+  -                         extent: {
+  -                           kind: 'document',
+  -                           ref: 'all of it'
+  -                         }
+  -                       },
+  -                       text: 'own',
+  -                       words: 'not to exceed $72,000'
+  -                     },
+  -                     sums: {
+  -                       each: [
+  -                         {
+  -                           read: {
+  -                             passage: {
+  -                               document: 'e75b45fdc2bfb98d37c9ed3f8e9158b565a3ef7393c0324119daa91c3dbaa11a',
+  -                               extent: {
+  -                                 kind: 'document',
+  -                                 ref: 'all of it'
+  -                               }
+  -                             },
+  -                             text: 'own',
+  -                             words: '$72,000'
+  -                           },
+  -                           said: null
+  -                         },
+  -                         {
+  -                           read: {
+  -                             passage: {
+  -                               document: 'e75b45fdc2bfb98d37c9ed3f8e9158b565a3ef7393c0324119daa91c3dbaa11a',
+  -                               extent: {
+  -                                 kind: 'document',
+  -                                 ref: 'all of it'
+  -                               }
+  -                             },
+  -                             text: 'own',
+  -                             words: '$90,000'
+  -                           },
+  -                           said: 'The price of another contract'
+  -                         }
+  -                       ],
+  -                       through: 'part'
+  -                     },
+  -                     through: 'part',
+  -                     votes: null
+  -                   },
+  -                   {
+  -                     day: null,
+  -                     elsewhere: [],
+  -                     laid: 'laid-2',
+  -                     of: {
+  -                       as: 'report',
+  -                       copy: 'B',
+  -                       dated: null,
+  -                       document: 'bc6ad68e1efa906b0b97eded6d352a90de5101b315bf0f5f2dc2780cf1f66c42',
+  -                       had: 'otherwise',
+  -                       marks: []
+  -                     },
+  -                     shows: {
+  -                       passage: {
+  -                         document: 'bc6ad68e1efa906b0b97eded6d352a90de5101b315bf0f5f2dc2780cf1f66c42',
+  -                         extent: {
+  -                           kind: 'document',
+  -                           ref: 'all of it'
+  -                         }
+  -                       },
+  -                       text: 'own',
+  -                       words: 'some $70,000'
+  -                     },
+  -                     sums: null,
+  -                     through: null,
+  -                     votes: null
+  -                   }
+  -                 ],
+  -                 looks: [],
+  -                 question: 'amount'
+  -               },
+  -               {
+  -                 keeper: [
+  -                   {
+  -                     day: null,
+  -                     elsewhere: [],
+  -                     laid: 'laid-4',
+  -                     of: {
+  -                       as: 'minutes',
+  -                       copy: 'B',
+  -                       dated: null,
+  -                       document: 'bc6ad68e1efa906b0b97eded6d352a90de5101b315bf0f5f2dc2780cf1f66c42',
+  -                       had: 'otherwise',
+  -                       marks: []
+  -                     },
+  -                     shows: {
+  -                       passage: {
+  -                         document: 'bc6ad68e1efa906b0b97eded6d352a90de5101b315bf0f5f2dc2780cf1f66c42',
+  -                         extent: {
+  -                           kind: 'document',
+  -                           ref: 'all of it'
+  -                         }
+  -                       },
+  -                       text: 'own',
+  -                       words: 'no vote was taken'
+  -                     },
+  -                     sums: null,
+  -                     through: null,
+  -                     votes: null
+  -                   }
+  -                 ],
+  -                 laid: [
+  -                   {
+  -                     day: {
+  -                       passage: {
+  -                         document: 'bc6ad68e1efa906b0b97eded6d352a90de5101b315bf0f5f2dc2780cf1f66c42',
+  -                         extent: {
+  -                           kind: 'document',
+  -                           ref: 'all of it'
+  -                         }
+  -                       },
+  -                       text: 'own',
+  -                       words: '10 February 2026'
+  -                     },
+  -                     elsewhere: [],
+  -                     laid: 'laid-3',
+  -                     of: {
+  -                       as: 'minutes',
+  -                       copy: 'B',
+  -                       dated: '2026-02-10',
+  -                       document: 'bc6ad68e1efa906b0b97eded6d352a90de5101b315bf0f5f2dc2780cf1f66c42',
+  -                       had: 'otherwise',
+  -                       marks: []
+  -                     },
+  -                     shows: {
+  -                       passage: {
+  -                         document: 'bc6ad68e1efa906b0b97eded6d352a90de5101b315bf0f5f2dc2780cf1f66c42',
+  -                         extent: {
+  -                           kind: 'document',
+  -                           ref: 'all of it'
+  -                         }
+  -                       },
+  -                       text: 'own',
+  -                       words: 'the motion'
+  -                     },
+  -                     sums: null,
+  -                     through: null,
+  -                     votes: {
+  -                       against: {
+  -                         passage: {
+  -                           document: 'bc6ad68e1efa906b0b97eded6d352a90de5101b315bf0f5f2dc2780cf1f66c42',
+  -                           extent: {
+  -                             kind: 'document',
+  -                             ref: 'all of it'
+  -                           }
+  -                         },
+  -                         text: 'own',
+  -                         words: 'noes 4'
+  -                       },
+  -                       inFavor: {
+  -                         passage: {
+  -                           document: 'bc6ad68e1efa906b0b97eded6d352a90de5101b315bf0f5f2dc2780cf1f66c42',
+  -                           extent: {
+  -                             kind: 'document',
+  -                             ref: 'all of it'
+  -                           }
+  -                         },
+  -                         text: 'own',
+  -                         words: 'ayes 5'
+  -                       },
+  -                       present: {
+  -                         passage: {
+  -                           document: 'bc6ad68e1efa906b0b97eded6d352a90de5101b315bf0f5f2dc2780cf1f66c42',
+  -                           extent: {
+  -                             kind: 'document',
+  -                             ref: 'all of it'
+  -                           }
+  -                         },
+  -                         text: 'own',
+  -                         words: 'nine present'
+  -                       }
+  -                     }
+  -                   }
+  -                 ],
+  -                 looks: [
+  -                   {
+  -                     held: [
+  -                       {
+  -                         day: '2026-02-10',
+  -                         named: [
+  -                           {
+  -                             passage: {
+  -                               document: 'bc6ad68e1efa906b0b97eded6d352a90de5101b315bf0f5f2dc2780cf1f66c42',
+  -                               extent: {
+  -                                 kind: 'document',
+  -                                 ref: 'all of it'
+  -                               }
+  -                             },
+  -                             text: 'own',
+  -                             words: 'item 7, 24-118'
+  -                           }
+  -                         ],
+  -                         of: {
+  -                           as: 'minutes',
+  -                           copy: 'B',
+  -                           dated: null,
+  -                           document: 'bc6ad68e1efa906b0b97eded6d352a90de5101b315bf0f5f2dc2780cf1f66c42',
+  -                           had: 'otherwise',
+  -                           marks: []
+  -                         },
+  -                         through: 'whole'
+  -                       }
+  -                     ],
+  -                     listed: [
+  -                       {
+  -                         begins: '2026-01-01',
+  -                         days: [
+  -                           {
+  -                             day: '2026-02-10',
+  -                             read: {
+  -                               passage: {
+  -                                 document: 'e75b45fdc2bfb98d37c9ed3f8e9158b565a3ef7393c0324119daa91c3dbaa11a',
+  -                                 extent: {
+  -                                   kind: 'document',
+  -                                   ref: 'all of it'
+  -                                 }
+  -                               },
+  -                               text: 'own',
+  -                               words: 'meets on the 10th'
+  -                             }
+  -                           },
+  -                           {
+  -                             day: '2026-02-24',
+  -                             read: {
+  -                               passage: {
+  -                                 document: 'e75b45fdc2bfb98d37c9ed3f8e9158b565a3ef7393c0324119daa91c3dbaa11a',
+  -                                 extent: {
+  -                                   kind: 'document',
+  -                                   ref: 'all of it'
+  -                                 }
+  -                               },
+  -                               text: 'own',
+  -                               words: 'meets on the 24th'
+  -                             }
+  -                           }
+  -                         ],
+  -                         of: {
+  -                           as: 'minutes',
+  -                           copy: 'B',
+  -                           dated: null,
+  -                           document: 'e75b45fdc2bfb98d37c9ed3f8e9158b565a3ef7393c0324119daa91c3dbaa11a',
+  -                           had: 'otherwise',
+  -                           marks: []
+  -                         },
+  -                         reaches: '2026-03-31',
+  -                         through: 'unchecked',
+  -                         year: {
+  -                           passage: {
+  -                             document: 'e75b45fdc2bfb98d37c9ed3f8e9158b565a3ef7393c0324119daa91c3dbaa11a',
+  -                             extent: {
+  -                               kind: 'document',
+  -                               ref: 'all of it'
+  -                             }
+  -                           },
+  -                           text: 'own',
+  -                           words: 'Calendar for 2026'
+  -                         }
+  -                       }
+  -                     ],
+  -                     looked: 'looked-1',
+  -                     terms: [
+  -                       {
+  -                         read: {
+  -                           passage: {
+  -                             document: 'e75b45fdc2bfb98d37c9ed3f8e9158b565a3ef7393c0324119daa91c3dbaa11a',
+  -                             extent: {
+  -                               kind: 'document',
+  -                               ref: 'all of it'
+  -                             }
+  -                           },
+  -                           text: 'own',
+  -                           words: '24-118'
+  -                         },
+  -                         term: 'number'
+  -                       }
+  -                     ]
+  -                   }
+  -                 ],
+  -                 question: 'vote'
+  -               }
+  -             ],
+  -             binding: {
+  -               answer: 'binds',
+  -               because: "it is the city's own law",
+  -               body: 'the city'
+  -             },
+  -             by: {
+  -               act: {
+  -                 first: '2026-03-03',
+  -                 last: '2026-03-04'
+  -               },
+  -               actShownBy: [
+  -                 {
+  -                   passage: {
+  -                     document: 'e75b45fdc2bfb98d37c9ed3f8e9158b565a3ef7393c0324119daa91c3dbaa11a',
+  -                     extent: {
+  -                       kind: 'document',
+  -                       ref: 'all of it'
+  -                     }
+  -                   },
+  -                   text: 'own',
+  -                   words: 'signed on the third'
+  -                 }
+  -               ],
+  -               corrected: [
+  -                 '2026-02-16'
+  -               ],
+  -               dated: [
+  -                 {
+  -                   document: 'e75b45fdc2bfb98d37c9ed3f8e9158b565a3ef7393c0324119daa91c3dbaa11a',
+  -                   read: {
+  -                     passage: {
+  -                       document: 'e75b45fdc2bfb98d37c9ed3f8e9158b565a3ef7393c0324119daa91c3dbaa11a',
+  -                       extent: {
+  -                         kind: 'document',
+  -                         ref: 'all of it'
+  -                       }
+  -                     },
+  -                     text: 'own',
+  -                     words: 'dated March 3, 2026'
+  -                   }
+  -                 }
+  -               ],
+  -               level: 'city',
+  -               place: {
+  -                 profile: 'port-ellery',
+  -                 sha256: '2fa6c77ce82fa06cc30d5cc7e388cb282009ea0ad55457f6f70c5fdb7cf4857d'
+  -               }
+  -             },
+  -             citedAs: 'Code, section 12',
+  -             heldIn: [
+  -               {
+  -                 document: 'bc6ad68e1efa906b0b97eded6d352a90de5101b315bf0f5f2dc2780cf1f66c42',
+  -                 extent: {
+  -                   kind: 'document',
+  -                   ref: 'all of it'
+  -                 }
+  -               }
+  -             ],
+  -             inForce: {
+  -               answer: 'in_force',
+  -               because: 'its own text'
+  -             },
+  -             leftOut: [
+  -               {
+  -                 document: 'e75b45fdc2bfb98d37c9ed3f8e9158b565a3ef7393c0324119daa91c3dbaa11a',
+  -                 question: 'vote',
+  -                 says: 'it is on another berth',
+  -                 why: 'another_act'
+  -               }
+  -             ],
+  -             list: {
+  -               list: 'contracts',
+  -               sha256: '1b1054084a2786a33c8a9d7bc73ba3296397707afd03b74c49cb224d638eb176',
+  -               version: 3
+  -             },
+  -             norm: 'LAW-2026-0001-contracts',
+  -             part: {
+  -               key: 'vote',
+  -               notLookedAt: [
+  -                 'who signed',
+  -                 'whether it was filed'
+  -               ],
+  -               speaksOf: 'the vote'
+  -             },
+  -             portion: null,
+  -             questions: [
+  -               {
+  -                 asks: 'Is it over $50,000?',
+  -                 kinds: [
+  -                   {
+  -                     calls: 'the signed contract',
+  -                     document: 'contract'
+  -                   }
+  -                 ],
+  -                 question: 'amount',
+  -                 quotes: [
+  -                   'contract over $50,000'
+  -                 ],
+  -                 record: null,
+  -                 ways: []
+  -               },
+  -               {
+  -                 asks: 'Did the council approve it?',
+  -                 kinds: [
+  -                   {
+  -                     calls: 'the approved minutes',
+  -                     document: 'minutes'
+  -                   }
+  -                 ],
+  -                 question: 'vote',
+  -                 quotes: [],
+  -                 record: 'the approved minutes',
+  -                 ways: []
+  -               },
+  -               {
+  -                 asks: 'Was it by noon?',
+  -                 kinds: [],
+  -                 question: 'hour',
+  -                 quotes: [],
+  -                 record: null,
+  -                 ways: [
+  -                   'by the clock of the clerk',
+  -                   'by the seal'
+  -                 ]
+  -               },
+  -               {
+  -                 asks: 'Was notice given?',
+  -                 kinds: [
+  -                   {
+  -                     calls: 'the approved minutes',
+  -                     document: 'minutes'
+  -                   }
+  -                 ],
+  -                 question: 'notice',
+  -                 quotes: [],
+  -                 record: null,
+  -                 ways: []
+  -               }
+  -             ],
+  -             reaches: [
+  -               {
+  -                 record: 'the approved minutes',
+  -                 to: '2026-03-31'
+  -               }
+  -             ],
+  -             rows: [],
+  -             says: 'The contract is for $72,000. The rule was not followed.',
+  -             stands: {
+  -               binds: {
+  -                 reads: 'not_known',
+  -                 why: 'rule_untold'
+  -               },
+  -               inForce: {
+  -                 reads: 'yes'
+  -               },
+  -               laws: {
+  -                 charter: {
+  -                   reads: 'no'
+  -                 }
+  -               },
+  -               overriding: [
+  -                 {
+  -                   citation: 'Charter, section 3',
+  -                   law: 'charter'
+  -                 }
+  -               ]
+  -             },
+  -             title: 'Contracts',
+  -             words: 'No contract over $50,000 is signed before the council approves it.',
+  -             worked: {
+  -               list: 'contracts',
+  -               method: 'civicsmith-outcome/1',
+  -               reads: [
+  -                 {
+  -                   brought: [],
+  -                   gave: [],
+  -                   handed: [],
+  -                   missing: [],
+  -                   outranked: [
+  -                     'laid-2'
+  -                   ],
+  -                   question: 'amount',
+  -                   reads: 'yes',
+  -                   shown: [
+  -                     {
+  -                       against: {
+  -                         limit: {
+  -                           currency: 'USD',
+  -                           precision: 'exact',
+  -                           sign: '+',
+  -                           value: '50000'
+  -                         }
+  -                       },
+  -                       by: {
+  -                         laid: [
+  -                           'laid-1'
+  -                         ]
+  -                       },
+  -                       day: null,
+  -                       reads: 'yes',
+  -                       value: {
+  -                         figure: {
+  -                           currency: 'USD',
+  -                           precision: 'exact',
+  -                           sign: '+',
+  -                           value: '72000'
+  -                         }
+  -                       }
+  -                     }
+  -                   ],
+  -                   why: []
+  -                 },
+  -                 {
+  -                   brought: [],
+  -                   gave: [
+  -                     {
+  -                       by: 'laid-3',
+  -                       sentences: [],
+  -                       why: 'says_nothing'
+  -                     },
+  -                     {
+  -                       by: 'looked-1',
+  -                       sentences: [],
+  -                       why: 'record_incomplete'
+  -                     }
+  -                   ],
+  -                   handed: [],
+  -                   missing: [
+  -                     '2026-02-24'
+  -                   ],
+  -                   outranked: [],
+  -                   question: 'vote',
+  -                   reads: 'no',
+  -                   shown: [
+  -                     {
+  -                       against: {
+  -                         day: '2026-03-03'
+  -                       },
+  -                       by: {
+  -                         from: '2026-01-03',
+  -                         held: 1,
+  -                         looked: 'looked-1',
+  -                         to: '2026-03-03'
+  -                       },
+  -                       day: null,
+  -                       reads: 'no',
+  -                       value: null
+  -                     },
+  -                     {
+  -                       against: null,
+  -                       by: {
+  -                         keeper: 'laid-4'
+  -                       },
+  -                       day: '2026-02-10',
+  -                       reads: 'no',
+  -                       value: {
+  -                         votes: {
+  -                           against: 4,
+  -                           inFavor: 5,
+  -                           outOf: 9
+  -                         }
+  -                       }
+  -                     }
+  -                   ],
+  -                   why: []
+  -                 },
+  -                 {
+  -                   brought: [],
+  -                   gave: [],
+  -                   handed: [],
+  -                   missing: [],
+  -                   outranked: [],
+  -                   question: 'hour',
+  -                   reads: 'not_known',
+  -                   shown: [],
+  -                   why: [
+  -                     'left_open'
+  -                   ]
+  -                 },
+  -                 {
+  -                   brought: [],
+  -                   gave: [],
+  -                   handed: [],
+  -                   missing: [],
+  -                   outranked: [],
+  -                   question: 'notice',
+  -                   reads: 'not_known',
+  -                   shown: [],
+  -                   why: [
+  -                     'nothing_laid'
+  -                   ]
+  -                 }
+  -               ],
+  -               states: {
+  -                 bothWays: [],
+  -                 compares: null,
+  -                 is: 'not_followed',
+  -                 restsOn: [
+  -                   'in_force',
+  -                   {
+  -                     question: 'amount'
+  -                   }
+  -                 ]
+  -               },
+  -               stood: [
+  -                 {
+  -                   needs: 'in_force',
+  -                   reads: 'yes'
+  -                 },
+  -                 {
+  -                   needs: {
+  -                     law: 'charter'
+  -                   },
+  -                   reads: 'no'
+  -                 }
+  -               ],
+  -               version: 3
+  -             }
+  -           }
+  -         ]
+  -       }
+  -     ],
+  -     edition: 1,
+  -     exclusions: [],
+  -     findings: [
+  -       {
+  -         edition: 1,
+  -         key: 'lease',
+  -         role: 'relied_on',
+  -         sha256: '39ffbade1ade1699ceefb4001bb03a49e40a363d2436c01d33b6eae15541f6f5',
+  -         strength: {
+  -           capture: {
+  -             letter: 'B',
+  -             sourceWithheld: false,
+  -             state: 'graded'
+  -           },
+  -           connection: {
+  -             letter: 'B',
+  -             sourceWithheld: false,
+  -             state: 'graded'
+  -           },
+  -           testimony: {
+  -             letter: null,
+  -             state: 'unrated'
+  -           }
+  -         }
+  -       }
+  -     ],
+  -     format: 'civicsmith-case/1',
+  -     language: 'en',
+  -     lens: {
+  -       fingerprint: '4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945',
+  -       pinsNotAdopted: [],
+  -       sets: [],
+  -       statements: []
+  -     },
+  -     machineDrafts: [],
+  -     materials: [
+  -       {
+  -         archivedCopy: null,
+  -         attestations: [
+  -           {
+  -             at: '2026-09-01T10:00:00Z',
+  -             by: 'project'
+  -           }
+  -         ],
+  -         author: {
+  -           named: 'City Clerk'
+  -         },
+  -         captureGrade: 'B',
+  -         custody: [
+  -           {
+  -             at: '2024-03-04T09:00:00Z',
+  -             did: 'published it',
+  -             who: {
+  -               named: 'City Clerk'
+  -             }
+  -           }
+  -         ],
+  -         cutFromServed: false,
+  -         document: 'INFO-2026-0001-port-minutes',
+  -         is: 'document',
+  -         origin: 'https://example.org/INFO-2026-0001-port-minutes',
+  -         releases: [],
+  -         sealed: false,
+  -         selfAttested: {
+  -           at: '2026-09-01T10:00:00Z',
+  -           by: {
+  -             level: 'name',
+  -             name: 'ana-ruiz'
+  -           },
+  -           reason: "The clerk's page takes no archive"
+  -         },
+  -         sha256: 'bc6ad68e1efa906b0b97eded6d352a90de5101b315bf0f5f2dc2780cf1f66c42',
+  -         source: {
+  -           basis: 'published_it',
+  -           named: 'Port of Oakland'
+  -         },
+  -         text: '30f1b74591de2162898dba7816f7aba29375f4e755bf00e172911d464539ad48',
+  -         title: 'Minutes of the Port Board',
+  -         travels: {
+  -           as: 'whole',
+  -           container: null
+  -         }
+  -       },
+  -       {
+  -         archivedCopy: null,
+  -         attestations: [
+  -           {
+  -             at: '2026-09-01T10:00:00Z',
+  -             by: 'project'
+  -           }
+  -         ],
+  -         author: {
+  -           named: 'Port Counsel'
+  -         },
+  -         captureGrade: 'B',
+  -         custody: [
+  -           {
+  -             at: '2024-03-04T09:00:00Z',
+  -             did: 'published it',
+  -             who: {
+  -               named: 'City Clerk'
+  -             }
+  -           }
+  -         ],
+  -         cutFromServed: false,
+  -         document: 'INFO-2026-0002-port-lease',
+  -         is: 'document',
+  -         origin: 'https://example.org/INFO-2026-0002-port-lease',
+  -         releases: [],
+  -         sealed: false,
+  -         selfAttested: {
+  -           at: '2026-09-01T10:00:00Z',
+  -           by: {
+  -             level: 'name',
+  -             name: 'ana-ruiz'
+  -           },
+  -           reason: "The clerk's page takes no archive"
+  -         },
+  -         sha256: '6416ae629da4209db265b2a395331439cf9d0d4899577ca922dcba9bd91d1839',
+  -         source: {
+  -           basis: 'published_it',
+  -           named: 'Port of Oakland'
+  -         },
+  -         text: '4d2ca867377f21e02b260b7b922ed14a83a995d74e8820ad108dbd25a01107c9',
+  -         title: 'Lease 12',
+  -         travels: {
+  -           as: 'whole',
+  -           container: null
+  -         }
+  -       }
+  -     ],
+  -     method: {
+  -       checks: 'civicsmith-checks/1',
+  -       grading: 'civicsmith-grading/1'
+  -     },
+  -     outcomes: [
+  -       {
+  -         breach: {
+  -           determination: 0,
+  -           norm: 0
+  -         },
+  -         carriedAt: '2026-08-30T10:00:00Z',
+  -         carriedBy: {
+  -           level: 'name',
+  -           name: 'A. Member'
+  -         },
+  -         dated: {
+  -           passage: {
+  -             document: 'bc6ad68e1efa906b0b97eded6d352a90de5101b315bf0f5f2dc2780cf1f66c42',
+  -             extent: {
+  -               kind: 'pdf-page',
+  -               page: 0,
+  -               ref: 'page 1'
+  -             }
+  -           },
+  -           text: 'own',
+  -           words: 'Given on August 4, 2026'
+  -         },
+  -         is: 'undone',
+  -         on: '2026-08-04',
+  -         says: 'The Port canceled the lease',
+  -         shownBy: [
+  -           {
+  -             material: 'bc6ad68e1efa906b0b97eded6d352a90de5101b315bf0f5f2dc2780cf1f66c42',
+  -             to: 'material'
+  -           }
+  -         ],
+  -         shows: {
+  -           passage: {
+  -             document: 'bc6ad68e1efa906b0b97eded6d352a90de5101b315bf0f5f2dc2780cf1f66c42',
+  -             extent: {
+  -               kind: 'pdf-page',
+  -               page: 4,
+  -               ref: 'page 5'
+  -             }
+  -           },
+  -           text: 'own',
+  -           words: 'The lease of pier four is canceled'
+  -         }
+  -       }
+  -     ],
+  -     people: [],
+  -     preparedAt: '2026-09-01T10:00:00Z',
+  -     previous: null,
+  -     project: 'PROJ-2026-4k7m2p9qa3xtn6bw',
+  -     publisher: {
+  -       level: 'name',
+  -       name: 'ana-ruiz'
+  -     },
+  -     relatedWork: [],
+  -     risk: 'undetermined',
+  -     searched: {
+  -       at: '2026-09-01T10:00:00Z',
+  -       levels: {
+  -         content: {
+  -           lastLooked: '2026-09-01T10:00:00Z',
+  -           looked: 2,
+  -           neverLooked: 0,
+  -           outcome: 'searched',
+  -           subjects: 2,
+  -           undetermined: 0,
+  -           unidentified: 0
+  -         },
+  -         documents: {
+  -           lastLooked: '2026-09-01T10:00:00Z',
+  -           looked: 2,
+  -           neverLooked: 0,
+  -           outcome: 'searched',
+  -           subjects: 2,
+  -           undetermined: 0,
+  -           unidentified: 0
+  -         },
+  -         internet: {
+  -           lastLooked: null,
+  -           looked: 0,
+  -           neverLooked: 1,
+  -           outcome: 'never_looked',
+  -           subjects: 1,
+  -           undetermined: 0,
+  -           unidentified: 0
+  -         },
+  -         meaning: {
+  -           lastLooked: null,
+  -           looked: 0,
+  -           neverLooked: 1,
+  -           outcome: 'never_looked',
+  -           subjects: 1,
+  -           undetermined: 0,
+  -           unidentified: 0
+  -         }
+  -       },
+  -       looks: []
+  -     },
+  -     stakes: {
+  -       matter: null,
+  -       team: null
+  -     },
+  -     statementWriter: {
+  -       by: {
+  -         level: 'name',
+  -         name: 'ana-ruiz'
+  -       },
+  -       from: 'draft'
+  -     },
+  -     statements: {
+  -       acknowledgment: [
+  -         {
+  -           as: 'own_reason',
+  -           cites: [],
+  -           text: 'We went in expecting carelessness.'
+  -         }
+  -       ],
+  -       left_out: [
+  -         {
+  -           as: 'own_reason',
+  -           cites: [],
+  -           text: 'We left out what others told us and we could not check.'
+  -         }
+  -       ],
+  -       says: [
+  -         {
+  -           as: 'fact',
+  -           cites: [
+  -             {
+  -               finding: 'lease',
+  -               to: 'finding'
+  -             }
+  -           ],
+  -           text: 'The lease was approved without a vote.'
+  -         }
+  -       ],
+  -       scope: [
+  -         {
+  -           as: 'own_reason',
+  -           cites: [],
+  -           text: 'It covers one lease.'
+  -         }
+  -       ],
+  -       what_changed: [],
+  -       why_this_subject: [
+  -         {
+  -           as: 'own_reason',
+  -           cites: [],
+  -           text: 'Nobody else was looking at it.'
+  -         }
+  -       ]
+  -     },
+  -     team: {
+  -       address: 'https://example.org/harbor-watch',
+  -       slug: 'harbor-watch'
+  -     },
+  -     thinking: [],
+  -     ties: [
+  -       {
+  -         at: '2026-09-01T10:00:00Z',
+  -         by: {
+  -           level: 'name',
+  -           name: 'ana-ruiz'
+  -         },
+  -         signs: true,
+  -         ties: []
+  -       }
+  -     ],
+  -     timeline: {
+  -       theyDid: [],
+  -       weDid: []
+  -     },
+  -     title: 'The harbor lease'
+  -   }
+    }
+  
+      at TestContext.<anonymous> (file:///home/user/br-case-holds/packages/slice/case-document/test/undone.test.ts:48:10)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1047:25)
+      at Test.start (node:internal/test_runner/test:944:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { ok: false, code: 'case_malformed', at: 'outcomes[0].carriedBy.name' },
+    expected: { ok: true, value: { format: 'civicsmith-case/1', language: 'en', method: [Object], team: [Object], case: 'CASE-2026-0001-harbor-lease', edition: 1, project: 'PROJ-2026-4k7m2p9qa3xtn6bw', title: 'The harbor lease', addressed: [Object], area: 'Port and harbor', risk: 'undetermined', stakes: [Object], relatedWork: [], previous: null, publisher: [Object], preparedAt: '2026-09-01T10:00:00Z', statementWriter: [Object], acknowledgments: [Object], statements: [Object], account: [Array], machineDrafts: [], exclusions: [], bar: [Object], findings: [Array], chain: [Array], materials: [Array], calculations: [], searched: [Object], timeline: [Object], actions: [], determinations: [Array], outcomes: [Array], lens: [Object], contradictions: [], people: [], ties: [Array], comments: [], thinking: [] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at test/undone.test.ts:72:1
+✖ without its document's words or their day, or with another field, it is refused by its place (10.610726ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    [
+      'case_malformed',
+  +   'outcomes[0].carriedBy.name'
+  -   'outcomes[0].shows'
+    ]
+  
+      at TestContext.<anonymous> (file:///home/user/br-case-holds/packages/slice/case-document/test/undone.test.ts:87:12)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1047:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+      at Test.postRun (node:internal/test_runner/test:1173:19)
+      at Test.run (node:internal/test_runner/test:1101:12)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ 'case_malformed', 'outcomes[0].carriedBy.name' ],
+    expected: [ 'case_malformed', 'outcomes[0].shows' ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+FAILED: packages/slice/case-document/test/undone.test.ts
+ ELIFECYCLE  Command failed with exit code 1.

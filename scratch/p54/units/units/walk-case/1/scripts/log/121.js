@@ -1,0 +1,1 @@
+const ann=await who("ann"); await gave(ann,"sfmwetny4id1eh5m",/^Somebody your team has no page for yet/,null,"The Town Clerk's office handed it over."); say((await ann.pressable()).split("\n").filter(x=>/source/i.test(x)).join("\n")); const t=flat(await ann.words()); const i=t.indexOf("THE RECORD OF THIS COPY"); say(t.slice(i,i+900));

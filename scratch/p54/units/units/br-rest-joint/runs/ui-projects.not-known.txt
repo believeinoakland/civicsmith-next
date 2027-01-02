@@ -1,0 +1,22 @@
+(node:30954) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-rest-joint
+> node --no-warnings tools/build-cache/src/cli.ts once test/not-known.test.ts
+
+✔ the goals an objective serves stand under their heading, and the team's others apart from them (8.221189ms)
+✔ what an objective is to establish is its own words, on its page and in its part of the project's (4.902343ms)
+✔ where something of a list is withheld, it isn't said to hold nothing (5.72059ms)
+✔ a tie that a member told the project of is shown to those in it, under the credit its member chose (8.636773ms)
+✔ where the objective names nobody the project says what a timeline needs, and leads there (5.23239ms)
+✔ a theme that has the name written for a new one is shown with its test, and hinders nothing (1.662932ms)
+✔ the day in an item's sentence on a project's dashboard is written out (13.957151ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 7
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 553.581778
+ran and passed: packages/ui/projects/test/not-known.test.ts

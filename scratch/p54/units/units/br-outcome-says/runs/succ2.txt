@@ -1,0 +1,19 @@
+(node:24503) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-outcome-says
+> node --no-warnings tools/build-cache/src/cli.ts once test/withdrawn.test.ts
+
+▶ withdrawn.cases.ts
+  ✔ an act whose event was withdrawn is in no case, and each owner is told that, whether or not a hidden paper holds the event (7547.202455ms)
+  ✔ a breach is in no case while the event behind its undoing is withdrawn, whoever still holds that, and is stated without it once the link was ended (14309.143283ms)
+✔ withdrawn.cases.ts (23791.500524ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 24128.426494
+ran and passed: packages/slice/success-records/test/withdrawn.test.ts

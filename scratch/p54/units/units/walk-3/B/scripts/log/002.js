@@ -1,0 +1,1 @@
+const ann=await who("ann"); await ann.go("/app/start-action/"+P); await sel(ann,"What kind of action",{label:"complaint under the bylaws"}); await slow(ann,1000); await main(ann,"What kind",3500); await fields(ann,"What kind",3500); say(await ann.shot("01-start"));

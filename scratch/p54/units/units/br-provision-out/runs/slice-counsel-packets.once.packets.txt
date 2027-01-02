@@ -1,0 +1,33 @@
+(node:23569) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-provision-out
+> node --no-warnings tools/build-cache/src/cli.ts once test/packets.test.ts
+
+▶ packets.cases.ts
+  ✔ a packet for a claim holds each matter as it stands, what these rest on, the deadlines and what it must disclose (4356.193284ms)
+  ✔ a packet for the defense holds each statement challenged with the finding as published, and the pressure received (2683.808887ms)
+  ✔ a packet for an action follows its risk, its stake and its venue, and a briefing by a template is read anew (4471.216239ms)
+  ✔ a member's own words that say whether a rule was followed are refused wherever they stand, but for what is quoted (6723.948557ms)
+  ✔ a packet is known only to whoever sees what every version is about, and answers anybody else as one never made (10994.991658ms)
+  ✔ a published case opens no packet, a counsel matter's packets are marked so, and a file is for who joined (6686.295223ms)
+  ✔ whoever may not see all a version draws on has its head, and no file; and it rests on the documents it shows (2608.195509ms)
+  ✔ what a packet states is judged part by part, and of two versions made over one the second is refused (5668.308575ms)
+  ✔ what a version pins that was purged is left out and said to be, and whoever could see it still knows of the packet (3241.938256ms)
+  ✔ a finding held is known by its question: hidden it hides the packet that challenges it, and purged it is gone (12744.811058ms)
+  ✔ a day moved by a document that is hidden from a member moves no packet for them (15568.454664ms)
+  ✔ an outcome that comes to be another moves a packet, by its determination or a statement, for whoever may see it alone (14593.734565ms)
+  ✔ Civicsmith's own statement stands in a packet whole, on its page and in its file, and moves it when its words do (17546.624236ms)
+  ✔ where there is no statement to give, the page says why and the file only that there is none, and one withheld keeps the file back (8873.438558ms)
+  ✔ a briefing is looked through with its blanks, its file says of none why it is empty, and one removed is gone (3739.19961ms)
+  ✔ the reason a packet is made for takes no mark of a machine's draft, and its briefing does (2670.024799ms)
+✔ packets.cases.ts (125475.46443ms)
+ℹ tests 17
+ℹ suites 0
+ℹ pass 17
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 125822.704228
+ran and passed: packages/slice/counsel-packets/test/packets.test.ts

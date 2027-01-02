@@ -1,0 +1,17 @@
+(node:31041) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-case-words
+> node --no-warnings tools/build-cache/src/cli.ts once test/meant.test.ts
+
+✔ of conflicts of two passages in the same words, a disclosure is of the one whose place it cites (5.141396ms)
+✔ a disclosure is of a conflict whose passage went with a letter's file, by the name that stands for it since (0.948948ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 816.691558
+ran and passed: packages/slice/docket-signing/test/meant.test.ts

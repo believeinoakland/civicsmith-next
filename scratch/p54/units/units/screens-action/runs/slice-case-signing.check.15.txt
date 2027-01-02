@@ -1,0 +1,10 @@
+(node:4389) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ check /home/user/ui-action
+> node --no-warnings tools/build-cache/src/cli.ts check packages/slice/case-signing
+
+STOPPED before anything ran: main has changed what these rest on, so they would run again: @civicsmith/slice-case-signing#test:beside, @civicsmith/slice-case-signing#test:publishing
+Take main in first: git merge origin/main. To test what stands here all the same: --behind-main
+@civicsmith/slice-case-signing#test: 1 of 1 test files had passed before by themselves, 0 ran
+ ELIFECYCLE  Command failed with exit code 1.

@@ -1,0 +1,38 @@
+(node:14784) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-joint-38
+> node --no-warnings tools/build-cache/src/cli.ts once test/stale-sight.test.ts
+
+▶ stale-sight.cases.ts
+  ✖ a calculation gone stale is a cause to each from the day on which it was so for them, and is looked for in all (5172.017186ms)
+✖ stale-sight.cases.ts (8153.502973ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 0
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 8709.564848
+
+✖ failing tests:
+
+test at ../../../tools/workers-test/suite.ts:124:17
+✖ a calculation gone stale is a cause to each from the day on which it was so for them, and is looked for in all (5172.017186ms)
+  Error [AssertionError]: cite_leg refused with {"ok":false,"code":"target_limited","items":["CALC-2026-i8w85anyx8gqlzs8"]}
+      at test/workers/using.ts:76:46
+      at test/workers/support.ts:32:3
+      at test/workers/stale-sight.cases.ts:79:9
+      at test/workers/stale-sight.cases.ts:108:21
+      at ../../../tools/workers-test/cases.ts:36:9 {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    operator: 'fail',
+    diff: 'simple',
+    durableObjectId: '6cb4d2ef9a165367db13bf6826a3c82c7c1d06819193d40426ca04f55ea7ac1a',
+    remote: true,
+    [cause]: undefined
+  }
+FAILED: packages/slice/reevaluation/test/stale-sight.test.ts
+ ELIFECYCLE  Command failed with exit code 1.

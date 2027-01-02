@@ -1,0 +1,1 @@
+const ann=await who("ann"); await ann.go(Q2); await vis(ann,/^Read my answers back/).catch(()=>0); await ann.go("/app/project/"+P); await links(ann,/money|alcul/i); await ann.go("/app/money"); await main(ann,"",1800); await links(ann,/^(button|summary)/);

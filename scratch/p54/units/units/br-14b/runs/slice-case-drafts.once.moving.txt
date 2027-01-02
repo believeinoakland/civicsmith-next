@@ -1,0 +1,25 @@
+(node:19003) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-14b
+> node --no-warnings tools/build-cache/src/cli.ts once test/moving.test.ts
+
+▶ moving.cases.ts
+  ✔ moving a draft ends its links for good, and what it left out has a new stamp, though it is moved back (1777.274264ms)
+  ✔ a case of another project is one not held, for a draft begun or moved (1172.121586ms)
+  ✔ a draft set aside is kept with its links ended, refuses what would change it, and is taken up as it was (1109.626093ms)
+  ✔ the next edition's draft begins with the last one's findings, title, addressee, area, works and scope alone (1284.243768ms)
+  ✔ the next edition's draft has the scope with its cites though the signing stopped before it closed the draft (1297.424822ms)
+  ✔ a draft is closed by the edition published from it, and one beside it is for the edition after (1198.380534ms)
+  ✔ an owner names a draft for the edition it stands for and no other, and the last naming alone stands (1197.490823ms)
+  ✔ what every act on a draft needs is what the act is refused for as the draft stands (1236.51527ms)
+✔ moving.cases.ts (13005.920436ms)
+ℹ tests 9
+ℹ suites 0
+ℹ pass 9
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 13437.944457
+ran and passed: packages/slice/case-drafts/test/moving.test.ts

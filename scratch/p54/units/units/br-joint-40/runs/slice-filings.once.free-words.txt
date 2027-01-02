@@ -1,0 +1,20 @@
+(node:17094) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-joint-40
+> node --no-warnings tools/build-cache/src/cli.ts once test/free-words.test.ts
+
+▶ free-words.cases.ts
+  ✔ why an AI pointed a sentence out is told by all that its run had read, goes with that, and the sentence stays pointed out (3213.418664ms)
+  ✔ why an AI pointed a sentence out is removed by nobody who isn't told it, nor are they told whether it stands (2828.67546ms)
+  ✔ why an AI pointed a sentence out is kept from an expunging as confidential while a hold stands anywhere in the team (2796.122248ms)
+✔ free-words.cases.ts (11675.936162ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 12098.619468
+ran and passed: packages/slice/filings/test/free-words.test.ts

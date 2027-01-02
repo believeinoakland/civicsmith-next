@@ -1,0 +1,17 @@
+(node:7483) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-case-holds
+> node --no-warnings tools/build-cache/src/cli.ts once test/held-to.test.ts
+
+✔ a case says beside a calculation's period what was counted that doesn't lie within it, or isn't known to (36.658288ms)
+✔ the days that another calculation is named for are taken for no more than that, and a shorter period that was asked is said (12.108011ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1074.286825
+ran and passed: packages/slice/case-document/test/held-to.test.ts

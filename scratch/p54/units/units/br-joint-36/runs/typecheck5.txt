@@ -1,0 +1,13 @@
+(node:6805) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ typecheck /home/user/br-joint-36
+> node --no-warnings tools/build-cache/src/cli.ts run typecheck
+
+Passed: 223 tasks in 3.6 minutes
+  124 had passed before (0 from the shared cache, 124 from this machine's)
+  99 ran, 0 failed
+  slowest: @civicsmith/slice-import-keeping#typecheck 20 s, @civicsmith/world-following#typecheck 20 s, @civicsmith/slice-docket-signing#typecheck 19 s, @civicsmith/slice-contradiction-acts#typecheck 18 s, @civicsmith/slice-review-copies#typecheck 16 s, @civicsmith/slice-watches#typecheck 16 s, @civicsmith/slice-determinations#typecheck 16 s, @civicsmith/slice-case-drafts#typecheck 15 s
+  87 new passes kept for everyone, by Cloudflare's API
+  the shared cache failed 2 times while the tests ran (The operation was aborted due to timeout); before that it had answered for all of them
+  the whole output: .turbo/check-1798609237069.log

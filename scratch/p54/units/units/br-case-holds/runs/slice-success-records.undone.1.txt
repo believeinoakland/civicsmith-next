@@ -1,0 +1,22 @@
+(node:10863) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-case-holds
+> node --no-warnings tools/build-cache/src/cli.ts once test/undone.test.ts
+
+▶ undone.cases.ts
+  ✔ an act undone is stated by the words and the day of the office's document, which comes along by itself (8566.81039ms)
+  ✔ where its document can't go, or a copy covers its day, the case says nothing of it and states the breach all the same (11135.736725ms)
+  ✔ once its document is gone for good a held case is void, and its owner is told that nothing shows the outcome any more (8151.26076ms)
+  ✔ a harm shown only by the letter that undid the act goes with that letter, and falls with it (11214.618227ms)
+  ✔ an outcome that nothing in the case shows brings none of the papers of its breach (9975.152673ms)
+✔ undone.cases.ts (51194.650029ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 51552.261121
+ran and passed: packages/slice/success-records/test/undone.test.ts

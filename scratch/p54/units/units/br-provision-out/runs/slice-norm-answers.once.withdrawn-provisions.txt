@@ -1,0 +1,21 @@
+(node:20566) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-provision-out
+> node --no-warnings tools/build-cache/src/cli.ts once test/withdrawn-provisions.test.ts
+
+▶ withdrawn-provisions.cases.ts
+  ✔ an outcome by a provision that is withdrawn goes at once and stays in its history, and is there again once the same words are (4346.995038ms)
+  ✔ a provision that is overridden isn't said to have stood once it is withdrawn, nor to be displaced for certain by one that is (4063.787231ms)
+  ✔ one of a rule whose end nothing states isn't said to have stood by an override either; and where its own paper doesn't count, that it was withdrawn isn't told (3006.028368ms)
+  ✔ that a provision read here was withdrawn is told to nobody who may not see all that it names (2539.14887ms)
+✔ withdrawn-provisions.cases.ts (16406.949233ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 16808.852435
+ran and passed: packages/slice/norm-answers/test/withdrawn-provisions.test.ts

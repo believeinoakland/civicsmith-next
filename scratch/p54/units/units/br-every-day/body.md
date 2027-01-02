@@ -1,0 +1,13 @@
+**How a rule stood is asked on every day of the act on which it may turn**
+
+Of an act known only to a month or a year, whether its rule was in force, or another applied in its place, was asked on the first and the last day alone. A rule overridden from April to June read firmly in force "in 2024", and the office could be said not to have followed it. It is asked now on each day on which that may turn, and is not known where two days differ. No such day, nor how many there are, is kept, logged or shown.
+
+- `slice/norm-answers`: the rule, what overrode it, and the other laws of its list. Two flaws besides: a portion's own repeal is no longer lost where another paper doesn't count in the project; and an override displaces a rule only for an office that the overriding norm binds. Where nobody recorded whether it does, that isn't known, and the outcome is undetermined. A portion that was renumbered isn't read as ended either where another paper doesn't count (item 1266).
+- An order that displaces a rule is itself judged by what counts in the project, its own repeal too, and a section that went on elsewhere as the whole law ended isn't read as ended (both in `slice/norm-answers`).
+- `slice/success-records`: what stood only between the two days is among what a determination rests on. Of a portion, so is what was done to one that holds it or lies in it, as the repeal of section 5 for 5(a), and not what was done to section 6 (`portionRelation`, item 1266); and, where the answer names another version, what overrides or ends the same portion there.
+- `slice/determinations`: a record that told of a day between, taken back and entered anew, voids a held check. A rule named by a portion is marked as changed once one that holds it, or lies in it, is amended, repealed or overridden, or the day of an amendment or a repeal moves, and never for one beside it. Where the numbering doesn't settle whether one lies in the other, it is marked. Its contract is 1.5 KB shorter, in comments alone.
+- `ui/matter`: the form no longer keeps back a rule since another overrode it by its own answer; it says that this holds where that one applies to the office, and the program tells when it is asked.
+
+A reading, not Bob's words, for Arch: what a member is shown as the norm's own answer (`NormThen`) still says "overridden", whomever the overriding policy binds, while the outcome beside it goes by the office.
+
+It closes `nhqchj493`. `n98e54kzd` stays open until `substrate/norm-binding` gives the days on which a law that imposes a rule was in force. `nh6e832yy` stays open too: a repeal of section 5 doesn't end 5(a) in the answers yet, which `substrate/norms` gives.

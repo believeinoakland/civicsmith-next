@@ -1,0 +1,2 @@
+const b=await who("ben"); await b.go("/app/projects"); await b.press("Pier 7"); await b.press("The assistant"); await askit(b,"Was the gate locked, and what did the harbour hand say?",2500); await dock(b,2200); await b.shot("l1-before",true); await dbtn(b,"Start"); await waitrun(b); say((await b.page.evaluate("document.querySelector('aside.cs-dock').innerText")).replace(/\s*\n\s*/g," | ").slice(0,1800)); await b.shot("l1-answer",true); 
+await b.go("/app/home"); say("outside project:",(await b.pressable()).split("\n").filter(x=>/ssistant/.test(x)).join(";"));

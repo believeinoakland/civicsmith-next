@@ -1,0 +1,22 @@
+(node:22360) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-14b
+> node --no-warnings tools/build-cache/src/cli.ts once test/duty-ended.test.ts
+
+▶ duty-ended.cases.ts
+  ✔ a cited duty whose law had ended says so and on what day, and which document of the case shows it (5275.142978ms)
+  ✔ what shows it is named as left out where the case doesn't carry it, and once that is gone the case stands no more (5594.95406ms)
+  ✔ a copy for review says only that something was left out, where nobody looked through the paper that shows the end (4924.845658ms)
+  ✔ where its title has a name kept inside the case says only that something was left out, and its owner what that is (4654.280743ms)
+  ✔ of an end that only a paper limited to another project shows nothing is said, to its owner neither (5108.18137ms)
+✔ duty-ended.cases.ts (27915.695539ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 28299.358819
+ran and passed: packages/slice/case-checks/test/duty-ended.test.ts

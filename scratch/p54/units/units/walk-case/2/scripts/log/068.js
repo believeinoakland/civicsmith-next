@@ -1,0 +1,1 @@
+const ann=await who("ann"); await ann.go(TL); await slow(ann,1500); await main(ann,null,900); await ann.go("/app/timeline/EVT-2027-plf89ffn04ti9ue1"); await slow(ann,1500); await main(ann,null,1200); say((await ann.pressable()).split("\n").slice(9).join("\n").slice(0,900));

@@ -1,0 +1,29 @@
+(node:24537) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ check /home/user/br-joint-40
+> node --no-warnings tools/build-cache/src/cli.ts check packages/substrate/obligations
+
+ran and passed: packages/substrate/obligations/test/displaced.test.ts
+ran and passed: packages/substrate/obligations/test/ahead.test.ts
+ran and passed: packages/substrate/obligations/test/doubted.test.ts
+ran and passed: packages/substrate/obligations/test/imposed.test.ts
+ran and passed: packages/substrate/obligations/test/force-days.test.ts
+ran and passed: packages/substrate/obligations/test/matched.test.ts
+ran and passed: packages/substrate/obligations/test/passed-over.test.ts
+ran and passed: packages/substrate/obligations/test/readings.test.ts
+ran and passed: packages/substrate/obligations/test/rule-stands.test.ts
+ran and passed: packages/substrate/obligations/test/shapes.test.ts
+ran and passed: packages/substrate/obligations/test/seen.test.ts
+ran and passed: packages/substrate/obligations/test/taken-back.test.ts
+ran and passed: packages/substrate/obligations/test/source-said.test.ts
+ran and passed: packages/substrate/obligations/test/words.test.ts
+ran and passed: packages/substrate/obligations/test/workers.test.ts
+Passed: 37 tasks in 0.0 minutes
+  37 had passed before (0 from the shared cache, 37 from this machine's)
+  0 ran, 0 failed
+  17 new passes kept for everyone, by Cloudflare's API
+  @civicsmith/substrate-obligations#test: 2 of 17 test files had passed before by themselves, 15 ran
+  the shared cache failed 3 times while the tests ran (it answered 429); before that it had answered for all of them
+  @civicsmith/dist-installer is never kept, since it reads what it doesn't declare: packages/dist/installer/test/dockerfile.test.ts reads packages/fleet: name it in the inputs of "test" in packages/dist/installer/turbo.json, as "$TURBO_ROOT$/packages/fleet"
+  the whole output: .turbo/check-1798736096751.log

@@ -1,0 +1,18 @@
+(node:14018) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-signed
+> node --no-warnings tools/build-cache/src/cli.ts once test/undone-day.test.ts
+
+✔ the words on an act undone may give its day, however its document writes that, and no other (225.508978ms)
+✔ a name that the case gives nowhere is still refused, and so is a day that a machine alone read (11.176529ms)
+✔ a document laid before a question holds the day that its own words give it, unless a machine alone read them (3.777615ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1662.493254
+ran and passed: packages/slice/case-judging/test/undone-day.test.ts

@@ -1,0 +1,19 @@
+(node:7605) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-p1-u7
+> node --no-warnings tools/build-cache/src/cli.ts once test/listed-back.test.ts
+
+✔ a filing whose entry was taken back is listed again, declined, changed or taken back, and one that stands isn't (4.318127ms)
+✔ an entry that an owner is to sign stands in plain words above its exact text (1.636284ms)
+✔ a filing from nobody is called by its kind once, with its own words, and one from somebody by both (3.904766ms)
+✔ two documents fetched from one address are told apart by when each came in (0.335983ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1585.943702
+ran and passed: packages/ui/case/test/listed-back.test.ts

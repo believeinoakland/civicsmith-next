@@ -1,0 +1,4 @@
+const fay=await who("fay"), ann=await who("ann"), sol=await who("sol"); for (const n of ["ann","sol"]){ await fay.go("/app/members/"+n); await vis(fay,/^Approve this key/); await fay.page.getByLabel("Your password").first().fill(PW); await conf(fay); await slow(fay,2000); await grep(fay,/Signing keys/g,0,250,1);}
+await ann.go(PUB); await slow(ann,3000); await prep(ann); await ann.go(PUB); await slow(ann,3000); await cut(ann,"SIGN AND PUBLISH",null,400);
+await sol.go("/app/queue"); await grep(sol,/agree to|asked to/gi,60,200,2);
+await sol.go(PUB); await slow(sol,4000); await vis(sol,/^Read the whole page/).catch(()=>say("no read")); await cut(sol,"AS A STRANGER WILL SEE IT","WHAT THE OWNERS SAY",1200); await vis(sol,/^Agree to this case/); await conf(sol); await slow(sol,2500); await cut(sol,"WHAT THE OWNERS SAY",null,300);

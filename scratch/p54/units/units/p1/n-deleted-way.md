@@ -1,0 +1,5 @@
+**Weight 3.** Found by reading, on claude/br-p1-u7 (P1, read-u7), 1 January 2027; not tried.
+
+Where a document keeps a rule out of a case, Case tells the owner why and leads to the document's own page, since it is seen to there (ui/case src/rules-told.ts, `not_publishable`, `cannotGo`). Of the reason `deleted_for_cause` that isn't so: what can be done is to let the document in again, with a reason (`letMaterialIn` of slice/docket-signing, `xxcn1b`), and that act stands at the deletion's entry on the docket of the case it was deleted from (ui/case src/docket-listed.ts, `mayLetIn`). The document's page has nothing of it, and the reason names no entry. So the owner is led to a page on which nothing can be done.
+
+Should: with `deleted_for_cause`, the entry by which it was deleted, to an owner who may see it (slice/case-checks src/settling.ts has it by `unlawfulOver`), and a way there in ui/case; to whoever may not see that entry, that only an owner of the case it was deleted from can let it in again.

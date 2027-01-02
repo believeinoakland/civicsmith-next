@@ -1,0 +1,55 @@
+(node:25235) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-joint-37
+> node --no-warnings tools/build-cache/src/cli.ts once test/program.test.ts
+
+▶ program.cases.ts
+  ✔ every package starts, every table that travels is read, every one that leaves locked is locked and every one made from others is made again (5465.053822ms)
+{"event":"started","build":"cases","milliseconds":4653}
+NOSENTRY SQLite alarm handler canceled with requestScheduledAlarm.; scheduledTime = 1798615562.545s; localAlarmState.orDefault(kj::UNIX_EPOCH) = 1798616400s; actorId = c694d5c41d35cc9fcdbfd99574d6b5149fcf32bbc232a37fd44f8dc5af2c036d
+  ✔ a request is held to its form, its size and its own site before any package is asked (5120.959443ms)
+{"event":"started","build":"cases","milliseconds":4626}
+{"event":"started","build":"cases","milliseconds":4711}
+  ✔ while a copy is written every call of the package that puts it back is answered, and no other (37114.838896ms)
+  ✔ another team's edition is given to a frame and to a member alone, and a page written here is styled and runs nothing (4702.066748ms)
+  ✔ each request with no credential, or one that is none, is counted once at every address of the program's own (4611.14736ms)
+{"event":"started","build":"cases","milliseconds":4711}
+  ✔ a document's task reaches a member's feed under the questions that rest on it (5595.80467ms)
+{"event":"started","build":"cases","milliseconds":5358}
+  ✔ a passage goes from a letter that the team sent once its own document is expunged (8167.519941ms)
+{"event":"started","build":"cases","milliseconds":5459}
+  ✔ an office is part of a city between the days of two lists, one of them read of an office since corrected to it (13226.745419ms)
+{"event":"started","build":"cases","milliseconds":5773}
+  ✔ with no AI connected, work asked for stands in the queue of the member who asked, who does it by hand and marks it done, or of whoever joined its project and has it (12213.316875ms)
+{"event":"started","build":"cases","milliseconds":5399}
+  ✔ a question is marked and flagged, and a change of its words is told to the member who marked it alone (5676.95235ms)
+{"event":"started","build":"cases","milliseconds":5277}
+  ✔ a name read in limited material, but that of a government, tells its holder alone of a discoverable project's question, and of no hidden one (8483.333862ms)
+{"event":"started","build":"cases","milliseconds":5320}
+  ✔ a register that a member names at the federal commission's site is under the federal limit, whatever the team's profiles state (5442.84554ms)
+  ✔ a published file is given with the cases of which something later may be missing, and without the header where none is (33.588957ms)
+{"event":"not_started","build":"cases","code":"app/plane: refused at start: source_key_malformed","error":"Error","at":["    at kept14 (file:///home/user/br-joint-37/packages/app/plane/script.js:462475:9)","    at compose4 (file:///home/user/br-joint-37/packages/app/plane/script.js:466086:3)","    at async file:///home/user/br-joint-37/packages/app/plane/script.js:468729:26","    at async started2 (file:///home/user/br-joint-37/packages/app/plane/script.js:468958:3)","    at async a program missing what it needs to start says so to every request, and changes nothing (file:///home/user/br-joint-37/packages/app/plane/script.js:469846:41)","    at async Cases.run (file:///home/user/br-joint-37/packages/app/plane/script.js:165728:9)"]}
+{"event":"not_started","build":"cases","code":"app/plane: refused at start: seal_key_missing","error":"Error","at":["    at kept14 (file:///home/user/br-joint-37/packages/app/plane/script.js:462475:9)","    at compose4 (file:///home/user/br-joint-37/packages/app/plane/script.js:466058:75)","    at file:///home/user/br-joint-37/packages/app/plane/script.js:468729:32","    at Object.blockConcurrencyWhile (file:///home/user/br-joint-37/packages/app/plane/script.js:468953:19)","    at #start (file:///home/user/br-joint-37/packages/app/plane/script.js:468726:36)","    at new Store (file:///home/user/br-joint-37/packages/app/plane/script.js:468722:21)","    at started2 (file:///home/user/br-joint-37/packages/app/plane/script.js:468957:17)","    at a program missing what it needs to start says so to every request, and changes nothing (file:///home/user/br-joint-37/packages/app/plane/script.js:469854:27)"]}
+{"event":"not_started","build":"cases","code":"app/plane: refused at start: seal_key_missing","error":"Error","at":["    at kept14 (file:///home/user/br-joint-37/packages/app/plane/script.js:462475:9)","    at compose4 (file:///home/user/br-joint-37/packages/app/plane/script.js:466058:75)","    at file:///home/user/br-joint-37/packages/app/plane/script.js:468729:32","    at Object.blockConcurrencyWhile (file:///home/user/br-joint-37/packages/app/plane/script.js:468953:19)","    at #start (file:///home/user/br-joint-37/packages/app/plane/script.js:468726:36)","    at new Store (file:///home/user/br-joint-37/packages/app/plane/script.js:468722:21)","    at started2 (file:///home/user/br-joint-37/packages/app/plane/script.js:468957:17)","    at a program missing what it needs to start says so to every request, and changes nothing (file:///home/user/br-joint-37/packages/app/plane/script.js:469854:27)"]}
+{"event":"not_started","build":"cases","code":"app/plane: refused at start: seal_key_missing","error":"Error","at":["    at kept14 (file:///home/user/br-joint-37/packages/app/plane/script.js:462475:9)","    at compose4 (file:///home/user/br-joint-37/packages/app/plane/script.js:466058:75)","    at file:///home/user/br-joint-37/packages/app/plane/script.js:468729:32","    at Object.blockConcurrencyWhile (file:///home/user/br-joint-37/packages/app/plane/script.js:468953:19)","    at #start (file:///home/user/br-joint-37/packages/app/plane/script.js:468726:36)","    at new Store (file:///home/user/br-joint-37/packages/app/plane/script.js:468722:21)","    at started2 (file:///home/user/br-joint-37/packages/app/plane/script.js:468957:17)","    at a program missing what it needs to start says so to every request, and changes nothing (file:///home/user/br-joint-37/packages/app/plane/script.js:469854:27)"]}
+  ✔ a program missing what it needs to start says so to every request, and changes nothing (5495.010744ms)
+{"event":"not_started","build":"cases","code":null,"error":"Error","at":["    at Proxy.<anonymous> (file:///home/user/br-joint-37/packages/app/plane/script.js:469864:75)","    at bindKernel (file:///home/user/br-joint-37/packages/app/plane/script.js:462493:19)","    at compose4 (file:///home/user/br-joint-37/packages/app/plane/script.js:466061:24)","    at file:///home/user/br-joint-37/packages/app/plane/script.js:468729:32","    at Object.blockConcurrencyWhile (file:///home/user/br-joint-37/packages/app/plane/script.js:468953:19)","    at #start (file:///home/user/br-joint-37/packages/app/plane/script.js:468726:36)","    at new Store (file:///home/user/br-joint-37/packages/app/plane/script.js:468722:21)","    at started2 (file:///home/user/br-joint-37/packages/app/plane/script.js:468957:17)"]}
+{"event":"started","build":"cases","milliseconds":5100}
+  ✔ a start that failed for a reason that passed is tried again, and an alarm that comes meanwhile is not taken as run (15715.250484ms)
+{"event":"started","build":"cases","milliseconds":5243}
+{"event":"request_failed","path":"/api/ask","error":"Error","at":["    at Object.pull (file:///home/user/br-joint-37/packages/app/plane/script.js:469902:65)","    at the alarm is healed after every request, one that failed and one that came just before the last healing among them (file:///home/user/br-joint-37/packages/app/plane/script.js:469902:19)","    at async Cases.run (file:///home/user/br-joint-37/packages/app/plane/script.js:165728:9)"]}
+  ✔ the alarm is healed after every request, one that failed and one that came just before the last healing among them (21947.280494ms)
+{"event":"started","build":"cases","milliseconds":5333}
+  ✔ the assistant's worker is answered at the entrypoint of its own, and nobody at the team's address (5362.414091ms)
+  ✔ the entry gives the object what the platform says of a caller and never what the caller says, and pages to the interface (17.033ms)
+✔ program.cases.ts (168836.495112ms)
+ℹ tests 19
+ℹ suites 0
+ℹ pass 19
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 169224.587492
+ran and passed: packages/app/plane/test/program.test.ts

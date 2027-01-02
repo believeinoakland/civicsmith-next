@@ -1,0 +1,21 @@
+(node:12416) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-case-holds
+> node --no-warnings tools/build-cache/src/cli.ts once test/page.test.ts
+
+▶ page.cases.ts
+  ✔ an action is shown with its next date and its holds, listed and counted (2272.967836ms)
+  ✔ an action's history tells its own acts and those on its dates as one (2273.192687ms)
+  ✔ a member's file holds the dates still running, each with what it is due by (2216.645716ms)
+  ✔ a member's file says that a date is open since the office's own closed days aren't known (2320.004646ms)
+✔ page.cases.ts (11467.670735ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 11837.879513
+ran and passed: packages/slice/action-dates/test/page.test.ts

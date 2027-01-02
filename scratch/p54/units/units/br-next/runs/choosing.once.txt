@@ -1,0 +1,24 @@
+(node:19341) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-next
+> node --no-warnings tools/build-cache/src/cli.ts once test/choosing.test.ts
+
+▶ choosing.cases.ts
+  ✔ of two rules that its owners could put in, a case has the one they chose, and the other is nowhere (19427.292208ms)
+  ✔ a cure is shown by what was laid before the norm that was broken, and says nothing of a paper of a rule left out (19811.63275ms)
+  ✔ a rule left out that reads the other way is named where it could be stated, and else told of by no more than that (19156.430469ms)
+  ✔ a rule without an outcome gives the first reason that holds, alike to all, and what is behind it to who may see it (11496.992864ms)
+  ✔ of an act that its papers date by a month alone a rule is undetermined in a case, and nothing is said to be held back (8239.539538ms)
+  ✔ what the last edition stated of a rule is held beside what this one does, and told to the owners where it states nothing (12703.572786ms)
+  ✔ a determination made on another act ends no prepared case, and one on the act of a chosen rule does (12709.58567ms)
+✔ choosing.cases.ts (106064.247487ms)
+ℹ tests 8
+ℹ suites 0
+ℹ pass 8
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 106520.719309
+ran and passed: packages/slice/success-records/test/choosing.test.ts

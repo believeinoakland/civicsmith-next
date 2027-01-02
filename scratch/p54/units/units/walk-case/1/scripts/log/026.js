@@ -1,0 +1,1 @@
+const ann=await who("ann"); const t=flat(await ann.words()); const i=t.indexOf("Change the kind of document"); say(t.slice(i,i+1500)); say(await ann.page.evaluate("[...document.querySelectorAll('main button')].map(b=>b.innerText.trim()).filter(x=>/Choose|Take|Set right|Bring this/.test(x)).join(' ; ')"));

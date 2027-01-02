@@ -1,0 +1,5 @@
+# patch-d.py: the blind check of small-p23-d also holds the package to Bob's answer q8f71a654, given after its writer began
+p='/tmp/claude-0/s/176718746820/scratchpad/p18/runs/small-p23-d.js'; t=open(p).read()
+x="; and, NEWER THAN THE TASK, Bob's answer to q8f71a654 of 26 December, 'As recommended.' (its text whole: canon questions answered --json; folded in 0c0fxw and xr88q9): once a document is expunged, the team's own copy of a letter ALREADY SENT loses that document's passage too; the rest stays, with a note in its place, 'a passage was removed here', and the day; a fingerprint of the original stays, by which the team can tell whether a copy shown to it is the letter that was sent; what a member pasted in stays. Whatever of this the package does not do yet, wherever the bytes sent are kept (slice/filings, slice/action, a document of the record), is a finding, to be built by the fixer after you, and you say in which package it must be done"
+assert t.count('${p.probes}')==1
+t=t.replace('${p.probes}','${p.probes}'+x); open(p,'w').write(t); print('patched')

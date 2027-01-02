@@ -1,0 +1,1 @@
+const ann=await who("ann"), sol=await who("sol"); for(const [n,h] of [["ann",ann],["sol",sol]]){ await h.go("/app/queue"); say(n); await cut(h,"THE DECKING CONTRACT |","YOUR TEAM'S CIVICSMITH",2600); } await ann.go(M); await grep(ann,/publish/gi,120,200,6); await ann.go("/app/project/"+P); await grep(ann,/Edition 2|no longer|moved/g,80,250,4);

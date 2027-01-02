@@ -1,0 +1,20 @@
+(node:23827) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-p1-u7
+> node --no-warnings tools/build-cache/src/cli.ts once test/address-kept.test.ts
+
+▶ address-kept.cases.ts
+  ✔ a case gives no street address in a document's name or its web address, unless that was public or a member says whose it is (6590.600085ms)
+  ✔ the address of a document's copy in a public archive is given whole only where the document's own may be (4512.275449ms)
+  ✔ the address of a register's file is told in its row's extract as it is of the document (3883.087897ms)
+✔ address-kept.cases.ts (17758.042083ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 18151.384212
+ran and passed: packages/slice/case-checks/test/address-kept.test.ts

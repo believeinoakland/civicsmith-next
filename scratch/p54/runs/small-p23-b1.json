@@ -1,0 +1,31 @@
+{
+ "plan": "the small units of the handoff's order of work: flaws found on main are mended at once, and nothing lands over a fault beneath it (rulings 481, 525, 531 and 533).",
+ "scratch": "/tmp/claude-0/s/176718746820/scratchpad/p19/small-p23-b1",
+ "trailer": "Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com> and, on the next line, Claude-Session: https://claude.ai/code/session_018BhcefXe5k1coniM7KJVsq (and name no model anywhere else)",
+ "session": "https://claude.ai/code/session_018BhcefXe5k1coniM7KJVsq",
+ "chains": [
+  [
+   {
+    "check": "blind",
+    "old": "none is needed; step 2 and the triage of old tests in step 4 don't apply",
+    "make": true,
+    "short": "fl23-b1",
+    "wt": "/home/user/sm-23-b1",
+    "branch": "claude/sm-23-b1",
+    "dir": "packages/slice/project-stances",
+    "npm": "@civicsmith/slice-project-stances",
+    "owed": "slice/(basis|project-stances|citing)`",
+    "workers": true,
+    "base": "origin/main",
+    "name": "a member is asked, as a conclusion is written, whether it is against an office, and the answer is kept",
+    "mode": "a new promise of three finished packages, by Bob's answer",
+    "title": "Whoever concludes is asked whether it is a finding against an office, and the answer stands with the conclusion",
+    "read": "docs/engineering/slices/port/owed/904-against-an-office.md whole; docs/harvest/rulings/904.md; the entries `ghfdbc`, `nh6ewp`, `s8y2p6`, `bas156`, `ta9082`, `xmn9ry`, `3w90h4`; the notice `nnp66pceb` (`canon notices slice/case-checks`); docs/engineering/slices/port/e-words-port.md, \"How a slice still to be built adds its own\"",
+    "notes": "What holds for this unit: (1) No fault is written down and left (BUILDERS.md, rules 6 and 7): one you can mend at once in what this unit changes, you mend; any other gets a flaw notice at once, on the exact item. (2) Add no test, check or report that this task doesn't name; a test only where it proves something nothing else proves. (3) A changed contract item raises a notice for its users: change only the items this task names, and keep the words of the others. (4) A step that the permission check refuses is left alone and told of. (5) Push only your own branch, never force. Change no package but those named in the task. (6) The names on the page are proposals; what each piece must hold is not. A contract that passes 99,000 bytes is no longer built: shorten repeated comments without changing a promise, and say so. ",
+    "task": "Build of docs/engineering/slices/port/owed/904-against-an-office.md: the form in slice/basis; the read, `conclude`, the keeping and the expunging in slice/project-stances; `concludeQuestion` of slice/citing; the slot's reader in app/plane; the words in edge/words. Two units after this do slice/case-facts with its users, and slice/case-checks: name in the unit's page what they take from here. Callers of `conclude` and `concludeQuestion` in tests and worlds are brought in step. The contract of slice/project-stances has 96.7 KB: what can stand in slice/basis stands there. The checks to run, each once: the packages whose code changed, by `pnpm check`, two at a time at most.",
+    "probes": "a conclusion on a leg of each kind: a standard, an occurrence, content with and without an act of an office, a calculation, another question's conclusion; an office, a rule or an act the caller may not see: is it named, and is it said that something could not be told; an answer that is missing, given unasked, naming a leg of another version or an office not found; concluding again with another version; the words expunged: never a \"no\"; a machine's draft of the three parts; the slot unfilled",
+    "land": "What holds this unit back (it governs over step b): only an open pull request that changes the same FILES as this branch, and then only until it has merged. Documents alone hold nobody. In place of step e, by item 533: run `canon notices --below` for the packages the branch changes, and read each notice it names. It may land past a notice on a flaw or a changed requirement that it doesn't touch and that can't be met at once: the description names each by its id and says in a few words why. Before the pull request is opened, and again after main is merged in, run `canon package-keys --check --since origin/main`."
+   }
+  ]
+ ]
+}

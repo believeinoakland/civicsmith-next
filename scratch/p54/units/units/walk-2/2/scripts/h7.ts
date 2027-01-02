@@ -1,0 +1,11 @@
+import { browser, can, end, duty, say, event, after, passage } from "./lib.ts";
+const ann = await browser.as("ann"); const p = ann.page as any;
+await ann.go("/app/due-date/DUT-2027-ab1zngbzzdkgftmj"); await say(ann,"duty false day","",3500); await can(ann,"d",/./,2500); await ann.shot("due-false");
+await ann.go("/app/due-date/DUT-2027-pjee7lzj7n4du7q3"); await say(ann,"duty ¶2","",3000); await ann.shot("due-city");
+await ann.go("/app/timeline/ENT-2027-0016"); await say(ann,"case timeline","",1200);
+await event(ann,{kind:"Hearing",words:"set for a hearing on 21 January 2027",paper:/^(?!.*second).*order-MC/s,day:"2027-01-21",dayKind:"Hearing",known:/2027/},"hearing");
+await ann.go("/app/timeline/ENT-2027-0016"); await event(ann,{kind:"Order",words:"ORDER, entered on 14 December 2026",paper:/second-order/,day:"2026-12-14",dayKind:"Entered",known:/December 14/},"order");
+await ann.go("/app/timeline/ENT-2027-0016"); await say(ann,"case timeline anew","WHAT THEY",900); await ann.shot("tl-case");
+await ann.go("/app/proceeding/ENT-2027-0016"); await say(ann,"dates","DATES",600);
+const ph = await browser.as("ann","phone"); await ph.go("/app/timeline/ENT-2027-0016"); await ph.shot("tl-case-phone"); await ph.go("/app/proceeding/ENT-2027-0016"); await ph.shot("case-phone");
+await end();

@@ -1,0 +1,79 @@
+A case says what its papers bear, whose word it rests on, and where a record not shown disagrees
+
+The whole of the case as it was still owed, in seven parts. No case of this format was published before, so its form changes freely. The seventh is Bob's item 1348; the first, second and fourth are to his items 1158, 1099 and 1300.
+
+## 1. What words of a law are left open (unit 13, part C; item 1158, `1g7jyk`)
+- Beside each rule that a case sets beside an act, whoever writes the draft can name the rule's open words, such as "promptly", and say how they can be read, who wrote the rule, what the office did under them, how the office reads them, who gained and who bore the cost. Each statement needs something in the case that shows it.
+- All of it stands in a place of its own, marked as the team's and not Civicsmith's, and changes no outcome. It is checked as the case's other statements are. Where nobody says how the office reads the words, the case says so.
+- Nothing of a law's spirit is built, no proposed determination, and no drafting of this by an AI.
+
+*Decided by a session:* that nothing settles the words is the team's word, with its day, since no program can work it out; words on a motive are shown to the publisher to correct or confirm, and not refused; each statement needs something that the case itself carries; such words may stand beside any outcome or none; whoever may write the draft may write them.
+
+## 2. An act that the office undid (unit 6 c; item 1099, `c4q48b`, `vs0tsj`, `vby91z`)
+- A case states it by the words of the office's own document and the day which that gives, and never as the rule followed. That the document is the office's, and about this act, is said to be the team's word.
+- The document comes along by itself. Where it can't, or its day is covered, or nobody checked what a machine read, the case states the breach all the same, says nothing of the undoing, and tells its owner.
+- An outcome that nothing in the case shows brings none of the papers of its breach. The day on which a member recorded something is told as that day.
+
+*Decided by a session:* a passage may stand with its cover in sight, but never a covered day; a document dated by a month or a year alone counts within the team and not in a case; an owner who may not see the document can't prepare a case that leaves the undoing out.
+
+## 3. A timestamp held over an archive (unit 15; `5amcbs`)
+- A file cut from an archive shows the timestamp that the team holds over that archive, where the archive goes with the case. The page and the open checker say that it is the archive's. Before, such a case said less than was so.
+- A case without the archive is refused such a timestamp.
+
+*Decided by a session:* where the archive stays behind, nothing is told of its timestamp or its fingerprint, and the file's own is asked for.
+
+## 4. Home addresses on a docket (item 1300; `6mfsp9`, `vkn739`, `k8jkfx`, `4wkpe7`, `ks0v6g`)
+- A document that only a member calls public goes on a public docket with its home addresses and private telephone numbers covered. Beside "anybody can get it, and where" it is asked what stands in it of anyone's home; unanswered, it waits.
+- A photo goes in a copy of its own, with the places marked as home details covered. The docket's readers are told where anybody can get the original, and never who said so.
+- `slice/docket-documents` is new, beneath `slice/docket`: the one judge of whether a document goes on a docket, and in which copy.
+
+Not built: the finder of printed addresses that a case's look uses isn't used for a docket.
+
+## 5. The test worlds (sm-b20-drafts)
+`tools/world-drafts` no longer names eight packages that nothing in it reaches. Nothing else changes.
+
+## 6. What a hidden record tells (`w6sevv`, `8vc2p7`)
+Where a paper that not everybody in the project may see tells something otherwise than the case does, the case says that a record not shown disagrees, and names neither it nor who holds it. Every owner reads the same. Where such a paper makes no difference, nobody is told that it is there: by a cause, a refusal, "look again" or an absence.
+- So of when an act was, or that it took place; of another law of the rule's list; of whether, or when, a cited duty was owed; of an event on the timeline, or one that met a duty or used a power; and of a line between offices by which a due day is counted.
+- A paper that says the same, or that the case itself carries, is no conflict. Nor is a day that no paper was found to give; that an event was called off still is one.
+- A policy that a project keeps to itself counts for nothing elsewhere, what it adopted included.
+- A prepared case is void by what changes it, and no more by a hidden paper that doesn't.
+
+With it:
+- **An archive that wasn't public** goes with a file cut from it only once a member looked through the names of the files and folders in it.
+- **A document that wasn't public** is never called by a file name in which a telephone number or a street address is found.
+- **A calculation** says beside the period a member named what was counted that lies outside it, has no known day, or wasn't looked at.
+- **Money** in what a case says is written alike, with its sign and every digit: £72,000.
+- **A place marked in a look** is kept as the document's own grammar reads it, never in a member's words.
+
+*Decided by a session:* one acknowledgment more is asked where a hidden paper gives an act another day that moves no outcome; a line between offices that came and went between two looks is told to nobody; a letter of another project that shows the act undone keeps no owner from the case, and is told to nobody.
+
+## 7. A certificate that an office handed to a member (item 1348, `g7b99s`)
+- Where a list takes what the record's keeper wrote only as had from the office itself, a paper that Civicsmith didn't fetch counts once one member says from whom and on what day the team got it, and a second member, who has looked at it, agrees. In a team of one nobody can agree, so it doesn't count. Nothing that shows that something *was* done counts by being handed over.
+- Whatever rests on such a paper says so at the question's own sentence, in a letter and a published case alike: that the team says it was given the paper, by whom, on what day, and that two members vouch for it. No member is named. A word that nobody agreed to leaves the team nowhere.
+- The two words are of one paper, one act and one rule, and of the very file that was looked at. They fall where they are taken back, said anew or removed for good, or the file is another. While the paper is limited to another project they count for nothing and are told to nobody who isn't told of the paper.
+- Matter shows who said what, asks for the second look, and has the form.
+- A certificate reads before it is laid as it will once it is. A paper of whose kind nobody has pointed at the words says that. An unclear outcome names what was brought and doesn't tell surely, and asks only for what wasn't brought.
+
+*Decided by a session:* whoever gave a word takes it back, and any member may take back that of one who left; the words stand when a member leaves or the team shrinks; nobody can vouch for a paper whose source the team doesn't name, a case states nothing by one whose source it withholds, and its owners are told which; a handed-over paper counts only as the keeper's writing.
+
+## Tradeoffs
+- A wrong or forged paper that two members vouch for can carry a statement about an office; every reader sees on whose word it stands.
+- "Its record held no binding text or court decision" is the team's word alone, and nothing checks it.
+- What seems to give a motive is found by a list of English words, which misses some and shows harmless ones.
+- A timestamp of an archive is shown only where the archive is published with the case.
+
+## For the canon (Arch)
+- `g7b99s`: "(Not built yet: until then only what was fetched from the keeper's own site counts.)" goes. To add: "Whoever gave such a word takes it back, and any member that of one who has left. Both stand when a member leaves or the team shrinks, and fall where the file is another. A paper whose source the team doesn't name can't be vouched for so. What shows that something was done never counts by being handed over."
+- `6mfsp9`, `vkn739`, `k8jkfx`, `ks0v6g`, `4wkpe7`: "(not built yet)" goes.
+- `1g7jyk`, to add: "That nothing settles the words is the team's own word, with its day. Where the case doesn't tell how the office reads them, it says so."
+- `1g7jyk` with `1ps0f1`, to add: "A statement on open words that says in its own words what somebody knew, wanted or hid is shown to the publisher before signing, to correct or confirm."
+- `w6sevv`, after the sentence of item 1304: "Or when the act was that the case speaks of, or whether it took place; whether another law was in force by which it judges the act; and whether, or when, a duty that a finding cites was owed. Or when an event that the case tells of was, on its timeline or as what met a duty, or whether it took place."
+- `5amcbs`, to add: "A file cut from an archive shows the timestamp held over the archive, said to be the archive's, where the archive goes with the case."
+- `xnw2z7`: nothing of it is built.
+
+Must act: the pages `br-13c`, `br-6c`, `br-15`, `br-1300` and `br-hidden-record` under `docs/engineering/slices/port/owed/`; nobody is left to act.
+
+🤖 Generated with [Claude Code](https://claude.com/claude-code)
+
+https://claude.ai/code/session_018BhcefXe5k1coniM7KJVsq

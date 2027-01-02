@@ -1,0 +1,14 @@
+import { browser, say, can, end, fold, inner, fields, flat, reasoned, passage } from "./lib.ts";
+const ann = await browser.as("ann"); const p = ann.page as any;
+await ann.go("/app/person/ENT-2027-0015");
+await p.getByRole("button",{name:/Say whether they are the same/}).click(); await ann.quiet();
+await p.getByText("Claimed not the same person",{exact:true}).last().click(); await p.getByText("My own word",{exact:true}).click(); await ann.quiet();
+await p.getByLabel("Why, in your own words").fill("The director of Kettle Lane Signs writes that he has nothing to do with the Harbour Office."); await p.getByRole("button",{name:/Record what I say/}).click(); await ann.quiet();
+await ann.go("/app/person/ENT-2027-0015"); await say(ann,"other Fenn","",800); await say(ann,"other Fenn","SAME PERSON?",900);
+await p.getByRole("link",{name:/Harbour Master/}).count();
+await ann.go("/app/people"); const d = await fold(ann,"Who holds an office in a body"); await inner(d,"who holds"); await fields(d);
+await p.getByLabel("A name or an office").fill("Fenn"); await ann.press("Search"); await say(ann,"search fenn","A name or an office",1500); await ann.shot("people-fenn");
+await p.getByLabel("Show").selectOption({label:"Offices"}); await ann.quiet(); await say(ann,"offices","A name or an office",1200);
+const e = await fold(ann,"Add someone the record follows"); await inner(e,"add"); await fields(e);
+await ann.go("/app/person/ENT-2027-0008"); await say(ann,"office","",6000); await ann.shot("office");
+await end();

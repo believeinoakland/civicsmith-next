@@ -1,0 +1,1 @@
+- 23:58 ARCH #46 RUNS GROUPS 4, 5, 6 of 1399 on its own machine (shared record); I run 2 and 3. g4-6.ok here are only marks to pass over them: NOT passed until Arch says so. A failure that needs src: tell Arch at once.

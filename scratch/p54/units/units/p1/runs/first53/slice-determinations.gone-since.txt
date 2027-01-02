@@ -1,0 +1,40 @@
+(node:25230) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-p1-u7
+> node --no-warnings tools/build-cache/src/cli.ts once test/gone-since.test.ts
+
+▶ gone-since.cases.ts
+  ✔ a To-do to look again stands for who isn't told that another was made since, until somebody looks (7242.127796ms)
+  ✖ an act whose papers are gone stays gone to who knew it, once it is joined to one that they see (5987.2452ms)
+✖ gone-since.cases.ts (16895.573537ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 1
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 17409.065237
+
+✖ failing tests:
+
+test at ../../../tools/workers-test/suite.ts:124:17
+✖ an act whose papers are gone stays gone to who knew it, once it is joined to one that they see (5987.2452ms)
+  Error [AssertionError]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+  + [ null, [ null ], true, 'EVT-2026-3733lyqlzb1vetuu', null ]
+  - [ null, [ null ], true, null, null ]
+      at test/workers/gone-since.cases.ts:83:12
+      at ../../../tools/workers-test/cases.ts:36:9 {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    operator: 'deepStrictEqual',
+    diff: 'simple',
+    durableObjectId: '6cb4d2ef9a165367db13bf6826a3c82c7c1d06819193d40426ca04f55ea7ac1a',
+    remote: true,
+    [cause]: undefined
+  }
+FAILED: packages/slice/determinations/test/gone-since.test.ts
+ ELIFECYCLE  Command failed with exit code 1.

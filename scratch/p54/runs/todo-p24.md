@@ -1,0 +1,70 @@
+# Port #24's list (UTC by the clock)
+- 21:10 taken over. STARTED: land-six-escalation (merge main, nv3rc4ezc, movedAfter expunged: unread code), small-p23-b1, small-p23-b2, six-plan-replies (from claude/six-plans).
+- To write: UNIT H (six-filings), waits for 935. Then b3 after b1, b2 and sm-23-e. Case-signing: ask Arch first.
+- 21:15 UNIT H's script is ready (small-p24-h). START ONLY when 935 AND its kernel units (sm-b3-k, sm-b3-p1) are on main; first bring later.md's top paragraph up, then start.py again. qqwqxsgwr answered "As recommended" (letter not kept). At landing: auto-merge OFF until the fixer's commits are read. DECIDED: 8ea548f00 (unread mends) is in the check's range too.
+- 21:15 Arch #16: next free item 930; tell it when escalation is on main (pwvwan). b1-b3 and sm-23-e before case-signing.
+- 21:24 Arch: case-signing waits also for Port B #4's mend of slice/case-checks composeCase (with nteejx6fw); Arch writes when on main. 940 MERGED. 948 = sm-23-b2 open. b3 changes slice/case-checks too: take that mend in.
+- 21:27 949 = escalation; fcd2df07c being read; auto-merge must stay OFF until then
+- 21:32 949 landed-ready; merged.sh 949 with n8hfsx3v3,n6gg5r8h0,ne97yxsmq,npaewvjgj,n71yx1faq,ncp3tfywf,ncvmgtagf,nda0r8wpa,ngbd0v77z,nkqygqs1w,nsmqwa96x,n962bj657,nc47n2mad,njp6e954h,nw465shyz,nmv8bna9w,namfe72f7,nhm11a234,nv3rc4ezc ONLY after the reader says SOUND. Plans: EscalationListed.reached in movesOf.
+- 21:33 fcd2df07c read: SOUND. merged.sh 949 runs.
+- 21:29 b3 grew (cited look, nnp66pceb): START with SAY="$(cat say-24-b3.txt)" python3 start.py small-p23-b3, once b1, sm-23-e and 950 are on main.
+- 21:31 949 (escalation) MERGED, 19 closed; Arch told. STARTED: worker on six-plans (main in; movesOf reads reached; readFrom calls occurrencesOf), then a reader.
+- 21:38 953 (records) merging. b1's landing or b3: fl23-b2.md asks slice/project-stances and slice/citing to ask again about a "yes" with no rule named where a leg may bind the office. Filings (Unit H): registerWordsCopied of slice/action, kindForOffice. ncg7qyzzt (action-keeping `requestsSent` names no `documents`): with Unit H.
+- Unit H: start with SAY="$(cat say-24-h.txt)" python3 start.py small-p24-h
+- 21:45 six-plans 1bd8b7695 pushed; bc557a37c + 1bd8b7695 being READ. claude/sm-24-a: transitionsOf of substrate/obligations for any caller (then one call in plans readFrom/phases before it lands). Plans closes also n4nvaf0kp,n6xnwyvs1.
+- 21:42 sm-23-e = 952 MERGED; Port #23 STOPPED (its watch matters no more). b3 waits: b1, 950. Case-signing: b3 and nteejx6fw with attachments.
+- 21:55 six-plans b49c7b67c (3 faults mended, transitionsFor called) being READ by a third. 954 merging (nwktzst3k).
+- 21:51 950 MERGED, 954 MERGED. b3 waits for b1 alone.
+- 22:05 plan-replies WRITTEN and checked (38eda65e2), waits for plans; closes nxccyyr9q,n4y7ew6m4,n81m164bb; 373dbfdb4 being READ. plans af98c9243 being READ + limitsOn.
+- 22:03 STARTED six-pieces-10-assistant (five writers, halves; base six-plan-replies).
+- 22:08 plan-replies f84bc35e4 read by the coordinator
+- 22:12 six-plans 877dbcb08; read by its LANDER: SAY="$(cat say-24-plans-land.txt)" python3 land.py six-pieces-7-plans six-plans land, after filings.
+- 22:17 b1 READY at d89e71373, waits for 946 (sm-b3-find; Arch asked who goes first): then SAY="$(cat say-24-b1-land.txt)" python3 land.py small-p23-b1 fl23-b1 land; closes n26b73pzg,nqahw480a,necj4seb3,nsn49pykv,ne831swm0,nx8c354we,nbtqrtpws,n175gtpax,ny1866w0w. b3 STARTED on b1 branch.
+- 22:18 Arch: b1 goes before 946: LANDING. Tell Arch when on main (ghfdbc, xmn9ry).
+- 22:25 957 = b1; d3a9263d6 (last commit) being READ, auto-merge OFF; then merged.sh 957 with its nine ids.
+- 22:33 957: 82a757f6d. After b3: office_finding_unsupported (slice/case-judging) matches an office by LABEL: ask b3 result whether that is a fault.
+- 22:37 BOB: run as many jobs as cores (4). STARTED beside the assistant and b3: filings' first half (all but 935; done-first-half.md), case-signing brought up to main, the scripts of ui/question and ui/projects (screens-build.py; item 493 lets screens go beside the rest). START both screens as places free up.
+- When 935 lands: small-p24-h's SAY must say what done-first-half.md has done.
+- 22:41 Arch: escalation timeouts of ci = Port B #3 mends in its own PR first (957 waits for it). QUEUE, ours: nzzpjxnw5 (slice/determinations), n81szma51 (slice/case-evidence, a comment): one worker. Arch #17 takes over soon.
+- 22:46 Screens READY: Workflow on screens-projects.js first, then screens-question.js (part 4 merges sm-23-b1 if 957 not on main), as places free up (six jobs run now). Then ui/ai, ui/home. "Working on" notices are NOT a gap: item 82, after the beta.
+- 22:48 957 at 77423fd88, merged.sh again. STARTED screens-projects.
+- 22:50 ARCH #17 = session_018BhcegGZWFg4AjDEzV1QfH (Arch #16 has stopped); next item 943. Order: escalation timeouts mend, 957, 946, 941.
+- 22:55 case-signing up to main at a1c7fd417 (being READ, with sm-24-c = nwkk4nxer of case-preparation). Lands after b3 and Port B #4 case-checks mend, by left.md.
+- 22:58 957 (b1) MERGED.
+- 23:00 960 = sm-24-b merging (nzzpjxnw5,n81szma51); 941 meets it on one import line in three world files.
+- 23:05 962 = sm-24-c merging (nwkk4nxer). case-signing at 7b230ef15: its LANDER reads that commit. FOUR jobs run: assistant, b3, filings, projects. NEXT: screens-question.
+- 23:10 filings' FIRST HALF done (99e1c5981), all unread: read by H's blind check. 962 MERGED. H starts with say-24-h.txt once 935 is on main.
+- 23:10 STARTED screens-question. NEXT when a place is free: ui/ai (script to write), ui/home.
+- 23:20 b3 READY at 136b95741: LANDING before 965 (sm-b4-docket; Arch #17 told). ids njtd3tgv7,ng8hb8z2k,n320bd9m7,n9v8469zv,nsa0x37dr. Then case-signing, after 965.
+- 23:22 Arch #17: b3 first, 965 after (it waits for n5ebpyxhx, n7rk0wb7r). case-signing may be joined early on claude/sm-b4-docket + b3, lands after 965. qnfy9zqzn open with Bob (a small unit later).
+- 23:28 960 MERGED. STARTED screens-ai (ui-ai, then ui-ai-panel). screens-home READY, lands after question and projects; start when a place is free.
+- 23:33 966 = b3; mends after 136b95741 being READ, auto-merge OFF; then merged.sh 966 with its five ids. Owed: slice/citing refuses a benchmark named as a duty at concluding.
+- 23:40 966 at 196b8dfea read by the coordinator, sound; merged.sh runs. Then case-signing joined on it (+ sm-b4-docket).
+- 23:45 966 (b3) MERGED: unit B whole.
+- 23:55 case-signing joined at d322ceff6; once 965 (sm-b4-docket) is on main: SAY="$(cat say-24-signing-land.txt)" python3 land.py six-pieces-4-case-signing six-case-signing land.
+- (27 Dec) 00:13 969 = ui-projects, being landed. STARTED screens-home. Assistant in its FIX, question in its CHECK, ai 4/5.
+- 00:17 969: bd276528b (1,400 lines of mends) being READ; auto-merge OFF; then merged.sh 969 with no ids. Raised by it: n59dfs6yy,nwst7cwaf,n1rd8y401,n6818t4c7 (flaws beneath: give each a job).
+- 00:24 969 at bebf2c1c5 read; merged.sh runs. Its four flaws offered to Port B through Arch.
+- 00:26 the four flaws are OURS: claude/sm-24-d STARTED.
+- 00:36 970 = sm-24-d (n59dfs6yy,nwst7cwaf,n1rd8y401,n6818t4c7) being READ, n2jeczfyq with it. question and assistant in their LANDING steps: auto-merge off as they return UNCHECKED.
+- 00:43 ASSISTANT WRITTEN, checked (2081986d0); WAITS for filings, plans, replies; 14 ids in its left.md/pr.md. six-filings must give againstOffice in test/workers/cited.ts:38. ALL the chain hangs on 935.
+- 00:47 Arch: 965 and 935 go first at Port B #4. STARTED filings second half (small-p24-h, on claude/sm-b4-p2), nr5373ct1 (sm-24-e).
+- 00:50 935 is being joined on claude/sm-23-g; when Arch says it is whole: filings takes that in.
+- 01:00 970 at bfc4ede17 read; merged.sh. ui/question must show axes of readStance (fl24-d.md).
+- 01:05 ui-question 2aa479564: being READ, axes added, then its PR. QUEUE (flaws it raised, ours unless Arch says else): n8rfyvhqh,naym66txk,nm9665gwp,nsrcm8z9f,nrqgnx3d7 -> unit sm-24-f.
+- 01:12 970 MERGED. READY to start, in this order, one as each place frees: screens-case, wizard-scripts (new slice/wizard-scripts: approved by the coordinator, technical), screens-action, screens-matter, screens-wizards (last). Between them: sm-24-f (five flaws of ui/question); counsel-packets joined to six-filings once H is done (547 commits behind).
+- 01:20 BOB offers an OpenAI account on Cloudflare for FIRST TESTS of the lowest layers of the assistant, limits and budgets first. A worker finds out how (p19/openai-first-tests.md). Told him: add nothing yet, no key in chat. 972 = sm-24-e (nr5373ct1), one more mend (conflict_found_unseen id).
+- 01:30 973 = ui-question at bf7321d73, read; merged.sh (n18fhq1h8).
+- 01:35 AI FIRST TESTS: a worker mends slice/assistant (room.money not passed on) and builds tools/ai-first-tests on claude/ai-first-tests, step 1 with a stand-in, no AI. Bob is given the clicks: OpenAI project with hard limit $5, key in Cloudflare AI Gateway civicsmith-first-tests, run-only token by request_credential (host gateway.ai.cloudflare.com, header cf-aig-authorization, prefix Bearer) ONLY once he says it is ready. No real call before his word. His words are to be recorded as a ruling (459, j8vryq): Arch, with the next number.
+- 01:42 972 at 2611219fc being READ, with the question of secrets in a copy (736, 936) for 962, case-signing, plans.
+- 01:55 973 MERGED. Item 952 = Bob's first AI tests. Flaws, OURS (Arch): unit sm-24-g (AI family): nd0ak99zc (found/ai-gate; before any real AI reads a page), nn08ft8cd,n6jptdtan (ai-accounts), n8qj1gdgt,n1fzs4q54 (ai-catalog), nw7g5vgd9 (ai-use), n58czv8kk (substrate/analysis, after 935 if it changes that), n90cjhnrm (intake/interpretation, same). Unit sm-24-f (feed, home, question): nvz918v73,nbh710tqp (ui/feed), ny08gx8nx (intake/review), nw408vgaf (ui/projects), n8rfyvhqh,naym66txk,nm9665gwp,nsrcm8z9f,nrqgnx3d7.
+- 02:00 972 at 78858863d; merged.sh. STARTING sm-24-g.
+- 02:10 972 MERGED. AI tests step 1 done with a stand-in: money limit mended, and calls were NOT counted against account limits at all (9c3deea71 on six-assistant). A second worker: reads that, too-little-left = reached, refused calls count nothing, the REAL desk in the harness. For the first real call: account id, gateway name civicsmith-first-tests, key alias; prices in settings.ts checked on OpenAI page; --new-ledger; request_credential.
+- 02:22 977 = sm-24-g (nd0ak99zc,nn08ft8cd,n6jptdtan,n8qj1gdgt,n1fzs4q54) being READ. After it merges: six-assistant (once.ts: bytes, mediaType), app/plane explorers, ui-ai (canAdd, doubtful, ownForms) must act: fl24-g.md. LEFT: nw7g5vgd9 (design in p19/small-p24-g), n58czv8kk after sm-b4-q2, n90cjhnrm after 951.
+- 02:30 977 merging. nw7g5vgd9 DECIDED by 13278s (only what somebody can act on reaches the queue; z67wfz leaves it to each generator, so no question to Bob): in the QUEUE, class Status, to those who can act: exploring, retests_off, stopped, reconnect, warning_changed, gateway_name, free_amount_used, no_credit, and ai_ending, plan_ending, term (once, ahead of the day: another must be chosen). On SCREENS alone: alert, limit, loan_limit, limit_unmeasurable, objection, list_old, no_list, test_done, another_model, left_list, account_removed, left_at_gateway. Build by design-nw7g5vgd9.md as unit sm-24-i, after ui/ai and ui/home are on main.
+- 02:38 977 MERGED. Arch: 935 joined whole on claude/sm-23-g cbaf43f00: move filings from sm-b4-p2 onto it at its landing; app/plane must NOT call registerSentLetters yet (a Port B PR at the very end): say so in filings' description. OURS too: six ui/* page packages hand on the note (scratch/port-b4/units/small-join/handon.md on claude/port-b4-scratch), on claude/sm-23-g, land after 935: unit sm-24-j.
+- 02:55 AI tests: real desk ran with stand-ins; NO run could have asked an AI (gate), mended: six-assistant d93554499, ai-first-tests 6ff3ec41b. Being READ, with item 959 notices n1yk3gms9,n5wy82mdp,nphkvc1fr. First real call = the connection test (two calls), needs BOB: project, key, gateway token, his word.
+- (01:45 UTC by the clock) MORE THAN HALF THE CONTEXT USED: START NOTHING NEW. BOB asked for the prompt of Port #25. The handoff on main says what is Port #25's at once. Port #24 finishes: six-filings' mends (small-p24-h), six-assistant's reading, ui-home (lands it), ui-ai-panel, ui-case; each then stands here as HANDED OVER: <branch>, or merged. claude/ui-ai is Port #25's from the start.
+- openai-first-tests.md, design-nw7g5vgd9.md and done-first-half.md stand in scratch/p24/runs/ (or runs/notes/), not in units/ as the handoff says.
+- (02:00 UTC) HANDED OVER: claude/six-assistant (3352952ea). 3352952ea (+35/-14: a step's room lapses 30 min after the last call allowed) is read by its LANDER first. n1yk3gms9 and nphkvc1fr are met with no change: close them at the landing. n5wy82mdp stays: DECIDED, land past it (item 533), it is unit 12 of owed/held-to.md, after the assistant; pr.md says so. claude/ai-first-tests (6ff3ec41b) is Port #25's too: merge claude/six-assistant into it before the first real call.
+- (02:05 UTC) BOB asked that the rest be passed on. Each of the four runs stops here at the end of its present step, is pushed, and is then handed over in a line of its own. How each goes on at Port #25 (a worktree by tree.sh first): six-filings: the fixer's commits read by another, moved onto claude/sm-23-g, `python3 land.py small-p24-h fl24-h land`; ui-home: the fixer's commits read by another, `python3 land.py screens-home ui-home land`; ui-ai-panel: `python3 pieces-on.py screens-ai ui-ai-panel build 2`; ui-case: `python3 pieces-on.py screens-case ui-case build 4` (4 and 5 of 5, then its check).

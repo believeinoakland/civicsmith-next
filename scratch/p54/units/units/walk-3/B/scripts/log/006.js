@@ -1,0 +1,1 @@
+const ann=await who("ann"); await pick(ann,/^File freely/); await vis(ann,/^Say how careful to be/);  const r=ann.page.locator("main").getByRole("textbox",{name:/^Your reason/}); if(await r.count()) await r.first().fill("A mistake could be put right."); await yes(ann); await slow(ann); await ann.go(SEND); await main(ann,"",3800); await fields(ann,"",3000);

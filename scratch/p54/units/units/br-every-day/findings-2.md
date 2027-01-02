@@ -1,0 +1,9 @@
+# Second blind reading (30 December 2026), of 589720121; written before the notes, judged after. No test was run.
+Mended (nobody but this reader has read the two commits on top of 589720121):
+1. norm-answers between.cases: its last case would have failed: the made-up world (tools/world) claims no role but "repeals", so `roleKinds().renumbers` is undefined there; the cast hid it. The world is under some 70 suites, so it isn't changed: the judgment is a function of its own (src/ended.ts) with a small case, test/ended.test.ts. That a relation of kind renumbers or recodifies is taken for a move (one line of `turnsOf`) is covered by no case.
+2. `displacing` took the overriding order's own force from the whole record: a repeal of the order, dated by another project's paper, made the rule firm "in force" and so "not followed" possible, though nothing here says so. Asked by what counts here now (`aloneOn`). New case in between.cases.
+3. `portionEnded` promised that an end which may have come with a move ends nothing, but the end of the WHOLE did, where only the section was moved. Mended (`turnsOf` with the whole).
+4. norm-answers `ruleDocuments`: the like of the writer's mend in rests.ts (`withNamed`).
+Judged right: both filters by `portionRelation` (parent, child, sibling, unsettled); `ofPortions` range; `actingOn` (forces' `ownOf` asks whole norms alone); rests.ts `stoodRests` (nothing hidden or a day is told: whole sight, then `countingIn`); days asked; both merges are git's own trees, nothing lost.
+ui/matter: no case needed: the program judges the rule anew, so a wrong send states nothing.
+nh6e832yy is really Port B's: `inForce` compares paths letter for letter. But until it lands a repealed section 5 still leaves 5(a) firm "in force", and "not followed" can be said wrongly. So with n98e54kzd: the unit's aim isn't reached before both.

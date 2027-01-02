@@ -1,0 +1,21 @@
+(node:16762) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-joint-38
+> node --no-warnings tools/build-cache/src/cli.ts once test/portions.test.ts
+
+▶ portions.cases.ts
+  ✔ a repeal of 5 ends 5(a) and gives its day, and leaves 5.1; an amendment of 6 leaves 6(a) unsure; and what is done to 7(a) leaves 7 and the whole unsure, and 7(b) as it was (494.178249ms)
+  ✔ a change of a part makes nothing known of the days before it, and a move of a part takes the firmness from an end that may come with it, or that comes to a section it had left (392.428148ms)
+  ✔ an override of 3 displaces 3(a), one of 4(b) leaves 4 and the whole unsure, one that counts as none does nothing, and one by 1(a) ends with 1 (427.508858ms)
+  ✔ a later text recorded as amending the earlier one, whole, settles what a change of a part left unsure (328.363179ms)
+✔ portions.cases.ts (2932.648788ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3513.806574
+ran and passed: packages/substrate/norms/test/portions.test.ts

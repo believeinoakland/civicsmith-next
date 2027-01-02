@@ -1,0 +1,23 @@
+(node:32555) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-joint-40
+> node --no-warnings tools/build-cache/src/cli.ts once test/lines.test.ts
+
+▶ lines.cases.ts
+  ✔ a line that one project alone sees moves the due date for them, whatever set the duty off, and each hears of it once (1053.880275ms)
+  ✔ of a line limited afterwards what was told by it is told to its project alone, and the others their own; one that all see again moves theirs (814.544543ms)
+  ✔ where two projects each see another way up to one office, each is told by its own, and whoever sees neither by none (897.388287ms)
+  ✔ a line that all see, whose end one project alone knows, counts for the others till the end that they see (733.691256ms)
+  ✔ a day counted by a line goes once the document that says the line is expunged, and what the others were told stays (689.021665ms)
+  ✔ a change recorded before its lines were kept is told to whoever sees every line above the office, and to nobody else (605.11466ms)
+✔ lines.cases.ts (5740.821004ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 7
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 6185.787137
+ran and passed: packages/substrate/obligations/test/lines.test.ts

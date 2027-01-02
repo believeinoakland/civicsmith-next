@@ -1,0 +1,3 @@
+cd /home/user/br-joint-1396-c
+echo "$(date -u +%T) rest begins: case-judging, case-checker, group 11" >> /tmp/claude-0/s/176718746820/scratchpad/p19/units/br-joint-1396/runs/progress.txt
+if pnpm check --behind-main packages/slice/case-judging packages/tool/case-checker packages/slice/filings packages/ui/action > /tmp/claude-0/s/176718746820/scratchpad/p19/units/br-joint-1396/runs/rest.txt 2>&1; then echo "$(date -u +%T) rest passed: the list has ended" >> /tmp/claude-0/s/176718746820/scratchpad/p19/units/br-joint-1396/runs/progress.txt; else echo "$(date -u +%T) rest FAILED" >> /tmp/claude-0/s/176718746820/scratchpad/p19/units/br-joint-1396/runs/progress.txt; tail -40 /tmp/claude-0/s/176718746820/scratchpad/p19/units/br-joint-1396/runs/rest.txt | cut -c1-300; exit 1; fi

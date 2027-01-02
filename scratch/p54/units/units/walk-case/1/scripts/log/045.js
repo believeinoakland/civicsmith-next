@@ -1,0 +1,1 @@
+const ann=await who("ann"); await ann.go(M); await near(ann,"Leave this out","clerk-before"); await yes(ann); await ann.page.waitForTimeout(2500); await ann.quiet(); await main(ann,"What the rule turns on",500); await main(ann,"clerk-before.docx · the",300); await fields(ann,"Leave this out",200); say(await ann.shot("09-leave",true));

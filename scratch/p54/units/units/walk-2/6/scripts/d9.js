@@ -1,0 +1,3 @@
+const h=await who("cleo"); await h.go("/app/home"); if(!(await h.page.locator("aside.cs-dock").count())) await h.press("The assistant"); await dock(h,1500); await dopen(h,"What it searched"); await dbtn(h,"Show where it looked"); await dock(h,2500,"What it searched"); await h.shot("d9-where",true);
+// while she changes page, and stopping one
+await askit(h,"What does the lease say about the rent of Pier 7?",500); if(await h.page.locator("aside.cs-dock").getByRole("button",{name:"Start",exact:true}).count()) await dbtn(h,"Start"); await h.press("Projects"); await dock(h,700); await h.press("Home"); await waitrun(h,8000); await dock(h,1500,"What does the lease");

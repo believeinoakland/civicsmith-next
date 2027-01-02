@@ -1,0 +1,2 @@
+const h=await who("cleo"); await h.go("/app/your-ai"); await act(h,"Stop its suggestions",null,{n:300});
+await h.go("/app/projects"); await h.press("Potholes on Tar Lane"); await askit(h,"What is in told in confidence, what was the clerk not to be told?",2500); if(await h.page.locator("aside.cs-dock").getByRole("button",{name:"Start",exact:true}).count()) await dbtn(h,"Start"); await waitrun(h); await dock(h,1200,"What is in told"); await h.shot("e6-limited",true);

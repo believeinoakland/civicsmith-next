@@ -1,0 +1,1 @@
+const ann=await who("ann"); await ann.go("/app/add"); await ann.page.locator("main").getByRole("tab").first().click().catch(()=>0); await ann.quiet(); await typ(ann,"Address","https://www.port-ellery.example/harbour/contract-2026-14"); await btn(ann,"Capture"); await yes(ann); await slow(ann,5000); await main(ann,"Capture |",600); await links(ann,/document\/INFO/);

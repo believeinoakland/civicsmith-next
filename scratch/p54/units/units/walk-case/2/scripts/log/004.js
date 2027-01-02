@@ -1,0 +1,1 @@
+const ann=await who("ann"); await ann.go(D); await open(ann,"Say who issued this document"); await cut(ann,"Say who issued this document","Make a copy",900); await ann.go(D); await btn(ann,"Find in this").catch(()=>0); await ann.go(FI); await slow(ann,1500); await see(ann,"2-findin",{most:3000,pmost:2000});

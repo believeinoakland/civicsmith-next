@@ -1,0 +1,10 @@
+import { browser, say, can, end, fold, inner, fields, flat, reasoned, passage, after, on, docs } from "./lib.ts";
+const ann = await browser.as("ann"); const p = ann.page as any;
+await ann.go("/app/people"); 
+const e = await fold(ann,"Add someone the record follows"); await e.locator("input[type=text]").first().fill("T. Fenn"); await e.getByText("A person",{exact:true}).click(); await ann.quiet(); await inner(e,"typed");
+await ann.go("/app/person/ENT-2027-0018"); await say(ann,"third","SAME PERSON?",900);
+await ann.go("/app/person/ENT-2027-0007"); const f = await fold(ann,"Follow from here"); await f.getByRole("link",{name:"Timeline"}).click(); await ann.quiet();
+await say(ann,"timeline of Fenn","",4000); await can(ann,"tl"); await ann.shot("tl-fenn0");
+await ann.go("/app/document/"+docs["contract-2026-14.pdf"]); await can(ann,"contract timeline?",/imeline/);
+await ann.go("/app/explore/"+docs["contract-2026-14.pdf"]); await can(ann,"explore",/imeline/);
+await end();

@@ -1,0 +1,30 @@
+{
+ "plan": "the small units of the handoff's order of work: flaws found on main are mended at once, and nothing lands over a fault beneath it (rulings 481, 525, 531 and 533).",
+ "scratch": "/tmp/claude-0/s/176718746820/scratchpad/p19/small-p22-g2",
+ "trailer": "Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com> and, on the next line, Claude-Session: https://claude.ai/code/session_018BhcefXe5k1coniM7KJVsq (and name no model anywhere else)",
+ "session": "https://claude.ai/code/session_018BhcefXe5k1coniM7KJVsq",
+ "chains": [
+  [
+   {
+    "check": "none",
+    "old": "none is needed; step 2 and the triage of old tests in step 4 don't apply",
+    "make": true,
+    "short": "fl22-g2",
+    "wt": "/home/user/sm-22-g2",
+    "branch": "claude/sm-22-g2",
+    "dir": "packages/slice/determinations",
+    "npm": "@civicsmith/slice-determinations",
+    "owed": "slice/determinations`",
+    "workers": true,
+    "base": "origin/main",
+    "name": "the tests' world has a kind of standard whose text is kept inside the team",
+    "mode": "a case and what it stands on in the tests' world",
+    "title": "A determination on a standard whose text is kept inside the team is shown by a case, whole and by a portion",
+    "read": "docs/engineering/slices/port/owed/six-determinations.md, its line on `substrate/norms` and a kept text; the entry `5cajqx`; tools/world/src/substrate-policies.ts; `KindRegistration.textKeptInTeam` of substrate/norms; `normText` in packages/slice/determinations/src/judging.ts and the case there that makes a determination on a norm's portion",
+    "notes": "What holds for this unit: (1) No fault is written down and left (BUILDERS.md, rules 6 and 7): one you can mend at once in what this unit changes, you mend; any other gets a flaw notice at once, on the exact item. No notice stands for this unit; those that stand on slice/determinations are others'. (2) Add no test, check or report that this task doesn't name. (3) A changed contract item raises a notice for its users: change only the items this task names, and keep the words of the others. (4) A step that the permission check refuses is left alone and told of: not done in smaller steps, with another tool or by a script. (5) Push only your own branch, never force. Change no package that this task doesn't name, and run one `pnpm check` at a time. (6) A question that would be Bob's stops nothing: decide it by your recommendation, build it so, and give it in the account with its context, the options, their costs and the one chosen. Whoever lands the unit looks for his newest answers first (`canon questions answered`), and where none settles it raises it in the viewer, ending \"Do you agree, Bob?\". **What this unit starts from:** origin/main with slice/determinations in it. If `git show origin/main:packages/slice/determinations/src/judging.ts` finds no file, change nothing and return \"WAITS: claude/six-determinations\". ",
+    "task": "In tools/world/src/substrate-policies.ts the layer of standards is stood in for by one kind, as those of law and of judgments are: a standard whose text is kept inside the team (`textKeptInTeam: () => true`), with its hold offered if a test needs it to declare one. No kind that is there changes, since other packages' tests rest on them.\nIn slice/determinations one case: a member determines against such a standard, whole and by a portion, each row's `requires` lying in its text, and it is taken; and the assistant or the scheduler, asked for the same determination, is told nothing of the text. Lengthen a case that is there if that reads as well. If it shows a fault, mend it if it is small and in slice/determinations; otherwise raise a flaw notice. The line of six-determinations.md on this comes out, with what `nsq30m5nw` and `n69amy59s` have mended since.\nRun the tests of slice/determinations alone. No contract changes.",
+    "land": "What holds this unit back (it governs over step b): nothing but an open pull request that changes the same FILES as this branch, and then only until it has merged; whoever merges second merges the other in. Documents alone hold nobody, and 407 and 410 are open on purpose. In place of step e, by item 533: run `canon notices --below` for the packages the branch changes, and read each notice it names. The branch may land past a notice on a flaw, or on a changed requirement, that it doesn't touch and that can't be met at once: the description names each by its id and says in a few words why. This pull request closes no notice. Notices on packages that this branch doesn't change stay with their own jobs. Before the pull request is opened, and again after main is merged in, run `canon package-keys --check --since origin/main`, write each list it names with `canon package-keys <folder>`, and commit it: `ci` fails on one that is out of date. "
+   }
+  ]
+ ]
+}

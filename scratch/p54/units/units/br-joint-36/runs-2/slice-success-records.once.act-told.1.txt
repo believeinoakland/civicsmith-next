@@ -1,0 +1,25 @@
+(node:22095) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-joint-36
+> node --no-warnings tools/build-cache/src/cli.ts once test/act-told.test.ts
+
+▶ act-told.cases.ts
+  ✔ an act is told apart from what else its project sees, and another that comes to fit what is said voids what was prepared (7674.50902ms)
+  ✔ a hidden project's paper moves nothing in the case of another, whether its owner may see that project or not (5392.206535ms)
+  ✔ an adoption that an open paper shows and a confidential one too leaves the case as it is without the second (4833.480508ms)
+  ✔ a day, a kind or a name that only a paper which may not go gives, or a copy covers, stands nowhere in a case (8181.796836ms)
+  ✔ what says of which bodies an office is part is asked about for a rule without a list too, since a copy rests on it (4727.340219ms)
+  ✔ that a rule binds the office as a part of another, not since it stands outside, or since it relied on the rule, is said in the case with that reason alone, by papers that may go (5902.696579ms)
+  ✔ where the outcomes of two rules go by other days, the act is told without any (8204.135934ms)
+  ✔ once what showed an act, a cause, a cure or a harm put right was purged, it is stated from what shows it still, or left out and said to be (39543.634339ms)
+✔ act-told.cases.ts (86943.805367ms)
+ℹ tests 9
+ℹ suites 0
+ℹ pass 9
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 87314.311181
+ran and passed: packages/slice/success-records/test/act-told.test.ts

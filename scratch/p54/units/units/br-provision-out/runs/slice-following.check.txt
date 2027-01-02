@@ -1,0 +1,24 @@
+(node:31423) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ check /home/user/br-provision-out
+> node --no-warnings tools/build-cache/src/cli.ts check packages/slice/following
+
+Suites run one group at a time on this machine. This one waits for /home/user/br-provision-out/, which runs `check packages/substrate/obligations` (pid 30668).
+ran and passed: packages/slice/following/test/expunging.test.ts
+ran and passed: packages/slice/following/test/follows.test.ts
+ran and passed: packages/slice/following/test/free-words.test.ts
+ran and passed: packages/slice/following/test/offered.test.ts
+ran and passed: packages/slice/following/test/moves.test.ts
+ran and passed: packages/slice/following/test/proposals.test.ts
+ran and passed: packages/slice/following/test/policies.test.ts
+ran and passed: packages/slice/following/test/shapes.test.ts
+ran and passed: packages/slice/following/test/subjects.test.ts
+ran and passed: packages/slice/following/test/told.test.ts
+Passed: 84 tasks in 0.0 minutes
+  84 had passed before (0 from the shared cache, 84 from this machine's)
+  0 ran, 0 failed
+  12 new passes kept for everyone, by Cloudflare's API
+  @civicsmith/slice-following#test: 1 of 11 test files had passed before by themselves, 10 ran
+  @civicsmith/dist-installer is never kept, since it reads what it doesn't declare: packages/dist/installer/test/dockerfile.test.ts reads packages/fleet: name it in the inputs of "test" in packages/dist/installer/turbo.json, as "$TURBO_ROOT$/packages/fleet"
+  the whole output: .turbo/check-1798746077152.log

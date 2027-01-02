@@ -1,0 +1,1 @@
+const ann=await who("ann"); await ann.go(C2); await slow(ann); await cut(ann,"RULES IT SETS","WHAT THIS CASE SAYS",1500); await cut(ann,"FINDINGS AND THEIR ROLES","WHAT THE RECORD",600); await ann.go(M); say(flat(await ann.page.evaluate("document.querySelector('main').innerText")).slice(0,1500));

@@ -1,0 +1,2 @@
+- A blind reader reads the branch and opens the pull request (body.md, ids.txt).
+- For another unit: the member's route (needs a package with a table), and the screen that decides proposals in analysis. Until both, no member can use what commit 1 builds.

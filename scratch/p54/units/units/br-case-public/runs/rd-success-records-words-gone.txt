@@ -1,0 +1,19 @@
+(node:20509) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-case-public
+> node --no-warnings tools/build-cache/src/cli.ts once test/words-gone.test.ts
+
+▶ words-gone.cases.ts
+  ✔ a case is told of each of its words that went, with the act by which they did (14966.215547ms)
+  ✔ that an earlier cause went is told, and never as the cause that the case states, whose text a hold may cover (8386.457126ms)
+✔ words-gone.cases.ts (28133.664594ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 28923.655339
+ran and passed: packages/slice/success-records/test/words-gone.test.ts

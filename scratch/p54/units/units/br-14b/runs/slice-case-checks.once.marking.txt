@@ -1,0 +1,18 @@
+(node:22846) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-14b
+> node --no-warnings tools/build-cache/src/cli.ts once test/marking.test.ts
+
+▶ marking.cases.ts
+  ✔ whoever prepares a case confirms how it is marked, anew after any edit, and another owner's word doesn't serve (6090.960799ms)
+✔ marking.cases.ts (8484.023041ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 8888.189335
+ran and passed: packages/slice/case-checks/test/marking.test.ts

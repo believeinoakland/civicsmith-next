@@ -1,0 +1,1 @@
+for (const n of ["sol","ann","ben"]){const h=await who(n); await h.go(C); await main(h,"RULES IT SETS BESIDE",1600); await main(h,"WHAT IT STILL NEEDS",400); say((await h.pressable()).split("\n").filter(x=>/matter|rule/i.test(x)).join("\n"));}

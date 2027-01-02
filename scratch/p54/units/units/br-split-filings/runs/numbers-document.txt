@@ -1,0 +1,17 @@
+(node:3660) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-split-filings
+> node --no-warnings tools/build-cache/src/cli.ts once test/numbers-from.test.ts
+
+✔ the page says in which document each number stands, or that it isn't named, and is read back (21.248058ms)
+✔ a case that leaves one of the act's numbers out, or has another, isn't read, and one that says nothing of them is (16.278696ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1110.976907
+ran and passed: packages/slice/case-document/test/numbers-from.test.ts

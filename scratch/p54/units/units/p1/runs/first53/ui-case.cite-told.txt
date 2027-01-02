@@ -1,0 +1,18 @@
+(node:6381) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-p1-u7
+> node --no-warnings tools/build-cache/src/cli.ts once test/cite-told.test.ts
+
+✔ a calculation is called by what it works out, its id beside it, and one that isn't read by its id alone (1.661886ms)
+✔ a search is called by the words it was made with, and one that a document names by its words there and the document (1.128735ms)
+✔ one whose words aren't here says so, why, and for what it was made (1.062126ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1417.75722
+ran and passed: packages/ui/case/test/cite-told.test.ts

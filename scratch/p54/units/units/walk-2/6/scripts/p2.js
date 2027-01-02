@@ -1,0 +1,1 @@
+const h=await who("ann"); await h.go("/app/ask"); await typ(h,"What to look for","potholes"); await btn(h,"Search"); await open(h,"Show how this was counted").catch(async()=>btn(h,"Show how this was counted")); await main(h,"Show how this was counted",1500); await h.shot("p2-counted");

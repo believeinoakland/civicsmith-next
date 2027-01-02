@@ -1,0 +1,30 @@
+(node:27362) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-undo
+> node --no-warnings tools/build-cache/src/cli.ts once test/put-right.test.ts
+
+▶ parted.cases.ts
+  ✔ parted, each event and each relation reads as before they were joined (473.214322ms)
+  ✔ what was added while they were joined goes where the member says, and no status keeps the other's day (275.6904ms)
+  ✔ what cites either is flagged though no day moved, and what is hidden is told to nobody who may not see it (265.895697ms)
+  ✔ a day that moved is told to whoever read it, though who came to be read there is known by a hidden paper alone (251.136241ms)
+  ✔ a joining with an event known by a hidden paper alone is told to nobody who saw only what it was joined with (197.262886ms)
+  ✔ a source's next row takes the place of what its own event had, and never of what one split from it keeps (282.281775ms)
+  ✔ one split from another keeps to its own, joined with a third, and the other to its own (217.429556ms)
+  ✔ what a source's row says while two are joined is of the one that it names, once they are parted (198.809935ms)
+  ✔ of events joined one upon another, any may be parted first (360.758091ms)
+  ✔ what an event states of another is its own again, in its order, whatever either was joined into meanwhile (315.325254ms)
+✔ parted.cases.ts (3459.566052ms)
+▶ took-no-part.cases.ts
+  ✔ somebody withdrawn counts for nothing, is told of, and isn't brought back by the source's next row (254.957049ms)
+✔ took-no-part.cases.ts (979.530804ms)
+ℹ tests 13
+ℹ suites 0
+ℹ pass 13
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 4811.381855
+ran and passed: packages/substrate/time/test/put-right.test.ts

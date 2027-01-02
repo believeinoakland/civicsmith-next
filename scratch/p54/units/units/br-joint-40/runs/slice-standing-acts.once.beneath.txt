@@ -1,0 +1,21 @@
+(node:30777) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-joint-40
+> node --no-warnings tools/build-cache/src/cli.ts once test/beneath.test.ts
+
+▶ beneath.cases.ts
+  ✔ words beneath an act that the caller isn't told are never all there is to take, and go along with others unsaid (1204.874122ms)
+  ✔ a hold on them alone keeps them, and isn't told to who isn't told of them (797.71951ms)
+  ✔ where all that went is told to the caller and not to everybody, the act's history says nothing (632.161257ms)
+  ✔ what rests on what an AI's run had read is kept by any hold in the team, and its placer is told of it on another ground (412.37493ms)
+✔ beneath.cases.ts (6404.506396ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 7528.691743
+ran and passed: packages/slice/standing-acts/test/beneath.test.ts

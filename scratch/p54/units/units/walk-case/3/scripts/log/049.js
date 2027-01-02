@@ -1,0 +1,1 @@
+const b=await who("ben"); await open(b,"Make a copy with parts covered"); await cut(b,"Make a copy with parts covered","What a published",900); await open(b,"What a published photo"); await slow(b,2500); await cut(b,"What a published photo","Remove it for good",3000); await fields(b,"What a published photo",1200); await b.shot("22-photo");

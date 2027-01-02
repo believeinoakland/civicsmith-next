@@ -1,0 +1,18 @@
+(node:16990) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-p1-u7
+> node --no-warnings tools/build-cache/src/cli.ts once test/joined-behind-bound.test.ts
+
+▶ joined-behind-bound.cases.ts
+  ✔ a leg says that a policy binds still once an event of another project was joined with the vote behind it, whichever was kept, and that it isn't known where that one gives the vote another day (11324.287329ms)
+✔ joined-behind-bound.cases.ts (14157.090533ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 14598.382337
+ran and passed: packages/slice/case-checks/test/joined-behind-bound.test.ts

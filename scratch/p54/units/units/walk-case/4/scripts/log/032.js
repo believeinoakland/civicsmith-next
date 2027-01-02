@@ -1,0 +1,2 @@
+const a=await who("ann"); await pick(a,/given in confidence/i); await a.page.locator("main button:visible").filter({hasText:/^Remove these words for good/}).last().click(); await slow(a,500); const r=a.page.locator("main").getByRole("textbox",{name:/^Your reason/}); if(await r.count()) await r.first().fill("Not ours to keep."); await pw(a); await conf(a); await slow(a,1000); await cut(a,"Why it has to go",null,1800);
+await a.go(CASE); await vis(a,/^Set this draft aside/); await slow(a,500); await cut(a,"THIS DRAFT",null,900);

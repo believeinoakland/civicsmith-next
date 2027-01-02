@@ -1,0 +1,3 @@
+const ann=await who("ann");
+await ann.go("/app/document/INFO-2027-"+DOC.cert); await main(ann,"READ IT",500); for (const t of ["No vote was taken.","No emergency order was made.","2 September 2026.","I certify:"]){ await mark(ann,t); await btn(ann,"Mark to cite");} await main(ann,"Passages marked to be cited",500);
+await ann.go(M); await btn(ann,"Bring what the keeper of the record wrote"); await typ(ann,"Look for another document","certificate-2026"); await btn(ann,"Look for it"); await pickby(ann,"certificate-2026-09-02"); await cut(ann,"certificate-2026-09-02",null,1200); await fields(ann,"Look for it",900);

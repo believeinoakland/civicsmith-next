@@ -1,0 +1,1 @@
+const b=await who("ben"); await open(b,"Make a copy with parts covered"); await cut(b,"Cover this too","If the same words",300); await makeCopy(b); say(b.page.url()); await cut(b,"Make a copy with parts","Remove it for good",1200); say((await b.pressable()).split("\n").filter(x=>/INFO|CPY|copy/i.test(x)).join("\n"))

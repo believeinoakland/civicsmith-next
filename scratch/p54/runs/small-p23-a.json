@@ -1,0 +1,31 @@
+{
+ "plan": "the small units of the handoff's order of work: flaws found on main are mended at once, and nothing lands over a fault beneath it (rulings 481, 525, 531 and 533).",
+ "scratch": "/tmp/claude-0/s/176718746820/scratchpad/p19/small-p23-a",
+ "trailer": "Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com> and, on the next line, Claude-Session: https://claude.ai/code/session_018BhcefXe5k1coniM7KJVsq (and name no model anywhere else)",
+ "session": "https://claude.ai/code/session_018BhcefXe5k1coniM7KJVsq",
+ "chains": [
+  [
+   {
+    "check": "blind",
+    "old": "none is needed; step 2 and the triage of old tests in step 4 don't apply",
+    "make": true,
+    "short": "fl23-a",
+    "wt": "/home/user/sm-23-a",
+    "branch": "claude/sm-23-a",
+    "dir": "packages/slice/case-checks",
+    "npm": "@civicsmith/slice-case-checks",
+    "owed": "slice/(case-checks|case-evidence)`",
+    "workers": true,
+    "base": "origin/main",
+    "name": "what the late fixes of slice/case-checks left wrong, names as they are written, and a leg on a derived duty",
+    "mode": "faults mended in one finished package, and one gap closed with the package that answers it",
+    "title": "slice/case-checks: a tie stands at the level its member chose, a name counts as it is written, and a leg on a duty met can be told",
+    "read": "/tmp/claude-0/s/176718746820/scratchpad/p23-checks/findings.md and /tmp/claude-0/s/176718746820/scratchpad/p23-checks/design.md, both whole (unit B of the design is not this unit's); the notices `n6ks9bw8x` and `nkt1v63kk` (`canon notices` of slice/case-evidence, slice/case-checks); the entries `g8h2z0`, `1ttscf`, `yw3b6b`, `aqdamk`, `0pq0q9`, `277yj4`, `t404bk`, `da63c0`, `gy0ky6`; docs/engineering/slices/port/owed/w13-case-checks.md; docs/engineering/slices/port/e-words-port.md, \"How a slice still to be built adds its own\"",
+    "notes": "What holds for this unit: (1) No fault is written down and left (BUILDERS.md, rules 6 and 7): one you can mend at once in what this unit changes, you mend; any other gets a flaw notice at once, on the exact item. (2) Add no test, check or report that this task doesn't name; a test only where it proves something nothing else proves. (3) A changed contract item raises a notice for its users: change only the items this task names, and keep the words of the others. slice/case-checks' contract has 94.3 KB and must stay well under 100,000 bytes. (4) A step that the permission check refuses is left alone and told of. (5) Push only your own branch, never force. Change no package but slice/case-checks, slice/case-evidence, app/plane and edge/words, and the tests' worlds that a changed start breaks. (6) A question that would be Bob's stops nothing: decide it by your recommendation, build it so, and give it in what you return.",
+    "task": "(Technical, decided by the session, items 208 and 243.) Build unit A of /tmp/claude-0/s/176718746820/scratchpad/p23-checks/design.md, in its order: A1 (the seven findings of findings.md, the first one first: a tie published under a name its member didn't choose), A2 (names), A3 (a leg on a connection derived by substrate/obligations: `connectionBehind` of slice/case-evidence as the one holder), A4 (the \"Must act\" line on `caseStates`). Look for the like of each fault in the same package (BUILDERS.md, rule 10). Where the code shows the design wrong, do what is right and say so in what you return. DECIDED on A2: a run of words counts where it is written as the registry writes the name, as the design has it; and the notice `name_in_small_letters` is built, which tells an owner and holds nothing back, so that `277yj4` doesn't fail in silence. No other new thing is put on a screen. slice/case-preparation (claude/w13-case-preparation) lands about now: once it is on main, whoever merges main in brings its tests' world into step with `CaseEvidenceStart`. The checks to run, each once: slice/case-checks, slice/case-evidence, app/plane, edge/words by `pnpm check`, two at a time at most; what else rests on them is ci's.",
+    "probes": "a member with a tie at each of the four levels, disclosed to this project at another, to another project alone, to none, and taken back; the publisher and another member with the same tie; an owner who can't see one of the questions a case rests on: every notice, fault and refusal; a person named in an owner's words about a document, in small letters, in capitals, all in capitals, with a word the registry writes small, in a script without capitals, in a name of one word; \"may grant\" beside May Grant; a leg on a duty met and on a power used: with the duty seen and unseen, on a member's word alone, no longer derived, moved under a prepared case, for a reader outside; whether a member's own reason or a person's name goes out by it.",
+    "land": "What holds this unit back (it governs over step b): only an open pull request that changes the same FILES as this branch, and then only until it has merged. Documents alone hold nobody. In place of step e, by item 533: run `canon notices --below` for the packages the branch changes, and read each notice it names. It may land past a notice on a flaw or a changed requirement that it doesn't touch and that can't be met at once: the description names each by its id and says in a few words why. `nnp66pceb` (a finding against an office) is unit B's, right after this. This pull request closes `n6ks9bw8x` and `nkt1v63kk`. The description corrects the open point of item 890: a connection of slice/contradiction is never a leg. Before the pull request is opened, and again after main is merged in, run `canon package-keys --check --since origin/main`."
+   }
+  ]
+ ]
+}

@@ -1,0 +1,20 @@
+(node:968) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-outcome-says
+> node --no-warnings tools/build-cache/src/cli.ts once test/line-told.test.ts
+
+▶ line-told.cases.ts
+  ✔ a harm and a cure stay where a member who withdrew the act's event knew them, though another set the act out anew (8168.162157ms)
+  ✔ a cure by a letter isn't told to a member who had withdrawn the letter's event, which a hidden paper alone holds (5884.392028ms)
+✔ line-told.cases.ts (17319.981884ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 17767.369287
+ran and passed: packages/slice/breach-effects/test/line-told.test.ts
+exit 0

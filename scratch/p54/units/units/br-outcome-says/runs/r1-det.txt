@@ -1,0 +1,20 @@
+(node:14814) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-outcome-says
+> node --no-warnings tools/build-cache/src/cli.ts once test/since-withdrawn.test.ts
+
+▶ since-withdrawn.cases.ts
+  ✔ what was made of an act since a member withdrew its event names no act to them, and the one before it reads as it did (6363.184377ms)
+  ✔ a To-do to look again isn't left with a member who withdrew the act's event, whose look is refused (5581.834355ms)
+  ✔ a newer edition is told by whether it has the finding as before, otherwise, or not at all (4923.732612ms)
+✔ since-withdrawn.cases.ts (21668.565989ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 22315.600799
+ran and passed: packages/slice/determinations/test/since-withdrawn.test.ts

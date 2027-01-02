@@ -1,0 +1,15 @@
+import { browser, say, can, end, event, on, fold, fields, inner, after, flat } from "./lib.ts";
+const ann = await browser.as("ann"); const p = ann.page as any;
+await ann.go("/app/timeline/ENT-2027-0007");
+await event(ann,{kind:"Statement",words:"The board approved contract 2026-14",paper:/minutes-2026-09-14/,day:"2026-09-20",dayKind:"Meeting",known:/September 20/},"clear false day");
+await ann.go("/app/timeline/ENT-2027-0007"); await say(ann,"anew","WHAT THEY",1300);
+await ann.press("Add who took part");
+await p.getByLabel("Which event").selectOption({index:2}); await ann.quiet();
+console.log(await p.getByLabel("Which event").evaluate((x:any)=>x.selectedOptions[0].text));
+await p.getByLabel("A name").first().fill("Fenn"); await (await after(ann,"Who took part","button")).click(); await ann.quiet(); await say(ann,"who looked","Who took part",1100); await ann.shot("tl-who");
+await p.locator("label:visible",{hasText:/Kettle Lane Signs, from/}).last().click(); await ann.quiet(); await say(ann,"who chosen","Who took part",300);
+await p.getByLabel("In which part").selectOption({label:"Signed it"}); await ann.quiet(); await say(ann,"says so","In which part",900); 
+await p.getByRole("button",{name:"Add who took part"}).last().click(); await ann.quiet(); await say(ann,"added","Which event",1800);
+await ann.go("/app/timeline/ENT-2027-0007"); await say(ann,"anew2","WHAT THEY",900);
+await p.getByRole("link",{name:"Signing",exact:true}).click(); await ann.quiet(); await say(ann,"event page","",3000); await can(ann,"event",/./); await ann.shot("event-signing");
+await end();

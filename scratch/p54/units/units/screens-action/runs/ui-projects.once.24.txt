@@ -1,0 +1,32 @@
+(node:23921) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/ui-action
+> node --no-warnings tools/build-cache/src/cli.ts once test/dashboard-objective.test.ts
+
+✔ where nothing waits for the member that is said, and no part with nothing in it is drawn (4.137352ms)
+✔ while something that could wait wasn't read, nothing is said to wait for nobody (0.795933ms)
+✔ nothing is said to wait for nobody before all of it was read, nor over what the member put off (1.315252ms)
+✔ the numbers say what they leave out (6.53831ms)
+✔ a happening with a time stands in the story, and one over several days doesn't (16.721976ms)
+✔ each next step is the act itself, for this project alone, and photos to vouch for stand among them (1.898331ms)
+✔ a citation is moved to a newer copy only where the passage was found there, and can be kept in any case (1.45882ms)
+✔ a project with no objective says so, and lets a member state one before it has a measure (2.125903ms)
+✔ an objective with no measure can't be told how far it has come, and is never shown as met (1.060225ms)
+✔ whoever may read the project and doesn't work in it reads the objective and its measure, and changes neither (1.589668ms)
+✔ something noticed is a proposal to take in, leave, set aside or ask about; that some wasn't read is said (1.277785ms)
+✔ an aspiration is changed by those whose it is, and one retired only gathers dead ends (3.230692ms)
+✔ whoever takes no part acts on no aspiration of the project's, and another member's own is never called theirs (1.398713ms)
+✔ whom an act was refused for is looked up and can be said to be meant, though no word of the form names them (0.62585ms)
+✔ a departure from the team's is shown with its reason, and can be taken back (0.523676ms)
+✔ a goal that is closed can be read, and neither served anew nor closed again (3.91321ms)
+✔ what a need, the work list, something noticed and the story lack is said there, and once of the list and its needs (2.874602ms)
+ℹ tests 17
+ℹ suites 0
+ℹ pass 17
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 656.598274
+ran and passed: packages/ui/projects/test/dashboard-objective.test.ts

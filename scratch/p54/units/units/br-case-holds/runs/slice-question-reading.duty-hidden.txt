@@ -1,0 +1,19 @@
+(node:13902) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-case-holds
+> node --no-warnings tools/build-cache/src/cli.ts once test/duty-hidden.test.ts
+
+▶ duty-hidden.cases.ts
+  ✔ that a duty moved is told to each from the day on which it did for them, and to nobody else (6372.544747ms)
+  ✔ a duty that only a hidden paper takes away is gone to who may see that, may be cited by who can't, and counts the same for all (6039.130631ms)
+✔ duty-hidden.cases.ts (14352.398137ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 14732.040604
+ran and passed: packages/slice/question-reading/test/duty-hidden.test.ts

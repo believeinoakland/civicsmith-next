@@ -1,0 +1,1 @@
+await pick(ann2,/^I was handed it/); await fields(ann2,"I was handed",900); await pick(ann2,/^B: they could/); await btn(ann2,"Add this file"); await yes(ann2); await ann2.page.waitForTimeout(4000); await ann2.quiet(); await main(ann2,"How much rests",900); await fields(ann2,"Add this file",500);

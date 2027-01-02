@@ -1,0 +1,24 @@
+(node:15756) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-joint-40
+> node --no-warnings tools/build-cache/src/cli.ts once test/agreeing.test.ts
+
+▶ agreeing.cases.ts
+  ✔ each owner but whoever prepared a case is asked to agree to it, and a signature waits until all of them do (8320.20072ms)
+  ✔ who is an owner and active is asked afresh at each look, and an agreement ends with its case (9450.75699ms)
+  ✔ an owner who may not see all of a case can't agree to it and can object, and who that is only one who sees it is told (6575.917258ms)
+  ✔ whether another owner may see all of a case that states a determination can't be told, and never reads as yes (6677.624633ms)
+  ✔ nobody who may see an AI's other answer agrees, or stays agreed, until an owner decides on it, and only they learn why (7434.553216ms)
+  ✔ what an AI suggested against a finding beneath the case's own waits for an owner too, and the case names that finding (9114.088493ms)
+  ✔ what owners objected to is removed for good, that they did stays, and a copy put back tells who had answered (6447.040579ms)
+✔ agreeing.cases.ts (57097.14738ms)
+ℹ tests 8
+ℹ suites 0
+ℹ pass 8
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 57533.805178
+ran and passed: packages/slice/case-preparation/test/agreeing.test.ts

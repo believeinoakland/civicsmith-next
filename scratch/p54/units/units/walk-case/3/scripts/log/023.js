@@ -1,0 +1,1 @@
+const b=await who("ben"); await btn(b,"Take it back"); await cut(b,"WHAT YOU CAN DO","WHAT WAS DONE",700); await fields(b,"letter-wilf",600); await b.go(AD); await ask(b,"What is it?","Something somebody else said"); await cut(b,"What is it?","THE NEXT EDITION",3500);

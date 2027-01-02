@@ -1,0 +1,1 @@
+const h=await who("cleo"); await open(h,"What it may do").catch(()=>0); await h.page.locator("aside.cs-dock summary").filter({hasText:"What it may do"}).click(); await dock(h,1500,"What it may do"); await dbtn(h,"Start"); await dock(h,1200); await waitrun(h); await dock(h,3500,"How many potholes"); await dockfields(h); await h.shot("d4-answer",true);

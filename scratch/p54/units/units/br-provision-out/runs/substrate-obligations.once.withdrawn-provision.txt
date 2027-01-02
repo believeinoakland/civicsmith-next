@@ -1,0 +1,18 @@
+(node:16000) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-provision-out
+> node --no-warnings tools/build-cache/src/cli.ts once test/withdrawn-provision.test.ts
+
+▶ withdrawn-provision.cases.ts
+  ✔ a duty under a provision that was withdrawn has a source that is undetermined, and rests on the paper of that provision still, until that is gone (641.777915ms)
+✔ withdrawn-provision.cases.ts (1551.230525ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1942.781427
+ran and passed: packages/substrate/obligations/test/withdrawn-provision.test.ts

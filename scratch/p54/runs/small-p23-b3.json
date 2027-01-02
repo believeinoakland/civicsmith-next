@@ -1,0 +1,32 @@
+{
+ "plan": "the small units of the handoff's order of work: flaws found on main are mended at once, and nothing lands over a fault beneath it (rulings 481, 525, 531 and 533).",
+ "scratch": "/tmp/claude-0/s/176718746820/scratchpad/p19/small-p23-b3",
+ "trailer": "Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com> and, on the next line, Claude-Session: https://claude.ai/code/session_018BhcefXe5k1coniM7KJVsq (and name no model anywhere else)",
+ "session": "https://claude.ai/code/session_018BhcefXe5k1coniM7KJVsq",
+ "chains": [
+  [
+   {
+    "check": "blind",
+    "old": "none is needed; step 2 and the triage of old tests in step 4 don't apply",
+    "make": true,
+    "short": "fl23-b3",
+    "wt": "/home/user/sm-23-b3",
+    "branch": "claude/sm-23-b3",
+    "dir": "packages/slice/case-checks",
+    "npm": "@civicsmith/slice-case-checks",
+    "owed": "slice/(case-checks|case-evidence)`",
+    "workers": true,
+    "base": "origin/main",
+    "name": "a case states a finding against an office as such",
+    "mode": "one flaw mended in a finished package",
+    "title": "slice/case-checks: a finding against an office is published as one, or holds the case back",
+    "read": "docs/engineering/slices/port/owed/904-against-an-office.md whole; docs/harvest/rulings/904.md; the entries `ghfdbc`, `nh6ewp`, `s8y2p6`, `bas156`, `ta9082`, `xmn9ry`, `3w90h4`; the notice `nnp66pceb` (`canon notices slice/case-checks`); the pages of claude/sm-23-b1 and claude/sm-23-b2 in docs/engineering/slices/port/owed/",
+    "notes": "What holds for this unit: (1) No fault is written down and left (BUILDERS.md, rules 6 and 7): one you can mend at once in what this unit changes, you mend; any other gets a flaw notice at once, on the exact item. (2) Add no test, check or report that this task doesn't name; a test only where it proves something nothing else proves. (3) A changed contract item raises a notice for its users: change only the items this task names, and keep the words of the others. (4) A step that the permission check refuses is left alone and told of. (5) Push only your own branch, never force. Change no package but those named in the task. (6) The names on the page are proposals; what each piece must hold is not. A contract that passes 99,000 bytes is no longer built: shorten repeated comments without changing a promise, and say so. ",
+    "task": "Build of docs/engineering/slices/port/owed/904-against-an-office.md, \"slice/case-checks: states it\": `findingStated` in src/chain.ts, criteria and condition filled from the named legs through the package's own ways of quoting, what holds the case back, what the owner is told, and the answer among what a held case is checked again for. The words of a new fault go to edge/words. slice/case-checks and edge/words alone. Closes `nnp66pceb`. The checks to run, each once: slice/case-checks and edge/words by `pnpm check`.",
+    "probes": "an answer \"no\", none asked, missing, given and gone; a named leg whose source the reader outside may not see, or of a sold standard; an office renamed, merged or expunged; a cause with no leg; a concluding again under a prepared case; a finding beneath that another project concludes; whether anything of a member's inside words goes out",
+    "land": "What holds this unit back (it governs over step b): only an open pull request that changes the same FILES as this branch, and then only until it has merged. Documents alone hold nobody. In place of step e, by item 533: run `canon notices --below` for the packages the branch changes, and read each notice it names. It may land past a notice on a flaw or a changed requirement that it doesn't touch and that can't be met at once: the description names each by its id and says in a few words why. Before the pull request is opened, and again after main is merged in, run `canon package-keys --check --since origin/main`.",
+    "after": "claude/sm-23-b1, claude/sm-23-b2 and claude/sm-23-e"
+   }
+  ]
+ ]
+}

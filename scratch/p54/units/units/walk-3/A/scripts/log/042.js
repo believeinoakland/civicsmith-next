@@ -1,0 +1,1 @@
+const ann=await who("ann"); await vis(ann,/^Bring in a figure/); await slow(ann,800); await cut(ann,"Bring in a figure","Each column",1200); await cut(ann,"BRING IN","Each column",1500); await fields(ann,"Bring in",900);

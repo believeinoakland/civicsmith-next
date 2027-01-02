@@ -1,0 +1,1 @@
+const a=await who("ann"); await cut(a,"EARLIER VERSIONS",null,1500); await vis(a,/^Change/); await fields(a,"Draw",10); say(await a.page.evaluate("[...document.querySelectorAll('main textarea')].filter(x=>x.checkVisibility()).map((x,i)=>i+':'+x.labels[0]?.innerText.slice(0,50)+'='+x.value.slice(0,80)).join('\\n')")); await cut(a,"WHAT IT COVERS","FINDINGS AND",900);

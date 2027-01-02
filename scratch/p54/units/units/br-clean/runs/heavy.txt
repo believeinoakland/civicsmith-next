@@ -1,0 +1,17 @@
+(node:3080) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-clean
+> node --no-warnings tools/build-cache/src/cli.ts once test/heavy.test.ts
+
+✔ a PDF of many heavy objects, each changed, is copied whole and without what goes, none of them held (2716.665235ms)
+✔ a PDF whose copy would come to more than a Worker can hold is refused (5.362053ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2920.862046
+ran and passed: packages/found/images/test/heavy.test.ts

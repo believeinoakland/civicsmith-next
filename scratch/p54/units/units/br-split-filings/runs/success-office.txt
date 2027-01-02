@@ -1,0 +1,18 @@
+(node:21708) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-split-filings
+> node --no-warnings tools/build-cache/src/cli.ts once test/office-numbered.test.ts
+
+▶ office-numbered.cases.ts
+  ✔ a case's statement of a rule names the office with its published number, once the paper of that may go with the case (7961.565343ms)
+✔ office-numbered.cases.ts (10994.161772ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 11381.939412
+ran and passed: packages/slice/success-records/test/office-numbered.test.ts

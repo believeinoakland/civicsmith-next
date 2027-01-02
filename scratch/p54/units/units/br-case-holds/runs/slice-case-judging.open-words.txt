@@ -1,0 +1,40 @@
+(node:9281) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-case-holds
+> node --no-warnings tools/build-cache/src/cli.ts once test/open-words.test.ts
+
+✔ what is said of a rule's open words leaves the outcome beside it as it was, and passes where all of it is shown (297.190035ms)
+✖ words that aren't the rule's, and statements nothing shows or that say more than what shows them, are faults (574.53754ms)
+✔ no statement on open words says that a rule was broken, and one that gives a motive in its own words is shown (85.979683ms)
+✔ a statement on open words may rest on a paper that is in the case for the rule alone (70.078456ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 3
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2347.691115
+
+✖ failing tests:
+
+test at test/open-words.test.ts:36:1
+✖ words that aren't the rule's, and statements nothing shows or that say more than what shows them, are faults (574.53754ms)
+  AssertionError [ERR_ASSERTION]: {"says":[{"is":"did","says":"The Board approved the lease on March 4, 2024","shownBy":[{"to":"finding","finding":"lease"}]}]}
+      at TestContext.<anonymous> (file:///home/user/br-case-holds/packages/slice/case-judging/test/open-words.test.ts:49:12)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1047:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+      at Test.postRun (node:internal/test_runner/test:1173:19)
+      at Test.run (node:internal/test_runner/test:1101:12)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+FAILED: packages/slice/case-judging/test/open-words.test.ts
+ ELIFECYCLE  Command failed with exit code 1.

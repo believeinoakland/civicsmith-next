@@ -1,0 +1,58 @@
+(node:12923) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-joint-38
+> node --no-warnings tools/build-cache/src/cli.ts once test/provisions.test.ts
+
+▶ provisions.cases.ts
+  ✖ a rule judged whole isn't known to have stood once a part of it was repealed or displaced; nor is a section of which a part was displaced, or a part that had left one before that was repealed (8473.295499ms)
+  ✔ that the section by which a law imposed a rule was repealed frees an office outside it only where a paper that counts here says from when (3620.817955ms)
+  ✖ that the act by which an office adopted a rule was repealed, or a later version of a law had begun, isn't settled by a paper that doesn't count here (3865.265339ms)
+✖ provisions.cases.ts (18773.57867ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 1
+ℹ fail 3
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 19197.09729
+
+✖ failing tests:
+
+test at ../../../tools/workers-test/suite.ts:124:17
+✖ a rule judged whole isn't known to have stood once a part of it was repealed or displaced; nor is a section of which a part was displaced, or a part that had left one before that was repealed (8473.295499ms)
+  Error [AssertionError]: refused with {"ok":false,"code":"relation_kind_unregistered"}
+      at ../../../tools/world/src/world.ts:90:27
+      at test/workers/provisions.cases.ts:32:3
+      at test/workers/provisions.cases.ts:84:7
+      at ../../../tools/workers-test/cases.ts:36:9 {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    operator: 'fail',
+    diff: 'simple',
+    durableObjectId: '6cb4d2ef9a165367db13bf6826a3c82c7c1d06819193d40426ca04f55ea7ac1a',
+    remote: true,
+    [cause]: undefined
+  }
+
+test at ../../../tools/workers-test/suite.ts:124:17
+✖ that the act by which an office adopted a rule was repealed, or a later version of a law had begun, isn't settled by a paper that doesn't count here (3865.265339ms)
+  Error [AssertionError]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+  + { reads: 'yes' }
+  - { reads: 'not_known', why: 'not_recorded' }
+              ^
+      at test/workers/provisions.cases.ts:181:14
+      at ../../../tools/workers-test/cases.ts:36:9 {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    operator: 'deepStrictEqual',
+    diff: 'simple',
+    durableObjectId: '6cb4d2ef9a165367db13bf6826a3c82c7c1d06819193d40426ca04f55ea7ac1a',
+    remote: true,
+    [cause]: undefined
+  }
+FAILED: packages/slice/norm-answers/test/provisions.test.ts
+ ELIFECYCLE  Command failed with exit code 1.

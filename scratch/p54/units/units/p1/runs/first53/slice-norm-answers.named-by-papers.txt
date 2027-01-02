@@ -1,0 +1,19 @@
+(node:15997) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-p1-u7
+> node --no-warnings tools/build-cache/src/cli.ts once test/named-by-papers.test.ts
+
+▶ named-by-papers.cases.ts
+  ✔ a rule binds still by the paper that is left of the vote behind it, whether or not another project's attests it too (5271.565596ms)
+  ✔ nor does it turn on another project's own record of the same adoption, made once that one's paper attested the vote (4016.076981ms)
+✔ named-by-papers.cases.ts (11974.879114ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 12398.474958
+ran and passed: packages/slice/norm-answers/test/named-by-papers.test.ts

@@ -1,0 +1,16 @@
+# To each walker of the first internal walk (31 December 2026, Port #41)
+
+Read first, whole: `S/p18/runs/worker.md`, this page, `S/p19/units/walk/plan.md`, `/home/user/walk-here/packages/e2e/journeys/here/README.md` (S = /tmp/claude-0/s/176718746820/scratchpad). Then your group's journeys (`canon show <key>`) and the entries of your screens.
+
+- **You walk one group, in your own copy.** Commit 4ab1f0c4, worktree /home/user/walk-here, which nobody changes: no edit, no commit, no merge there. Your scripts go in `S/p19/units/walk/<group>/scripts/` and import `/home/user/walk-here/packages/e2e/journeys/here/hands.ts`.
+- `export HERE=/home/user/walk-data` in every command; release, papers and seed are made already and are only read. Start your copy, from `/home/user/walk-here/packages/e2e/journeys`: `node --no-warnings here/copy.ts <group in small letters> up`. Stop it by `copy.ts <name> down`, and no other process by any signal. Three other walkers have copies of their own beside you: leave them alone.
+- Work as the plan's section 6 says: each step of each journey, then each screen once (every control, once on the phone, once with a wrong or an empty value), your wizards, last Gil and somebody without an account. Look at the pictures you take, at 1x; they show what the words don't.
+- Write as you go, in `S/p19/units/walk/<group>/`: `steps.md` (a line a step), `findings.md` (a finding at once, in the plan's form). Your steps and screens are counted there, so a step not reached is written down too, with why.
+- **No finding:** what the plan's section 5 names, what the README's "a walker can't see here" lists, "Two things that look like faults and aren't", taste, and these flaws, open already: on Standard a form that goes when another member decides on it meanwhile (`nm3f4yw4a`); the letters of a finding on a duty whose law had ended, from a standard that is sold (`nxrg3a4sd`).
+- **Of weight 1 above all:** something untrue of a government or an office; something told to a member who may not see it, or its existence told. Be exact: the words on the screen, word for word, and the paper's words beside them.
+- Before you write that something fails, make sure it isn't your script: do it once more by hand's way (wait for the page, look at the picture). A finding you couldn't make happen twice says so.
+- Nothing is mended, no notice is raised, no test or suite is run, no question goes to Bob, and no message to another session. No AI is asked anything.
+- Something that stops the whole group: end your turn and say so at once. Otherwise walk to the end without stopping.
+- Under 400,000 tokens: keep each command's output short (cut `words()` to the part you need). Near it, write where you stand in `steps.md` and stop.
+- At the end `copy.ts <name> down`; leave its folder. Return at most 12 lines: minutes taken, steps done of how many, screens done, findings by weight with a line for each of weight 1 and 2, what wasn't reached.
+- **Added 20:55 (Arch):** nobody limits a law's paper to some members, in any group; where that was done, "not known" and a too firm "in force" are open flaws (`nzt3s5hmb`, `nj1rr41cy`) and no finding. In F, Ann and Dan never work on one proposal on Standard at once.

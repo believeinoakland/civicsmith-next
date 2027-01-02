@@ -1,0 +1,23 @@
+(node:1284) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-joint-36
+> node --no-warnings tools/build-cache/src/cli.ts once test/beneath.test.ts
+
+▶ beneath.cases.ts
+  ✔ a calculation that goes by a column of a person's race waits until the case says that this is material (4892.366241ms)
+  ✔ a stranger makes a calculation again from the files the case carries, and comes to what it states (3328.918427ms)
+  ✔ a table is carried whose rows the case's covered copy shows, and one that tells more is named by its document alone (3410.092063ms)
+  ✔ a house number covered in a cell of its own is told by no table and no quote, though the same stands beside in an age and in another row (5490.343206ms)
+  ✔ a member's workbook is stated by its cleaned copy, the cells its results stand in, and what checking it found (3605.914959ms)
+  ✔ a count over a frozen table of acts is stated in no case, which says so and brings no file of it, and one over another table is (3247.884748ms)
+✔ beneath.cases.ts (28672.027535ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 7
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 29124.220714
+ran and passed: packages/slice/case-checks/test/beneath.test.ts

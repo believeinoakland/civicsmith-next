@@ -1,0 +1,699 @@
+=== 89d36d2726 nyjexs2q5: the words carried with an act undone may give its day, however the office's document writes it, for the program and the checker alike
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_018BhcefXe5k1coniM7KJVsq
+
+
+diff --git a/packages/slice/case-document/contract.ts b/packages/slice/case-document/contract.ts
+index 72a7970939..eb5aad777c 100644
+--- a/packages/slice/case-document/contract.ts
++++ b/packages/slice/case-document/contract.ts
+@@ -1024,7 +1024,8 @@ export const chainFacts: (document: CaseDocument) => ChainFacts = chainFactsImpl
+  *    case, that finding's claim;
+  *  - a material: its title, its named author and source, or why its source is withheld, how they know and what shows it
+  *    to be genuine, its addresses, its dates, and the words of every passage of it
+- *    that any leg of the case quotes or that a rule is worked out from; and for a register's rows, their cells, the
++ *    that any leg of the case quotes, that a rule is worked out from or that show an act undone, with the day that the
++ *    case says such words give it, in whatever form they write that; and for a register's rows, their cells, the
+  *    register and its address, where their file came from and when, and since when a row no longer stands. The rest of
+  *    its text is not in the document, and a sentence that leans on it needs a leg or a passage that quotes it;
+  *  - a calculation: its period, what was chosen of its figures, the figures it was given
+diff --git a/packages/slice/case-document/src/evidence.ts b/packages/slice/case-document/src/evidence.ts
+index 64a48a3201..33c1aa949a 100644
+--- a/packages/slice/case-document/src/evidence.ts
++++ b/packages/slice/case-document/src/evidence.ts
+@@ -204,6 +204,25 @@ const passagesOf = (rule: OutcomeTold): readonly WordsRead<Sha256Hex>[] => [
+   ...rule.by.dated.map(({ read }) => read),
+ ];
+ 
++type DayOf = { readonly document: Sha256Hex; readonly day: string };
++/** The day that each document gives itself by words read in it, as the case states it: of an act undone, and of a document
++ *  laid before a question. The words may write it in a form that no sentence's date is read from ("this 14th day of
++ *  December, 2026"); that they give this day is held to them by the reader of a rule's days (`checkStated` of
++ *  `slice/case-judging`). One that a machine alone read isn't among them. */
++// canon:vs0tsj — Compliance is restored by a cure that a member links: a later act of the office determined compliant, or its own undoing of the act
++// canon:8ghvb1 — Undetermined is a first-class answer
++const dayUndone = (one: CaseOutcome): readonly DayOf[] =>
++  one.is === "undone" && isRead(one.dated) ? [{ document: one.dated.passage.document, day: one.on }] : [];
++function daysLaid({ answers, by }: OutcomeTold): readonly DayOf[] {
++  const given = new Set(by.dated.flatMap(({ document, read }) => (isRead(read) ? [document] : [])));
++  return answers
++    .flatMap(({ laid, keeper, looks }) => [
++      ...[...laid, ...keeper].map(({ of }) => of),
++      ...looks.flatMap(({ listed, held }) => [...listed, ...held].map(({ of }) => of)),
++    ])
++    .flatMap(({ document, dated }) => (dated !== null && given.has(document) ? [{ document, day: dated }] : []));
++}
++
+ /** All that is stated of a rule set beside an act. A document left out is named with a member's words, which show
+  *  nothing. */
+ // canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to
+@@ -385,15 +404,22 @@ function reading(document: CaseDocument) {
+           if (held === undefined) quoted.set(passage.capture, [passage.quoted]);
+           else held.push(passage.quoted);
+         }
++  const told = document.determinations
++    .flatMap(({ rules = [] }) => rules)
++    .flatMap((rule) => ("none" in rule ? [] : [rule]));
+   const reads = [
+-    ...document.determinations
+-      .flatMap(({ rules = [] }) => rules)
+-      .flatMap((rule) => ("none" in rule ? [] : readIn(rule))),
+-    ...document.outcomes.flatMap(readOf),
++    ...[...told.flatMap(readIn), ...document.outcomes.flatMap(readOf)].map(({ passage, words }) => ({
++      document: passage.document,
++      words,
++    })),
++    ...[...told.flatMap(daysLaid), ...document.outcomes.flatMap(dayUndone)].map(({ document: its, day }) => ({
++      document: its,
++      words: day,
++    })),
+   ];
+-  for (const { passage, words } of reads) {
+-    const held = quoted.get(passage.document);
+-    if (held === undefined) quoted.set(passage.document, [words]);
++  for (const { document: its, words } of reads) {
++    const held = quoted.get(its);
++    if (held === undefined) quoted.set(its, [words]);
+     else held.push(words);
+   }
+ 
+diff --git a/packages/slice/case-judging/contract.ts b/packages/slice/case-judging/contract.ts
+index 43ed4ecb7a..bff7d6b3ee 100644
+--- a/packages/slice/case-judging/contract.ts
++++ b/packages/slice/case-judging/contract.ts
+@@ -903,7 +903,8 @@ export type CheckFault = {
+  *  below the bar, and an axis the bar leaves unset is never asked. Its sentences are judged by `checkSentences` over
+  *  `caseEvidence`; one of the account given as the team's own reason is judged as a fact. So are the words of an
+  *  outcome, and of what a determination says was asked, was done, was the cause and came of it, by all that shows them,
+- *  the names the act gives among those they may use. What the case does not carry shows no outcome, cause or effect;
++ *  the names the act gives among those they may use; of an act undone, by the words that show it and by the day that its
++ *  document gives. What the case does not carry shows no outcome, cause or effect;
+  *  where it shows what was asked or done, only that the words contradict nothing is judged, and the rest needs the
+  *  record. In a statement of the case about itself, what a member wrote shows what the statement is of: a search for
+  *  the scope, an exclusion for what was left out, a bias statement for the acknowledgment, and the edition before for
+diff --git a/packages/slice/case-judging/test/undone-day.test.ts b/packages/slice/case-judging/test/undone-day.test.ts
+new file mode 100644
+index 0000000000..302e87ea0d
+--- /dev/null
++++ b/packages/slice/case-judging/test/undone-day.test.ts
+@@ -0,0 +1,75 @@
++// The words that a member carried with an act undone, held to all that the case gives of it: the day as the office's
++// document writes it, in whatever form, and no other day, and no name that stands nowhere.
++
++import assert from "node:assert/strict";
++import { test } from "node:test";
++import type { WordsRead } from "@civicsmith/found-rule-questions";
++import type { Sha256Hex } from "@civicsmith/kernel-grammar";
++import { type CaseDocument, type CaseOutcome, caseEvidence } from "@civicsmith/slice-case-document";
++import { checkAnswerWords, checkCaseDocument, checkStated } from "../contract.ts";
++import { altered, partsOf, ruled, SHAS, STATED, textOf } from "./rules-support.ts";
++import { digest, document, extent, inOrder, instant } from "./support.ts";
++
++type Undone = Extract<CaseOutcome, { is: "undone" }>;
++const NOTICE = digest("the notice that cancels");
++const PAGES = ["Given this 7th day of April, 2026, by the Town Clerk.", "Contract 24-118 is canceled."];
++const at = (page: number, words: string, text: WordsRead["text"] = "own"): WordsRead<Sha256Hex> => ({
++  passage: { document: NOTICE, extent: extent({ kind: "pdf-page", ref: `page ${page + 1}`, page }) },
++  words,
++  text,
++});
++const SAYS = "The Town Clerk canceled contract 24-118 on 7 April 2026.";
++const stating = (over: Partial<Undone> = {}): CaseDocument => {
++  const doc = ruled([STATED]);
++  const notice = document(NOTICE, "INFO-2026-0031-notice", { title: null, text: digest(textOf(PAGES)) });
++  const undone: Undone = {
++    is: "undone",
++    on: "2026-04-07",
++    says: SAYS,
++    shownBy: [{ to: "material", material: NOTICE }],
++    carriedBy: { level: "team" },
++    carriedAt: instant("2026-04-20T10:00:00Z"),
++    breach: { determination: 0, norm: 0 },
++    shows: at(1, "Contract 24-118 is canceled."),
++    dated: at(0, "this 7th day of April, 2026"),
++    ...over,
++  };
++  return { ...doc, materials: inOrder([...doc.materials, notice]), outcomes: [undone] };
++};
++/** What is found of the one outcome, each by its name. */
++const found = (over: Partial<Undone>): readonly string[] =>
++  checkCaseDocument(stating(over)).flatMap(({ check, outcome }) => (outcome === 0 ? [check] : []));
++
++// canon:vs0tsj — Compliance is restored by a cure that a member links: a later act of the office determined compliant, or its own undoing of the act
++// canon:k08bds — There is one open checker, built from the same check code Civicsmith runs
++test("the words on an act undone may give its day, however its document writes that, and no other", () => {
++  const doc = stating();
++  assert.deepEqual(checkCaseDocument(doc), []);
++  assert.deepEqual(checkStated(doc, partsOf(doc)), []);
++  assert.deepEqual(checkAnswerWords(doc, partsOf(doc), NOTICE, textOf(PAGES)).faults, []);
++  assert.deepEqual(found({ says: "The Town Clerk canceled contract 24-118 in April 2026." }), []);
++  assert.deepEqual(found({ says: "The Town Clerk canceled contract 24-118 on 8 April 2026." }), [
++    "sentence_fact_not_cited",
++  ]);
++});
++
++// canon:x4f8n3 — A case isn't signed while a sentence of fact in it is unsupported, and one the record contradicts is refused in any medium
++test("a name that the case gives nowhere is still refused, and so is a day that a machine alone read", () => {
++  const named = "The Town Clerk canceled contract 24-118 on 7 April 2026, by a notice on the Harbour Office's page.";
++  assert.deepEqual(found({ says: named }), ["sentence_fact_not_cited"]);
++  const unchecked = found({ dated: at(0, "this 7th day of April, 2026", "machine") });
++  assert.ok(unchecked.includes("outcome_unsupported") && unchecked.includes("sentence_fact_not_cited"));
++});
++
++// canon:8ghvb1 — Undetermined is a first-class answer
++test("a document laid before a question holds the day that its own words give it, unless a machine alone read them", () => {
++  assert.ok("by" in STATED);
++  const { by } = STATED;
++  const textsOf = (text: WordsRead["text"]): readonly string[] => {
++    const dated = by.dated.map(({ document: of, read }) => ({ document: of, read: { ...read, text } }));
++    const { of } = caseEvidence(ruled([altered({ by: { ...by, dated } })]));
++    return of({ to: "material", material: SHAS.calendar })?.texts ?? assert.fail("no such document");
++  };
++  assert.equal(textsOf("own").includes("2026-04-01"), true);
++  assert.equal(textsOf("machine").includes("2026-04-01"), false);
++});
+=== 264fd180e3 nmnshfj79: a case says beneath a calculation's figure that its amount or its day wasn't found in the words cited for it and is what a member entered; the checker's specification says both changes
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_018BhcefXe5k1coniM7KJVsq
+
+
+diff --git a/packages/slice/case-checks/src/calculations.ts b/packages/slice/case-checks/src/calculations.ts
+index ece928f0fb..628f4c78c0 100644
+--- a/packages/slice/case-checks/src/calculations.ts
++++ b/packages/slice/case-checks/src/calculations.ts
+@@ -16,6 +16,7 @@ import {
+   calculationKey,
+   calculationResults,
+   evaluationOptions,
++  type FigureTold,
+   type RecipeCalculation,
+   type WorkbookCalculation,
+   writeCalculationInput,
+@@ -33,6 +34,7 @@ import {
+   standingMark,
+ } from "@civicsmith/substrate-analysis";
+ import { whatItTells } from "@civicsmith/substrate-like-cases";
++import { factOf } from "@civicsmith/substrate-money";
+ import { citeKey, type Making } from "./making.ts";
+ import { calculationGraded, calculationIn } from "./once.ts";
+ import { ownSightOfRules } from "./seen.ts";
+@@ -125,7 +127,15 @@ async function calculationStated(
+           // Of an input the case doesn't carry, one left out whole among them, no figure is listed.
+           figures: figures.map((one) => ({
+             ...one,
+-            ...(carries.has(one.input) ? {} : { listed: [], leftOut: { ...one.leftOut, listed: [] } }),
++            ...(carries.has(one.input)
++              ? {
++                  listed: one.listed.map((figure) => ({ ...figure, ...enteredOf(making, figure) })),
++                  leftOut: {
++                    ...one.leftOut,
++                    listed: one.leftOut.listed.map((figure) => ({ ...figure, ...enteredOf(making, figure) })),
++                  },
++                }
++              : { listed: [], leftOut: { ...one.leftOut, listed: [] } }),
+             ...(worked.has(one.input) ? { workedOut: true } : {}),
+           })),
+         }),
+@@ -134,6 +144,20 @@ async function calculationStated(
+   } as RecipeCalculation;
+ }
+ 
++type Listed = NonNullable<Held["results"]["figures"]>[number]["listed"][number];
++/** What of a figure is a member's word and not its source's: of a money fact, its amount or its year or day where the
++ *  words cited for it were read whole and have it not. Nothing is said of one that the project's own sight lacks. */
++// canon:s9p9w3 — Words or a day that a member enters from a passage are held against its text, and told as the document's own only where they were found there
++function enteredOf(making: Making, { of }: Listed): Pick<FigureTold, "amountEntered" | "periodEntered"> {
++  if (of === null || !("fact" in of)) return {};
++  const fact = factOf(making.state.given.money, making.ctx, of.fact);
++  const inText = fact.ok ? fact.value.inText : undefined;
++  return {
++    ...(inText?.amount === false ? { amountEntered: true } : {}),
++    ...(inText?.period === false ? { periodEntered: true } : {}),
++  };
++}
++
+ /** Wants what a member can do so that a calculation can be stated. */
+ function wantedStated(making: Making, calculation: Calculation, why: Unstated): null {
+   making.want({ want: "calculation_stated", calculation, why });
+diff --git a/packages/slice/case-checks/test/figure-entered.test.ts b/packages/slice/case-checks/test/figure-entered.test.ts
+new file mode 100644
+index 0000000000..d1f3f9531a
+--- /dev/null
++++ b/packages/slice/case-checks/test/figure-entered.test.ts
+@@ -0,0 +1,3 @@
++import { workersSuite } from "@civicsmith/workers-test";
++
++workersSuite(new URL("./workers/figure-entered.cases.ts", import.meta.url));
+diff --git a/packages/slice/case-checks/test/workers/figure-entered.cases.ts b/packages/slice/case-checks/test/workers/figure-entered.cases.ts
+new file mode 100644
+index 0000000000..b9cc4ac338
+--- /dev/null
++++ b/packages/slice/case-checks/test/workers/figure-entered.cases.ts
+@@ -0,0 +1,93 @@
++// A case that rests on a calculation over two amounts, of which the one's amount and the other's day weren't found in the
++// words cited for them: it says so beside each figure, and of nothing else.
++import assert from "node:assert/strict";
++import { moveVersion, writeVersion } from "@civicsmith/slice-citing";
++import { conclude, drawOn } from "@civicsmith/slice-project-stances";
++import { readQuestion } from "@civicsmith/slice-question-reading";
++import { recordFact, registerFigureReader } from "@civicsmith/substrate-money";
++import { casesObject } from "@civicsmith/workers-test/cases";
++import { DAY, TIPS, value, type World } from "@civicsmith/world";
++import { capture } from "@civicsmith/world/intake-capture";
++import { cited, opened } from "@civicsmith/world/slice-inquiry";
++import { moneyOf } from "@civicsmith/world/substrate-money";
++import { first } from "./rules-by.ts";
++import { calculated, composed, drafted, pause, period, wants } from "./support.ts";
++import { world } from "./world.ts";
++
++/** A payment to a vendor, entered by hand, final by the paper that tells it. */
++async function paid(w: World, document: string, figure: string): Promise<string> {
++  const { fact } = await w.done("ann", recordFact, {
++    ...{ figure, kind: "payment", phase: "actual", stage: "paid", adjusts: null, basis: "cash" },
++    standing: { standing: "final", words: "is final", passage: first(document) },
++    period: { period, fiscal: null },
++    ...{ debtPart: null, payer: { stated: false }, payee: { stated: true, asWritten: "Acme" }, balanceClass: null },
++    ...{ buys: null, concerns: [], source: { passage: first(document) }, method: "typed", inquiry: null },
++  } as never);
++  return String(fact);
++}
++
++/** A finding on a calculation from amounts, cited knowingly as limited: this world can't tell to whom an amount is. */
++async function onCalculation(w: World, calculation: string): Promise<string> {
++  const limited = true;
++  const question = await opened(w, "How much more was paid at first?");
++  const leg = await cited(w, question, { target: { kind: "calculation", calculation } } as never, { limited });
++  const { seen } = await w.done("ann", readQuestion, { question });
++  const version = { name: "first", description: "the account", claim: "More was paid at first" };
++  await w.done("ann", writeVersion, {
++    ...{ question, seen, derivedFrom: null, ...version },
++    ...{ legs: [leg], grounds: [], regroupedWhy: null, drafted: null, limited },
++  } as never);
++  const moving = { question, version: "first", to: "accepted", reason: "It is how it stands.", limited };
++  await w.done("ann", moveVersion, moving as never);
++  await w.settle();
++  await pause();
++  const { stance } = await w.done("ann", drawOn, { project: TIPS, question } as never);
++  await w.done("ann", conclude, {
++    ...{ project: TIPS, question, version: "first", falsifier: { none: true }, falsifierDrafted: null },
++    ...{ againstOffice: { against: false }, comment: null, limited, seen: null, was: stance.act },
++  } as never);
++  await w.settle();
++  return question;
++}
++
++export const Cases = casesObject({
++  // canon:s9p9w3 — Words or a day that a member enters from a passage are held against its text, and told as the document's own only where they were found there
++  // canon:h8fhyy — Resolution, way of combining and standing are chosen for each calculation, and show with its result
++  "a case says of a calculation's figure that its amount or its day isn't the source's, and nothing of what was found":
++    async (state, env) => {
++      const w = world(state, env);
++      value(
++        registerFigureReader(moneyOf(w), async (_ctx, _passage, { figure }) => ({
++          amount: "value" in figure && figure.value === "100" ? false : null,
++          period: "value" in figure && figure.value === "50" ? false : null,
++        })),
++      );
++      const text = "Acme was paid $10 and then $50, and each is final.";
++      const { document: page } = await capture(w, "https://port.example.gov/paid", text);
++      const [wrong, undated] = [await paid(w, page, "$100"), await paid(w, page, "$50")];
++      const calculation = await calculated(w, {
++        question: "How much more was paid at first?",
++        terms: { counts: "dollars", population: null, definition: null, measuresOn: null },
++        kind: "difference",
++        inputs: [
++          { name: "a", ref: { moneyFacts: [wrong] } },
++          { name: "b", ref: { moneyFacts: [undated] } },
++        ],
++      });
++      const question = await onCalculation(w, calculation);
++      const draft = await drafted(w, [question], [page]);
++      await w.pass(DAY);
++      await pause();
++      const made = await composed(w, draft);
++      const [one] = made.evidence.facts.calculations ?? [];
++      if (one === undefined || one.recipe === null) return assert.fail(`no calculation: ${wants(made).join(", ")}`);
++      const marks = (one.figures ?? []).map(({ input, listed }) => [
++        input,
++        listed.map(({ of, amountEntered = false, periodEntered = false }) => [of, amountEntered, periodEntered]),
++      ]);
++      assert.deepEqual(marks, [
++        ["a", [[{ fact: wrong }, true, false]]],
++        ["b", [[{ fact: undated }, false, true]]],
++      ]);
++    },
++});
+diff --git a/packages/slice/case-document/src/content.ts b/packages/slice/case-document/src/content.ts
+index 03682b0745..5a3fa3a44a 100644
+--- a/packages/slice/case-document/src/content.ts
++++ b/packages/slice/case-document/src/content.ts
+@@ -1806,6 +1806,16 @@ function toldWords(say: Say, { of, period, standing }: FigureTold) {
+     standing: standingWords(say, standing),
+   };
+ }
++/** A figure's line, and beneath it what of it is a member's word and not its source's. */
++// canon:s9p9w3 — Words or a day that a member enters from a passage are held against its text, and told as the document's own only where they were found there
++const figureLine = (say: Say, line: string, { amountEntered, periodEntered }: FigureTold): Item =>
++  item(
++    line,
++    listed([
++      ...(amountEntered === true ? [say("label.figure_amount_entered")] : []),
++      ...(periodEntered === true ? [say("label.figure_period_entered")] : []),
++    ]),
++  );
+ const inPeriod = (why: FigureLeftOutWhy): why is LeftOutCode =>
+   why === "period_crosses_edge" || why === "period_coarser";
+ 
+@@ -1817,7 +1827,7 @@ function figureLines(say: Say, { figures = [], inputs }: Extract<CaseCalculation
+     const { input, count, listed: counted, leftOut, chosen } = one;
+     const words = figureCounts(say, one);
+     const isCarried = !inputs.some(({ name, carried }) => name === input && carried !== true);
+-    const some = (all: number, lines: readonly string[]): readonly Block[] =>
++    const some = (all: number, lines: readonly Item[]): readonly Block[] =>
+       isCarried
+         ? listed([
+             ...lines,
+@@ -1842,7 +1852,7 @@ function figureLines(say: Say, { figures = [], inputs }: Extract<CaseCalculation
+                 first,
+                 some(
+                   count,
+-                  counted.map((figure) => say("label.figure_told", toldWords(say, figure))),
++                  counted.map((figure) => figureLine(say, say("label.figure_told", toldWords(say, figure)), figure)),
+                 ),
+               ),
+               ...rest,
+@@ -1852,12 +1862,12 @@ function figureLines(say: Say, { figures = [], inputs }: Extract<CaseCalculation
+             line,
+             some(
+               leftOut.count,
+-              leftOut.listed.map((figure) =>
+-                say("label.figure_left_out", {
+-                  ...toldWords(say, figure),
+-                  why: say(inPeriod(figure.why) ? `left_out_of_period.${figure.why}` : `figure_left_out.${figure.why}`),
+-                }),
+-              ),
++              leftOut.listed.map((figure) => {
++                const why = say(
++                  inPeriod(figure.why) ? `left_out_of_period.${figure.why}` : `figure_left_out.${figure.why}`,
++                );
++                return figureLine(say, say("label.figure_left_out", { ...toldWords(say, figure), why }), figure);
++              }),
+             ),
+           ),
+         ),
+diff --git a/packages/slice/case-document/test/figure-entered.test.ts b/packages/slice/case-document/test/figure-entered.test.ts
+new file mode 100644
+index 0000000000..3448f6250d
+--- /dev/null
++++ b/packages/slice/case-document/test/figure-entered.test.ts
+@@ -0,0 +1,50 @@
++// A figure behind a calculation whose amount, or whose year or day, wasn't found in the words cited for it: the signed text
++// says beneath it that it is what a member entered, and nothing of any other.
++import assert from "node:assert/strict";
++import { test } from "node:test";
++import type { Id } from "@civicsmith/kernel-grammar";
++import type { FigureTold, InputFigures } from "@civicsmith/slice-case-facts";
++import { fixedWords } from "@civicsmith/slice-case-words";
++import { CASE_FORMAT, readCaseDocument, writeCaseDocument } from "../contract.ts";
++import { calculation, caseOf } from "./support.ts";
++
++const words = fixedWords(CASE_FORMAT);
++const [AMOUNT, PERIOD] = [words["label.figure_amount_entered"], words["label.figure_period_entered"]];
++const figure = (over: Partial<FigureTold> = {}): FigureTold => ({
++  of: { fact: "MNY-2026-0001-fair" as Id<"MNY"> },
++  period: { start: "2031-07-01", end: "2032-06-30" },
++  standing: "undetermined",
++  ...over,
++});
++const stating = (one: FigureTold, left: FigureTold = figure()) => {
++  const figures: InputFigures = {
++    ...{ input: "rents", count: 1, standings: { undetermined: 1 }, span: null, unplaced: 1, chosen: null },
++    ...{ listed: [one], leftOut: { count: 1, listed: [{ ...left, why: "counted_once" }] } },
++  };
++  return caseOf({ calculations: [calculation({ figures: [figures] })] });
++};
++const said = (...of: Parameters<typeof stating>): readonly number[] => {
++  const text = writeCaseDocument(stating(...of));
++  return [AMOUNT, PERIOD].map((one) => text.split(one).length - 1);
++};
++
++// canon:s9p9w3 — Words or a day that a member enters from a passage are held against its text, and told as the document's own only where they were found there
++test("beneath a figure not found in the words cited for it stands that a member entered it, counted or left out", () => {
++  const plain = said(figure());
++  const more = (...of: Parameters<typeof stating>) => said(...of).map((n, at) => n - (plain[at] ?? 0));
++  const once = said(figure({ amountEntered: true }))[0] as number;
++  assert.deepEqual(plain, [0, 0]);
++  assert.ok(once > 0);
++  assert.deepEqual(more(figure({ amountEntered: true })), [once, 0]);
++  assert.deepEqual(more(figure({ periodEntered: true })), [0, once]);
++  assert.deepEqual(more(figure(), figure({ amountEntered: true, periodEntered: true })), [once, once]);
++});
++
++// canon:pmnrez — An older case document is read in the form it was signed in
++test("a case reads back with the marks and without them, and refuses one that is no money fact's", () => {
++  for (const doc of [stating(figure()), stating(figure({ amountEntered: true }), figure({ periodEntered: true }))])
++    assert.deepEqual(readCaseDocument(writeCaseDocument(doc)), { ok: true, value: doc });
++  const read = readCaseDocument(writeCaseDocument(stating(figure({ of: { row: 3 }, periodEntered: true }))));
++  assert.ok(!read.ok);
++  assert.equal(read.code === "case_malformed" && read.at, "calculations[0].figures[0].listed[0].periodEntered");
++});
+diff --git a/packages/slice/case-facts/contract.ts b/packages/slice/case-facts/contract.ts
+index 54070dce9c..c1f19c8757 100644
+--- a/packages/slice/case-facts/contract.ts
++++ b/packages/slice/case-facts/contract.ts
+@@ -1,7 +1,7 @@
+ // The contract of `slice/case-facts`: what a finding of a published case rests on, as the case states it. A member, a
+ // source and a day; a finding and its legs; what Civicsmith states of a rule from the evidence, with all it was worked
+-// out from; each document, how it travels and its sealed fingerprint; each calculation and the bytes of its inputs; and
+-// what was searched, what happened and what was done. Pure: no storage, no clock, no network. It stands in the text an
++// out from; each document, how it travels and its sealed fingerprint; each calculation and its inputs' bytes; and what
++// was searched, what happened and what was done. Pure: no storage, clock or network. It stands in the text an
+ // owner signs, and is versioned with it (`CASE_FORMAT`).
+ //
+ // The document that states these facts is `slice/case-document`'s, with `CASE_FORMAT`, `readCaseDocument`,
+@@ -1156,13 +1156,13 @@ export type CalculationResults = {
+   readonly steps: readonly CalculationStep[];
+ };
+ 
+-/** The deepest that the data of a case, or of a file it carries, may nest: a text past it is refused unread. */
++/** The deepest that data of a case, or of a file it carries, may nest: a text past it is refused unread. */
+ export const DATA_NESTING: number = DATA_NESTINGImpl;
+ 
+ /** Takes a table or a figure as a recipe is given it, and returns the bytes it is carried and fingerprinted as:
+- *  canonical JSON of a table's fields and its rows, each row its cells in the fields' order, or of a figure. A cell a
+- *  row does not have is written as an empty one, which the engine reads alike, and what is no field of the table is
+- *  left out. A row not of as many cells as fields, or a text past `DATA_NESTING`, is a defect and throws. */
++ *  canonical JSON of a table's fields and its rows, each row its cells in the fields' order, or of a figure. A cell
++ *  that a row lacks is written as an empty one, which the engine reads alike, and what is no field of it is left out. A
++ *  row not of as many cells as fields, or a text past `DATA_NESTING`, is a defect and throws. */
+ // canon:fp4kz9 — What the case file holds
+ // canon:r1qrnb — The stranger's checker recomputes recipes and bindings, and stays one self-contained file
+ export const writeCalculationInput: (input: TableInput | Figure) => string = writeCalculationInputImpl;
+@@ -1177,21 +1177,20 @@ export type CalculationInputMalformed = "calculation_input_malformed";
+ export const readCalculationInput: (text: string) => Outcome<TableInput | Figure, CalculationInputMalformed> =
+   readCalculationInputImpl;
+ 
+-/** Takes a value from outside and returns whether it is a figure the engine reads, stating no more. Never throws. */
++/** Takes a value from outside and returns whether it is a figure the engine reads. Never throws. */
+ export const isFigure: (value: unknown) => value is Figure = isFigureImpl;
+ /** An amount and its currency's code as a reader writes money: "£72,000", and by the code where the checks of sentences
+  *  read no sign for it, "CAD 72,000". */
+ export const moneyWords: (amount: string, currency: string) => string = moneyWordsImpl;
+ 
+-/** Takes what a recipe's evaluation answered and returns it as a case states it, so that a stranger who evaluates the
+- *  recipe again compares the two whole. */
++/** Takes what a recipe's evaluation answered and returns it as a case states it, so that a stranger who evaluates it
++ *  again compares the two whole. */
+ // canon:r1qrnb — The stranger's checker recomputes recipes and bindings, and stays one self-contained file
+ export const calculationResults: (evaluation: Evaluation) => CalculationResults = calculationResultsImpl;
+ 
+ /** Takes a recipe, its inputs as the case lists them and its method version, and returns the key its results are stated
+  *  under, over the recipe, the inputs' digests by name and the method, an input not carried standing by its name
+- *  alone. It is made from what the case states alone, so it is not the key the team's record keeps the results
+- *  under. */
++ *  alone. Made from what the case states alone, it isn't the key the team's record keeps the results under. */
+ // canon:jfn9af — A result is keyed by recipe, inputs and method version together
+ export const calculationKey: (
+   recipe: Recipe,
+@@ -1201,8 +1200,8 @@ export const calculationKey: (
+ 
+ /** Takes a calculation by recipe and a reader of the readings its settings name, `null` for one not at hand, and
+  *  returns what the engine is given beside its inputs: the working calendar, the day a week begins on, the fiscal years,
+- *  the readings of its identifiers, and which inputs are people. An identifier that no readings hold is unresolved, and a row of the readings that lacks a cell
+- *  is passed over. Never throws. */
++ *  the readings of its identifiers, and which inputs are people. An identifier that no readings hold is unresolved, and
++ *  a row that lacks a cell is passed over. Never throws. */
+ // canon:fp4kz9 — What the case file holds
+ // canon:r1qrnb — The stranger's checker recomputes recipes and bindings, and stays one self-contained file
+ export const evaluationOptions: (
+@@ -1210,8 +1209,8 @@ export const evaluationOptions: (
+   readings: (sha256: Sha256Hex) => TableInput | Figure | null,
+ ) => EvaluateOptions = evaluationOptionsImpl;
+ 
+-/** What a member chose of the figures a recipe was given, for that calculation alone: the resolution, `natural` where
+- *  each figure stands for its own period, or a period they asked for, or accepted when it was suggested; the way the
++/** What a member chose of a recipe's figures, for that calculation alone: the resolution, `natural` where each figure
++ *  stands for its own period, or a period they asked for, or accepted when it was suggested; the way the
+  *  figures of one such period were made one, `null` where they were only counted or none were combined; which state
+  *  counts wherever a figure is given in several, `null` where nothing was chosen; and the states chosen by themselves,
+  *  before that: a money fact by its id in the team's record, a table or a cited figure by its input's name. */
+@@ -1227,15 +1226,18 @@ export type FiguresChosen = {
+  *  as written; or its first and last day, as `YYYY-MM-DD`. */
+ export type FigurePeriod = DateTime | { readonly written: string } | { readonly start: string; readonly end: string };
+ 
+-/** One figure behind a result: which it is, a money fact by its id in the team's record, a row by the number its sheet
+- *  gave it, or `null` where it is all of its input; its own period, `null` where that can't be told; and what its source
+- *  says of how settled it is, `undetermined` where the record has no single standing for it, as where the source says
+- *  nothing, nobody has read it there, or a calculation's own figures have several. */
+-// canon:h8fhyy — Resolution, way of combining and standing are chosen for each calculation, and show with its result
++/** One figure behind a result: which it is, a money fact by its id, a row by its sheet's number, or `null` for all of its
++ *  input; its own period, `null` where that can't be told; and what its source says of how settled it is, `undetermined`
++ *  where the record has no single standing for it, as where the source says nothing, nobody has read it there, or a
++ *  calculation's own figures have several. `amountEntered`, `periodEntered`: of a money fact its amount, or its year
++ *  or day, wasn't found in the words cited for it and is what a member entered. Left out, nothing is said. */
++// canon:s9p9w3 — Words or a day that a member enters from a passage are held against its text, and told as the document's own only where they were found there
+ export type FigureTold = {
+   readonly of: { readonly fact: Id<"MNY"> } | { readonly row: number } | null;
+   readonly period: FigurePeriod | null;
+   readonly standing: FigureStanding;
++  readonly amountEntered?: true;
++  readonly periodEntered?: true;
+ };
+ 
+ /** Why a figure was left out, which is never that it is wrong: another state of it was chosen; another source gives the
+@@ -1247,8 +1249,7 @@ export type FigureLeftOutWhy = StateLeftOutCode | LeftOutCode | "counted_once" |
+  *  many counted (`count`), and how many of each standing; the first and the last day their periods reach, `null` where
+  *  none is known by its days, and how many are so (`unplaced`); the first 100 of them (`listed`), in the input's order;
+  *  how many were left out, with the first 100, each with why; and, for another calculation, what was chosen of its own
+- *  figures, `null` for any other input; `workedOut` is there where it is another calculation, whose span is only the
+- *  period that a member named for it. Of a list of things and of a sample, `count` alone is told. An input left out
++ *  figures, `null` for any other input, and `workedOut`, its span being only the period that a member named for it. Of a list of things and of a sample, `count` alone is told. An input left out
+  *  whole is here, though it is not among the calculation's inputs, which are those it was computed over. Of an input
+  *  that is not carried no figure is listed on either side, and the counts stand. */
+ // canon:h8fhyy — Resolution, way of combining and standing are chosen for each calculation, and show with its result
+@@ -1282,10 +1283,9 @@ export type CalculationTerms = {
+   readonly figures?: FiguresChosen;
+ };
+ 
+-/** What a calculation computes, by the record's own closed list: a count, a total, a share, a ratio, a difference, a
+- *  comparison, a span, a unit cost, budget against actuals, a ranking, an estimate over a draw, whether a target was
+- *  met; or a measure over uses of powers: outcome shares, consistency among like cases, before and after a norm changed,
+- *  reasons missing, reasons repeated, waivers as a share of all acts. */
++/** What a calculation computes, by the record's own closed list: an `estimate` is over a draw and a `target` says whether
++ *  one was met; from `outcome_share` on each is a measure over uses of powers: outcome shares, consistency among like
++ *  cases, before and after a norm changed, reasons missing, reasons repeated, waivers as a share of all acts. */
+ // canon:pn8y9a — A calculation records its question, terms, period, inputs, engine, recipe, kind, method and focus
+ // canon:9pqt3j — What is measured over uses of powers: outcome shares, consistency, change after a norm changed, reasons missing or repeated, waivers
+ export type CalculationKind =
+@@ -1308,8 +1308,8 @@ export type CalculationKind =
+   | "reasons_repeated"
+   | "waiver_share";
+ 
+-/** The method note of a workbook, in its author's words: each of its four parts, none blank. It is the one in force as
+- *  the case is prepared; earlier ones stay in the record. */
++/** The method note of a workbook, in its author's words, no part blank: the one in force as the case is prepared. Earlier
++ *  ones stay in the record. */
+ // canon:zwwx4j — A method note states purpose, sources, steps and limitations, each required, and every note is kept
+ export type WorkbookMethodNote = {
+   readonly purpose: string;
+@@ -1319,7 +1319,7 @@ export type WorkbookMethodNote = {
+ };
+ 
+ /** That a second member checked a workbook, what they found and when. Neither their name nor their note is stated:
+- *  whether a member is named is each member's own choice, made for their credit. */
++ *  being named is each member's choice, made for their credit. */
+ // canon:9aeeeh — A second member's check is optional and disclosed, and the author cannot check their own workbook
+ export type WorkbookCheck = {
+   readonly outcome: "agrees" | "disagrees" | "could_not_check";
+diff --git a/packages/slice/case-facts/src/calculation-shape.ts b/packages/slice/case-facts/src/calculation-shape.ts
+index 0a62c5cb62..a189ea4e18 100644
+--- a/packages/slice/case-facts/src/calculation-shape.ts
++++ b/packages/slice/case-facts/src/calculation-shape.ts
+@@ -351,6 +351,8 @@ const told = {
+   ),
+   period: orNull(figurePeriod),
+   standing,
++  amountEntered: orAbsent(yes),
++  periodEntered: orAbsent(yes),
+ };
+ type LeftOutFigure = InputFigures["leftOut"]["listed"][number];
+ const inputFigures: Shape<InputFigures> = object<InputFigures>({
+@@ -427,7 +429,8 @@ function periodsAmiss({ recipe, settings: { weekBegins, fiscalYears }, results }
+ /** The most figures an input lists on either side. */
+ const FIGURES_LISTED = 100;
+ /** Where the figures told aren't what their type says of them together: an input stated twice, more listed than there
+- *  are, or any listed of an input that is not carried, whose rows no one else is shown. */
++ *  are, or any listed of an input that is not carried, whose rows no one else is shown; or one said to be what a member
++ *  entered that is no money fact, the only ones that are held to the words cited for them. */
+ // canon:14jzsa — Material only under supporting findings may travel as fingerprint, origin and archived copy, labeled as not included
+ function figuresAmiss({ inputs, figures = [] }: RecipeCalculation): string | null {
+   const met = new Set<string>();
+@@ -438,6 +441,13 @@ function figuresAmiss({ inputs, figures = [] }: RecipeCalculation): string | nul
+     const most = inputs.some(({ name, carried }) => name === input && carried !== true) ? 0 : FIGURES_LISTED;
+     if (listed.length > Math.min(count, most)) return `${at}.listed`;
+     if (leftOut.listed.length > Math.min(leftOut.count, most)) return `${at}.leftOut.listed`;
++    for (const [list, its] of [
++      ["listed", listed],
++      ["leftOut.listed", leftOut.listed],
++    ] as const)
++      for (const [n, { of, amountEntered, periodEntered }] of its.entries())
++        if ((of === null || !("fact" in of)) && (amountEntered ?? periodEntered) !== undefined)
++          return `${at}.${list}[${n}].${amountEntered === undefined ? "periodEntered" : "amountEntered"}`;
+   }
+   return null;
+ }
+diff --git a/packages/slice/case-words/contract.ts b/packages/slice/case-words/contract.ts
+index 58e23f33e4..4fd05902c7 100644
+--- a/packages/slice/case-words/contract.ts
++++ b/packages/slice/case-words/contract.ts
+@@ -179,10 +179,12 @@ export type FixedLabel =
+   | "facts"
+   | "falsifier"
+   | "figure_all"
++  | "figure_amount_entered"
+   | "figure_approximate"
+   | "figure_days"
+   | "figure_fact"
+   | "figure_left_out"
++  | "figure_period_entered"
+   | "figure_range"
+   | "figure_rounded"
+   | "figure_row"
+diff --git a/packages/slice/case-words/src/words.ts b/packages/slice/case-words/src/words.ts
+index 6d09ec2eea..386b9b89f4 100644
+--- a/packages/slice/case-words/src/words.ts
++++ b/packages/slice/case-words/src/words.ts
+@@ -888,6 +888,11 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
+   "label.figure_all": "All of it",
+   "label.figure_days": "{start} to {end}",
+   "label.figure_told": "{figure}. Its period: {period}. Its standing: {standing}",
++  // canon:s9p9w3 — Words or a day that a member enters from a passage are held against its text, and told as the document's own only where they were found there
++  "label.figure_amount_entered":
++    "Its amount was not found in the words cited for it. It is what a member of the team entered, and not the source's own words.",
++  "label.figure_period_entered":
++    "Its year or day was not found in the words cited for it. It is what a member of the team entered, and not the source's own words.",
+   "label.figure_left_out": "{figure}. Its period: {period}. Its standing: {standing}. Left out: {why}",
+   "over.day": "each day",
+   "over.week": "each week",
+diff --git a/packages/tool/case-checker/src/specification.ts b/packages/tool/case-checker/src/specification.ts
+index 53d3be8cba..98b1bce13d 100644
+--- a/packages/tool/case-checker/src/specification.ts
++++ b/packages/tool/case-checker/src/specification.ts
+@@ -320,7 +320,7 @@ A \`rect\` is \`[least x, least y, greatest x, greatest y]\`. A cell is written
+ 
+ **\`terms.figures\`** is what the member who made a recipe chose of its figures: \`{resolution, combining, states, named}\`. \`resolution\` is \`{by: "natural"}\`, each figure standing for its own period, or \`{by, over}\`, a longer period \`asked\` for, or \`accepted\` when it was suggested, \`over\` being as a \`group\` has it. \`combining\` is \`sum\`, \`last\`, \`first\`, \`average\`, \`highest\` or \`lowest\`, or null. \`states\` says which counts where sources give one figure in several states: \`{by: "latest"}\`, by the sources' own dates; \`{by: "standing", standing}\`; or null where nothing was chosen. \`named\` lists the states chosen by themselves, before that, a money fact by its id and an input by its name.
+ 
+-**\`figures\`** lists, for each input once, the figures the result was made from: \`{input, count, standings, span, unplaced, listed, leftOut, chosen}\`. \`count\` is how many counted; \`standings\` how many of each standing, \`partial\`, \`preliminary\`, \`final\`, \`amended\` or \`undetermined\`, one with none perhaps left out; \`span\` the first and the last day their periods reach, \`{from, to}\`, or null; \`unplaced\` how many have no period known by its days. \`listed\` has the first 100, each \`{of, period, standing}\`: \`of\` is \`{fact}\`, a money fact's id, \`{row}\`, the number a row has in its sheet, or null for all of the input; \`period\` is a date, \`{written}\`, \`{start, end}\` or null; and \`standing\` is what its source says of it, never that it is right or wrong, and \`undetermined\` where the record has no single standing for it. \`leftOut\` is \`{count, listed}\`, the first 100 of those left out, each with \`why\` too: \`earlier_state\`, \`other_standing\`, \`other_state\`, \`counted_once\`, \`adjusted_left_out\`, \`period_outside\`, \`period_crosses_edge\` or \`period_coarser\`. \`chosen\` is, for another calculation, what was chosen of its own figures, as \`terms.figures\` has it, and otherwise null. An input all of which was left out is here and not among \`inputs\`; of one that is not carried, nothing is listed. Both \`terms.figures\` and \`figures\` are the publisher's word, as the engine reads neither, and a calculation that lacks one says nothing of it.
++**\`figures\`** lists, for each input once, the figures the result was made from: \`{input, count, standings, span, unplaced, listed, leftOut, chosen}\`. \`count\` is how many counted; \`standings\` how many of each standing, \`partial\`, \`preliminary\`, \`final\`, \`amended\` or \`undetermined\`, one with none perhaps left out; \`span\` the first and the last day their periods reach, \`{from, to}\`, or null; \`unplaced\` how many have no period known by its days. \`listed\` has the first 100, each \`{of, period, standing}\`: \`of\` is \`{fact}\`, a money fact's id, \`{row}\`, the number a row has in its sheet, or null for all of the input; \`period\` is a date, \`{written}\`, \`{start, end}\` or null; and \`standing\` is what its source says of it, never that it is right or wrong, and \`undetermined\` where the record has no single standing for it. A money fact among them may have \`amountEntered: true\`, \`periodEntered: true\` or both: its amount, or its year or day, wasn't found in the words cited for it and is what a member entered; where it lacks them nothing is said of that. \`leftOut\` is \`{count, listed}\`, the first 100 of those left out, each with \`why\` too: \`earlier_state\`, \`other_standing\`, \`other_state\`, \`counted_once\`, \`adjusted_left_out\`, \`period_outside\`, \`period_crosses_edge\` or \`period_coarser\`. \`chosen\` is, for another calculation, what was chosen of its own figures, as \`terms.figures\` has it, and otherwise null. An input all of which was left out is here and not among \`inputs\`; of one that is not carried, nothing is listed. Both \`terms.figures\` and \`figures\` are the publisher's word, as the engine reads neither, and a calculation that lacks one says nothing of it.
+ 
+ **\`resultKey\`** is the digest of the canonical JSON of \`{inputs, method_version, recipe}\`, \`inputs\` holding each input's digest by its name, or \`not_carried\`.
+ 
+@@ -428,7 +428,7 @@ These go by the lists, the profiles and the texts in the case file besides.
+ | \`list_not_ours\` | the list is none that Civicsmith shipped, as far as the checker knows. A checker says that it does not know it, and not that it differs |
+ | \`words_accuse\` | a member's own words, anywhere in the case, say that somebody violated, broke or failed to follow a rule, or that they followed one, or call a person or an office corrupt, a liar or the like, by the words that \`packages/found/jurisdictions\` lists for English as \`accusing_words\`, \`followed_words\` and \`blaming_words\`, each with its own flags. What \`leftOut.suggestions\` says, an AI's words among it, is judged as a member's. Words in quotation marks are the member's too, unless they stand in a passage the case quotes, other than of a member's own account, or in a rule's words it gives. A finding's or a calculation's question, a question among what is opened of the project's thinking, the very words of such a question where they are the \`text\` of what was \`concluded\` and its \`why\` is \`leftOut\`, words of a document, an office, a court or another team, and Civicsmith's sentences are not judged. A comment is, whoever wrote it |
+ 
+-The last two checks of the first table judge as a sentence, too, the words of an outcome and of what a determination says was asked, was done, was the cause and came of it, by what their \`shownBy\` cites; the names of the act and the norm may be used in them. Where \`{notCarried: true}\` stands among what shows something asked or done, only \`sentence_contradicted\` does. Of an outcome, a cause or an effect it bears out no word, and both do.
++The last two checks of the first table judge as a sentence, too, the words of an outcome and of what a determination says was asked, was done, was the cause and came of it, by what their \`shownBy\` cites; the names of the act and the norm may be used in them. What shows an act undone holds the words of \`shows\` and of \`dated\` and the day \`on\`, in whatever form its document writes it. So does a document laid before a question hold the day in \`dated\` where the rule's \`by.dated\` gives the words for it, unless a machine alone read them. Where \`{notCarried: true}\` stands among what shows something asked or done, only \`sentence_contradicted\` does. Of an outcome, a cause or an effect it bears out no word, and both do.
+ 
+ A name in a sentence, a claim, the title, \`publisherSays\` or \`disclosed\` may also be one that the case itself gives, whatever is cited: the team's \`slug\`; a \`name\` or a \`title\` in \`people\`; the \`office\` and the \`actedBy\` of an act, and what it concerned and its other parties where \`what\` only counts them; and the \`title\` and the \`citedAs\` of a norm or a rule set beside it. A sentence may use the case's title too; and of a title whose words of four letters or more all begin with a capital, only each run of its words that stand in a relied-on finding. None of these is held to anything but the checks above, and none bears out a figure, a date or a quotation.
+ 

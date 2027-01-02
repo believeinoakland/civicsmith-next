@@ -1,0 +1,22 @@
+(node:5957) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ check /home/user/br-joint-37
+> node --no-warnings tools/build-cache/src/cli.ts check packages/slice/determinations
+
+ran and passed: packages/slice/determinations/test/comparing.test.ts
+ran and passed: packages/slice/determinations/test/cause.test.ts
+ran and passed: packages/slice/determinations/test/findings.test.ts
+ran and passed: packages/slice/determinations/test/evidence.test.ts
+ran and passed: packages/slice/determinations/test/named.test.ts
+ran and passed: packages/slice/determinations/test/judging.test.ts
+ran and passed: packages/slice/determinations/test/removing.test.ts
+ran and passed: packages/slice/determinations/test/said.test.ts
+ran and passed: packages/slice/determinations/test/told.test.ts
+ran and passed: packages/slice/determinations/test/standing.test.ts
+Passed: 153 tasks in 0.0 minutes
+  150 had passed before (0 from the shared cache, 150 from this machine's)
+  3 ran, 0 failed
+  15 new passes kept for everyone, by Cloudflare's API
+  @civicsmith/slice-determinations#test: 2 of 12 test files had passed before by themselves, 10 ran
+  the whole output: .turbo/check-1798615996725.log

@@ -1,0 +1,1 @@
+const h=await who("cleo"); await h.go("/app/home"); await asks(h,"Which bylaw is about the piers?",10,40000); say((await h.page.evaluate("document.querySelector('aside.cs-dock')?.innerText??''")).replace(/\s*\n\s*/g," | ").slice(0,1900)); await h.shot("o2-down",true);

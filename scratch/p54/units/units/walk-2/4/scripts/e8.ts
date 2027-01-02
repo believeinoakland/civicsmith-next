@@ -1,0 +1,6 @@
+import {browser,say,end,PP,bring,choose,fold,inner,ops} from "./lib.ts";
+// A letter whose title, author, bookmark and name say what its lines do; Ben brings it in and covers one place alone, then all.
+const a=await browser.as("ben"); const p=PP(a); ops(a,/redact_document/);
+await bring(a,"empty.txt"); await a.give("/tmp/claude-0/s/039668340740/scratchpad/p19/units/walk-2/4/own/letter-ivo-tamblyn.pdf"); await p.getByLabel(/^Somebody sent it/).check(); await a.quiet(); await p.getByLabel("Who or where it came from").first().fill("A neighbour"); await p.getByLabel(/^B: they/).check(); await a.press("Add this file"); await p.waitForTimeout(2500); await a.quiet(); await a.press("Open it"); console.log(p.url());
+const cover=async(w:string,k:string)=>{ await choose(a,w); const d=await fold(a,"Make a copy with parts covered"); await d.getByLabel("What is covered").selectOption({label:k}); await d.getByLabel("Why it is covered").fill("A private person"); await d.getByRole("button",{name:"Cover this too"}).click(); await a.quiet(); return d; };
+let d=await cover("9 Lantern Steps, Port Ellery","A home address"); await d.getByRole("button",{name:/^Make a copy/}).click(); await p.waitForTimeout(2500); await a.quiet(); await inner(d,"one place alone",5000); await a.shot("e8-one"); await end();

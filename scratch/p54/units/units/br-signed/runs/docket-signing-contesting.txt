@@ -1,0 +1,18 @@
+(node:16545) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-signed
+> node --no-warnings tools/build-cache/src/cli.ts once test/contesting.test.ts
+
+▶ contesting.cases.ts
+  ✔ an entry says that the team filed a response as contesting the edition, and what kind of file it is, and is placed so (2599.84788ms)
+✔ contesting.cases.ts (4425.199644ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 4784.572638
+ran and passed: packages/slice/docket-signing/test/contesting.test.ts

@@ -1,0 +1,29 @@
+11:12:57 group 1 begins: 8 packages
+11:15:42 group 1 passed
+11:15:42 group 2 begins: 10 packages
+11:17:48 group 2 passed
+11:17:48 group 3 begins: 8 packages
+11:20:38 group 3 passed
+11:20:38 group 4 begins: 10 packages
+11:24:48 group 4 passed
+11:24:48 group 5 begins: 9 packages
+11:31:15 group 5 passed
+11:31:15 group 6 begins: 12 packages
+11:38:52 group 6 passed
+11:38:52 group 7 begins: 13 packages
+11:50:52 group 7 passed
+11:50:52 group 8 begins: 10 packages
+12:00:34 group 8 passed
+12:00:34 group 9 begins: 8 packages
+12:18:17 group 9 passed
+12:18:17 group 10 begins: 9 packages
+12:48:02 group 10 FAILED: /tmp/claude-0/s/176718746820/scratchpad/p19/units/br-next/runs/g10.121817.txt
+12:51:08 group 10 begins: 9 packages
+12:52:01 group 10 passed
+12:52:01 group 11 begins: 17 packages
+13:06:53 group 11 passed
+13:06:53 group 12 begins: 2 packages
+13:09:41 group 12 passed
+13:09:41 group 13 begins: 2 packages
+13:18:13 group 13 passed
+13:18:13 ended

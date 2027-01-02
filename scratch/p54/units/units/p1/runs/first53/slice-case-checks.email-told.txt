@@ -1,0 +1,17 @@
+(node:23267) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-p1-u7
+> node --no-warnings tools/build-cache/src/cli.ts once test/email-told.test.ts
+
+✔ somebody's e-mail address holds a case back until it is listed as an office's, and a known office's own doesn't (28.364833ms)
+✔ a file's name and an address of the web that hold one are not given, and one in words that may repeat a document is cut (116.272478ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 4147.831826
+ran and passed: packages/slice/case-checks/test/email-told.test.ts

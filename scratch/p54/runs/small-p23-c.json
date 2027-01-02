@@ -1,0 +1,31 @@
+{
+ "plan": "the small units of the handoff's order of work: flaws found on main are mended at once, and nothing lands over a fault beneath it (rulings 481, 525, 531 and 533).",
+ "scratch": "/tmp/claude-0/s/176718746820/scratchpad/p19/small-p23-c",
+ "trailer": "Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com> and, on the next line, Claude-Session: https://claude.ai/code/session_018BhcefXe5k1coniM7KJVsq (and name no model anywhere else)",
+ "session": "https://claude.ai/code/session_018BhcefXe5k1coniM7KJVsq",
+ "chains": [
+  [
+   {
+    "check": "none",
+    "old": "none is needed; step 2 and the triage of old tests in step 4 don't apply",
+    "make": true,
+    "short": "fl23-c",
+    "wt": "/home/user/sm-23-c",
+    "branch": "claude/sm-23-c",
+    "dir": "packages/slice/case-preparation",
+    "npm": "@civicsmith/slice-case-preparation",
+    "owed": "slice/case-preparation`",
+    "workers": true,
+    "base": "origin/main",
+    "name": "a document is limited at once where the prepared case that states it is void already",
+    "mode": "one promise mended in one finished package, and its call where a document is limited",
+    "title": "slice/case-preparation: a document that only a void case rests on can be limited at once",
+    "read": "the description of pull request 903, \"For harvest map \u00a76\" (`gh api repos/believeinoakland/civicsmith-next/pulls/903 --jq .body`); the unit's page in docs/engineering/slices/port/owed/ that 903 brought; canon `4v8k5m` and what the contract cites on resting and void; `preparationsResting` and `heldStateOf` of slice/case-preparation; the act of the package that limits a document (found by its call of the resting readers, `canon item`), and how app/plane hands those readers on (`RESTING`)",
+    "notes": "What holds for this unit: (1) No fault is written down and left (BUILDERS.md, rules 6 and 7): one you can mend at once in what this unit changes, you mend; any other gets a flaw notice at once, on the exact item. (2) Add no test, check or report that this task doesn't name; a test only where it proves something nothing else proves. (3) A changed contract item raises a notice for its users: change only the items this task names, and keep the words of the others. (4) A step that the permission check refuses is left alone and told of. (5) Push only your own branch, never force. Change at most slice/case-preparation, app/plane, and the package or two whose act has to ask first. slice/success-records, slice/action*, slice/litigation-holds, slice/filings, slice/escalation, slice/case-signing and slice/case-checks are in other hands: leave them alone. (6) A question that would be Bob's stops nothing: decide it by your recommendation, build it so, and give it in what you return.",
+    "task": "(Technical, decided by the session, items 208 and 243.) Item 898 names as a tradeoff that a document which a prepared case states can't be limited for up to ten minutes, or a day in a quiet team, though that case is void already: `preparationsResting`, asked inside another's transaction, tells a void only by what lasts. A member who limits a document is protecting something, so that is too long. Mend it small: whoever is about to limit a document has the prepared cases that state it looked at first, before the transaction; a reading of the case writes its void already (canon `4v8k5m`). Look for the like: every other act that is refused or held up because something rests on a document, a passage or a finding (retiring, replacing, expunging, withdrawing) and that asks the same reader. Prefer one place that all of them pass, in app/plane or where the resting readers are gathered, over a call in each act. A void case that is being looked at tells the caller nothing about a case they may not see. If it can't be done simply, build nothing, and return why in five lines. One case that shows it, no more. The checks to run, each once: the packages whose code changed, by `pnpm check`, two at a time at most.",
+    "probes": "",
+    "land": "What holds this unit back (it governs over step b): only an open pull request that changes the same FILES as this branch, and then only until it has merged. Documents alone hold nobody. In place of step e, by item 533: run `canon notices --below` for the packages the branch changes, and read each notice it names. It may land past a notice on a flaw or a changed requirement that it doesn't touch and that can't be met at once: the description names each by its id and says in a few words why. Another branch, claude/sm-23-a, changes the tests' world of this package: it holds nobody. Before the pull request is opened, run `canon package-keys --check --since origin/main`."
+   }
+  ]
+ ]
+}

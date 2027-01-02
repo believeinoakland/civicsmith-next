@@ -1,0 +1,103 @@
+(node:12694) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/ui-action
+> node --no-warnings tools/build-cache/src/cli.ts once test/judging.test.ts test/standing.test.ts test/removing.test.ts test/named.test.ts test/comparing.test.ts test/said.test.ts
+
+▶ standing.cases.ts
+  ✔ one that rests on a held finding stands while its check does, moves to the edition, and falls with it (4129.893824ms)
+▶ judging.cases.ts
+  ✔ a note leaves what a search reads as soon as what its row names is limited, or kept by no change to a norm (4279.277236ms)
+  ✔ a newer edition stirs one that stands, and none is begun on the older (3205.547368ms)
+  ✔ a determination keeps its norms with what is set beside each, and states nothing of one that has no list (3362.561471ms)
+  ✔ a calculation over a frozen table of acts is named in no row and as no figure, and one named already is read as it was; one over another table is a figure (3324.443883ms)
+  ✔ whether a norm binds fells no determination, and is marked beside it though it was put back (6224.860503ms)
+  ✔ what no case could state, or rests on nothing held, is refused by the first thing that is wrong (4617.353834ms)
+  ✔ that a line to the city was recorded or withdrawn, or that the office is outside all of the city, is marked beside the city's policy for whoever may see it (13240.3037ms)
+  ✔ a standard whose text is kept inside the team is judged in a member's own call, whole and by a portion (12435.229698ms)
+  ✔ a portion that was overridden for a while is marked beside what names it, whatever ends the override (4398.553669ms)
+  ✔ one takes another's place for the same act, once, and the earlier stays readable (3771.609287ms)
+  ✔ a norm is read on the day of the act, at both ends of one dated less exactly, and not at all where it has none (4354.504391ms)
+  ✔ of each act by a norm the determinations of its own project are given that none took the place of, and another's never (4215.526539ms)
+  ✔ that an act was placed at another day stirs, and nothing falls by it (3526.157135ms)
+  ✔ a look settles what was put back and what stirred, and is refused over what the member has not read (4601.245125ms)
+  ✔ a call is told of what it may not see that something is withheld, and of a project not its own nothing (3808.884154ms)
+  ✔ a look keeps a finding whose case has a newer edition, and none that was withdrawn, but for another (5482.417277ms)
+✔ judging.cases.ts (49183.927641ms)
+ℹ tests 10
+ℹ suites 0
+ℹ pass 10
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 49585.90134
+  ✔ what was changed of a norm is marked beside it for whoever may see the change, until one who was shown it looks (6984.258231ms)
+ran and passed: packages/slice/determinations/test/judging.test.ts
+▶ removing.cases.ts
+  ✔ what a comparison says goes, whether it is open, set aside or drawn on, and that there was one stays (3984.662174ms)
+  ✔ a change stays told to whoever it was told to, though what led from it to the norm was undone and another looked (8553.733499ms)
+  ✔ the comparisons that name something since gone go at once, though nobody is shown one (3856.865185ms)
+✔ removing.cases.ts (10394.482863ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 10791.489739
+  ✔ that another version of a norm begins on another day is a change of the norm (3881.259329ms)
+ran and passed: packages/slice/determinations/test/removing.test.ts
+▶ named.cases.ts
+  ✔ an act is told by what may go of the papers that show it, and what may not go reads as what nobody holds (3334.721316ms)
+  ✔ what goes with a document is marked beside the norm, and no day that it stated is kept (11025.838568ms)
+  ✔ a person is told as one, two larger events as none, and an entry of a proceeding by the number that is published (3716.889082ms)
+  ✔ the stamp of how one read holds until something under it moves (3741.81393ms)
+✔ standing.cases.ts (80169.199045ms)
+ℹ tests 14
+ℹ suites 0
+ℹ pass 14
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 80575.532179
+  ✔ the team is told which other acts the words would fit, of those that its project sees and that may be the office's (2856.362875ms)
+  ✔ another act near midnight is found by the day of the zone in which the act is told, though the team is in another (2204.601369ms)
+✔ named.cases.ts (14638.978702ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 15035.163119
+ran and passed: packages/slice/determinations/test/standing.test.ts
+ran and passed: packages/slice/determinations/test/named.test.ts
+✔ an act is called by its day in the zone of the outcome, and by none that would be read as the day and isn't (14.5028ms)
+✔ a corrected list stirs whoever looked by the one before it, and tells nobody from whom something is withheld (0.912841ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2896.22815
+▶ comparing.cases.ts
+  ✔ a comparison the assistant sends answers its request, is labeled its work, and reads below a benchmark (3151.023681ms)
+ran and passed: packages/slice/determinations/test/said.test.ts
+  ✔ a comparison is drawn on once, set aside before or not, by its own act's determination or the one in its place (4570.799424ms)
+  ✔ the two sides of a conflict are a comparison's start, by the side the member says is the standard (2350.180009ms)
+✔ comparing.cases.ts (12265.988455ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 12650.746116
+ran and passed: packages/slice/determinations/test/comparing.test.ts

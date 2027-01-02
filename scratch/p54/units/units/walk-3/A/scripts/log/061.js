@@ -1,0 +1,1 @@
+const ann=await who("ann"); await homes(ann,["resolution-14","contract-2026-14-signed","mooring-fee","price-over-limit"]); await vis(ann,/^Draw the evidence again/); await slow(ann,8000); await ann.go(C); await slow(ann,4000); await cut(ann,"WHAT IT STILL NEEDS","WHAT IT COVERS",3800);

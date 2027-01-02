@@ -1,0 +1,18 @@
+(node:30149) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-rest-joint
+> node --no-warnings tools/build-cache/src/cli.ts once test/told.test.ts
+
+✔ cells of a CSV file are told by themselves, and those of a workbook by their sheet too (1.646944ms)
+✔ two themes of one name are told apart by their tests where Find is narrowed to one (1.495214ms)
+✔ a payment, a rule, a duty or a question to explore from is read at its keeper, whose refusal is what is said (17.959681ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 532.227198
+ran and passed: packages/ui/find/test/told.test.ts

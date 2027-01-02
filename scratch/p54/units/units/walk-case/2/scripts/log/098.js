@@ -1,0 +1,2 @@
+const s=people.pub; await snap(s,PUBC,"after-ed.txt"); await s.shot("6-ed3-wide"); await snap(s,PUBC+"/editions/2","after-ed2.txt"); await snap(s,PUBC+"/editions/1","after-ed1.txt"); await s.go(PUBC+"/editions/2"); await s.shot("6-ed2-top",true); await snap(s,"/public/cases","after-list.txt"); await snap(s,PUBC+"/docket","after-docket.txt");
+const ph=(people.pubp??=await browser.somebody("phone")); await ph.go(PUBC); await slow(ph,1500); say("phone width",await ph.page.evaluate("document.documentElement.scrollWidth")); await ph.shot("6-ed3-phone",true);

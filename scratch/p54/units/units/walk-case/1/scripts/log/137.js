@@ -1,0 +1,1 @@
+const ann=await who("ann"); await ann.go(PUB2); await slow(ann,4000); await cut(ann,"WHAT WOULD STOP IT NOW","SUGGESTED",500); await cut(ann,"FACTS AND OPINIONS","YOUR TIES",1800); await cut(ann,"YOUR TIES","Prepare",700); say((await ann.pressable()).split("\n").filter(x=>/onfirm|mark/i.test(x)).join("\n"));

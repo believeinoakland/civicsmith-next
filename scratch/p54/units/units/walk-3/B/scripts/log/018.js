@@ -1,0 +1,1 @@
+const ann=await who("ann"); await slow(ann,2000); await cut(ann,"THE LETTER",null,9000);await grep(ann,/Everything prepared/g,0,500);  await ann.go(SEND); await slow(ann,2000); await cut(ann,"Everything prepared",null,9500);

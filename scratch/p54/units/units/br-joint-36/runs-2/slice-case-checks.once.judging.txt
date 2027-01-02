@@ -1,0 +1,114 @@
+(node:12491) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-joint-36
+> node --no-warnings tools/build-cache/src/cli.ts once test/judging.test.ts
+
+▶ judging.cases.ts
+  ✖ a case is ready once an owner says why it relies on what nothing confirms, and judged again tells only what moved (5907.68674ms)
+  ✔ a conflict an owner acknowledged is stated with who and when, and a new one is wanted of a case already prepared (3965.084382ms)
+  ✔ that what resolved a conflict went with a letter's old file is told beside the finding, and is no part of what is acknowledged (4349.048911ms)
+  ✔ a member's word on their own matter stands for the case as it read, and nobody is named there as a private party (3574.644685ms)
+  ✔ whom the owners tell of by title stands so in the case, and their name in its own words holds it back (3826.117409ms)
+  ✔ an address in the case's own words holds it back, though a public document prints it, unless it is an office's (3216.644588ms)
+  ✔ an address in what a member observed, which the case carries whole, holds it back too (3087.072365ms)
+  ✔ who is named in a case that gives a fact about people waits for an owner's word, which holds for its words as they stood (4033.469586ms)
+  ✔ a member's word on their own matter is taken too of a draft that was named for its edition, and whose statement was read (3387.470416ms)
+  ✔ a person the case names without a basis is told to its owners by name, and so is where it tells what a copy covers (5340.860055ms)
+  ✔ a document deleted as unlawful to hold is told to owners by the entry that deleted it, before the case has a text (3683.832532ms)
+  ✔ of an unnamed source's document its owner is told what only a reader can judge, and that it came in today (2936.460832ms)
+  ✔ an owner is told of each open flag on the account, and of what no program can tell; neither refuses the case (3822.047178ms)
+  ✔ a person is found by each name the record holds of them, however it stands in the case's own words (6395.339446ms)
+  ✔ a member's own words that accuse are told with the words, to whoever reads the draft, and by the last look too (4153.528413ms)
+  ✖ a prepared case whose words the published record refuses since is void, and not told as held (3451.352495ms)
+  ✔ a name that several people have is borne out by the basis of one of them, and one within a longer name is a part of that (3807.685736ms)
+  ✔ a tie its publisher disclosed to the project stands once, at the level they chose there, and one like another member's stands beside it (3252.494587ms)
+  ✖ a case discloses a tie its publisher declared to whom it concerns and never disclosed there, and one declared since voids it (3397.721927ms)
+  ✔ what can't be stated, asked or read is a fault or a want of the case at both looks, and nothing is judged of a part left empty (3806.537101ms)
+✖ judging.cases.ts (82049.308998ms)
+ℹ tests 21
+ℹ suites 0
+ℹ pass 17
+ℹ fail 4
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 82426.237272
+
+✖ failing tests:
+
+test at ../../../tools/workers-test/suite.ts:124:17
+✖ a case is ready once an owner says why it relies on what nothing confirms, and judged again tells only what moved (5907.68674ms)
+  Error [AssertionError]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+  + [ [],
+  +   [ { about: null,
+  +       axis: null,
+  +       calculation: null,
+  +       check: 'finding_unsupported',
+  +       contradiction: null,
+  +       determination: null,
+  +       exclusion: null,
+  +       finding: 'inq-2026-5vx3betb5yjifw0n',
+  +       hour: null,
+  +       leg: null,
+  +       material: null,
+  +       name: null,
+  +       outcome: null,
+  +       part: null,
+  +       sentence: null,
+  +       told: 'readers',
+  +       unmade: false } ],
+  +   false,
+  +   false ]
+  - [ [], [], true, true ]
+      at test/workers/judging.cases.ts:67:14
+      at ../../../tools/workers-test/cases.ts:36:9 {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    operator: 'deepStrictEqual',
+    diff: 'simple',
+    durableObjectId: '6cb4d2ef9a165367db13bf6826a3c82c7c1d06819193d40426ca04f55ea7ac1a',
+    remote: true,
+    [cause]: undefined
+  }
+
+test at ../../../tools/workers-test/suite.ts:124:17
+✖ a prepared case whose words the published record refuses since is void, and not told as held (3451.352495ms)
+  Error [AssertionError]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+  + []
+  - [ 'check_fails' ]
+      at test/workers/judging.cases.ts:564:12
+      at ../../../tools/workers-test/cases.ts:36:9 {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    operator: 'deepStrictEqual',
+    diff: 'simple',
+    durableObjectId: '6cb4d2ef9a165367db13bf6826a3c82c7c1d06819193d40426ca04f55ea7ac1a',
+    remote: true,
+    [cause]: undefined
+  }
+
+test at ../../../tools/workers-test/suite.ts:124:17
+✖ a case discloses a tie its publisher declared to whom it concerns and never disclosed there, and one declared since voids it (3397.721927ms)
+  Error [AssertionError]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+  + [ [ 'no_relied_on_finding', 'finding_unsupported' ],
+  +   [ 'no_relied_on_finding', 'finding_unsupported' ] ]
+  - [ [ 'no_relied_on_finding' ], [ 'no_relied_on_finding' ] ]
+      at test/workers/judging.cases.ts:662:14
+      at ../../../tools/workers-test/cases.ts:36:9 {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    operator: 'deepStrictEqual',
+    diff: 'simple',
+    durableObjectId: '6cb4d2ef9a165367db13bf6826a3c82c7c1d06819193d40426ca04f55ea7ac1a',
+    remote: true,
+    [cause]: undefined
+  }
+FAILED: packages/slice/case-checks/test/judging.test.ts
+ ELIFECYCLE  Command failed with exit code 1.

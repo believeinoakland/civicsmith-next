@@ -1,0 +1,30 @@
+{
+ "plan": "the small units of the handoff's order of work: flaws found on main are mended at once, and nothing lands over a fault beneath it (rulings 481, 525, 531 and 533).",
+ "scratch": "/tmp/claude-0/s/176718746820/scratchpad/p19/small-p22-o",
+ "trailer": "Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com> and, on the next line, Claude-Session: https://claude.ai/code/session_018BhcefXe5k1coniM7KJVsq (and name no model anywhere else)",
+ "session": "https://claude.ai/code/session_018BhcefXe5k1coniM7KJVsq",
+ "chains": [
+  [
+   {
+    "check": "blind",
+    "old": "none is needed; step 2 and the triage of old tests in step 4 don't apply",
+    "short": "fl22-o",
+    "wt": "/home/user/sm-22-b",
+    "branch": "claude/sm-22-b",
+    "dir": "packages/substrate/organisations",
+    "npm": "@civicsmith/substrate-organisations",
+    "owed": "substrate/(organisations|norms)`|slice/determinations`",
+    "workers": true,
+    "name": "an office tells how it was read, in order, and a norm which of its relations changed",
+    "mode": "two flaws mended in finished packages, with their one user",
+    "title": "A breach stands while its office and its norm read as they did, and falls only where a reading changed",
+    "read": "/tmp/claude-0/s/176718746820/scratchpad/p19/small-p22-b/fl22-b/left.md whole, and account.md beside it; the notices `n3bnaecag` (`canon notices substrate/organisations`) and `nhekq2s1j` (`canon notices substrate/norms`) whole; /tmp/claude-0/s/176718746820/scratchpad/p19/small-p22-b/fl22-b/check/pkg/test/workers/probe.cases.ts (p1, p2, p4); docs/engineering/slices/port/owed/fl22-b.md; the entries `e2accy`, `4v8k5m`, `p8gvwb`",
+    "notes": "What holds for this unit: (1) No fault is written down and left (BUILDERS.md, rules 6 and 7): one you can mend at once in what this unit changes, you mend; any other gets a flaw notice at once, on the exact item. `nhekq2s1j` and the office part of `n3bnaecag` are this unit's; the others that stand on slice/determinations are its own branch's. (2) Add no test, check or report that this task doesn't name. (3) A changed contract item raises a notice for its users: change only the items this task names, and keep the words of the others. (4) A step that the permission check refuses is left alone and told of: not done in smaller steps, with another tool or by a script. (5) Push only your own branch, never force. Change no package that this task doesn't name, and run one `pnpm check` at a time. (6) A question that would be Bob's stops nothing: decide it by your recommendation, build it so, and give it in the account with its context, the options, their costs and the one chosen. Whoever lands the unit looks for his newest answers first (`canon questions answered`), and where none settles it raises it in the viewer, ending \"Do you agree, Bob?\". **What this unit starts from:** claude/dt-1 (e62b4b4f7), which holds claude/six-success-records and claude/six-determinations; none of the three is on main. **First of all merge origin/main in, once.** Over it slice/determinations compiles only with bc48dffa8, which the landing of claude/six-determinations takes up at this time: if main doesn't hold that landing yet, merge origin/claude/six-determinations in too, and only if neither has the commit take it with `git cherry-pick -x bc48dffa8`. What was changed by this unit is read by `git log --first-parent --no-merges e62b4b4f7..HEAD`. ",
+    "task": "(Technical, decided by the session, items 208 and 243.) The branch is unit B's, finished at 24ed7702f, whose blind check found that two of its mends need the packages beneath. First merge origin/main in, once, and say so. Then the design in a few lines, design.md, against the whole contracts.\n(1) substrate/organisations: a read, at once and applying no sight, of every office that was read in an office's place, in order, an entry only where an act made it read otherwise. It takes the place of `officeActsMark`, which only slice/determinations uses, if that one has no use left: then it goes, which also makes room, for the contract stands at some 97,168 bytes and stays under 97,500. What `n3bnaecag` says besides of an expunged document isn't yours: it is unit J's, and the notice stays open.\n(2) substrate/norms: `NormChanged` says of a relation which set it is of and its kind, so that a citation counts as no change of a norm's force (`nhekq2s1j`).\n(3) slice/determinations takes both up, by left.md's list; its contract stays under 90,000 bytes by saying things once, no promise lost. The cases that left.md names.\nThree packages change, and what must to compile. Run `pnpm check` on these three; type-check their users.",
+    "probes": "**What this unit changed is `git log --first-parent --no-merges 24ed7702f..HEAD`; the rest of the branch was checked before and is not yours.** An office confirmed first, corrected and put back, corrected twice to different offices, corrected to one that is only confirmed and to one that is itself corrected later; a loop of corrections; a citation, an incorporation, a repeal and its taking back of a norm between two looks; a copy put back; whether any new answer reaches a member",
+    "land": "No pull request: push claude/sm-22-b and return \"WAITS TO LAND: claude/six-success-records lands with this branch in it\", with what is left. This governs over steps b, c, e and f; step a and the merge of origin/main stand. Put this unit's part into /tmp/claude-0/s/176718746820/scratchpad/p18/six-pieces/six-success-records/pr.md: what it does, its contract changes and decisions, the notices `n0cd7hk4d`, `nehfdky7q` and `nhekq2s1j` as met if they are met whole (`n3bnaecag` stays open for its other part), and that e62b4b4f7 has now been read; take the three known faults out of it, each only if it is mended. Say in /tmp/claude-0/s/176718746820/scratchpad/p18/six-pieces/six-success-records/left.md that claude/sm-22-b is merged there in place of claude/dt-1, which it holds.",
+    "from": "build"
+   }
+  ]
+ ]
+}

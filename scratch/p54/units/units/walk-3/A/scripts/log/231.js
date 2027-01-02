@@ -1,0 +1,1 @@
+const ann=await who("ann"); await pick(ann,/^File freely/); await reasoned(ann,/^Say how careful/,"It only asks."); await ann.go("/app/start-and-send/"+ACT); await slow(ann,2000); await main(ann,"",3500); await fields(ann,"",1500);

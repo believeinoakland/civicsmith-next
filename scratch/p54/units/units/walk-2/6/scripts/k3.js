@@ -1,0 +1,2 @@
+const h=await who("ann"); await act(h,/^Reopen/,"It is worth a second look.",{peek:1,n:500}); await main(h,null,500);
+await h.go("/app/queue"); await h.press("Open the assistant"); await dock(h,1600,"Before it begins"); say(h.page.url()); await h.shot("k3-wait",true); await dbtn(h,"Start").catch(()=>0); await waitrun(h); say((await h.page.evaluate("document.querySelector('aside.cs-dock').innerText")).replace(/\s*\n\s*/g," | ").slice(0,1800));

@@ -1,0 +1,1 @@
+const ann=await who("ann"); const t=flat(await ann.page.evaluate("document.querySelector('main').innerText")); for(const k of ["undid","put right","put it right","Waiting for","carried","canceled","canceling"]){let i=-1; while((i=t.indexOf(k,i+1))>=0) say(k,"…",t.slice(Math.max(0,i-120),i+250));}

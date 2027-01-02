@@ -1,0 +1,19 @@
+(node:8835) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-joint-40
+> node --no-warnings tools/build-cache/src/cli.ts once '--again=the cause was in the package beneath: slice/standing-acts src/expunge.ts couldn'"'"'t be parsed by Node (for const of of); mended in 01818c25c' test/declared.test.ts
+
+✔ proposals and what is under way never leave, and every table that travels has a reading (2.321492ms)
+✔ every act is a member's session's alone, and a machine only looks and proposes (0.438809ms)
+✔ the act whose fetches cannot be taken back outside the record says so (0.227164ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1860.123418
+ran and passed: packages/slice/sweeps/test/declared.test.ts
+run again though it had failed on exactly this code, because of "the cause was in the package beneath: slice/standing-acts src/expunge.ts couldn't be parsed by Node (for const of of); mended in 01818c25c": packages/slice/sweeps/test/declared.test.ts

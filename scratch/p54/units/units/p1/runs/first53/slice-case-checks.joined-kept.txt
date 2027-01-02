@@ -1,0 +1,20 @@
+(node:19691) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-p1-u7
+> node --no-warnings tools/build-cache/src/cli.ts once test/joined-kept.test.ts
+
+▶ joined-kept.cases.ts
+  ✔ an event left out whose papers are gone takes no other out with it that was joined into it since, nor is a sentence on it shown by that one (6160.203364ms)
+  ✔ nor does one known by a bare word that a member withdrew (4928.565035ms)
+  ✔ nor one so known that is joined into the other (4740.845827ms)
+✔ joined-kept.cases.ts (18415.553338ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 18798.474779
+ran and passed: packages/slice/case-checks/test/joined-kept.test.ts

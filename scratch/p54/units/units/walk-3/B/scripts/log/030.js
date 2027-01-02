@@ -1,0 +1,2 @@
+const ann=await who("ann"); await cut(ann,"LETTERS OF THIS ACTION","THE LETTER",600); await cut(ann,"Sentence by sentence","The Harbour Master signed",2500); await cut(ann,"APPROVE IT","TEMPLATES",500); await grep(ann,/Version \d/g,10,90);
+const d=ann.page.locator("main").getByRole("button",{name:/^Say more of it/}); await d.nth(2).click(); await slow(ann,1000); await cut(ann,"Tick what bears","Say more of it",500); say(await ann.page.evaluate("[...document.querySelectorAll('main input[type=checkbox]')].map(x=>[x.checked,x.labels[0]?.innerText])"));

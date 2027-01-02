@@ -1,0 +1,23 @@
+(node:9670) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-case-holds
+> node --no-warnings tools/build-cache/src/cli.ts once test/holding.test.ts
+
+▶ holding.cases.ts
+  ✔ what changes what a case covers voids it from that instant and for good, and its text is given to nobody and goes (7024.40133ms)
+  ✔ an owner ends a hold with a reason; under a litigation hold the text stays, given to nobody, until the release (11497.267997ms)
+  ✔ a case told as void stays so though what no feed tells of was put back before anyone but a reader had looked (5123.160889ms)
+  ✔ a case whose ground can't be read, or moved nobody knows how, is never held until its preparer settles it (19948.598773ms)
+  ✔ a case stands as published once its very text is, whether or not it was closed, and is then closed for good (6157.721654ms)
+  ✔ a case goes from each state to each it can reach, and what is published stands whatever voided it (6504.65687ms)
+✔ holding.cases.ts (58715.711818ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 7
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 59079.946672
+ran and passed: packages/slice/case-preparation/test/holding.test.ts

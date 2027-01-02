@@ -1,0 +1,1 @@
+const ann=await who("ann"); await st(ann,"What has changed","The Harbour Master canceled the contract on 14 December 2026.","Fact"); for(let i=0;i<2;i++){ await ann.page.locator("main button:visible").filter({hasText:/^Say the same again/}).first().click({timeout:5000}).catch(e=>say("none")); await slow(ann,2500);} 

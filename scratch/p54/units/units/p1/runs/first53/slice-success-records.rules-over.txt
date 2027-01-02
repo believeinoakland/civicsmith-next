@@ -1,0 +1,22 @@
+(node:28343) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-p1-u7
+> node --no-warnings tools/build-cache/src/cli.ts once test/rules-over.test.ts
+
+▶ rules-over.cases.ts
+  ✔ each owner is told that an edition states a breach which the record leaves undetermined since a member's act, or shows to be none, and no more once it is shown again (18233.927273ms)
+  ✔ an edition that says a rule was followed is told of by the same rule, where the record leaves that undetermined, and as another thing where it shows a breach (12101.962349ms)
+  ✔ a breach that only a paper leaves undetermined, unread or limited elsewhere since, is told to nobody, and to whom that paper is withheld it can't be told (10334.567728ms)
+  ✔ a breach is undetermined once a finding that the newest determination of its line rests on was withdrawn (9367.678993ms)
+  ✔ whoever sees a determination reads what the newest edition says by it, its rule, its act or its office, and nobody else reads that it does (7214.579346ms)
+✔ rules-over.cases.ts (61679.960105ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 62156.649535
+ran and passed: packages/slice/success-records/test/rules-over.test.ts

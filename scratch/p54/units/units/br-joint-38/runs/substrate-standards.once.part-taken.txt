@@ -1,0 +1,20 @@
+(node:22210) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-joint-38
+> node --no-warnings tools/build-cache/src/cli.ts once test/part-taken.test.ts
+
+▶ part-taken.cases.ts
+  ✔ a law that takes in one chapter of a standard makes that chapter bind and no other, and where it isn't told how much, none is known to (630.564449ms)
+  ✔ an incorporation that doesn't say how much is taken in, or names a part that the standard doesn't hold, is refused (403.011361ms)
+  ✔ an edition adopted with local amendments is in force, and of no clause can it be told that it binds as it stands (554.006837ms)
+✔ part-taken.cases.ts (2564.220371ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3096.706718
+ran and passed: packages/substrate/standards/test/part-taken.test.ts

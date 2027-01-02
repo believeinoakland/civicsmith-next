@@ -1,0 +1,55 @@
+(node:6333) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-case-holds
+> node --no-warnings tools/build-cache/src/cli.ts once test/edition.test.ts
+
+✔ the edition is one page with nothing to run, nothing to fetch and nowhere to go, and the same arguments give the same bytes (36.584659ms)
+✔ the sections stand in their order under their headings, what changed only from the second edition, and an empty one says so (9.439662ms)
+✔ nothing the document states is left out of the edition, however long (20.921338ms)
+✔ a passage is shown at the place its address names and a checker looks in, with its label beside it (75.734543ms)
+✔ the notice names the team, the case, its edition and its signed text, and heads what a printer repeats on each page (1.276099ms)
+✔ the team heads the edition by its slug, with the name it goes by beside it and said not to be signed, and the signed text has no such name (4.34099ms)
+✔ both stakes are stated in both forms, and that none was declared is said (12.078437ms)
+✔ each contradiction says how it stands and who acknowledged it and when, and one with a record not shown alone is marked (52.590377ms)
+✔ the section says that it reaches one level, whether or not any contradiction is disclosed (9.945966ms)
+✔ where findings stand beneath the case's own, in its chain or named by a leg, the section names each and says how far they were looked through (22.434147ms)
+✔ the risk class is stated, and undetermined where no member stated one (13.389855ms)
+✔ the outward acts are shown each as what it is, and what was stopped with its date and with a reason only where one is stated (10.413497ms)
+✔ a finding against an office shows its criteria, condition, cause, effect and recommendation, and a cause not established as that (13.841021ms)
+✔ a standard says how its text may be had and whether it binds, and one whose text is not included says so and how to read it (4.824838ms)
+✔ a recipe given money facts says how many withdrawn ones were left out, and that transfers were counted only where they were (6.829595ms)
+✔ a workbook says what its cells are tied to and what recomputing it found, by which engine, or why it was not recomputed (8.047535ms)
+✔ a calculation says its kind and how it was worked out, and a workbook each second check made of it, or that none was (4.39246ms)
+✔ an input that is not carried, and the readings that stay out with it, are said not to be there and given no fingerprint (2.9537ms)
+✔ a finding opens with its role and the bar with its reason, and an axis with no bar and a project with none are said in words (6.451896ms)
+✔ each leg says how it was read on each axis, and why where it counts for nothing (7.997976ms)
+✔ the lens opens with the acknowledgment, then the statements with their reasons, then why teams declare bias (9.809431ms)
+✔ nobody but the writer is said to have read what was left out only where no reading is in doubt (3.506775ms)
+✔ everyone listed for their ties is shown, one who neither signs nor discloses any among them (3.405811ms)
+✔ a withheld source is shown as withheld with its reason and no address, and a member credited to the team by no name (2.875337ms)
+✔ every text of a case is written as text and none as markup, and what cannot be seen in one is shown (1.29974ms)
+✔ the page tells how to check the case, with the keys its signatures are by and what checking it shows (1.564848ms)
+✔ the edition carries the line on the assistant's drafts where a part has one, and none otherwise (5.560232ms)
+✔ every version of the method has its words, which name it, and the edition holds them (0.96354ms)
+✔ each rule the method's words give is the one its version grades by (13.16396ms)
+✔ the plain meaning of a capture grade allows for each the page may show (1.13533ms)
+✔ the words the canon fixes stand in the format as they are fixed (0.133457ms)
+✔ a reader who cannot know a source is told how they know, who vouches, what supports them and what shows their document genuine (7.851707ms)
+✔ each document says what outside the team confirms it and what is lacking, who relied on it all the same, and what it was released from (8.423303ms)
+✔ each document says its capture grade, a withheld source's as it counts and marked, whatever kind of leg reaches it (3.307759ms)
+✔ a finding's own grade says that it rests on a source withheld, where its letter does not tell (2.170929ms)
+✔ each document and observation says its origin and archived copy, that it has none, or that they are not told (5.678183ms)
+✔ evidence for a claim that a withheld source's words cut against is not said to support the source (5.520566ms)
+✔ the fixed words say the rules as they stand of a source not named (0.171276ms)
+✔ a determination and an outcome say what is not established, not shown or not carried, and never leave it to be missed (29.292494ms)
+✔ a finding concluded under another declared bias, or where that cannot be told, says so (2.754938ms)
+ℹ tests 40
+ℹ suites 0
+ℹ pass 40
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1223.424653
+ran and passed: packages/slice/case-document/test/edition.test.ts

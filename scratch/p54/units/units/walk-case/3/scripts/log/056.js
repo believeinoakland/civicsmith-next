@@ -1,0 +1,1 @@
+const b=await who("ben"); await b.go("/app/add"); await b.page.locator("main").getByRole("tab",{name:"A file or photo"}).click(); await b.quiet(); await b.give("/tmp/claude-0/s/039668340740/scratchpad/p19/units/walk-case/3/papers/house-plain.jpg"); await fields(b,null,2500);

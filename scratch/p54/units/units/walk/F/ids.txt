@@ -1,0 +1,3 @@
+Q=INQ-2026-hwb98uyyjlobyttm
+CALC share=CALC-2026-o5vegm9w17e5bm1h
+draw=/app/calculation/draw-cf678621a6937b972912db744d77c5f5a028bca46e9a9d6155bb0a82b272e561

@@ -1,0 +1,36 @@
+(node:15093) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ check /home/user/br-joint-38
+> node --no-warnings tools/build-cache/src/cli.ts check packages/slice/norm-answers
+
+ran and passed: packages/slice/norm-answers/test/answers.test.ts
+ran and passed: packages/slice/norm-answers/test/ended.test.ts
+ran and passed: packages/slice/norm-answers/test/between.test.ts
+ran and passed: packages/slice/norm-answers/test/imposed.test.ts
+ran and passed: packages/slice/norm-answers/test/lasting.test.ts
+ran and passed: packages/slice/norm-answers/test/misled.test.ts
+ran and passed: packages/slice/norm-answers/test/moved.test.ts
+ran and passed: packages/slice/norm-answers/test/passed-over.test.ts
+ran and passed: packages/slice/norm-answers/test/removing.test.ts
+ran and passed: packages/slice/norm-answers/test/reading.test.ts
+ran and passed: packages/slice/norm-answers/test/sums.test.ts
+--- @civicsmith/slice-reevaluation#typecheck
+
+> @civicsmith/slice-reevaluation@ typecheck /home/user/br-joint-38/packages/slice/reevaluation
+> tsc -b test test/workers
+
+test/workers/beneath.ts(962,9): error TS2451: Cannot redeclare block-scoped variable 'wholeNow'.
+test/workers/beneath.ts(1017,9): error TS2451: Cannot redeclare block-scoped variable 'wholeNow'.
+ ELIFECYCLE  Command failed with exit code 2.
+
+FAILED: 137 tasks in 0.5 minutes
+  115 had passed before (0 from the shared cache, 115 from this machine's)
+  19 ran, 1 failed, 3 not reached or not finished
+  failed: @civicsmith/slice-reevaluation#typecheck
+  slowest: @civicsmith/slice-import#typecheck 11 s
+  12 new passes kept for everyone, by Cloudflare's API
+  17 passes not kept: the code changed while they ran, or they rest on something undeclared
+  @civicsmith/slice-norm-answers#test: 2 of 13 test files had passed before by themselves, 11 ran
+  the whole output: .turbo/check-1798630771169.log
+ ELIFECYCLE  Command failed with exit code 2.

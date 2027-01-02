@@ -1,0 +1,37 @@
+(node:15210) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-joint-36
+> node --no-warnings tools/build-cache/src/cli.ts once test/calculations.test.ts
+
+✔ a recipe over the inputs carried gives what the case states, and has a result of its own (381.803519ms)
+✔ a recipe that would make more rows than are made for one is not recomputed, which is never said as differing (318.955629ms)
+✔ results other than the recipe gives differ, at the first place they part, and so does another key (112.26394ms)
+✔ an input of no form the format has, and a recipe the engine refuses, are told apart (84.027799ms)
+✔ an input missing or altered is said of its file, and the calculation is not judged (89.734926ms)
+✔ an input that may not travel leaves the calculation in part and its finding whole, and says so (36.12356ms)
+✔ a recipe the case itself says differs is told as stated, and a case with one isn't sound, whatever it says of it (118.35061ms)
+✔ a recipe said to differ, or to be unbound, that recomputes the same differs from what the case says (67.857121ms)
+✔ an input the case lists no source for is told as the case states it, and otherwise as a fault (92.534048ms)
+✔ a recipe that counts business days and joins on identifiers is made again from the settings the case states (107.046933ms)
+✔ a recipe of the later method that combines rows over fiscal years is made again under it (45.78127ms)
+✔ a workbook's cells are compared by value with their sources, and its formulas said not to be run (60.412606ms)
+✔ the first cell that is not its source's is named, and as the case states it where the binding says so (142.396412ms)
+✔ a range the workbook lacks, one of another size than its source, and a value the file does not hold, differ (130.055764ms)
+✔ a binding to what is not carried, or of a workbook not read here, is said not to be compared (91.465696ms)
+✔ a missing workbook is said of its file, for the calculation and the finding on it (49.518149ms)
+✔ a cell that states another currency, a percentage or an approximation is not its source's, and a bare number is (647.271649ms)
+✔ a stated result says neither more nor less than the cell it was read from (226.064146ms)
+✔ a figure that is a range is its source's cell only with both its ends (154.280052ms)
+✔ a figure's own characters are its cell's though two locales would read them differently (118.386558ms)
+✔ many bindings of one workbook are each compared, and a range of whole columns costs what its cells do (350.884475ms)
+✔ cells past what is compared for one workbook are said not to be compared, and those before them are (1194.672215ms)
+ℹ tests 22
+ℹ suites 0
+ℹ pass 22
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 5839.050629
+ran and passed: packages/tool/case-checker/test/calculations.test.ts

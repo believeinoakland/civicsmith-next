@@ -1,0 +1,11 @@
+import { browser, say, can, end, fold, inner, fields, flat, reasoned, passage, after, on, docs } from "./lib.ts";
+const ann = await browser.as("ann"); const p = ann.page as any;
+await ann.go("/app/timeline/ENT-2027-0007");
+await ann.press("Record an event"); 
+const m = p.locator("main");
+console.log("kinds", await p.getByLabel("What happened").evaluate((x:any)=>[...x.options].map((o:any)=>o.text).join(";")), "|| became", await p.getByLabel("What became of it").evaluate((x:any)=>[...x.options].map((o:any)=>o.text).join(";")));
+await p.getByLabel("What happened").selectOption({label:"Signing"}); await ann.quiet();
+await p.getByText("A document",{exact:true}).click(); await ann.quiet(); await say(ann,"doc","What happened",1800);
+await p.getByLabel("Words the document uses").first().fill("Signed on 1 September 2026"); await p.getByRole("button",{name:"Look",exact:true}).first().click(); await ann.quiet(); await p.locator("label:visible",{hasText:/contract-2026-14/}).last().click(); await ann.quiet();
+await say(ann,"passage chosen","What happened",2500); await can(ann,"f",/./,4000); await ann.shot("tl-record");
+await end();

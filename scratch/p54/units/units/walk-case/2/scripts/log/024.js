@@ -1,0 +1,1 @@
+const ann=await who("ann"); const p=ann; await ann.go(D); await mark(ann,"I cancel contract No. 2026-14 with Dray and Sons."); await slow(ann,800); await cut(ann,"READ IT","Read it again",1500); await fields(ann,"Beside another",1200);

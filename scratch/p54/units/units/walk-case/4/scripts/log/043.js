@@ -1,0 +1,2 @@
+const c=await who("cleo"); await c.page.getByLabel("No",{exact:true}).first().check(); await pw(c,"not my password at all"); await c.page.locator("main button[data-confirms]:visible").first().click(); await slow(c,1200); await cut(c,"You were asked to keep",null,600); say("No still ticked:",await c.page.getByLabel("No",{exact:true}).first().isChecked(), new Date().toISOString());
+const p=await who("ann","phone"); await p.go(H+P); say(await p.shot("12-phone-hold"));

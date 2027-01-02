@@ -1,0 +1,2 @@
+const ann=await who("ann"); await btn(ann,"Choose this"); await typ(ann,"What you want to say of it, if anything","The Selectboard took this up later."); await btn(ann,"Link what put this right"); await slow(ann,800); await conf(ann); await slow(ann,1500); await cut(ann,"Choose the words of the office","WHAT YOUR TEAM DOES",1800); await ann.shot("3-minutes-refused");
+await btn(ann,"Look in another document").catch(()=>btn(ann,"Choose another")); await cut(ann,"Choose the words of the office","WHAT YOUR TEAM DOES",600); await fields(ann,"The office undid",500);

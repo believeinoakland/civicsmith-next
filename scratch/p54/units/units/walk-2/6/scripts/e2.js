@@ -1,0 +1,2 @@
+const h=await who("cleo"); await h.page.locator("aside.cs-dock a",{hasText:"What your team holds"}).first().click(); await h.page.waitForTimeout(1500); await h.quiet(); say(h.page.url(), flat(await h.words()).slice(0,700)); await h.shot("e2-elsewhere",true);
+await h.go("/app/projects"); await h.press("Potholes on Tar Lane"); await dock(h,10); const w=flat(await h.page.evaluate("document.querySelector('main').innerText")); const i=w.search(/[Pp]ropos/); say(w.slice(Math.max(0,i-300),i+1500)); await h.shot("e2-project");

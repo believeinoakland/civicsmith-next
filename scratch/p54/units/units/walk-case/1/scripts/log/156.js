@@ -1,0 +1,1 @@
+const s=people.pub; await s.go("/public/cases/CASE-2027-jdqtyohoqrnl0k3m"); await slow(s,4000); await cut(s,"Check the signature","Signed by",500); say((await s.pressable()).split("\n").filter(x=>/ownload|bundle|case file/i.test(x)).join("\n"));

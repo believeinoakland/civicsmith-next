@@ -1,0 +1,1 @@
+const h=await who("cleo"); await waitrun(h,45000); say((await h.page.evaluate("document.querySelector('aside.cs-dock')?.innerText??''")).replace(/\s*\n\s*/g," | ").slice(0,1900)); await h.shot("o3-down",true);

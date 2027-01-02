@@ -1,0 +1,1 @@
+const b=await who("ben"); await mark(b,"14 Capstan Street, Port Ellery"); await cut(b,"Choose a passage","Read it again",700); await fields(b,"Choose a passage",600); await cut(b,"Make a copy with parts covered","Why it is covered",700); await b.shot("16-chosen")

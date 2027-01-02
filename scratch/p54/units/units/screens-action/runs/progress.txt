@@ -1,0 +1,109 @@
+02:40:42 found/rule-questions begins
+02:40:50 found/rule-questions once passed
+02:44:33 found/rule-questions check passed
+02:44:33 slice/case-facts begins
+02:44:36 slice/case-facts once passed
+02:48:22 slice/case-facts check passed
+02:48:22 slice/case-document begins
+02:48:31 slice/case-document once passed
+02:52:47 slice/case-document check passed
+02:52:47 slice/case-judging begins
+02:57:55 slice/case-judging check passed
+02:57:55 slice/publication begins
+02:57:55 tool/case-checker begins
+02:58:46 tool/case-checker once passed
+02:59:44 slice/publication once passed
+03:03:39 tool/case-checker check passed
+03:06:45 slice/publication check passed
+03:06:45 slice/case-drafts begins
+03:06:45 slice/import-keeping begins
+03:08:30 slice/case-drafts once passed
+03:08:30 slice/import-keeping once passed
+03:12:45 slice/case-drafts check passed
+03:12:45 slice/docket begins
+03:13:02 slice/import-keeping check passed
+03:13:02 slice/import begins
+03:15:28 slice/docket once passed
+03:17:48 slice/import check passed
+03:17:48 slice/review-copies begins
+03:19:05 slice/review-copies once passed
+03:20:10 slice/docket check passed
+03:20:10 slice/docket-signing begins
+03:20:56 slice/docket-signing once passed
+03:25:02 slice/review-copies check passed
+03:29:38 slice/docket-signing check passed
+03:29:38 slice/case-check-forms begins
+03:33:24 slice/case-check-forms check passed
+03:33:24 slice/case-checks begins
+03:37:22 slice/case-checks once FAILED 1
+03:37:22 ended: 13 of 31 passed; failed slice/case-checks
+03:42:12 slice/case-checks begins
+03:43:30 slice/case-checks once passed
+03:55:34 slice/case-checks check passed
+03:55:34 slice/case-preparation begins
+03:57:10 slice/case-preparation once passed
+04:03:07 slice/case-preparation check passed
+04:03:07 slice/determinations begins
+04:05:30 slice/determinations once passed
+04:11:27 slice/determinations check passed
+04:11:27 slice/success-records begins
+04:16:05 slice/determinations begins
+04:17:47 slice/determinations once passed
+04:24:36 slice/determinations check passed
+04:24:36 slice/success-records begins
+04:29:12 slice/success-records once passed
+04:37:31 slice/success-records check passed
+04:37:31 slice/action begins
+04:38:37 slice/action once passed
+04:44:03 slice/action check passed
+04:44:03 slice/action-dates begins
+04:45:13 slice/action-dates once passed
+04:51:43 slice/action-dates check passed
+04:51:43 slice/filings begins
+04:51:43 slice/case-signing begins
+04:54:17 slice/case-signing once passed
+04:58:37 slice/filings once passed
+04:59:01 slice/case-signing check FAILED 1
+04:59:01 nothing new begins
+05:03:38 slice/filings check FAILED 1
+05:03:38 ended: 19 of 31 passed; failed slice/case-signing slice/filings
+05:10:15 slice/filings begins
+05:10:15 slice/case-signing begins
+05:22:04 slice/case-signing check passed
+05:22:39 slice/filings check passed
+05:22:39 edge/words begins
+05:23:43 edge/words once passed
+05:28:22 edge/words check passed
+05:28:22 ui/case begins
+05:28:22 ui/published begins
+05:28:35 ui/published once passed
+05:28:51 ui/case once passed
+05:32:49 ui/published check passed
+05:32:49 ui/action begins
+05:33:51 ui/action once FAILED 1
+05:33:51 nothing new begins
+05:37:02 ui/case check passed
+05:37:02 ended: 24 of 31 passed; failed ui/action
+05:39:00 ui/action begins
+05:39:00 ui/matter begins
+05:39:17 ui/action once passed
+05:39:22 ui/matter once passed
+05:43:10 ui/action check passed
+05:43:10 ui/subjects begins
+05:43:29 ui/subjects once passed
+05:43:40 ui/matter check passed
+05:43:40 ui/projects begins
+05:43:56 ui/projects once passed
+05:47:10 ui/subjects check passed
+05:47:10 ui/home begins
+05:47:57 ui/projects check FAILED 1
+05:47:57 nothing new begins
+05:50:01 ui/projects begins
+05:50:01 ui/home begins
+05:50:19 ui/projects once passed
+05:50:28 ui/home check passed
+05:50:28 ended: 28 of 31 passed; failed ui/projects
+05:53:55 ui/home check FAILED 1
+05:53:55 nothing new begins
+05:54:17 ui/projects check passed
+05:54:17 ended: 28 of 31 passed; failed ui/home

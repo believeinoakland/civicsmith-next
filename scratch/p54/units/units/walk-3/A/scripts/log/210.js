@@ -1,0 +1,1 @@
+const ben=await who("ben"); await unlock(ben); await ben.go(M); await slow(ben,2000); await main(ben,"",1200); say((await ben.words()).slice(0,200)); say(await ben.page.evaluate("[...document.querySelectorAll('main summary')].map(x=>x.innerText).join(' ; ')"));

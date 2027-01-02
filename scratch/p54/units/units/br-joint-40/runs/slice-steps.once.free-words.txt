@@ -1,0 +1,42 @@
+(node:9910) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-joint-40
+> node --no-warnings tools/build-cache/src/cli.ts once test/free-words.test.ts
+
+▶ free-words.cases.ts
+  ✖ a step that an AI proposes is told only to whoever may see all that its run had read, and one to refer to without why (4257.661919ms)
+  ✔ a step in an AI's words is no place to read on from to whoever isn't told of it, held or gone (1882.098324ms)
+  ✔ what a member took as it was proposed, or left as it was in an edit, is theirs, and what they changed the AI's (2003.088028ms)
+  ✔ a question that stands in an AI's words is named to nobody who isn't told them, on a step that a member plans neither (1998.266137ms)
+  ✔ what a run wrote from an instant on goes for good once something it had read is expunged, and what a member took stays (2093.019744ms)
+  ✔ why an AI proposed a step is kept while a hold stands anywhere in the team, as the step's words that a member took go (1929.705205ms)
+✖ free-words.cases.ts (18208.552266ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 5
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 18779.279999
+
+✖ failing tests:
+
+test at ../../../tools/workers-test/suite.ts:124:17
+✖ a step that an AI proposes is told only to whoever may see all that its run had read, and one to refer to without why (4257.661919ms)
+  Error [AssertionError]: open_step_proposals refused with {"ok":false,"code":"arguments_malformed"}
+      at test/workers/support.ts:58:46
+      at test/workers/free-words.cases.ts:24:4
+      at test/workers/free-words.cases.ts:60:59
+      at ../../../tools/workers-test/cases.ts:36:9 {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    operator: 'fail',
+    diff: 'simple',
+    durableObjectId: '6cb4d2ef9a165367db13bf6826a3c82c7c1d06819193d40426ca04f55ea7ac1a',
+    remote: true,
+    [cause]: undefined
+  }
+FAILED: packages/slice/steps/test/free-words.test.ts
+ ELIFECYCLE  Command failed with exit code 1.

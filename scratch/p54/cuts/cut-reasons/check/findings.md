@@ -1,0 +1,5 @@
+V1 standard packages/substrate/norms/contract.ts:485 - The doc comment on TextMalformed lists all its meanings (blank, past limit, not on one line) and does not say that a release's reason beginning with a web address is refused with it, though relations.ts:610 now does so. canon xh1y8s: a code's meaning stands on its own declaration. (intake/capture's WordsMalformed, which slice/content uses, does say it.)
+V2 standard packages/substrate/policies/contract.ts:333 - releasePolicy, the only shipped caller of releaseNorm, takes "a reason, one sentence" and nowhere says that one beginning with a web address is refused (text_malformed); it points at releaseNorm only for limiting afterward. xh1y8s: the comment stands on its own.
+No behaviour fault found.
+
+A1 gap packages/slice/content/src/attesting.ts:109 - withdrawAttestation, a member's act on a document's text, keeps its reason in an append-only table no cut reaches, and takes one that begins with a web address. Left as an open question in the account, on no page and with no notice. pv4be6; rule 7.

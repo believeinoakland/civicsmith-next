@@ -1,0 +1,27 @@
+(node:3699) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/ui-action
+> node --no-warnings tools/build-cache/src/cli.ts once test/action.test.ts
+
+✔ each op is asked for by its own name (10.800446ms)
+✔ the dashboard says whose move an action is, and its next date as a sentence with the law it comes from (4.897847ms)
+✔ a member is told what a court can reach before the record says that they were, as a reminder is asked for again (1.056981ms)
+✔ a date that passed is told as nothing recorded, and never as a rule broken (4.099697ms)
+✔ an action whose risk nobody stated reads undetermined, whatever its kind's is (0.576149ms)
+✔ what couldn't be read is never told as nothing (0.333801ms)
+✔ a records request is led to its own steps, and any other kind can be started here (2.068477ms)
+✔ whoever is only invited to the project, or may not contribute, is offered nothing (0.40103ms)
+✔ a statement of Civicsmith's is put on it whole or not at all, and one that can't go is told beforehand with every way on (5.019664ms)
+✔ once it is started, how careful to be and each date is the member's own act, and that nothing was sent is said (1.827136ms)
+✔ a day a member gives goes with the time zone of the team's place, and never without one (0.226341ms)
+ℹ tests 11
+ℹ suites 0
+ℹ pass 11
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 8095.551387
+not kept, since something it rests on changed while it ran: packages/ui/action/test/action.test.ts
+ran and passed: packages/ui/action/test/action.test.ts

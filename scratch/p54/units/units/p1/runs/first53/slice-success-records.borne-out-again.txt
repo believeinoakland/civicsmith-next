@@ -1,0 +1,37 @@
+(node:10977) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-p1-u7
+> node --no-warnings tools/build-cache/src/cli.ts once test/borne-out-again.test.ts
+
+▶ borne-out-again.cases.ts
+  ✖ a rule, its act and a harm put right each stand, and the harm is over while a member says otherwise (20135.254379ms)
+✖ borne-out-again.cases.ts (25193.40147ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 0
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 25894.866056
+
+✖ failing tests:
+
+test at ../../../tools/workers-test/suite.ts:124:17
+✖ a rule, its act and a harm put right each stand, and the harm is over while a member says otherwise (20135.254379ms)
+  TypeError: ops: a call's context is made only by admitCaller
+      at ../../kernel/ops/src/kernel.ts:109:41
+      at ../../kernel/ops/src/kernel.ts:114:10
+      at ../../kernel/ops/src/once.ts:9:48
+      at src/once.ts:38:3
+      at src/rules-over.ts:134:83
+      at src/rules-over.ts:137:16
+      at src/rules-over.ts:178:19
+      at src/rules-over.ts:175:46 {
+    durableObjectId: '6cb4d2ef9a165367db13bf6826a3c82c7c1d06819193d40426ca04f55ea7ac1a',
+    remote: true,
+    [cause]: undefined
+  }
+FAILED: packages/slice/success-records/test/borne-out-again.test.ts
+ ELIFECYCLE  Command failed with exit code 1.

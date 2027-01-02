@@ -1,0 +1,18 @@
+(node:18290) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-case-public
+> node --no-warnings tools/build-cache/src/cli.ts once test/acceptance-ended.test.ts
+
+▶ acceptance-ended.cases.ts
+  ✔ an acceptance that ended keeps nothing else from an owner, and stands as a To-do until there is one again (2549.110605ms)
+✔ acceptance-ended.cases.ts (6540.138377ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 7432.246984
+ran and passed: packages/slice/docket-signing/test/acceptance-ended.test.ts

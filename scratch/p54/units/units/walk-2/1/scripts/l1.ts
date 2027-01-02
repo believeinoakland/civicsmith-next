@@ -1,0 +1,6 @@
+import { browser, say, can, end, doing, flat, main, declare } from "./lib.ts";
+const ann=await browser.as("ann"); const p=ann.page as any;
+await ann.go("/app/money/MSR-2027-0001"); const rows=p.locator("main table tr:visible",{hasText:"Committed"}).filter({hasNotText:"withdrawn"}); await rows.first().locator("button").first().click(); await ann.quiet(); await doing(ann,"authorized",()=>p.getByRole("button",{name:"What authorized it"}).first().click(),900); await ann.shot("l1-auth");
+await declare(ann,"a harbour hand",/told-in-confidence/,[["Day","Days"],["Who told us","Words"],["What they saw","Words"]],{settled:"It can't be told",rowOf:"Day",day:"Day"}); const T=p.url();
+await ann.press("Work it out"); await ann.fill("What is worked out","Times that a harbour hand told us"); await p.getByLabel("From",{exact:true}).fill("2026-08-01"); await p.getByLabel("To",{exact:true}).fill("2026-08-31"); await ann.fill("What counts","Each time somebody told us."); await p.getByLabel("What is to be worked out?").selectOption({label:"Count"}); await ann.fill("How you worked it out","Counted the rows."); await p.getByRole("button",{name:/^Work it out/}).last().click(); await ann.quiet(); console.log("IDS",T,p.url()); await say(ann,"calc","",900);
+await end();

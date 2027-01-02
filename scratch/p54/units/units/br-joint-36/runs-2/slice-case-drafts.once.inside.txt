@@ -1,0 +1,20 @@
+(node:10150) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-joint-36
+> node --no-warnings tools/build-cache/src/cli.ts once test/inside.test.ts
+
+✔ two words of a name beside each other are the name, however they are written (14.342653ms)
+✔ one word of a name by itself is told of as that, and other words aren't (1.975397ms)
+✔ what stands within a name that the case gives is that person's (0.776565ms)
+✔ whoever is named in a paper is one of the names inside only where all that is written is that name (8.149619ms)
+✔ a name kept inside is let out by giving it, by a name that shares a word with it and by taking the person off the list (1.775224ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1822.271519
+ran and passed: packages/slice/case-drafts/test/inside.test.ts

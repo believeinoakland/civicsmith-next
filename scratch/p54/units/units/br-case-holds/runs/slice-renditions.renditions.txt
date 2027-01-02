@@ -1,0 +1,74 @@
+(node:13737) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-case-holds
+> node --no-warnings tools/build-cache/src/cli.ts once test/renditions.test.ts
+
+▶ picturing.cases.ts
+  ✔ a scan, a region of it, the picture on it, a photo and a picture in a file are shown, each said to be derived (1666.726392ms)
+  ✔ no picture is given of text, of a place outside, of a file out of use, nor to anyone but a member in session (1011.363196ms)
+  ✔ a passage is translated by the one translator, labeled with the model, beside the original, and kept nowhere (936.798638ms)
+  ✔ a passage longer than is kept is not translated once another reading replaced its words (821.235679ms)
+  ✔ a register's kept file travels by its rows alone, with no picture and no copy, and its limit goes with what is made (977.010191ms)
+✔ picturing.cases.ts (7237.113034ms)
+▶ travelling.cases.ts
+  ✔ a photo's copy covers the areas of every mark that stands, carries no camera details, and follows the marks (925.282975ms)
+  ✔ a mark is refused by name, and a photo no cover is made of keeps its mark and says why (1097.055485ms)
+  ✔ what a member supplied is cleaned as it comes into use, and what this copy fetched travels as it came (1133.960264ms)
+  ✔ a copy that cannot be put now waits, is made by the consumer later, and files no copy names are removed (690.865742ms)
+  ✔ two members marking a photo at once end with one copy that covers what both marked (725.404607ms)
+  ✔ a run stopped after a third try keeps no member waiting past its claim, though its next try is a day off (717.207203ms)
+  ✔ a phone's photo, larger than can be held and stored on its side, is covered where it was marked (2207.921035ms)
+  ✔ what a prepared case states lapses once a mark is made or withdrawn, though the copy is again the same (1182.488151ms)
+  ✔ the archive a file was cut from travels with it only where this copy fetched it and no file of it is a picture (1409.199099ms)
+  ✔ an archive that holds a picture in an archive in it never travels, though that one was out of use when it was asked (1177.120851ms)
+  ✔ what keeps an archive back is told with whether it passes by itself, and what stays before what passes (1722.261825ms)
+  ✔ a file cut from a fetched archive is cleaned once the archive, by which alone it was fetched, is expunged (997.819161ms)
+  ✔ a source cited and never captured has no way to travel, no picture and nothing to cite or to type from (564.189718ms)
+  ✔ a copy and a picture are said to be out of reach while the files are (617.869643ms)
+✔ travelling.cases.ts (16427.725002ms)
+▶ covering.cases.ts
+  ✔ a fetched document's address and number are found and covered, the town stays, and the document is as it was (1191.932515ms)
+  ✔ a covered copy's text has a mark where something is covered, and a passage cited is found in it at its place (731.845564ms)
+  ✔ a number is found and covered with what is joined to it, and is told by itself however another text writes it (889.705524ms)
+  ✔ in a table a word in another cell of the row tells a number, and figures in cells beside each other are none (1010.030823ms)
+  ✔ in a table a column's heading tells a number, whatever its shape, and one found without it is found all the same (801.228679ms)
+  ✔ a home whose number and street stand in two cells is covered in both, and the street's name may stand elsewhere (849.28614ms)
+  ✔ a home that a member marks in the very cell where a number was found is in neither the copy nor its text (919.276765ms)
+  ✔ what a member marks in a cell where the same kind was found is in no text, though another case's copy is the same file (816.795305ms)
+  ✔ a home marked by hand is in no text, though a chart repeats it, words struck out tell it, or its place is told otherwise (960.802597ms)
+  ✔ a page covered whole and read anew covers the number that is read there now (955.049183ms)
+  ✔ a home covered by eye on a scan is not in the copy's file as words beneath the picture either (934.212703ms)
+  ✔ a page with figures that a heading there might name is told, and no page where they are settled or nothing could name them (843.200011ms)
+  ✔ in a text, however it was declared, a number is found under its heading where its lines are parted alike, and else told (1118.936732ms)
+  ✔ a page's address goes by its letters' places, and what a machine read in a picture is found but has no place (768.542682ms)
+  ✔ a number that a machine read twice on a page is told at each place (1003.394524ms)
+  ✔ a member's document is cleaned as well as covered, and a file no copy is made of is refused, saying why (1725.894893ms)
+  ✔ a document travels as each case covers it, waits while nobody looked, and an archive goes only where all in it may (1356.487974ms)
+  ✔ an original is sealed by one secret for good, which a member who sees it may show, and goes with it (1040.498184ms)
+✔ covering.cases.ts (19177.812687ms)
+▶ states.cases.ts
+  ✔ a copy is asked for, made, lapses, is kept from use, and goes, by what becomes of its document and its marks (1693.986355ms)
+  ✔ a covered copy stands while its document is a member's, or fetched, as when it was made, and is else made anew (1911.606851ms)
+✔ states.cases.ts (5301.31062ms)
+▶ waiting.cases.ts
+  ✔ a document expunged while its covered copy is made leaves nothing here, and one limited while it is translated gives nothing (1172.887983ms)
+  ✔ a photo whose marker lost sight of it while its copy was made has it made by the consumer (743.501782ms)
+  ✔ documents that come into use while another of the same call is waited for are answered as they would be asked alone (1247.822158ms)
+  ✔ a document was public where it, its archive or its page was fetched whole without signing in, by no private link (1193.569316ms)
+  ✔ a document filed as a register's kept file while its covered copy is made travels as an extract (677.98895ms)
+✔ waiting.cases.ts (6184.650789ms)
+▶ leaving.cases.ts
+  ✔ an expunged document takes its marks and its copies with it, leaving tombstones (1311.284778ms)
+  ✔ the word of a member who looked for sold text stands until another is given, of the file they opened alone, and goes with the document (1011.17934ms)
+  ✔ in a copy put back the copies are made again (650.406028ms)
+✔ leaving.cases.ts (4092.363936ms)
+ℹ tests 53
+ℹ suites 0
+ℹ pass 53
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 58918.865255
+ran and passed: packages/slice/renditions/test/renditions.test.ts

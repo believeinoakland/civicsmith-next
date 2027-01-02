@@ -1,0 +1,18 @@
+(node:6571) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-p1-u7
+> node --no-warnings tools/build-cache/src/cli.ts once test/duty-ended.test.ts
+
+✔ a draft names an event left out, and what shows that a duty's law ended, among what Civicsmith states (13.038714ms)
+✔ the file of a review copy says of each duty that its law ended and what shows it, and names what was left out (1.265203ms)
+✔ an owner is told of the end beside what the case leaves out, and of one that the case shows among the rest (8.996843ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1556.925247
+ran and passed: packages/ui/case/test/duty-ended.test.ts

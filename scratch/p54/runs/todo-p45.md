@@ -1,0 +1,67 @@
+- 06:40 PORT #45 (session_01RAN5ejv9SUVps2nKMUJY33) took over; scratch in place, setup READY.
+- 06:45 STARTED: walker 4, gatherer (walk 1), design of 1392 (units/br-1392), paper on accusing words (units/br-accuse). Hourly task trig_011JX7gzxosWYDgQHzDMCLwv.
+- 06:50 ARCH's answers: units/walk-case/arch-1393.md (1-14 first in 1392, then 1-15, 1-16, 1-11, ...). PORT B: 1392 and sm-b25-withdraw in ONE landing behind 1390, whoever is last ready runs the list; AGREED. Port B names the head of sm-b25-withdraw for our reading.
+- 07:00 READ Port B's event_withdrawn lines (115dfc291c): nothing to change; told.
+- 07:05 GATHERER DONE for walk 1: units/walk-case/notices.md, summary.md (14 new, 5 added to). Walks 2-4 to be gathered by the same agent a0dd2dab58e55df66 (resume). ids told to 1392's design.
+- 07:20 1392 DRAWN (units/br-1392/design.md, task-a..d.md, question.md). STARTED builders b (claude/br-1392-b, commit 0 first) and c (claude/br-1392-c). NEXT when slots free: d builder 1 (then raise question.md on 0mywrp), a (from commit 0), d builder 2; then a blind reader each, a and §10 a second. Asked Port B (its files) and Arch (key for ui/apart, folds).
+- 06:38 (true clock; the times above ran ahead) SETTLED BASE for 1392: 01d38abdf4 = claude/sm-b25-single; told b and c. Port B: all our files free; choosing.ts + people-rows.ts of ui/subjects and ui/find isOfOneName move into ui/apart (c); the ui/ai sentence is ours (d builder 2).
+- 06:38 ARCH: cover names no question to Bob (0mywrp settles); look whether they can be given anew, else tell Arch. ui/apart agreed, key comes. Design pushed for it.
+- 06:39 ui/apart = y247nv; told c.
+- 06:40 COMMIT 0 = 61d0231c33; worktrees br-1392-a, -d made on it. Next free slot: a, then d.
+- 06:45 ACCUSING WORDS DRAWN (units/br-accuse/design.md, task.md): needs Arch's new key + word on the assistant (judge shared) before building; goes as branch e of 1392. STARTED builder a. Running: walker 4, a, b, c.
+- 06:46 ARCH on accusing words: BEGIN (branch e, tree br-1392-e ready); key 2acn4m; question now qck0b90w8; write to Arch just BEFORE the PR opens (v0sc9r's title). Order of starts: d1, e, d2.
+- 06:50 WALK 3 DONE (Port #44): 14 findings in walk-case/3; weight 1: nznm82tsv, n79eq0sjc raised. Gatherer: the other 12, with notice ids beside each finding (walk 1's too).
+- 06:51 task-f.md written (walk 3's two of weight 1 + 3-10, 3-11), tree br-1392-f ready. Starts: d1, e, f, d2; a FRESH gatherer for walks 2-4 once walk 4 ends.
+- 06:51 ARCH on walk 3: agreed; 3-7 is WEIGHT 1 and goes into f (one judge, the case's); task-f.md updated. NEXT SLOT: f before e? order now d1, f, e, d2.
+- 06:55 BRANCH c WRITTEN fc0d77a9a6 (unread; closes 5; ui/projects known.ts+looking.ts to ui/apart = d builder 2). STARTED d builder 1. NEXT: f, reader of c, e, d2.
+- 06:56 BRANCH b WRITTEN a1e14b5113 (unread; avoidable run: 1, made-up data; recipe number left at /1: tell Arch). c: 1 file to run again (people-apart of ui/intake changed after its pass). STARTED f. Running: walker 4, a, d1, f. NEXT slots: reader of b, reader of c, then e, d2.
+- 06:57 d1: no act gives a lost cover anew; builds giveCover + control on Members; Arch told (also of recipe /1 in b).
+- 06:57 ARCH: giveCover yes, 4 conditions (told d1); recipe stays /1.
+- 06:57 State by branch: units/br-1392/STATE.md. Context 29% (Arch). Port B #26 follows #25.
+- 07:00 PORT B is #26 = session_01RAN5ekyGjxgZcNDsUfBhyc. Base stays 01d38abdf4. Read 268bd78009 for it.
+- 07:03 PORT B #26: ui/action is ITS (nbpaxtmm3); files of ours told; it adds claude/sm-b26-asks, -papers to the landing; sm-b25-withdraw at edec5c830 (third eyes may still change determinations/success-records lines: read those).
+- 07:04 Port B's empty look-up lines added to c/left.md; n5q042jw6 part 6 is ours (after a).
+- 07:05 WALK 4 DONE 13 of 13, 12 findings; weight 1: 4-11 (case-preparation voiding.ts clearText: prepared text under a hold destroyed without a locked copy) -> goes to b's mender. STARTED gatherer 2 (walks 3, 4). Running: a, d1, f, gatherer 2. NEXT: reader b, reader c, e, d2.
+- 07:07 d1 DONE d39067b23d (raised nydpfe3qt, ndepy6ha9: first for builder 2). STARTED reader 1 of b (+ mend of 4-11). Running: a, f, gatherer 2, reader b. NEXT: reader c, d2, e.
+- 07:09 a WRITTEN dce089594a; STARTED its reader 1. n2zjcwr20 = 4-11. Three files of a ran again after changes (count them if avoidable). units/br-1392/read.md = every reader's page. Running: f, gatherer 2, reader b, reader a. NEXT: reader c, d2, e.
+- 07:11 f WRITTEN 288babb38f (3-11, 3-9, 3-4 left). STARTED d builder 2. Asked Arch on s9eqwz. Running: gatherer 2, reader b, reader a, d2. NEXT: reader f (then 3-11...), reader c, e (after f's prepare.ts gap: e adds the field for the why).
+- 07:11 ARCH on walk 4: s9eqwz stands; 4-8 into 1392 (given to f's reader); renditions-copies' throw by reading (gatherer 2).
+- 07:14 GATHERER 2 DONE (walks 3, 4): walk-case/notices.md, ids in findings.md. Cause of renditions-copies: 0-byte file, n6ba6t6mm -> d2. Arch to say: nv4fx2nt0 (3-6, whether a docket entry says that a response contests). STARTED reader f. Running: readers a, b, f; d2. NEXT: reader c, e; gatherer for walk 2.
+- 07:18 a READ 1 at 11987869c8 (three of weight 1 mended). STARTED reader 2 of a. Running: readers a2, b, f; d2.
+- 07:19 b READ 1 + 4-11 built, edd1f44ee1 (3 commits unread). Flaw in slice/review-copies (same as 4-11): notice + d2. STARTED e.
+- 07:20 notice on review-copies clearGone raised: n9apz4ndn  flaw  reviewCopies  (open) (d2 takes it if small).
+- 07:22 READ 039fc5f83 for Port B: right. breach-effects + filings (withdrawal) asked of Port B.
+- 07:28 f READ 1 + built on, 98e8684c37 (4 commits unread; trial merge a-e + b25 without conflict). STARTED reader 1 of c. Running: reader a2, reader c, d2, e. NEXT: one second reader for b+f's unread commits; then reader d, reader e; then the join.
+- 07:32 e WRITTEN de289b449a. STARTED reader 2 of b+f. Running: a2, c, d2, b+f 2. NEXT: reader e, reader d; join b,a,c,d,e,f + own-placing.patch + lander lines.
+- 07:32 d WRITTEN ac7d979404. STARTED reader 1 of d. Running: a2, c1, b+f 2, d1. NEXT: reader e; join.
+- 07:39 c READ 1, 0e013b42ab (weight 1 mended: a free handle on an old source link). STARTED reader of e + c's last. Running: a2, b+f 2, d1, e1+c2. THEN the JOINER (claude/br-1392): b,a,c,d,e,f, patches, lander lines, types, parse.mjs.
+- 07:39 WALK 2 DONE: 19 findings in walk-case/2; weight 1: 2-9 (in nx139b0s0, which must STAY OPEN after 1390). Gatherer 3 when a slot frees. All four walks done.
+- 07:40 task-g.md written (walk 2's 2-9, 2-14, 2-13, 2-12 on branch b, after b's reader 2).
+- 07:40 ARCH on walk 2: order in task-g.md; item 1393 is being recorded; wants the path of the finished notices.md; 2-18 by reading (nxs9vwebt?).
+- 07:40 Port B: nx139b0s0, ngzzwgsts, n8dcah9sm stay open; people of one name on ui/action, ui/matter: it draws them once ui/apart is on a joined head (yes). sm-b26-cure mends breach-effects, filings.
+- 07:40 ARCH: g = 2-9, 2-10+3-1, 2-14, 2-13, 2-12 only. nv4fx2nt0: yes, in the landing after (text in Arch's message: 'The team filed this as contesting this edition.', as the member's word; kind of file by its bytes; name = entry number + ending): gatherer 3 notes it on the notice.
+- 07:41 a READ 2 at faecdda488 (3 more of weight 1). STARTED reader 3 of a. Running: a3, b+f 2, d1, e1+c2. WAITING for slots: gatherer 3 (walk 2), g (on b).
+- 07:41 d READ 1 at 82c92d9e17 (2 of weight 1 mended). STARTED reader 2 of d. Running: a3, b+f 2, d2nd, e1+c2. WAITING: gatherer 3, g.
+- 07:44 b READ 2 at 52a62ac191, f READ 2 at 99455091e3 (both mended; each last commit unread by another). STARTED g on b (with a mend in kernel/store first). Running: a3, d2nd, e1+c2, g. WAITING: gatherer 3 (walk 2); narrow read of 99455091e3, 52a62ac191, g's commits; join. Context 39%: at 42% draft the handover.
+- 07:49 e READ 1 at b253f2fa73 (1 of weight 1 mended), c FINAL 0e013b42ab. 1390 = PR 1451 (Port B merges). AGREED: we join our six (main taken in after 1451), name the head to Port B #26, IT joins its own and runs the one list. STARTED last reader (e, f, b's last commits). Running: a3, d2nd, g, last reader. WAITING: gatherer 3, JOIN.
+- 07:51 d READ 2 at 7118394a1a (1 of weight 1 in slice/contradiction, mended). STARTED reader 3 of d (own list of places). Running: a3, d3, g, last reader (e, f, b). WAITING: gatherer 3, JOIN.
+- 07:55 d FINAL 7c5e52f4db (third reading: nothing that weighs). STARTED gatherer 3 (walk 2 + summary of all four). Running: a3, g, last reader (e,f,b), gatherer 3. THEN the JOIN.
+- 07:57 a READ 3 at 10213edf4b (2 of weight 1, older than the branch, mended). STARTED reader 4 (narrow). Running: a4, g, last reader (e,f,b), gatherer 3. task-join.md written.
+- 07:58 g BUILT b328f8fe9a (no run). STARTED its reader (runs its 8 files). kernel/store not changed (727, 731). Running: a4, reader g, last reader (e,f,b), gatherer 3. NEXT: JOIN (task-join.md).
+- 07:58 e FINAL 215523ae80, f FINAL a5fa2d184b (both last commits read by Port #45). Waiting for a4, reader g, gatherer 3; then JOIN.
+- 07:58 CONTEXT 42%: nothing new but the JOIN. STARTED the handover's drafter (claude/port45-handover; marks STATE-JOIN, STATE-1390).
+- 07:58 ARCH: 2-14 agreed with 2 conditions (told reader g). #46 drives 1392 with Port B #26; send Arch #46's id.
+- 08:01 1390 ON MAIN 57d97c42b2 (1451). Worktree br-1392 made from it. To close after Arch's fold: ngb2rr4r5, npq02qs0z, nfhm10740.
+- 08:01 HANDOVER DRAFTED claude/port45-handover 9db2c8422f (marks STATE-JOIN l.48, STATE-1390 l.35). STARTED the JOINER (d, e, f first; a, b named by message).
+- 08:03 GATHERER 3 DONE: all four walks filed (walk-case/notices.md, summary.md). nyjexs2q5 (2-5) before a team's first case. Running: a4, reader g, joiner.
+- 08:04 FOR THE HANDOVER (Arch): first in the landing after 1392, in ONE step before a team's first case: nyjexs2q5, nv4fx2nt0 and everything else that changes a signed form or what the outside checker judges. nxs9vwebt closed with 1390. Port B builds slice/action-dates (nfaek133w) on sm-b26-unfound2.
+- 08:06 b READ 4 at 099c3545f6 (2 of weight 1 mended; main in). STARTED the last narrow reader of b (5b76d79cb8, 099c3545f6). Running: a4, b5, joiner. Not blind readings: readers keep printing left.md first.
+- 08:08 a FINAL 75e5c96f73 (last commit read by Port #45). NEW weight 1, older: nc0e1h7t1 (letters' and packets' file names a document by an unnamed person's link/name): PORT #46's first job, on the joined head (told Arch, Port B). Avoidable runs: 6.
+- 08:08 Arch's 4 holds (weight 3) + nsy37vbmy put into the handover.
+- 08:09 PORT B: nc0e1h7t1 whole to #46, built on claude/sm-b26-names (holds c) or the joined head; its ready: claude/sm-b25-withdraw 2b606a50a5. claude/sm-b26-letters 33770133d5 changes text-parts.ts, outgoing.ts.
+- 08:10 b FINAL 781e0debc8; joiner told. Port B mends 'a cure goes without a word' on sm-b26-cure (yes).
+- 08:15 Port B's joined head so far: claude/sm-b25-withdraw 9d5aae9ab5 (names 9e00dcef22 in it); to come: cure, obligations, action-dates+plans. ui/matter harm.ts, rule-seen.ts: yes.
+- 08:15 JOINED: claude/br-1392 98098932e5 (types green, nothing run). Named to Port B #26. STARTED the reader of the join's lines. Arch settled: recipe /1 stays; 2-14 as built. To raise by #46: slice/determinations newer_edition (text in b/left.md); kernel/store's gap waits (727, 731). n9apz4ndn IS the clearGone notice. NOW: the handover.
+- 08:16 HANDOVER PR 1453, merge26 runs. Then: reader of the join's lines ends -> name the last head to Port B; delete trig_011JX7gzxosWYDgQHzDMCLwv; save scratch; start Port #46; tell Arch its id.
+- 08:19 JOINED HEAD e7bcc8faab (claude/br-1392; the join's lines read, the last commit read by Port #45). HANDOVER on main (1453). Hourly task deleted. Left for #46: own-placing.patch has no case; the bar's sentence for contact_unsaid says 'here' also where a filing is signed (weight 4). STARTING Port #46.
+- 08:19 PORT #46 = session_01RAN5enzFLDWApRuzfdR23i STARTED. Port #45 ends.

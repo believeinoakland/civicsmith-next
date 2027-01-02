@@ -1,0 +1,47 @@
+(node:18584) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-joint-36
+> node --no-warnings tools/build-cache/src/cli.ts once test/act-told.test.ts
+
+▶ act-told.cases.ts
+  ✔ an act is told apart from what else its project sees, and another that comes to fit what is said voids what was prepared (7950.637839ms)
+  ✔ a hidden project's paper moves nothing in the case of another, whether its owner may see that project or not (5549.052433ms)
+  ✔ an adoption that an open paper shows and a confidential one too leaves the case as it is without the second (5469.606538ms)
+  ✔ a day, a kind or a name that only a paper which may not go gives, or a copy covers, stands nowhere in a case (8785.249088ms)
+  ✔ what says of which bodies an office is part is asked about for a rule without a list too, since a copy rests on it (5192.235713ms)
+  ✔ that a rule binds the office as a part of another, not since it stands outside, or since it relied on the rule, is said in the case with that reason alone, by papers that may go (5846.859043ms)
+  ✔ where the outcomes of two rules go by other days, the act is told without any (8473.863725ms)
+  ✖ once what showed an act, a cause, a cure or a harm put right was purged, it is stated from what shows it still, or left out and said to be (17522.536108ms)
+✖ act-told.cases.ts (67393.515763ms)
+ℹ tests 9
+ℹ suites 0
+ℹ pass 7
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 67829.590516
+
+✖ failing tests:
+
+test at ../../../tools/workers-test/suite.ts:124:17
+✖ once what showed an act, a cause, a cure or a harm put right was purged, it is stated from what shows it still, or left out and said to be (17522.536108ms)
+  Error [AssertionError]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+  + [ [ 'determination_unsupported', 2, null ] ]
+  - []
+      at test/workers/act-told.cases.ts:376:16
+      at test/workers/act-told.cases.ts:383:24
+      at ../../../tools/workers-test/cases.ts:36:9 {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    operator: 'deepStrictEqual',
+    diff: 'simple',
+    durableObjectId: '6cb4d2ef9a165367db13bf6826a3c82c7c1d06819193d40426ca04f55ea7ac1a',
+    remote: true,
+    [cause]: undefined
+  }
+FAILED: packages/slice/success-records/test/act-told.test.ts
+ ELIFECYCLE  Command failed with exit code 1.

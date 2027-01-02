@@ -1,0 +1,19 @@
+(node:8082) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-joint-36
+> node --no-warnings tools/build-cache/src/cli.ts once test/named-in-accounts.test.ts
+
+▶ named-in-accounts.cases.ts
+  ✔ whom a member names in what they observed needs a basis, by name or by title, and of a title the owners are told (4095.993751ms)
+  ✔ so does whom a member names in their signed account of a document (2746.08512ms)
+✔ named-in-accounts.cases.ts (9301.971507ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 9637.332564
+ran and passed: packages/slice/case-checks/test/named-in-accounts.test.ts

@@ -1,0 +1,2 @@
+const ben=await who("ben"); await unlock(ben); await ben.go(M); await slow(ben,2000); await cut(ben,"WHAT CAME OF IT","WHAT YOUR TEAM DOES",900); await cut(ben,"AS A CASE WOULD PUBLISH","Remove these words",3500);
+const ann=await who("ann"); await btn(ann,"Carry this into a case"); await slow(ann,800); await cut(ann,"WHAT CAME OF IT","WHAT YOUR TEAM DOES",2000); await fields(ann,"End this link",800);

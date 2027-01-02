@@ -1,0 +1,2 @@
+const ann=await who("ann"); await near(ann,"Change","was signed before the Selectboard approved it. | "); say("-"); await cut(ann,"WHAT THIS CASE SAYS","Add to it",200);
+await vis(ann,/^Acknowledge this contradiction/); const r=ann.page.locator("main").getByRole("textbox",{name:/^Your reason/}); if(await r.count()) await r.first().fill("We know that a record not shown disagrees."); await conf(ann); await slow(ann,2500);

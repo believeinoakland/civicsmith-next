@@ -1,0 +1,36 @@
+(node:13866) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-joint-36
+> node --no-warnings tools/build-cache/src/cli.ts once test/sentences.test.ts
+
+✔ a fact that cites nothing, or anything the evidence does not hold, is unsupported, each such cite by itself (35.010491ms)
+✔ an opinion, a question and the team's own reason may cite nothing, and are still held to the facts they state (8.650771ms)
+✔ a figure, a date, a name or a quotation in nothing cited is named, and the same as the evidence states it passes (11.365736ms)
+✔ a date is the same date however either side writes it, and no wider or narrower one (2.277235ms)
+✔ a figure is the same amount however either side writes it, and an amount of another size or kind is another (22.235523ms)
+✔ a time of day is the same time however either side writes it, and is no count or amount (3.382495ms)
+✔ the number of an edition answers for that edition and for no amount, share or count (24.624395ms)
+✔ what a member wrote shows what the team says, and nothing that happened (1.705642ms)
+✔ a name is found where it stands, in its parts where a sentence joins two, and never inside another word (2.87516ms)
+✔ the names any sentence may use answer for a name alone, never for a figure, a date or a quotation (0.873696ms)
+✔ a quotation is held to its words whatever marks or spaces it is written with, and may not begin inside a word (1.274566ms)
+✔ a claim said not to be so is contradicted, in any tense and however the denial stands, and the claim as held is not (5.058081ms)
+✔ a finding's claim is no more denied by citing a leg that rests on the finding than by citing the finding (9.413754ms)
+✔ a sentence may give the day an unnamed source's document came in, as its receipt does, and no other (5.521123ms)
+✔ a sentence that says a determination found what it did not is contradicted, and one that says it as open or of another is not (22.193014ms)
+✔ a claim not adopted and stated as established is contradicted, and one said to be open is not (1.216508ms)
+✔ a leg that cuts against a finding read as supporting it is contradicted, and one read as cutting is not (0.724297ms)
+✔ a material holds the day it was relied on with nothing outside the team to vouch for it (1.459676ms)
+✔ a calculation's results are held as they are printed, a share as the percentage it is (11.891201ms)
+✔ a sentence made to be slow to read is read (4490.366411ms)
+✔ many sentences that cite one long text are read as fast as the text and they are long (1644.602107ms)
+ℹ tests 21
+ℹ suites 0
+ℹ pass 21
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 7463.206174
+ran and passed: packages/slice/case-judging/test/sentences.test.ts

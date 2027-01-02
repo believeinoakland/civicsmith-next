@@ -1,0 +1,24 @@
+(node:23274) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-case-holds
+> node --no-warnings tools/build-cache/src/cli.ts once test/preparing-filings.test.ts
+
+▶ preparing-filings.cases.ts
+  ✔ a response goes whole as it was sent, and is no receipt where it says nothing that is held back (2414.962295ms)
+  ✔ a response that names a private person goes as a receipt alone, which tells nothing of it (1943.656699ms)
+  ✔ a response with a whole standard that is sold in it goes as a receipt alone, once a member has looked (1987.448821ms)
+  ✔ an owner is told of a person whom a member's words in a filing name (1889.21736ms)
+  ✔ a document of the owner's own waits until somebody has looked for a home in it (1913.353193ms)
+  ✔ an owner is told where an entry's address would show what its copy leaves out (2563.986511ms)
+  ✔ a document deleted from a case as unlawful to hold is not brought again (1740.307668ms)
+✔ preparing-filings.cases.ts (16534.08684ms)
+ℹ tests 8
+ℹ suites 0
+ℹ pass 8
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 16900.734539
+ran and passed: packages/slice/docket-signing/test/preparing-filings.test.ts

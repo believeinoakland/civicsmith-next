@@ -1,0 +1,62 @@
+The action plan's screen (item 1262), and wizards: Civicsmith's own, the guide that walks a member through them, and a team's own (item 1263).
+
+# The action plan
+
+The action plan has its screen (`mfsxfm`, `ypnn56`; harvest map §6 item 1255): `/app/action-plan/<plan>`, and at a project's or a question's id its plans and the way to open one.
+
+- **The plan:** what it points out, its matters with what the evidence shows of each, what the team wants and what the plan offers; its options, sorted, decided on together, written and written again, with their dates, reminders and preparation; what the profiles list beside legal ones; what was started; one line of time; where it stands; its history; its title, pausing and closing.
+- **Nobody chooses an outcome** (items 990, 991, 995): a member says only what the team looks into.
+- **Nothing tells of what is hidden:** a part says that there is nothing only where nothing of the plan is withheld.
+- **Ways in:** Project has its plans, each with its matters and how well each is borne out, the options chosen and the next checkpoint, and "Plan what to do"; names of a plan in `ui/action` are links now, since the screen opens the kind `plan`.
+- Decided by the session: a plan is opened about one matter and more are added on it (*tradeoff:* one act more for each).
+
+- **Suggestions** stand apart, in the order they were sent, none cut off, the assistant's under its fixed disclosure and a colleague's as theirs. Each is taken up as it stands or changed, or set aside. Asking for options goes to the member's queue; no AI is asked by the page.
+- **Scenarios** are laid out in phases, each with what it waits for: another phase, a judgment, a matter, or somebody's duty. A member alone judges a checkpoint, from its day on, and again only with why.
+- **Kept going:** how often it is looked over, a review that opens with what changed since the last, comments and status reports, never published; and removing words for good, on a closed plan too.
+- Decided by the session: a form begun from an option or a scenario can't be sent once a colleague changed it (*tradeoff:* what was typed stands to be copied, and the form is closed and opened again); the title and what the team wants open as a form for the same reason. A suggestion's addressee and dates are changed only once it is an option.
+
+- Decided by the session: a reminder is offered to those who take part in the project, not to whoever only sees an open one (`q6hw3s`).
+
+- **Another team's work** that a determination rests on is named on the matter's page: the team, its case, the edition, whether it is shown to be theirs, and the stake it declares (`hy2tqr`; notice nrt61pq9r).
+- Decided by the session: no press opens a form in the place of one that is open, so what was typed isn't lost (*tradeoff:* the open form is closed first); of a duty's times, one that is owed no more isn't offered.
+
+Still owed (`owed/ui-plans.md`): the link from Question, and "Help me write this".
+
+# Wizards
+
+Civicsmith's own wizards, and the guide that walks a member through them on the real screens.
+
+**What a member meets.** "Show me how" beside the heading of each screen where a wizard starts, with how often each was finished; a guide in the dock that says each step, what to do and why, opens its page, rings its button and never presses it; the page Wizards in Settings, where each can be read whole and started; the wizards of each start of "What happened?" on the home, and the guided welcome. 21 of the canon's 23 are here, the three required among them. Updating Civicsmith waits for the installer, and translating the interface comes after the beta (item 82).
+
+**How it holds.** A step's page is opened on what the member had open in this walk; otherwise they choose, and the guide never does. Any step can be passed, and leaving is told to nobody. Where somebody stopped is kept nowhere: the page closed, a walk begins again. A side trip starts when the member presses for it.
+
+**ui/shell** tells a guide what a screen is about, and which page the interface was opened at; opens a screen by its id; opens the fold a rung button stands in, and answers whether the button is there. Its contract's comments are shorter by about 1 KB.
+
+**app/plane** knows each wizard by its digest; a test compares them with the texts, since neither can import the other.
+
+Where several steps fill in one form, only the last names the form's button, so nothing is rung before it is time. *Tradeoff:* the earlier steps aren't marked as done.
+
+The step on leaving an event out of a case's timeline (`yqwgxt`) says nothing of it until item 1111 is built.
+
+*Tradeoff:* that an act still stands on the screen a step names is held by no test; whoever moves an act changes the step.
+
+**A team's own wizards.** Any member who contributes records one: the guide lists the pages opened and the acts answered there, by their fixed names, and never what a page was about or anything typed, chosen or shown. Each step can be taken out, and nothing is kept until the member says so. They then say what each step is and why, reorder or leave out steps, and put the version in use. One of Civicsmith's can be copied and changed. Versions, history and reasons stand with each; one can be retired, and its words removed for good. No member approves another's. While one is changed, the form says so where a colleague has saved a newer version, and asks anew before it saves (*tradeoff:* one press more, only then). In the dock a team's wizard says that its words are its maker's and not Civicsmith's.
+
+**Between teams.** A wizard is given away as a file that the member sends; the page says first what the file holds. One taken in is offered to nobody until a member approves it (`qb6wyp`, item 150).
+
+Not built: an editor by hand and its grant (`f1x1mf`, `ezwtwp`), and what the assistant would propose, since nothing answers such a request yet.
+
+*Tradeoffs:* "Show me how" always opens the list, one press more where a single wizard starts, so that one can be recorded from there; recording again onto a script gives a version whose steps have no words yet.
+
+**ui/shell** tells the guide only of acts of the page before the member and of its own panel, so that a late answer isn't recorded on another page.
+
+What is owed, and where words differ from the canon's: `docs/engineering/slices/port/owed/ui-wizards.md`.
+
+# For the canon
+
+- `ui/matter` implements `mfsxfm`.
+- The list "For the canon" in `docs/engineering/slices/port/owed/ui-wizards.md`.
+
+🤖 Generated with [Claude Code](https://claude.com/claude-code)
+
+https://claude.ai/code/session_018BhcefXe5k1coniM7KJVsq

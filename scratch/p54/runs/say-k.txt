@@ -1,0 +1,1 @@
+(Port #22.) `NormChanged` of substrate/norms is being changed by unit O on claude/sm-22-b (`nhekq2s1j`), which lands with slice/success-records: leave that item alone. H (874) and C (871) are on main.

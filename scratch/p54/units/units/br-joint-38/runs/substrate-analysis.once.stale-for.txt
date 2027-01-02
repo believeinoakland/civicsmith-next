@@ -1,0 +1,33 @@
+(node:6583) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-joint-38
+> node --no-warnings tools/build-cache/src/cli.ts once test/stale-for.test.ts
+
+▶ stale-for.cases.ts
+  ✔ each is told of a calculation once, from the day that they came to read its figures otherwise (1539.807837ms)
+  ✔ of papers of two projects each is told by those they see, and one that undoes another is told to who sees both (886.166769ms)
+  ✔ two letters that do it only together do it for who sees both (752.480301ms)
+  ✔ of more projects than are told apart, who is in all that a mark names isn't kept in it by a letter of one more (745.465619ms)
+  ✔ a letter limited since takes from the others what they were told by it, and one that had no part in it nothing (847.905397ms)
+  ✔ beside papers of other projects that change nothing, one letter makes one mark (726.488848ms)
+  ✔ a calculation upon a limited paper is stale to who sees it, and that is everybody of these (670.124737ms)
+  ✔ one upon a calculation of a hidden project is stale to who is in that by what they see, not by what the whole record has (823.701912ms)
+  ✔ what one project's letter says of the table that a payment is a row of is told to its members, whatever another's says since (787.930199ms)
+  ✔ another state of a payment, read from a table of a hidden project, is told to who is in that (838.284802ms)
+  ✔ one set against a policy that is itself limited, though its text isn't, is stale to who sees the policy by what they see (702.869916ms)
+  ✔ stale to all who see it is said by whoever sees it now: a table that another project declares too shows it to others (826.337265ms)
+  ✔ over a set that names what not everybody sees and nothing tells whom it is limited to, nobody is told by the pass (928.277685ms)
+  ✔ what a hidden event tells apart is one or two to who can't see it, and to them alone (943.825735ms)
+  ✔ a calculation upon another takes its mark over, and a mark of before whom it concerns was kept is made anew (1241.134945ms)
+  ✔ a duty comes overdue to each once, on the day that what met it went stale to them, and that stays (1766.940425ms)
+✔ stale-for.cases.ts (16594.000769ms)
+ℹ tests 17
+ℹ suites 0
+ℹ pass 17
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 17134.148235
+ran and passed: packages/substrate/analysis/test/stale-for.test.ts

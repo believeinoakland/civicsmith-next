@@ -1,0 +1,3 @@
+A case states an outcome of a rule by how the other laws of the rule's list stood on the day too (`laws` of `RuleStands`). Where only a paper limited to another project shows that one of these laws was repealed, replaced or overridden, or its vote reversed, the case says nothing of it, though for the rule itself it now states a conflict with a record not shown (item 1304). It can't: which norms a law of the list was found in (`holdingLaw`, src/list.ts) is given to nobody. Found by reading the code, not by a run.
+
+To mend: `stoodFor` answers, for each law of the list, the norms and portions it was read from; `rulesApartStated` of `slice/case-checks` (src/rule-apart.ts) then asks the same two sights of each.

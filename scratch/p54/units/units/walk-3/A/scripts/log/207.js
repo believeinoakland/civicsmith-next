@@ -1,0 +1,1 @@
+const ann=await who("ann"); await nameAll(ann,C2); await ann.go(C2); await slow(ann,4000); await cut(ann,"WHAT IT STILL NEEDS","WHAT IT COVERS",2500); await cut(ann,"Words of the rule that are open","No other act",400); await cut(ann,"WHAT THIS CASE SAYS","WHAT IT LEAVES OUT",900);

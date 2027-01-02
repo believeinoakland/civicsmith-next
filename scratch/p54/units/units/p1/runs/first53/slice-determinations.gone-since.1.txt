@@ -1,0 +1,19 @@
+(node:28107) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-p1-u7
+> node --no-warnings tools/build-cache/src/cli.ts once test/gone-since.test.ts
+
+▶ gone-since.cases.ts
+  ✔ a To-do to look again stands for who isn't told that another was made since, until somebody looks (7438.570415ms)
+  ✔ an act whose papers are gone stays gone to who knew it, once it is joined to one that they see (4450.636932ms)
+✔ gone-since.cases.ts (15678.846934ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 16147.104659
+ran and passed: packages/slice/determinations/test/gone-since.test.ts

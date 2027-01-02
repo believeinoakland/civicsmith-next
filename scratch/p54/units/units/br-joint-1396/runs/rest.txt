@@ -1,0 +1,35 @@
+(node:25012) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ check /home/user/br-joint-1396-c
+> node --no-warnings tools/build-cache/src/cli.ts check --behind-main packages/slice/case-judging packages/tool/case-checker packages/slice/filings packages/ui/action
+
+ran and passed: packages/slice/case-judging/test/asked.test.ts
+ran and passed: packages/slice/case-judging/test/case-file.test.ts
+ran and passed: packages/slice/case-judging/test/count-unfound.test.ts
+ran and passed: packages/slice/case-judging/test/checks.test.ts
+ran and passed: packages/slice/case-judging/test/covered.test.ts
+ran and passed: packages/slice/case-judging/test/entered.test.ts
+ran and passed: packages/slice/case-judging/test/extracted-text.test.ts
+ran and passed: packages/slice/case-judging/test/extracts.test.ts
+ran and passed: packages/slice/case-judging/test/hour.test.ts
+ran and passed: packages/slice/case-judging/test/left-out-events.test.ts
+ran and passed: packages/slice/case-judging/test/marking.test.ts
+ran and passed: packages/slice/case-judging/test/numbered-papers.test.ts
+ran and passed: packages/slice/case-judging/test/office-numbered.test.ts
+ran and passed: packages/slice/case-judging/test/open-words.test.ts
+ran and passed: packages/slice/case-judging/test/records.test.ts
+ran and passed: packages/slice/case-judging/test/sentences.test.ts
+ran and passed: packages/slice/case-judging/test/told-by-title.test.ts
+ran and passed: packages/slice/case-judging/test/undone-day.test.ts
+ran and passed: packages/slice/case-judging/test/rules.test.ts
+ran and passed: packages/slice/case-judging/test/undone.test.ts
+ran and passed: packages/slice/case-judging/test/which-words.test.ts
+Passed: 211 tasks in 3.0 minutes
+  129 had passed before (1 from the shared cache, 128 from this machine's)
+  82 ran, 0 failed
+  slowest: @civicsmith/slice-contradiction-acts#typecheck 14 s, @civicsmith/slice-registers#typecheck 13 s, @civicsmith/slice-answer-check#typecheck 13 s, @civicsmith/slice-public-read#typecheck 12 s, @civicsmith/slice-inquiry#typecheck 12 s, @civicsmith/slice-case-signing#typecheck 12 s, @civicsmith/slice-review-copies#typecheck 11 s, @civicsmith/slice-aspirations#typecheck 11 s
+  101 new passes kept for everyone, by Cloudflare's API
+  @civicsmith/slice-filings#test: 26 of 26 test files had passed before by themselves, 0 ran
+  @civicsmith/slice-case-judging#test: 1 of 22 test files had passed before by themselves, 21 ran
+  the whole output: .turbo/check-1798827999135.log

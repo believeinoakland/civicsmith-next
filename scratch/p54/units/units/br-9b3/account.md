@@ -1,0 +1,13 @@
+# br-9b3: account
+Built: `rulesInCases` and `RuleInCase` in slice/case-preparation (they didn't exist, though the task named them as there); `casesStating` in app/plane/src/prepared.ts; `cases` handed to `startActionKeeping`. slice/action, action-keeping, filings and action-dates are untouched.
+Test: one in slice/case-preparation (resting.cases.ts), by a real held and published case: held, held of another project, not told, published, an edition without the rule, one with it, withdrawn. Its rule reads "undetermined", since nothing is laid; that `caseStating` lets only "not_followed" through is tested in slice/action and slice/filings since 9b-2. No test walks a whole letter through app/plane.
+Looked at: does the asking go in a circle? A held case is asked what moved, which asks slice/action-dates of the outward acts, which reads determinations, which may ask a held case again; the guard in `outwardMoved` stops that already, and nothing on that way asks `caseStating`.
+Notices: beside the four on the case (n0fpcbh05, nsjr4jfvt, n52ed6agt, n4zkw1tmp), six that say what is already built are listed: nzmv3xt6x, ng1kxg91w, nfkypr97z (refused, not pointed out: 9b-1); nr1973jt3, ntzfg23r8 (the part by its key: `samePart`); nfqjcyehn (slice/case-preparation: a rule named as left out is no outcome). None of app/plane's four open notices is about this.
+
+## Which acts the record can't identify (asked by the coordinator)
+In the team's own record every act is an event (substrate/time) with an id of its own, and a determination names event and office. That id means nothing to another team, and the published case has only what the act was called, the office's name and the day.
+- An event has an identifier from outside only where it came from a source's own row (`importSourceRows`: system and key), for a body or proceeding that a member follows: a meeting, and what the register numbers in it.
+- Every event that a member or a document's dated fact brought has none. In practice: signing of a contract, award, payment, transfer, communication, statement, waiver, discretion, assessment, inspection, renewal, termination, and "other"; also a vote or an order that was taken from minutes and not from a register.
+- The event has no field for the number that an office itself gives such a thing (contract, resolution, warrant or invoice number); it stands only in the documents. An amount is never on the event either, but a money fact.
+- An event whose day isn't known, or was removed, lacks even the day.
+- Within one team two events may be the same act until a member merges them (`mergeEvents`): then a case on the one doesn't serve a letter on the other.

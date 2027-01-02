@@ -1,0 +1,83 @@
+(node:29817) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-undo
+> node --no-warnings tools/build-cache/src/cli.ts once test/workers.test.ts
+
+▶ start.cases.ts
+  ✔ judgments declares the meaning scope, its tables, no id kind, and its dependencies (17.893827ms)
+  ✔ the lists and limits are as the contract states, in its order (14.458977ms)
+  ✔ a court's and an agency's judgment are held as norms, undetermined for a body nothing puts them in force for (511.159579ms)
+  ✔ judgmentKinds answers each link's and each treatment's name, `court_` and the word (381.920551ms)
+  ✔ a start after another layer claimed a kind is refused registration_refused, carrying the core's code (370.744366ms)
+  ✔ a second start is refused registration_refused, the layer already registered (351.808258ms)
+✔ start.cases.ts (2308.309397ms)
+▶ detail.cases.ts
+  ✔ a judgment's detail is held as judged, and judgmentDetail answers it (467.500042ms)
+  ✔ an agency's judgment names the proceeding it was made in, whose forum is its issuer (392.163343ms)
+  ✔ each refusal of a judgment's detail is the validator's code, answered detail_refused (384.601704ms)
+  ✔ the passages a judgment's detail rests on are named to the core, which keeps them to the norm's sight (363.395904ms)
+  ✔ a judgment's provision holds requires, recommends or allows, with no detail (331.12692ms)
+  ✔ a relation's detail: a stay's end on a stay, nothing on any other treatment or on a link (354.389585ms)
+✔ detail.cases.ts (2867.340624ms)
+▶ proceedings.cases.ts
+  ✔ a proceeding's facet is registered as the member's act, labeled forum, number and description (457.972964ms)
+  ✔ a forum is an institution, a body or an office (417.565862ms)
+  ✔ each refusal of a registration, in order (373.020495ms)
+  ✔ a proceeding kind two profiles give differently is withheld, and refused (369.868591ms)
+  ✔ a correction records a new version with its reason; every earlier one is kept (373.408293ms)
+  ✔ a proceeding as read: its facet, its parties on the date, and the judgments made in it (470.615943ms)
+  ✔ a caption, and the number and description read there, are answered only to a call that may see its document (368.996825ms)
+  ✔ proceedings answers a page of facets in the order registered, by forum and kind (351.248023ms)
+  ✔ a caption is refused where its document is not in use or does not hold it, and a place not told is said to who sees it (341.191533ms)
+  ✔ a correction's blank or overlong reason is refused before the record is asked of its caption (323.499772ms)
+  ✔ a facet registered before a caption's place was kept is read on after it, and corrected (362.615188ms)
+  ✔ a caption goes from every version of its facet once its document is expunged, with the number and the description read there, and the proceedings stand in their order (507.748798ms)
+  ✔ what a facet read in a file that gave way is hidden at once and goes once no hold keeps it, whoever may see the letter is told so, and what was read in the copy stays (358.290756ms)
+✔ proceedings.cases.ts (5653.89025ms)
+▶ acts.cases.ts
+  ✔ a link runs from a court's or an agency's judgment to a law's portion, and requires to a policy's from an order (625.546062ms)
+  ✔ each refusal of a link, in order, writing nothing (416.329848ms)
+  ✔ every treatment reaches an agency's judgment; to a court's, all but the four the agency's alone receives (422.377165ms)
+  ✔ each refusal of a treatment, in order, writing nothing (380.202202ms)
+  ✔ a stay proposed is held to recordTreatment's checks: its dated end outside the later judgment's text is refused when proposed and when taken up, and one within it is taken up (369.433049ms)
+  ✔ a link and a treatment are refused where a document is not in use or does not hold the passage, and say a place not told (411.929578ms)
+  ✔ a refusal says which of the norms named is no judgment, whether a part was named or left out, which text it is about, and what the core's own refusal tells (394.561129ms)
+✔ acts.cases.ts (3569.06496ms)
+▶ standing.cases.ts
+  ✔ with no later history held the answer is undetermined, never standing by default (473.22091ms)
+  ✔ an affirmance makes it stand from the later decision's stated start; an ending treatment ends it from its own (439.509682ms)
+  ✔ each ending treatment ends a decision from its effective date (516.069764ms)
+  ✔ a deciding treatment whose later decision states no start, or an event with no date, is undetermined (418.051221ms)
+  ✔ a stay holds from its effective date to the day before its end, a court's decision's pending appeal included (443.546583ms)
+  ✔ a treatment that starts, or a stay that ends, at an event put off or canceled is undetermined until its day is held (473.88696ms)
+  ✔ a rehearing granted is pending until a later treatment is held (404.622564ms)
+  ✔ a stay, a modification or a second grant after a rehearing granted is no outcome of it, so it stays pending (459.920301ms)
+  ✔ a stay until an event one viewer may not see is answered to each as each may read it (389.780207ms)
+  ✔ a stay's ending event is named to no viewer who may not see it, in the standing read or the judgment's (375.231366ms)
+  ✔ a stay's end by date, taken up from a proposal, is held to the later judgment's text and told to each viewer who may see the treatment (403.75531ms)
+  ✔ a modification makes the portion it changed not stand; asked of the whole, the changed portions are listed (381.959327ms)
+  ✔ each refusal of the standing read (371.791138ms)
+  ✔ where a reversal that a letter's old file told of went, the decision reads as affirmed again, and whoever sees the letter is told in the answer that something went (403.742414ms)
+✔ standing.cases.ts (6548.053606ms)
+▶ citations.cases.ts
+  ✔ a citation is verified only where a judgment held states it in a passage of its own text (503.534679ms)
+  ✔ a citation to one series never verifies against another's (346.284421ms)
+  ✔ a text with no citation judges none; a blank or overlong text is refused (396.842666ms)
+✔ citations.cases.ts (1771.569887ms)
+▶ reads.cases.ts
+  ✔ a judgment as read: its norm, detail, proceeding, links, and the treatments given to it and by it (515.538059ms)
+  ✔ judgmentsIn answers a page of judgments in the order they were declared, by kind, proceeding and issuer (414.903789ms)
+✔ reads.cases.ts (1487.966461ms)
+▶ resting.cases.ts
+  ✔ a proceeding rests on the document its caption now stands in, not on one it was corrected from (466.748887ms)
+✔ resting.cases.ts (1018.538098ms)
+ℹ tests 60
+ℹ suites 0
+ℹ pass 60
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 25592.45806
+ran and passed: packages/substrate/judgments/test/workers.test.ts

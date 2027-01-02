@@ -1,0 +1,16 @@
+(node:30150) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-rest-joint
+> node --no-warnings tools/build-cache/src/cli.ts once test/sweep-history.test.ts
+
+✔ a sweep that was stopped says who had last ratified it, as its history tells, and one never ratified doesn't (2.892974ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 410.697054
+ran and passed: packages/ui/intake/test/sweep-history.test.ts

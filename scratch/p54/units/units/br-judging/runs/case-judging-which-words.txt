@@ -1,0 +1,17 @@
+
+> civicsmith@ once /home/user/br-judging
+> node --no-warnings tools/build-cache/src/cli.ts once test/which-words.test.ts
+
+✔ the words of an outcome or a sentence that nothing cited has are told, and of any other fault none (81.848238ms)
+✔ each piece said to be open that doesn't stand in the rule is a fault of its own, with its words (125.972812ms)
+✔ a paper that names a resolution's number and a month bears out no day, and a sentence may say what it has (11.504534ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2498.224659
+ran and passed: packages/slice/case-judging/test/which-words.test.ts
+exit 0

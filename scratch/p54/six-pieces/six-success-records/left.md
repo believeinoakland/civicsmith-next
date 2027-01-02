@@ -1,0 +1,12 @@
+# six-success-records: left (26 December 2026, 17:15 UTC)
+
+Nothing is left to write. Merged in: claude/sm-22-b (7dba5165a), claude/w13-case-checks (37101bb12), origin/main (400f99df0). Not pushed.
+
+1. **Lands after claude/w13-case-checks**, which it holds; `git merge origin/main` then.
+2. A blind reader for what is new and unread: `packages/slice/success-records/src/rests.ts`, `sees` and `restsOn` in `src/for-cases.ts`, `expunged` in `src/moved.ts`, and `mayShowCited`/`standsStill` in `packages/slice/case-checks/src/copied.ts`. design.md beside this says how it was meant. Unread before that: the mends of sm-22-b's second check (2c6a943b5), and af911e019.
+3. pr.md beside this is the description; its [LANDER: ...] marks are to be filled.
+4. Notices to close with the pull request's number: nhycx3q0h, and those pr.md names. The five open on slice/case-checks are claude/w13-case-checks' own.
+
+**When claude/w14-litigation-holds merges this in,** `git merge-tree` shows conflicts in five files. In `src/for-cases.ts` and `tools/world-stances/src/reevaluating.ts` take this branch's whole (add `jurisdiction: w.jurisdiction` to `startDocket` in the second, if its docket asks for it). In `app/plane/src/compose.ts` take `registerDeterminations(checking, determinationsForCases(successes))`: the line `movedAfter: () => null` goes, since `nscep1k0p` is met. `own.ts` and `edge/words` `items.ts`: both sides' lines.
+**Left out, since it needs slice/action* or slice/litigation-holds:** `registerOwnActs(successes, ownActsReader(...))`, `registerRemovedUnderHold` from `successesExpungedUnderHold`, and `src/holds.ts` of app/plane. All three stand on claude/w14-litigation-holds.
+**When claude/w13-case-preparation merges this in:** the slot in its tests' world gives `restsOn`, and the root gives `slice/determinations` the held cases in place of the stand-in `heldCases`.

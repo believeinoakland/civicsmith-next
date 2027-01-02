@@ -1,0 +1,18 @@
+(node:16809) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-signed
+> node --no-warnings tools/build-cache/src/cli.ts once test/figure-entered.test.ts
+
+▶ figure-entered.cases.ts
+  ✔ a case says of a calculation's figure that its amount or its day isn't the source's, and nothing of what was found (4810.246942ms)
+✔ figure-entered.cases.ts (7120.626182ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 7474.080316
+ran and passed: packages/slice/case-checks/test/figure-entered.test.ts

@@ -1,0 +1,10 @@
+V1 defect packages/slice/contradiction-acts/contract.ts:908-940 (againstOffice optional), src/questions.ts:296,415, packages/slice/citing/src/concluding.ts:76-78, contract.ts:1599-1614, packages/ui/document/src/settling.ts:~818: a member concluding a question opened of a contradiction (most often an obligation against an act) is never asked; the answer may be left out, the screen leaves it out, and `not_asked` is kept. Breaks ghfdbc, item 904 readings (2),(3), m71rfn ("every obligation of any conclusion").
+V2 defect packages/app/plane/src/offices.ts:~270 (statedIn) and ofOccurrence: an attestation with passage null (the dated fact's own passage states the happening), a source row or testimony yields no act passage, yet whole stays true.
+V3 defect packages/app/plane/src/offices.ts ofOccurrence `printed`/`act`: paid/owed facts whose source is a table row or another fact are dropped silently, whole true; amount beside the limit lost.
+V4 defect ofOccurrence factsOf: withdrawn money facts are shown as figures (Look.facts leaves them out).
+V5 defect ofOccurrence: trigger passages are put under `act` ("what says what one did"); what set the duty running is often another's act (a records request); it bears on whether the rule applied.
+V6 gap ofNorm: rule not held (`not_found`), or `cited` with citedBy null: rule [] and whole true, nothing said.
+V7 gap citing askedBy / contract table: leg on another question's conclusion (or calculation, imported/published finding, derived connection) is "asked: false, whole: true", though what it rests on is a rule/duty/act; null is then taken.
+V8 gap offices.ts didThere / askedBy: a passage from which a norm's text or an obligation's source is read isn't a rule for the asking: false.
+V9 gap Look.offices + citing offices.ts:75: only kind `office`; a public body that owes the duty or voted (hq9mq7) is not found, not told of, and refused as not_an_office.
+A1 gap (from the account) offices.ts ofNorm: an office that only an obligation resting on the norm names isn't found from a leg on the norm, and `whole` stays true; no notice raised on substrate/obligations.

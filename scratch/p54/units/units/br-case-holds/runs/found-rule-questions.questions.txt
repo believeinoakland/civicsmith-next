@@ -1,0 +1,31 @@
+(node:3451) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-case-holds
+> node --no-warnings tools/build-cache/src/cli.ts once test/questions.test.ts
+
+✔ an amount against a limit (81.213891ms)
+✔ every other sum of money in a document from which an amount is laid is answered for (7.619895ms)
+✔ one passage doesn't speak for a contract, whoever laid which (25.021484ms)
+✔ only what counts as evidence answers, and what gives no reading isn't passed over (10.756803ms)
+✔ which of several documents counts (6.306475ms)
+✔ a day against another, counted by the place's calendar (46.257144ms)
+✔ a thing done, voted, undone (60.673574ms)
+✔ a vote by its counts (37.566882ms)
+✔ which name a document gives itself (1.9237ms)
+✔ a record is silent only where it is whole and every item on the act is accounted for (54.117909ms)
+✔ a passage answers only where every word of it is known (35.946508ms)
+✔ a sentence accounts for an item only where it speaks of the act alone (19.064067ms)
+✔ a record that is one file (1.583012ms)
+✔ what the keeper of the record wrote, and what outranks what (54.939936ms)
+✔ known words that together say something else give no reading (26.157042ms)
+✔ what can't be read is never told as what isn't there (20.244214ms)
+ℹ tests 16
+ℹ suites 0
+ℹ pass 16
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1398.493789
+ran and passed: packages/found/rule-questions/test/questions.test.ts

@@ -1,0 +1,20 @@
+(node:19060) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-case-public
+> node --no-warnings tools/build-cache/src/cli.ts once test/docket-says.test.ts
+
+▶ docket-says.cases.ts
+  ✔ an entry says how large its file is, and one prepared without that is prepared again (3469.301472ms)
+  ✔ one that was signed and kept before entries said it goes on, and is public as it was signed (3060.242243ms)
+  ✔ an owner is told of each message that gives a response's number before they sign it, and nothing is held back by one (3473.681746ms)
+✔ docket-says.cases.ts (12532.748361ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 12950.325213
+ran and passed: packages/slice/docket-signing/test/docket-says.test.ts

@@ -1,0 +1,1 @@
+claude/sm-22-s (another session; texts kept inside the team: src/kept.ts and `passagesKept` of substrate/norms) is on main before this lands: take main in, and see whether `passagesKept` must know of what this unit does with an expunged document; mend it if so. This unit lands by itself, in its own pull request, whatever is said above of landing inside unit M.

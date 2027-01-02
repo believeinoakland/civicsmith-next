@@ -1,0 +1,2 @@
+const ann=await who("ann"); await pick(ann,/^It rests on this/); await ann.fill("Which office","Selectboard"); await vis(ann,/^Look for it/); await slow(ann,1200); await cut(ann,"Which office","WHAT IT ASKS",900);  await btn(ann,"Choose this").catch(()=>say("nochoose")); await slow(ann,1000); await cut(ann,"WHAT IT RESTS ON",null,2600); 
+await ann.page.locator("main button").filter({hasText:/^Start the action/}).click(); await slow(ann,2500); await yes(ann); await slow(ann,2000); await main(ann,"",3500); await fields(ann,"",3500);

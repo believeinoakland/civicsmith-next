@@ -1,0 +1,17 @@
+(node:5448) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-p1-u7
+> node --no-warnings tools/build-cache/src/cli.ts once test/borne-out.test.ts
+
+✔ the entry is named with the way to take it back, and what the edition says and its act with it (5.619593ms)
+✔ taking it back asks for the reason that is published, and nobody but an owner reads of it (10.327482ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1370.549089
+ran and passed: packages/ui/case/test/borne-out.test.ts

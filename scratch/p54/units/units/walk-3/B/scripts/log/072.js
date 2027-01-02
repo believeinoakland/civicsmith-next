@@ -1,0 +1,1 @@
+const ann=await who("ann"); const t0=Date.now(); await ann.go("/app/home"); say("home",Date.now()-t0); let t1=Date.now(); await ann.go(SEND); await ann.page.locator("main").getByRole("button",{name:/^Say more of it/}).first().waitFor({timeout:60000}).catch(()=>say("still no letter")); say("letter",Date.now()-t1); await main(ann,"LETTERS OF",700); 

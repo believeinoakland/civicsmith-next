@@ -1,0 +1,15 @@
+# br-10f-2: what was made, and why so (29 December 2026)
+New in ui/matter: figure-from.ts (where a figure comes from; choosing one), successes-seen.ts, successes.ts, success-making.ts, carrying.ts. No contract changed but the description of ui/matter's own. Dependencies added: slice/success-records, substrate/money (types; pnpm-lock.yaml by hand, accepted by a frozen install).
+Choices, each with its cost
+1. "What changed for the better" is a section of its own, after what the team does: a success is no consequence (b7ns0f). It is about the determination, always the last; those made on the ones before it stand there too. Cost: a success about an event or a question is shown by no page (none makes one either).
+2. One set out anew begins with the earlier one's facts and its words (what changed, order of events, labels), with the mark of a machine's draft, but not with what brought the change about: that is a justification and needs its evidence chosen again. Judge: the package's rule 3 takes no reason or cause over; the words of the change are taken as facts.
+3. Carrying is offered while the determination is live and the rule reads not followed, for a part whose latest word is that it was put right, and for a later act that followed the rule. An act undone: one sentence, no act. A success: always, while the determination wasn't replaced; whether something besides the team's acts shows it only the program knows, and the form says so.
+4. All published cases of the project are offered, not only those that state the rule: which rules the next edition states is chosen anew by its owners. The form says that it goes in only then.
+5. What waits is told beside the thing alone. Under a rule whose answers are withheld nothing tells that a harm or a cure waits, and it is kept out of the list of words to remove. A test holds it.
+6. A fact about money is found by whose money it is (money_of), fifty at a time, the oldest first, as the op gives them. Cost: of a body with thousands of facts the newest are many presses away; the op takes kinds and a period, which could be offered.
+7. Words mended in edge/words: harm-computed ("The record gives it"), the refusal nothing_to_carry (it spoke of a rule "kept"; it now names an act undone and what nothing shows any more). harm-by-fact is gone.
+8. choosing-seen.ts: a search of the registry no longer asks for documents beside it.
+Tests: four added: what may be carried; nothing told under a withheld rule; a record set out anew; an amount from a fact.
+Drawn in Chromium with draw/draw.ts, 1180 light and 390 dark (only these two pairs): full, undone, none, withheld, the forms for a success, for carrying, and for harm by a fact. Nothing ran wider than the page.
+After the drawing one thing changed: "Machine work" now has "Began as the assistant's draft" beside it.
+Checked: pnpm check of ui/matter and edge/words after the merge of main: 5 ran, 0 failed, 192 had passed before (check.log). The one file was run twice by once before that, the first time with two failures of the tests' own making. One check before was cut off by my own time limit.

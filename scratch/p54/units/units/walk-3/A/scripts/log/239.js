@@ -1,0 +1,1 @@
+const ann=await who("ann"); await ann.page.locator("main button:visible").filter({hasText:/^Say more of it/}).nth(3).click(); await slow(ann,1500); await cut(ann,"The decking was to cost £75,000. | It is taken","The price is £72,000. | It is",1800); await fields(ann,"Say more of it",1200);

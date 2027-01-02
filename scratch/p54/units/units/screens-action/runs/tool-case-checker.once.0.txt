@@ -1,0 +1,62 @@
+(node:27355) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/ui-action
+> node --no-warnings tools/build-cache/src/cli.ts once test/program.test.ts test/rules.test.ts test/specification.test.ts
+
+✔ a sound case ends 0, each finding first, and always says the limit, the keys and the docket (1480.781279ms)
+✔ a case that differs, or lacks something, ends 1 and says what and where; a supplied file completes it (517.860612ms)
+✔ an edition a determination rests on is told by its place and its manifest, and refuses nothing (172.965314ms)
+✔ another case's document given beside is compared by its acts, and one that isn't one ends 2 (122.435246ms)
+✔ a case with no finding never ends 0 (87.128434ms)
+✔ what could not be checked ends 2, and a signed page that is not what its facts say ends 1 (68.548286ms)
+✔ arguments not of the form print the usage and end 2, having opened nothing (14.066787ms)
+✔ a file that cannot be read, and keys, a lens or a seal that is refused, end 2 with nothing checked (58.908849ms)
+✔ a stranger works a rule out again from the file alone, and what is the team's word is told every time (3019.521489ms)
+✔ keys taken after the case fail a stranger's signature, and those that may be older leave it in part (400.091757ms)
+✔ each signature is said in words, with how its key stands, and an axis in the format's own (545.17482ms)
+✔ what is not shown of the case as a whole is said once, and what is not shown of one finding is said at it (130.557763ms)
+✔ under a lens it prints the bar before and after, the statements that made it and the limit, and ends as without (82.822612ms)
+✔ each opened seal is checked beside the case, its limits always said, and one that does not agree ends 1 (487.434183ms)
+✔ nothing of a case reaches the terminal but as letters, in words and in JSON alike (328.61591ms)
+✔ as JSON it prints the answers whole on one line, a refusal among them (167.345426ms)
+✔ nothing it is built from carries the store or reaches a network (1.1448ms)
+✔ a false statement of a rule counts against the findings it rests on, and tells what is false (1831.011877ms)
+ℹ tests 16
+ℹ suites 0
+ℹ pass 16
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 8971.374002
+✔ a case that calls an act otherwise than its details make doesn't recreate what rests on it (1581.840253ms)
+✔ which acts of two cases are one is told by the numbers that both give (18.652503ms)
+✔ a list this checker doesn't know, one it can't read, and another calendar leave a finding in part (2176.131151ms)
+✔ of a rule with no outcome the reason that the case gives is said, and nothing more (182.016103ms)
+✔ the program prints as Civicsmith's only what came out the same, and of no outcome the format's words alone (1591.161579ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 7
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 14510.419775
+ran and passed: packages/tool/case-checker/test/program.test.ts
+ran and passed: packages/tool/case-checker/test/rules.test.ts
+✔ every format held has its specification, which names it, its checks and its grading method, and its bounds (28.579148ms)
+✔ the ids it shows of a case and a project are opaque, as every one made now is (0.355968ms)
+✔ it states the path of every kind of file (4.956939ms)
+✔ it names every publication check, every departure of a manifest, and every field of a case (75.817565ms)
+✔ it says what a credit's name is at each level, which legs support a source not named, and where every fact of a leg is taken from (0.34863ms)
+✔ its digests and statements, followed by hand, are those of a real case (34.116002ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2143.080097
+ran and passed: packages/tool/case-checker/test/specification.test.ts

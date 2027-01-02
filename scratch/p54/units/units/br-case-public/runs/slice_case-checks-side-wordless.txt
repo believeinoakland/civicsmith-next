@@ -1,0 +1,19 @@
+(node:30175) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-case-public
+> node --no-warnings tools/build-cache/src/cli.ts once test/side-wordless.test.ts
+
+never kept, since it reads what it doesn't declare: packages/slice/case-checks/turbo.json: "test" leaves out test/workers/moved.cases.ts, on which it rests
+▶ side-wordless.cases.ts
+  ✔ a side that has no words is marked as one of which the case gives none, and the other isn't (4740.942963ms)
+✔ side-wordless.cases.ts (8061.942619ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 8492.746417
+ran and passed: packages/slice/case-checks/test/side-wordless.test.ts

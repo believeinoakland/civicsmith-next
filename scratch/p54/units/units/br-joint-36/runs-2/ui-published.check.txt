@@ -1,0 +1,12 @@
+(node:20363) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ check /home/user/br-joint-36
+> node --no-warnings tools/build-cache/src/cli.ts check packages/ui/published
+
+Passed: 200 tasks in 0.0 minutes
+  199 had passed before (0 from the shared cache, 199 from this machine's)
+  1 ran, 0 failed
+  2 new passes kept for everyone, by Cloudflare's API
+  @civicsmith/ui-published#test: 2 of 2 test files had passed before by themselves, 0 ran
+  the whole output: .turbo/check-1798619921834.log

@@ -1,0 +1,122 @@
+02:57:53 kernel/store locks passed
+02:58:04 intake/captured-files locked passed
+02:58:10 kernel/authority workers passed
+02:58:17 slice/looks locked passed
+02:58:25 substrate/time event-links passed
+02:58:32 intake/inbox locked passed
+02:58:40 substrate/time put-right passed
+02:58:45 intake/sources given passed
+02:58:50 substrate/time filed passed
+02:58:58 intake/sources locked passed
+02:59:44 substrate/time workers passed
+02:59:54 substrate/norm-binding kept-adoptions passed
+03:00:07 substrate/judgments entered-twice passed
+03:00:13 substrate/analysis stale-now passed
+03:00:42 substrate/judgments workers passed
+03:00:42 ended
+03:02:20 found/rule-questions bounded FAILED 1
+03:02:20 stopped
+03:03:46 found/rule-questions bounded passed
+03:03:56 found/rule-questions brought passed
+03:04:06 found/rule-questions handed passed
+03:04:17 found/rule-questions questions passed
+03:04:26 slice/case-facts brought passed
+03:04:36 slice/case-facts calculation-shape passed
+03:04:45 slice/case-facts handed passed
+03:04:55 slice/case-facts money-words passed
+03:05:05 slice/case-document edition FAILED 1
+03:05:06 slice/public-docket original passed
+03:05:06 stopped
+03:05:57 slice/case-document edition passed
+03:06:07 slice/case-document evidence passed
+03:06:16 slice/case-document handed passed
+03:06:26 slice/case-document held-to passed
+03:06:35 slice/case-document open-words passed
+03:06:45 slice/case-document over-container passed
+03:06:55 slice/case-document undone FAILED 1
+03:06:55 stopped
+03:07:26 slice/case-document undone passed
+03:07:38 slice/case-judging open-words FAILED 1
+03:07:38 stopped
+03:09:08 slice/case-judging open-words passed
+03:09:19 slice/case-judging undone passed
+03:09:31 tool/case-checker over-container passed
+03:09:44 tool/case-checker specification passed
+03:09:57 slice/renditions declared passed
+03:10:14 slice/renditions docket-photo passed
+03:10:19 slice/publication publication passed
+03:10:46 slice/question-reading duty-hidden passed
+03:11:06 slice/question-reading sold-section FAILED 1
+03:11:24 slice/renditions renditions passed
+03:11:24 stopped
+03:13:02 slice/question-reading sold-section passed
+03:13:22 slice/understanding locked passed
+03:13:25 slice/case-drafts open-words passed
+03:13:43 slice/docket-documents docket-documents passed
+03:13:44 slice/import-keeping locked passed
+03:14:03 slice/docket-documents on-word passed
+03:14:06 slice/review-copies open-words passed
+03:14:25 slice/standing locked passed
+03:14:39 ui/feed locked passed
+03:16:14 slice/docket docket passed
+03:16:30 slice/docket on-hidden passed
+03:16:46 slice/docket on-word passed
+03:16:57 slice/docket-signing duty-not-owed passed
+03:17:13 slice/docket-signing on-word passed
+03:17:34 slice/docket-signing placing-filings passed
+03:18:02 slice/docket-signing preparing-filings passed
+03:18:27 slice/case-evidence archive-names passed
+03:18:37 slice/norm-answers handed passed
+03:18:39 slice/case-evidence archive-stamps passed
+03:19:07 slice/case-evidence duty-apart passed
+03:19:23 slice/norm-answers misled passed
+03:19:56 slice/case-evidence material passed
+03:20:18 slice/norm-answers moved passed
+03:20:26 slice/case-evidence over-archive FAILED 1
+03:20:46 slice/norm-answers own-policy passed
+03:20:46 stopped
+03:21:56 slice/norm-answers rival-version passed
+03:22:06 slice/case-evidence over-archive passed
+03:22:24 slice/norm-answers told-apart passed
+03:23:06 slice/case-evidence reach passed
+03:23:33 slice/case-checks act-not-shown passed
+03:23:47 slice/case-checks confirming passed
+03:24:03 slice/case-checks cut-open passed
+03:24:19 slice/case-checks cut-rules passed
+03:24:34 slice/case-checks cut-undone passed
+03:25:50 slice/case-checks duty-not-shown FAILED 1
+03:25:50 stopped
+03:29:13 slice/case-checks duty-not-shown FAILED 1
+03:29:13 stopped
+03:31:02 slice/case-checks person-facts passed
+03:32:18 slice/case-checks duty-not-shown passed
+03:32:55 slice/case-checks event-not-shown FAILED 1
+03:32:55 stopped
+03:36:10 slice/case-checks event-not-shown passed
+03:36:38 slice/case-checks form-before passed
+03:37:45 slice/case-checks law-not-shown passed
+03:39:32 slice/case-checks legs FAILED 1
+03:39:32 stopped
+03:40:59 slice/case-checks legs FAILED 1
+03:40:59 stopped
+03:43:28 slice/case-checks list-not-shown passed
+03:43:48 slice/case-checks name-told passed
+03:44:17 slice/case-checks not-told passed
+03:44:46 slice/case-checks open-words passed
+03:45:10 slice/case-checks over-archive passed
+03:46:20 slice/case-checks rule-not-shown passed
+03:46:44 slice/case-checks stale-again FAILED 1
+03:46:44 stopped
+03:48:27 slice/case-checks stale-again passed
+03:48:52 slice/case-checks undone passed
+03:50:08 slice/case-preparation holding passed
+03:50:41 slice/breach-effects undoing passed
+03:52:15 slice/success-records outcomes passed
+03:52:42 slice/success-records own-policy passed
+03:53:49 slice/success-records undone FAILED 1
+03:53:49 stopped
+03:55:49 slice/success-records undone passed
+03:56:20 slice/success-records undone-unseen passed
+03:56:53 slice/litigation-holds holds passed
+03:57:20 slice/litigation-holds locks FAILED 1
+03:57:20 stopped

@@ -1,0 +1,1 @@
+const ann=await who("ann"); await vis(ann,/^Cite something else/); await slow(ann,2500); await cut(ann,"WHAT HAS CHANGED |","Ask for a draft",3500); say((await ann.pressable()).split("\n").filter(x=>/checkbox/.test(x)).join("\n"));

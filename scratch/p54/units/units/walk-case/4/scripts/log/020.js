@@ -1,0 +1,1 @@
+const c=await who("cleo"); await c.go("/app/notes"); await delNote(c,"I was at the pier"); await pw(c); await conf(c); await slow(c,1000); await main(c,null,2800); await fields(c,null,900); say(await c.shot("07-asked")); say("checked:",await c.page.evaluate("document.querySelectorAll('main input:checked').length"));

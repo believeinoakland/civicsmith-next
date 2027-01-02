@@ -1,0 +1,1 @@
+const b=await who("ben"); await b.go(AD); await unlock(b); await ask(b,"What is it?","A response sent to your team"); await sel(b,"The edition it is about",{index:1}); await cut(b,"FILE SOMETHING","THE NEXT EDITION",4000); await fields(b,"What came of",2500)

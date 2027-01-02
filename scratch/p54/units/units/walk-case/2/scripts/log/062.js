@@ -1,0 +1,1 @@
+const ann=await who("ann"); const t=flat(await ann.page.evaluate("document.querySelector('main').innerText")); const i=t.indexOf("or can't show that the act was undone"); say(t.slice(Math.max(0,i-900),i+300));

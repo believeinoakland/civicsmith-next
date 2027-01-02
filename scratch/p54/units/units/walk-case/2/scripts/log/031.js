@@ -1,0 +1,2 @@
+const s=browser.somebody? (people.pub??=await browser.somebody()):0; await snap(s,PUBC+"/2","before-ed2.txt"); await snap(s,PUBC+"/1","before-ed1.txt"); await snap(s,PUBC,"before-ed.txt"); await snap(s,"/public/cases","before-list.txt"); await snap(s,PUBC+"/docket","before-docket.txt"); say(s.page.url());
+const ann=await who("ann"); await pick(ann,/^The next edition/); await btn(ann,"Start a draft"); await slow(ann,5000); say(ann.page.url()); await main(ann,null,1500);

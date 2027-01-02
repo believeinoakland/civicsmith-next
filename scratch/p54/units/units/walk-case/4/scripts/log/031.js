@@ -1,0 +1,1 @@
+const a=await who("ann"); await a.page.locator("main button:visible").filter({hasText:/^Remove these words for good/}).last().click(); await slow(a,600); await cut(a,"EARLIER VERSIONS",null,1800); await fields(a,"Close the earlier",700);

@@ -1,0 +1,3 @@
+clean-unseen exit 1
+clean exit 0
+heavy exit 0

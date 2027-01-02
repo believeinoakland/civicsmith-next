@@ -1,0 +1,62 @@
+# Port #37, hours UTC, 30 December 2026
+- 09:26 TAKEN OVER from Port #36.
+- 09:29 br-14b: main in, 033d5c69c, typecheck passed; 2bacc5c15 bea1d5b6a 779caba04 f2e5019fd and merge 41de990a2 read by Port #37, sound. STARTED: two readers of the tests left (before any run), installer 6a then 6b, 13 part C on claude/br-13c (on br-14b). 15 after 13C; browser-tool when a place is free.
+- 09:33 first reader: preparation, success-records, signing clean, nothing changed. RUNS of these three begun.
+- 09:33 STARTED: app/browser-tool (claude/br-browser-tool, from main).
+- 09:35 second reader: 48ee4a035 e95ee3de0 (tests of ui/case), read by Port #37, sound. edge/words, ui/case, ui/published run after the slices (runner run-br-14b-run.mjs, chained).
+- 09:36 INSTALLER 6a = PR 1317; 83139414d7 and merge 92726c06e6 read by Port #37, sound; merge26 runs. 6b being built (claude/br-installer-6b).
+- 09:36 case-preparation passed. STARTED: 6c (with nypft64td) designed on paper, units/br-6c/design.md.
+- 09:40 1317 ON MAIN (installer 6a), Arch told.
+- 09:42 6c DESIGNED (units/br-6c/design.md), taken by Port #37. ONE STACK, ONE LANDING: 13 C (claude/br-13c), then 6c with nypft64td, then 15. New flaw (a followed cure printed under the day it was linked) mended by 6c. Tell Bob its readings 1, 2, 4 at landing.
+- 09:43 STARTED: our open notices sorted anew (units/notices/sorted-37.md).
+- 09:48 br-14b = PR 1318: 11 passed here; case-signing, edge/words, ui/case, ui/published, app/plane in ci alone (main had moved; list ended). 3 avoidable. merge26 -> runs/merge-1318.log. NOTICES SORTED (sorted-37.md): 5 closed; unit 1 (n3b5fymw3) Port B's list too; unit 2 = 1261 in action-dates, filings, determinations, ui/action, ui/matter; unit 3 (case-drafts, ui/case, nme2dn68p) with the stack 13C/6c/15.
+- 09:48 STARTED: n3b5fymw3 (claude/br-stale-sight), then unit 2 of sorted-37 (claude/br-ai-why). Arch asked whether n3b5fymw3 may be ours.
+- 09:49 ARCH: 1283 = n3b5fymw3 (ours), 1261 step 4 ours, 1284 = app/browser-tool, 1285 = 6c; next free 1286. ORDER: before 1284 and 1285 LAND, take up from Port B (while #18 isn't running): 1275+1276 (claude/sm-b17-ends, fresh reader first), then 1277 (n10egwgh5), then 1272 with 1266 step 2 (claude/sm-b17-portions). Work on branches of OURS on top; sm-b* itself is not changed. Before each look whether Port B #18 started.
+- 09:56 claude/br-ends = sm-b17-ends + main (types pass; pushed). STARTED: its fresh reader (+ norm-answers' two changes, provisions). NEXT free place: 1277 on paper (n10egwgh5; portb/b17-ends/n-chapter.md). BROWSER TOOL BUILT claude/br-browser-tool, unread 5c69329d01 8e1d7469e9 697cd59056 d74a90e6c9; lands after br-ends.
+- 10:03 1318: ci's share 3 failed: slice/publication, 'a long text is held in pieces', storage timeout of the runner (30 s). Measured: the checks grow evenly (0.6 s for that text), not our change. Failed job re-run once. INSTALLER 6b BUILT 3aa2e56bf5 (claude/br-installer-6b 064946ed80), unread, no PR.
+- 10:03 13 C WRITTEN claude/br-13c edc090e348, unread (reader: motive in a member's own words shown, not refused; who writes the draft writes this). n3b5fymw3 WRITTEN claude/br-stale-sight 73a604294 (changes question-reading, reevaluation, determinations, project-stances). DECIDED: it lands WITH br-ends (both open determinations). STARTED: 1277 on paper (units/br-chapter), reader of br-stale-sight.
+- 10:05 1318 ON MAIN ecaeea39e (12b, 13 A B, 14b), 46 closed, Arch told, HOLDS ON PUBLISHING ENDED. Tell Bob its readings (handoff, 4 to 6).
+- 10:09 1277 PAPER written (units/br-chapter/paper.md). STARTED: its blind reader, who then builds it on claude/br-chapter.
+- 10:10 ARCH: 1318 folded (1319). OVERTURNED reading 1269 (1): item 1286 (next free 1287): an end of a duty's law shown only by a paper limited to another project is TOLD as w6sevv has it (the case states a conflict with a record not shown, never naming it; the owners are warned, may leave the finding out). ORDER: br-ends + 1283, 1277, 1261 step 4, THEN 1286, then 1284, 1285. A HOLD on publishing a first case until then: into HANDOFF's holds (take the two ended ones out). n7q1fpjg1 (ui/wizards' timeline: an event can be left out) is ours, open.
+- 10:14 br-stale-sight second reading: three mends (9f4315a2c). STARTED: third reader.
+- 10:21 br-ends FIRST READING: four false-firm ways mended, head f465873a2, provisions taken up, pins form 8, 1318 in. STARTED: second reader. Then join br-stale-sight, br-chapter (1277) and run once.
+- 10:22 1261 step 4 WRITTEN claude/br-ai-why dd120f1d80 (on br-stale-sight; 9 notices). STARTED: its reader. DECIDED: ONE JOINT claude/br-joint-38 = br-ends + br-stale-sight + br-chapter + br-ai-why (all open determinations/norm-answers), each suite once. Port #37 at 31% at 10:15.
+- 10:23 br-stale-sight third reading: b0b19af7a4 (substrate/analysis too). STARTED: fourth reader.
+- 10:26 br-stale-sight READ TO THE END at d1053ff713 (last line read by Port #37, sound; findings.md commit apart). STARTED: installer: reader of 6b, opens its PR, builds unit 7 on claude/br-installer-7. NEXT free place: 1286.
+- 10:32 br-ai-why READ TO THE END (c2be3036d6 read by Port #37, sound). STARTED: 1286 on claude/br-hidden-end (from br-ends), notes units/br-hidden-end; joins the joint if ready.
+- 10:33 INSTALLER 6b = PR 1320; de171571fe read by Port #37, sound; merge26 runs. Unit 7 being built (claude/br-installer-7).
+- 10:35 1277 BUILT claude/br-chapter be4af5ea3c (+ flaw n7zjxhx41). STARTED: its reader. WEIGHS MORE: n2455b02g (ui/subjects, no page can record a section of a law or its repeal): without it 1276 and 1277 read undetermined on pages; Port B's list, ask Arch: before the walk?
+- 10:35 ARCH: n2455b02g = item 1287, before the walk, right after joint 38 (next free 1288). Build it on br-chapter when a place is free.
+- 10:36 1320 ON MAIN (installer 6b).
+- 10:36 br-ends SECOND READING: three false-firm mended (859789e57 28ddc829f 259a648fc), flaw ncjgt67p4 raised (rare). STARTED: third reader. 1287 at the next free place.
+- 10:42 INSTALLER unit 7 BUILT claude/br-installer-7 ed0aa577d2, unread, no PR; its reader next, then unit 8. STARTED: 1287 (n2455b02g) on claude/br-law-parts, from br-chapter.
+- 10:47 br-chapter FIRST READING: two false 'binds' mended, head 71174defa0. STARTED: second reader.
+- 10:49 ARCH: Port #37 at 37% at 10:47. Land joint 38 first; handover from 42%, close by 50%; 1287 and all unlanded go to Port #38 with branch and state.
+- 10:54 br-ends THIRD READING: reversed votes of policies and impositions mended, ONE judge each (605efabfc1 4ca4482972), ncjgt67p4 closed with it; head 5cdfa8b311. STARTED: fourth reader, those two commits alone.
+- 11:02 br-chapter SECOND READING: b532c3513a cb9909f649 read by Port #37, sound; merge 4327923b2e read by the lander. STARTED: JOINT 38's lander (claude/br-joint-38: br-chapter + br-ai-why + br-stale-sight + main; notes units/br-joint-38); runs wait for br-ends' fourth reader and maybe br-hidden-end (1286).
+- 11:03 1286 BUILT claude/br-hidden-end a4e0957931. STARTED: its reader. It joins joint 38 only if read clean before the runs begin; else alone after.
+- 11:07 br-ends READ TO THE END 35ae60d7ab (read by Port #37, sound); flaw nyxh4t3g3 raised (a policy's page says in force after its vote is reversed). Lander told to take it in, then RUN, then open the PR.
+- 11:07 STARTED: installer: reader of 7 (opens its PR), then unit 8 on claude/br-installer-8. Port #37 at 38%.
+- 11:09 1286 READ TO THE END b40c4334aa (last commit by Port #37, sound); goes INTO joint 38. New flaws on main: nh7pw2jv2 (reachOf: a hidden end before the day that set the duty running: nobody can prepare the case), and one JOINED to n3b5fymw3 by the canon (question-reading: a duty under a leg moved, by a hidden paper): after the joint, close n3b5fymw3 by hand and RAISE THE SECOND ANEW (text: S/p19/units/br-hidden-end/n-duty.md).
+- 11:10 STARTED: hidden duty (nh7pw2jv2 + the second flaw of n3b5fymw3) on claude/br-hidden-duty, from br-hidden-end + br-stale-sight. Number asked of Arch.
+- 11:10 ARCH: 1288 = claude/br-hidden-duty; 1289 = nyxh4t3g3 (a policy's page says in force after its vote was reversed), for Port #38, before the walk. Next free 1290.
+- 11:11 INSTALLER 7 = PR 1321; 6eaba20e42 read by Port #37, sound; merge26 runs; the joint takes main in after it, then runs. NOTHING ELSE WITH CODE onto main until joint 38 is merged (a changed lockfile makes suites count as changed).
+- 11:12 1287 BUILT claude/br-law-parts 4c97624a04 (unread: fddc9fb78c 8bde164c55 b9d4e1cca0, merges 052df76f1d 4c97624a04; closes n2455b02g; lands after joint 38). Its doubt on provisionsOf (5 and 5(a) on one passage): the joint's lander mends it before the runs.
+- 11:13 JOINT 38: ef77e3a004 (provisionsOf) and merge cd4b3c7a04 read by Port #37, sound. Waits for 1321, then runs.
+- 11:14 1321 ON MAIN (installer 7), Arch told; asked to keep code and lockfile off main until joint 38 is in.
+- 11:21 1287 FIRST READING: mends 3b916e6261 2f0d562a17; flaw nxy87nzpv raised (a provision entered wrongly can't be withdrawn). DECIDED: where no section is named, a section gone never ends it for certain (in 1287, not in the joint). STARTED: second reader who makes it.
+- 11:30 INSTALLER unit 8 BUILT claude/br-installer-8 a82997f713. STARTED: its reader; PR only after joint 38. Left of the installer: the two credentials (kernel), a real account, memory (Bob first).
+- 11:33 1287 READ TO THE END 4ff729d99a (be8fddf921 by Port #37, sound). DECIDED for Port #38: JOINT 39 = 1287 (claude/br-law-parts) + 1288 (claude/br-hidden-duty) + 1289 (nyxh4t3g3, substrate/norms, not begun): all low, so one landing; then nxy87nzpv and nh... flaws; then the case's stack 13 C, 6c (1285), 15; app/browser-tool (1284, claude/br-browser-tool, unread) lands by itself. HANDOVER draft begun (claude/p37-handoff).
+- 11:35 1288 BUILT claude/br-hidden-duty (closes n3b5fymw3 whole, and nh7pw2jv2: so DON'T close n3b5fymw3 by hand with joint 38; it closes with 1288). STARTED: its reader.
+- 11:37 HANDOVER DRAFTED claude/p37-handoff (worktree /home/user/p37-handoff), read by Port #37; fill its [FILL] marks, merge, start Port #38.
+- 11:37 INSTALLER 8 FIRST READING: mends 0764d8db93 2b09ffdc35 82ad3d73d2. STARTED: second reader of those. PR after joint 38 by body-8.md.
+- 11:44 INSTALLER 8 SECOND READING: a7a5182cf6 b30b426333 83b45d63df. STARTED: third reader of those.
+- 11:45 1288 READ TO THE END b6d427c8f5 (its two last commits by Port #37, sound). AT ITS LANDING: right after nh7pw2jv2 is closed, RAISE ANEW units/br-hidden-duty/notice-other-reasons.md on reachOf (owners still shut out where a hidden paper takes the duty away for another reason, where the end is still to come, or where a law came back into force). JOINT 38: reevaluation stale-sight and norm-answers check failed on the tests' own worlds; mended 4d7eadbd04 0476d5248e 9e4550af52.
+- 11:48 INSTALLER 8 READ TO THE END 7175801c42 (that line by Port #37, sound). PR by body-8.md right after joint 38 is on main. Left small: the removal's page doesn't name the maker among what goes (READ-8.md b).
+- 12:21 JOINT 38 = PR 1322 9e4550af52: 22 packages passed whole; 3 avoidable runs of a test file (new cases' own worlds) + one check of norm-answers stopped on types; test-only mends read by Port #37. merge26 runs, 16 ids. THEN PR of installer 8, handover.
+- 12:44 1322 NOT MERGED: ci failed.
+- 12:47 1322: ci's one failure was an older case of ui/subjects (no reason in an answer): AVOIDABLE, 4 in all. Mended by Port #37, the lander reads it. merge26 again -> merge-1322b.log
+- 12:50 1322 ON MAIN 49214d666 (joint 38), 16 notices closed. 1286's hold ended.
+- 12:52 INSTALLER 8 = PR 1323; merge26 runs -> merge-1323.log
+- 12:56 1323 ON MAIN 12e74ce7f (installer 8: all units of the installer are in). HANDOVER PR next; then Port #38 is started.
+- 12:58 1324 ON MAIN (handover). Port #37 STOPS; Port #38 follows (started by Port #37).

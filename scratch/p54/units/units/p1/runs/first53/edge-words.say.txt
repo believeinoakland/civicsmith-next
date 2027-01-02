@@ -1,0 +1,41 @@
+(node:3828) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-p1-u7
+> node --no-warnings tools/build-cache/src/cli.ts once test/say.test.ts
+
+✔ every key is dotted, names a word once, and its English is one line that is not blank (42.228903ms)
+✔ a key the list has not is answered null (0.226476ms)
+✔ the grades, the scales, the gaps, the origins, the weights, the queue's kinds and the path are protected, each with its meaning (2.017857ms)
+✔ a package's code for a fixed term leads to the one word held for it, unless it is listed as meaning something else (12.71176ms)
+✔ what says who can see something, or warns of what leaves the team, is protected (0.209894ms)
+✔ no word uses an exclamation mark, the words Civicsmith avoids, or British English (43.234341ms)
+✔ what strangers read says nothing of a claim (5.534929ms)
+✔ a norm, a standard and a case that cites one are read in the same words (1.3506ms)
+✔ each placeholder is filled with its value, a number as it is written, and a brace in a value is left alone (0.580869ms)
+✔ a value may itself be something said, and is said in the same language (0.543927ms)
+✔ a word is said in the member's language where it is translated, and in English otherwise, word by word (0.320688ms)
+✔ a key the list has not, and a placeholder with no value, are defects and throw (0.532389ms)
+✔ the placeholders of a text are its names, each once, in their order (0.160113ms)
+✔ every code of every vocabulary leads to a word, its own or the one the vocabulary says has it (16.908312ms)
+✔ a code that means something else in one type has that type's words there (0.184577ms)
+✔ a code carried as text finds its owner's words, then the refusal's, then none (0.364923ms)
+✔ every refusal has its sentence and what to do next, and one a package means otherwise has that package's (12.08279ms)
+✔ an act with a recommendation of its own gives it, after the same sentence (0.706104ms)
+✔ a refusal carries the word that nothing was changed, and its own sentences leave that to it (9.605496ms)
+✔ a code the list has no words for is said by its code, never hidden (0.472468ms)
+✔ each fact a refusal tells is said in its order, by the words of its name and code, or by themselves where there are none (2.976876ms)
+✔ why a refusal came is said before its facts, a place as a person counts it, with the figure it is past (0.799325ms)
+✔ no refusal's sentence and no recommendation needs a value, since what a refusal tells is said beside them (16.84845ms)
+✔ a sentence of an item asks only for the values its package gives with that code (1.118022ms)
+✔ the programs' words are in the list, and each asks only for what its contract says fills it (5.200438ms)
+✔ a page begins with what somebody outside the team can meet, is told of any word it lacks, and says it once it has come (413.369736ms)
+ℹ tests 26
+ℹ suites 0
+ℹ pass 26
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1073.108551
+ran and passed: packages/edge/words/test/say.test.ts

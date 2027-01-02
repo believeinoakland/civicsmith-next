@@ -1,0 +1,10 @@
+import { browser, say, can, end, fold, inner, fields, flat, reasoned, passage, after } from "./lib.ts";
+const ann = await browser.as("ann"); const p = ann.page as any;
+await ann.go("/app/people"); const d = await fold(ann,"Who holds an office in a body");
+await d.getByLabel("A name").fill("Port Ellery"); await d.getByRole("button",{name:"Look"}).click(); await ann.quiet(); await inner(d,"bodies",700);
+await d.locator("label",{hasText:/^City of/}).first().click(); await ann.quiet(); await inner(d,"who holds",1500); await ann.shot("who-holds");
+await ann.go("/app/people");
+const e = await fold(ann,"Add someone the record follows"); await inner(e,"add"); await fields(e);
+await e.locator("input[type=text]").first().fill("Tobias Fenn"); await ann.quiet(); const c = e.getByText("A person",{exact:true}); if (await c.count()) await c.first().click(); await e.getByRole("button",{name:/Follow them|Add/}).first().click(); await ann.quiet(); await say(ann,"again fenn","Add someone",1200);
+await ann.go("/app/person/ENT-2027-0008"); await say(ann,"office","",6000); await ann.shot("office");
+await end();

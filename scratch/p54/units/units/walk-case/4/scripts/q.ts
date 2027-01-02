@@ -1,0 +1,1 @@
+import { DatabaseSync } from "node:sqlite"; const [p, ...qs] = process.argv.slice(2) as string[]; const d = new DatabaseSync(p!, { readOnly: true }); for (const q of qs) for (const r of d.prepare(q).all()) console.log(JSON.stringify(r).slice(0, 700));

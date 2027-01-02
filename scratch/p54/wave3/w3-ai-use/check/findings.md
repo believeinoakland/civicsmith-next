@@ -1,0 +1,19 @@
+# Findings, blind check of slice/ai-use (probes in ./probe)
+
+V1 defect — packages/slice/ai-use/src/counts.ts:74 (and looks.ts:110,114). `ms / ${DAY_MS}` binds DAY_MS, which workerd binds as REAL, so the division is not whole: rows group by millisecond, not by day (or quarter). Probe p5: two calls of one AI 777 ms apart are sent to Civicsmith as two rows {north-large, 2026-12-22, calls 1}. The service is told each call apart instead of a day's count. In aiUse the totals come out right (added up again in JS) but every call is a row read, against the query's intent. Breaks SendToService (counts "by AI and UTC day"), startAiUse/shareCounts, canon c14wnp.
+
+V2 defect — packages/slice/ai-use/src/upkeep.ts:60. A purged project's holds are deleted, while the free amount is added up by joining calls to holds (limits.ts:158-175 takenOn). Probe p1: a project's built-in AI account used up the copy's free amount; refused free_amount_used; after purge and upkeep the same day the team's account is given the whole free amount again, so the hosting account is charged past it with no agreement. Room of its open steps is lost too. Breaks 0d89fp and FreeAmount ("used by every account of the copy on the same plan together").
+
+V3 defect — packages/slice/ai-use/src/upkeep.ts:60 with calls.ts:201. A call under way when its paying project is purged, reported after the upkeep, answers hold_absent and is lost from the member's own use. Probe p6. Breaks `count` (a late one counts though its account was removed; hold_absent only where none ever was), startAiUse (calls its members made stay as their own use), jghyy1.
+
+V4 defect — packages/slice/ai-use/src/explore.ts:159 (isTold; line 461 of a joint listing) and attention.ts:33. A question put on a member's own account is told while its project is hidden from them: probe p2, bob removed from a hidden project still gets the "exploring" item with the question's id and estimate, and can answer it. isTold judges only the team's. Breaks aiAttention ("put only before those owners who may see the question's project"), answerExploring, m8v6tg.
+
+V5 defect — packages/slice/ai-accounts/src/notes.ts putTrouble. A `down` reported by a step still under way overwrites `no_credit` or a provider's limit: health holds one state. Probe p3: no_credit, then down; the owner's no_credit item is gone at once and after a minute the account serves again with no call answered; a limit of 5 hours ends after a minute likewise. Breaks AccountHealth and `trouble` of slice/ai-use ("an empty credit ... lasts until a call is answered", "a limit ends at its instant"), avjdqm.
+
+V6 gap — packages/slice/ai-use/src/calls.ts:204. `connecting: 0` is accepted (whole(0), only > latest refused) though connectings are numbered from 1; probe p6: count answers ok, and an objection of a connecting that never was is told to the owner. Breaks `count` ("A `connecting` the account has not had is malformed").
+
+V7 gap — packages/edge/words/src/words/codes/slice-ai-use.ts, aiUseAiAttentionAbout. `term` ("Its time is running out.") says something false of a provider's term that takes effect soon; `objection` ("Somebody objected.") says a person did where it is the account's AI. Breaks AiAttention's meaning of both, 19f91f, pc2n6f.
+
+After the builder's account:
+
+A1 gap — packages/slice/ai-use/src/calls.ts:102. The account says that slice/ai-accounts' `presents` leaves who calls to the seam for a key or a keyholder's connection, and that the seam judges it. The seam skips the judgement where the hold's member is null, which every exploring hold is, one on a member's own account for that member's own question included. So another member's session or run with such a hold is given what that member's account presents. By reading, not probed. Breaks `credential` (nothing for the step of a member they don't act for), 1yvbjm, g9d4dd.

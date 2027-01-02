@@ -1,0 +1,83 @@
+(node:13814) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ check /home/user/br-joint-37
+> node --no-warnings tools/build-cache/src/cli.ts check packages/edge/words
+
+--- @civicsmith/edge-words#test
+✖ failing tests:
+
+test at test/bound.test.ts:205:1
+✖ every type and every op's answer that writes codes has words for them, or is listed with why nobody meets it (11302.362497ms)
+  AssertionError [ERR_ASSERTION]: write their words in src/words/codes and name the type in `Met`; or list the type in test/read.ts with whose words it has, or in test/unmet-types.ts with why nobody meets it
+  + actual - expected
+  
+  + [
+  +   'kernel/members FoundingActRegistered: founding_act_registered'
+  + ]
+  - []
+  
+      at TestContext.<anonymous> (file:///home/user/br-joint-37/packages/edge/words/test/bound.test.ts:213:10)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1047:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+      at Test.postRun (node:internal/test_runner/test:1173:19)
+      at Test.run (node:internal/test_runner/test:1101:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:744:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: [ 'kernel/members FoundingActRegistered: founding_act_registered' ],
+    expected: [],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at test/say.test.ts:44:1
+✖ every key is dotted, names a word once, and its English is one line that is not blank (30.444566ms)
+  AssertionError [ERR_ASSERTION]: screen.wizards.step-at
+  + actual - expected
+  
+  + 'Step {step}. '
+  - 'Step {step}.'
+                 ^
+  
+      at TestContext.<anonymous> (file:///home/user/br-joint-37/packages/edge/words/test/say.test.ts:49:12)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1047:25)
+      at Test.start (node:internal/test_runner/test:944:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 'Step {step}. ',
+    expected: 'Step {step}.',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/say.test.ts:114:1
+✖ no word uses an exclamation mark, the words Civicsmith avoids, or British English (37.62101ms)
+  AssertionError [ERR_ASSERTION]: screen.plan.wants-help
+      at TestContext.<anonymous> (file:///home/user/br-joint-37/packages/edge/words/test/say.test.ts:147:67)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1047:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+      at Test.postRun (node:internal/test_runner/test:1173:19)
+      at Test.run (node:internal/test_runner/test:1101:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:744:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 'In your own words, such as a repair, an answer or a change of practice. Leave it empty to say nothing.',
+    expected: /\b(content|data|instance|plane|ops?|token|network|conflicts?|most connected|practice|signals?)\b/i,
+    operator: 'doesNotMatch',
+    diff: 'simple'
+  }
+ ELIFECYCLE  Test failed. See above for more details.
+
+FAILED: 197 tasks in 0.6 minutes
+  196 had passed before (0 from the shared cache, 196 from this machine's)
+  1 ran, 1 failed
+  failed: @civicsmith/edge-words#test
+  slowest: @civicsmith/edge-words#test 36 s
+  0 new passes kept for everyone, by Cloudflare's API
+  the whole output: .turbo/check-1798619677407.log
+ ELIFECYCLE  Command failed with exit code 1.

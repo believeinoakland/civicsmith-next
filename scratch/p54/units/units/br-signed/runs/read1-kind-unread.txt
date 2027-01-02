@@ -1,0 +1,19 @@
+(node:1917) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-signed
+> node --no-warnings tools/build-cache/src/cli.ts once test/kind-unread.test.ts
+
+▶ kind-unread.cases.ts
+  ✔ an entry whose file can't be read now waits, and goes with its kind once the file can be had (1763.748393ms)
+✔ kind-unread.cases.ts (4119.978637ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 4481.289701
+ran and passed: packages/slice/docket-documents/test/kind-unread.test.ts
+rc 0

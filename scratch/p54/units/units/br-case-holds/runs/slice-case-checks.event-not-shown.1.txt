@@ -1,0 +1,20 @@
+(node:5969) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-case-holds
+> node --no-warnings tools/build-cache/src/cli.ts once test/event-not-shown.test.ts
+
+▶ event-not-shown.cases.ts
+  ✔ a paper of another project on the event that met a duty keeps no owner from the case and voids none where it gives the same day, and is one conflict at the leg where it gives another (10110.849667ms)
+  ✔ an event of the timeline stands there by the project's own papers for every owner, and another day of it by such a paper is one conflict, which goes with the event (4620.962017ms)
+  ✔ a paper that is limited to another project and that the case carries is no record not shown, though it gives the event another day; one that it doesn't carry is (4456.94777ms)
+✔ event-not-shown.cases.ts (21756.506078ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 22120.166633
+ran and passed: packages/slice/case-checks/test/event-not-shown.test.ts

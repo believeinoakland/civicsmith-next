@@ -1,0 +1,18 @@
+(node:15562) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-signed
+> node --no-warnings tools/build-cache/src/cli.ts once test/saved-as.test.ts
+
+▶ saved-as.cases.ts
+  ✔ an entry's file is saved by the entry's number and the ending of its kind, and is only ever downloaded (329.753894ms)
+✔ saved-as.cases.ts (1389.228565ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1745.184234
+ran and passed: packages/slice/public-read/test/saved-as.test.ts

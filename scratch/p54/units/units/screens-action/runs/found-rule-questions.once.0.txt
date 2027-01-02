@@ -1,0 +1,17 @@
+(node:27812) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/ui-action
+> node --no-warnings tools/build-cache/src/cli.ts once test/acts.test.ts
+
+✔ two acts are one by a register's number, or by published numbers that leave nothing open, and by no name (1.422029ms)
+✔ what is told of an act fits another that holds all of it, and none that lacks a part (1.505833ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 996.286446
+ran and passed: packages/found/rule-questions/test/acts.test.ts

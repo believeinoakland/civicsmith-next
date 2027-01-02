@@ -1,0 +1,3 @@
+# Findings of the check of claude/fd-time
+None (no defect, gap or standard fault).
+Evidence: dates.mjs (186,864 date and window pairs, none missed by daysCovered/daysAround); w/diff.cases.ts in workerd (three seeded runs of holds, attests, choices, merges, splits, statuses, purges, rebuilds; as two callers; eventsConcerning with cuts and undated, eventsFor paged by 3, statementsOf and timeline over ten windows against the same reads unwindowed and filtered): no difference. Every write that changes an event's attestations or choices goes through rebuildWhen in its transaction; a when not held is never passed over.

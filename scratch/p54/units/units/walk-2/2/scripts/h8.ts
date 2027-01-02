@@ -1,0 +1,10 @@
+import { browser, can, end, duty, say, event, after, passage, reasoned } from "./lib.ts";
+const ann = await browser.as("ann"); const p = ann.page as any;
+await ann.go("/app/proceeding/ENT-2027-0016"); await p.getByRole("link",{name:/How was this worked out/}).nth(0).click(); await ann.quiet(); await say(ann,"false occ","",2600); await ann.shot("occ-false");
+await ann.go("/app/proceeding/ENT-2027-0016"); await p.getByRole("link",{name:/How was this worked out/}).nth(1).click(); await ann.quiet(); await say(ann,"city occ","",2600); await ann.shot("occ-city");
+await ann.go("/app/person/ENT-2027-0005"); await say(ann,"city obligations","OBLIGATIONS",1200);
+await ann.go("/app/person/ENT-2027-0019"); await say(ann,"Nell","",900); await say(ann,"Nell o","OBLIGATIONS",600);
+await ann.go("/app/home"); await say(ann,"home","",900); await ann.go("/app/queue"); await say(ann,"queue","",3500);
+await ann.go("/app/proceeding/ENT-2027-0016"); await ann.press("Link a decision to what it interprets"); await say(ann,"link form","LINK A DECISION",1500); await can(ann,"l",/select|text|radio/);
+for (const s of await p.locator("select:visible").all()) console.log(await s.evaluate((x:any)=>x.labels[0]?.innerText+": "+[...x.options].map((o:any)=>o.text).join(" ; ")));
+await end();

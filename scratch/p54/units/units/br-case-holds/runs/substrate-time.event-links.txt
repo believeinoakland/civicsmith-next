@@ -1,0 +1,21 @@
+(node:26980) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-undo
+> node --no-warnings tools/build-cache/src/cli.ts once test/event-links.test.ts
+
+▶ event-links.cases.ts
+  ✔ a relation is read from either end, once, with what it rests on, who recorded it and when (342.971235ms)
+  ✔ a relation with a hidden end, or resting on a hidden letter, is as one that isn't there (439.211622ms)
+  ✔ an absorbed event's id reads the event that it was merged into (239.395012ms)
+  ✔ no event, and more than 500, are refused, and the assistant isn't admitted (204.209246ms)
+✔ event-links.cases.ts (2295.782842ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2795.937194
+ran and passed: packages/substrate/time/test/event-links.test.ts

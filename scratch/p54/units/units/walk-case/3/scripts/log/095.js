@@ -1,0 +1,1 @@
+const g=await who("gil"); await g.go("/app/docket/DFIL-2027-93k91sir4jimyt4p"); await vis(g,/^Remove the notes on pressure/); await slow(g,800); await cut(g,"WHAT YOU CAN DO","WHAT WAS DONE",1500); await fields(g,"Mark as",900);

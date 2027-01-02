@@ -1,0 +1,17 @@
+(node:16893) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ check /home/user/br-joint-36
+> node --no-warnings tools/build-cache/src/cli.ts check packages/slice/case-preparation
+
+ran and passed: packages/slice/case-preparation/test/expunging.test.ts
+ran and passed: packages/slice/case-preparation/test/preparing.test.ts
+ran and passed: packages/slice/case-preparation/test/holding.test.ts
+ran and passed: packages/slice/case-preparation/test/signing.test.ts
+ran and passed: packages/slice/case-preparation/test/resting.test.ts
+Passed: 152 tasks in 0.0 minutes
+  152 had passed before (0 from the shared cache, 152 from this machine's)
+  0 ran, 0 failed
+  7 new passes kept for everyone, by Cloudflare's API
+  @civicsmith/slice-case-preparation#test: 1 of 6 test files had passed before by themselves, 5 ran
+  the whole output: .turbo/check-1798614983464.log

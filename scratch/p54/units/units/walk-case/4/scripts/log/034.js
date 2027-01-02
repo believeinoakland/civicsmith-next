@@ -1,0 +1,2 @@
+const a=await who("ann"); await a.go(H+P); await vis(a,/^Release this hold/); await cut(a,"HOLDS HERE","PLACE A HOLD",2200);
+const s=await who("sol"); await s.go(H+P); await cut(s,"HOLDS HERE","PLACE A HOLD",1200); await vis(s,/^What the dispute is about, and/); await cut(s,"Close what the dispute","A hold keeps what is",900); await s.go("/app/queue"); say(flat(await s.words()).match(/.{200}itigation hold.{200}/)?.[0]??"Sol's queue: nothing of a hold");

@@ -1,0 +1,2 @@
+const ben=await who("ben"), ann=await who("ann"); await ben.go(M); await open(ben,"approve the contract, by a vote"); await near(ben,"Take this back","certificate-2026-09-02.docx"); await slow(ben,3000); await cut(ben,"Outcome |","It speaks",150); await ann.go(PUB2); await slow(ann,5000); await cut(ann,"THE PREPARED CASE","AS A STRANGER",900); await cut(ann,"SIGN AND PUBLISH",null,300);
+await ben.go(M); await near(ben,"I have looked at the paper, and I agree","certificate-2026-09-02.docx"); await slow(ben,3000); await cut(ben,"Outcome |","It speaks",150);

@@ -1,0 +1,85 @@
+(node:12343) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ check /home/user/br-joint-36
+> node --no-warnings tools/build-cache/src/cli.ts check packages/edge/words
+
+--- @civicsmith/edge-words#test
+✖ failing tests:
+
+test at test/bound.test.ts:205:1
+✖ every type and every op's answer that writes codes has words for them, or is listed with why nobody meets it (10173.31835ms)
+  AssertionError [ERR_ASSERTION]: write their words in src/words/codes and name the type in `Met`; or list the type in test/read.ts with whose words it has, or in test/unmet-types.ts with why nobody meets it
+  + actual - expected
+  
+  + [
+  +   'slice/case-check-forms CaseNotice: republishes, covered, public_by_word, person_facts, source_shown, shown_genuine_by, taken_from_the_last, fetched_signed_in, came_in_today, told_before, no_timestamp_to_show, judge_by_reading, names_in_a_row, name_in_small_letters, words_to_check, flag_open, left_out, released_from_hold, not_included, copy_unmade, copy_waiting, not_whole, passages_only, search_left_out, conflict_stated, conflicts_not_looked_for, own_side_found_wrong, look_again, bias_debt, rests_on_another_team, determination_left_out, act_fits_another, outcome_left_out, over, breach_not_stated, not_carried, rule_not_stated, rule_held_by, rule_not_given, replaced, not_of_case, left_out_others, evidence_left_out, basis, version, withdrawn, held_without, support_left_out, left_out_against, rule_reads_otherwise, left_out_unmentioned, brought_by_rules, shown_no_more, act, cause, cause_not_shown, waits_for_publication, rests_on_what_is_left, method_note, calculation_inputs_moved, bar_not_set, timeline_left_out, machine_drafted, credited_to_the_team, opens_weeks',
+  +   'slice/case-document LeftOutThing: document, rule, published_finding',
+  +   'slice/case-document LeftOutOfCase: ai, member',
+  +   'slice/case-document HeldText: title',
+  +   'slice/case-document TextHeld: all, names, none',
+  +   'slice/case-drafts PersonTold: by_name, by_title, by_both',
+  +   'slice/question-reading EvidenceHeld: basis, version, withdrawn, held_without, considering, accepted, rejected'
+  + ]
+  - []
+  
+      at TestContext.<anonymous> (file:///home/user/br-joint-36/packages/edge/words/test/bound.test.ts:213:10)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1047:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+      at Test.postRun (node:internal/test_runner/test:1173:19)
+      at Test.run (node:internal/test_runner/test:1101:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:744:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: [ 'slice/case-check-forms CaseNotice: republishes, covered, public_by_word, person_facts, source_shown, shown_genuine_by, taken_from_the_last, fetched_signed_in, came_in_today, told_before, no_timestamp_to_show, judge_by_reading, names_in_a_row, name_in_small_letters, words_to_check, flag_open, left_out, released_from_hold, not_included, copy_unmade, copy_waiting, not_whole, passages_only, search_left_out, conflict_stated, conflicts_not_looked_for, own_side_found_wrong, look_again, bias_debt, rests_on_another_team, determination_left_out, act_fits_another, outcome_left_out, over, breach_not_stated, not_carried, rule_not_stated, rule_held_by, rule_not_given, replaced, not_of_case, left_out_others, evidence_left_out, basis, version, withdrawn, held_without, support_left_out, left_out_against, rule_reads_otherwise, left_out_unmentioned, brought_by_rules, shown_no_more, act, cause, cause_not_shown, waits_for_publication, rests_on_what_is_left, method_note, calculation_inputs_moved, bar_not_set, timeline_left_out, machine_drafted, credited_to_the_team, opens_weeks', 'slice/case-document LeftOutThing: document, rule, published_finding', 'slice/case-document LeftOutOfCase: ai, member', 'slice/case-document HeldText: title', 'slice/case-document TextHeld: all, names, none', 'slice/case-drafts PersonTold: by_name, by_title, by_both', 'slice/question-reading EvidenceHeld: basis, version, withdrawn, held_without, considering, accepted, rejected' ],
+    expected: [],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at test/say.test.ts:114:1
+✖ no word uses an exclamation mark, the words Civicsmith avoids, or British English (15.939254ms)
+  AssertionError [ERR_ASSERTION]: case-judging.words_not_shown
+      at TestContext.<anonymous> (file:///home/user/br-joint-36/packages/edge/words/test/say.test.ts:147:67)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1047:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+      at Test.postRun (node:internal/test_runner/test:1173:19)
+      at Test.run (node:internal/test_runner/test:1101:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:744:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: "The title, or what the team says of a conflict or a calculation, gives a quotation, date, figure or name that the evidence for it doesn't have.",
+    expected: /\b(content|data|instance|plane|ops?|token|network|conflicts?|most connected|practice|signals?)\b/i,
+    operator: 'doesNotMatch',
+    diff: 'simple'
+  }
+
+test at test/say.test.ts:158:1
+✖ what strangers read says nothing of a claim (10.248972ms)
+  AssertionError [ERR_ASSERTION]: checker.check.claim_not_shown
+      at TestContext.<anonymous> (file:///home/user/br-joint-36/packages/edge/words/test/say.test.ts:159:80)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1047:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+      at Test.postRun (node:internal/test_runner/test:1173:19)
+      at Test.run (node:internal/test_runner/test:1101:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:744:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: "A finding's claim gives a quotation, date, figure or name that none of its evidence has.",
+    expected: /\bclaim/i,
+    operator: 'doesNotMatch',
+    diff: 'simple'
+  }
+ ELIFECYCLE  Test failed. See above for more details.
+
+FAILED: 197 tasks in 0.5 minutes
+  196 had passed before (0 from the shared cache, 196 from this machine's)
+  1 ran, 1 failed
+  failed: @civicsmith/edge-words#test
+  slowest: @civicsmith/edge-words#test 32 s
+  0 new passes kept for everyone, by Cloudflare's API
+  the whole output: .turbo/check-1798619591324.log
+ ELIFECYCLE  Command failed with exit code 1.

@@ -1,0 +1,26 @@
+(node:13001) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-case-holds
+> node --no-warnings tools/build-cache/src/cli.ts once test/texts.test.ts
+
+▶ texts.cases.ts
+  ✔ a text goes through its versions and approvals, is sent by the version that went, and is as before once that is taken back (3788.136094ms)
+  ✔ what refuses an approval is told before it by the judge that refuses it, with each sentence and blank it is about (25941.96721ms)
+  ✔ nobody approves a text of which something moved since they read it, and one approved is told to have moved (2727.486753ms)
+  ✔ a member who sees less reads that something is withheld, approves nothing that rests on it, and loses none of it (9355.492706ms)
+  ✔ an approved file is kept from whom something it prints is, and from nobody for what its action took up since (6692.104527ms)
+  ✔ an approved file says what stood as it was approved, checks against its stamp, and has the fingerprint of its words (16078.527105ms)
+  ✔ a text begun from a template keeps where each blank was filled from, and says when a later version is in use (2538.821045ms)
+  ✔ a partner's signature is recorded for words a member here approved, once, as that partner's own (3178.511506ms)
+  ✔ the notice of a hold is stamped for the project it is on, carries its draft's mark, and is kept nowhere (2809.155814ms)
+✔ texts.cases.ts (75688.049043ms)
+ℹ tests 10
+ℹ suites 0
+ℹ pass 10
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 76075.752801
+ran and passed: packages/slice/filings/test/texts.test.ts

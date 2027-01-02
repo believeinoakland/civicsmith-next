@@ -1,0 +1,24 @@
+(node:9990) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-case-holds
+> node --no-warnings tools/build-cache/src/cli.ts once test/outcomes.test.ts
+
+▶ outcomes.cases.ts
+  ✔ where something a norm rested on went with a letter's old file, who carries an outcome or prepares the case is told, and the case is given the same (11446.837332ms)
+  ✔ a success, a harm put right and a cure each wait for the case's next edition, with a day and what shows them (10993.588685ms)
+  ✔ a harm put right holds on the statement it was carried on, and with a cure only while the breach is found (21188.743948ms)
+  ✔ an outcome of a breach found on a held finding may be carried while that finding stands (13652.334221ms)
+  ✔ a cure by which the office undid the act is carried too, dated by its document, and holds while it stands (6067.481075ms)
+  ✔ a success shown by nothing but the team's own acts is carried by nobody, and holds no more once it is (5044.152583ms)
+  ✔ what waits is told and moved only where the project is read and joined, and only to a case of that project (4963.521941ms)
+✔ outcomes.cases.ts (75708.798051ms)
+ℹ tests 8
+ℹ suites 0
+ℹ pass 8
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 76060.602708
+ran and passed: packages/slice/success-records/test/outcomes.test.ts

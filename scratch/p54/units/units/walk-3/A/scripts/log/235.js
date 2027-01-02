@@ -1,0 +1,1 @@
+const ann=await who("ann"); await links(ann,/^button/); say(await ann.page.getByLabel("The words of the letter").first().inputValue().catch(()=>"no field")); await vis(ann,/^Begin this letter/); await slow(ann,5000); await conf(ann); say(ann.page.url()); await main(ann,"",300); await cut(ann,"THE LETTER",null,4500); await links(ann,/^button|LETTER|letter/);

@@ -1,0 +1,18 @@
+**Arch's last word (07:41), which governs over all below: the cut is 2-9; 2-10 with 3-1; 2-14; 2-13; 2-12. Nothing else of the longer list (2-3, 3-2 and 2-4 go into the landing after).** 2-13: the complete edition is fixed by its fingerprint, so the word goes beside the link to it, and not into the file.
+
+**Arch's rulings (07:40), which govern. Order: 2-9; 2-10 with 3-1; 2-14; 2-3 with 3-2; 2-13; 2-12; 2-4. Stop where your room ends, and write the rest up in b/left.md.**
+- **2-9:** beside the accused office's act the page says what the signed text says under "What came of it": that the office undid it, by which document and on which day, with a link to where it stands.
+- **2-10 with 3-1** (one fault): with newer editions standing, the docket never says "Nothing has been added". Until an owner lists them it says that there are newer editions, with links. (Branch f has ui/case's docket pages and slice/docket-signing; the public docket's page in ui/published is yours.)
+- **2-14 with 1-10** (one fault): an outcome moves to the newest edition that holds the same finding, and isn't undone by the withdrawal of an older one. If the finding itself is withdrawn with every edition, it says that, and never that "the evidence doesn't show it".
+- **2-3 with 3-2:** the address of an edition (`/editions/<n>`), made in one place.
+- **2-13:** the stamp of `66req8` on the complete edition as it is served, outside the signed text, if neither the signature nor any digest on the docket covers that page's own bytes; else beside the link to it, and say in b/body.md why.
+- **2-4:** what Matter counts and a case won't is said beside it in Matter, with the cause and the way (the copy vouched for; the day read from a line that gives it). For equal days the reading whose words give the day wins over the first.
+
+# Task g: a case undone, told wrongly (walk 2; on branch b, once its second reading is over)
+Read first: S/p18/runs/worker.md, the first paragraph of S/p18/runs/later.md, docs/engineering/substrate/workflows/BUILDERS.md, S/p19/units/br-1392/design.md §0, §6, §15, b/left.md, and S/p19/units/walk-case/2/findings.md: 2-9, 2-14, 2-13, 2-12 (S = /tmp/claude-0/s/176718746820/scratchpad).
+Worktree /home/user/br-1392-b, branch claude/br-1392-b. A commit each, in this order, smallest right mend:
+1. **2-9** (`nx139b0s0`, second part, weight 1): at each place where the public page tells an act (the finding, and "The acts set beside rules"), what came of it is told as the signed text has it: undone, by whose document, of which day; and "not stated" only where the case states nothing. One judge, the one that the signed text goes by; the review copy the same.
+2. **2-14:** an outcome that rests on a finding stands as long as one edition that holds it stands; withdrawing one doesn't undo it (`heldNow`, §6, is the one judge). Where all are withdrawn it falls, and the reason says that the case was withdrawn, not that the evidence doesn't show it.
+3. **2-13** (`66req8`): the complete edition served after the withdrawal says at its head that it was withdrawn, when, and where the docket is; the signed text inside is unchanged and its signature still checks. If the file's own check covers the head, say how you kept it.
+4. **2-12:** Project, its dashboard, Case, Publish and the review copy say of a withdrawn edition or case that it is withdrawn, from the one reading that the docket goes by.
+Rules, tests and hand-over as in task-b.md (folder b/). Port B has ui/question, ui/find, ui/feed, ui/action; branch d ui/projects known.ts, looking.ts and the page's steps; don't touch those. If 4 grows past 150 lines, leave it, drawn up in b/left.md. Under 400,000 tokens; at most 8 lines back.

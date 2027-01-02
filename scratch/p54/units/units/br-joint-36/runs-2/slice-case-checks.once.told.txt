@@ -1,0 +1,23 @@
+(node:30984) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-joint-36
+> node --no-warnings tools/build-cache/src/cli.ts once test/told.test.ts
+
+▶ told.cases.ts
+  ✔ a case with nothing wanted has a text that holds by itself, but for the words nobody has written yet (3670.309869ms)
+  ✔ a next edition states the one before it, what the team did since, its bar, its stake, whom it names and what is opened (3594.817251ms)
+  ✔ a conflict waits for an owner's word, with both sides in their words, and says so of one the case doesn't carry (4178.28878ms)
+  ✔ a conflict with what a hidden project asked for itself is one with a record not shown, whoever composes the case (3034.117731ms)
+  ✔ in a member's own matter their word is wanted of the case as it reads, which another day doesn't change (3514.833094ms)
+  ✔ a bias statement prints what the case carries and what its site serves to anyone, and counts what somebody gave (3505.988075ms)
+✔ told.cases.ts (23825.756504ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 7
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 24209.972191
+ran and passed: packages/slice/case-checks/test/told.test.ts

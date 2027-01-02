@@ -1,0 +1,2 @@
+const ann=await who("ann"); await pick(ann,/^As the team/); await vis(ann,/^Approve this letter/); await slow(ann,2500); await conf(ann); await slow(ann,1000); await grep(ann,/Refused/g,20,500,2);
+await ann.go("/app/docket/"+CASE); await vis(ann,/^Prepare a withdrawal/); await slow(ann,1500); await cut(ann,"WITHDRAW THIS CASE","DELETE A DOCUMENT",2600); await fields(ann,"Say what changed",10); say(await ann.page.evaluate("[...document.querySelectorAll('main input,main textarea,main select')].filter(x=>x.checkVisibility()).map(x=>(x.labels?.[0]?.innerText||'')).join('; ')"));

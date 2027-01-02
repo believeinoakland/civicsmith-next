@@ -1,0 +1,1 @@
+const ann=await who("ann"); await ann.go(M); await btn(ann,"Look through the Selectboard's minute book"); await main(ann,"What the rule turns on",300); const t=flat(await ann.words()); const i=t.indexOf("Look through the Selectboard's minute book | Ask for it |"); say(t.slice(i,i+1600));

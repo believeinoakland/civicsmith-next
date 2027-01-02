@@ -1,0 +1,18 @@
+(node:9097) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-joint-40
+> node --no-warnings tools/build-cache/src/cli.ts once test/kept.test.ts
+
+▶ kept.cases.ts
+  ✔ a question that an AI raised stays with an account a member suggested for it once the AI's words go, and not with an AI's (2199.798867ms)
+✔ kept.cases.ts (4817.486724ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 5281.741582
+ran and passed: packages/slice/citing/test/kept.test.ts

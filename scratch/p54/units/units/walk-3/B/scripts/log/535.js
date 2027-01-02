@@ -1,0 +1,3 @@
+const ann=await who("ann"), ben=await who("ben"); await ann.page.getByLabel(/^As the team/).first().check(); await vis(ann,/^Approve this letter/); await slow(ann,5000); 
+await ben.go(EV); await unlock(ben); await ben.go(EV); await vis(ben,/^It was recorded by mistake/); await slow(ben,800); await act(ben,/^Withdraw this event/,"I think it was entered wrongly."); await slow(ben,5000);
+await ann.go("/app/queue"); await slow(ann,3000); await cut(ann,"THE DECKING CONTRACT |","YOUR TEAM'S",2300); await ann.go(AD); await slow(ann,2500); await cut(ann,"WHAT THE PUBLIC DOCKET STILL OWES","SENT TO",1700); await main(ann,"",300);

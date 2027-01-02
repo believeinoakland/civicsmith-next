@@ -1,0 +1,31 @@
+{
+ "plan": "the small units of the handoff's order of work: flaws found on main are mended at once, and nothing lands over a fault beneath it (rulings 481, 525, 531 and 533).",
+ "scratch": "/tmp/claude-0/s/176718746820/scratchpad/p19/small-p23-e",
+ "trailer": "Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com> and, on the next line, Claude-Session: https://claude.ai/code/session_018BhcefXe5k1coniM7KJVsq (and name no model anywhere else)",
+ "session": "https://claude.ai/code/session_018BhcefXe5k1coniM7KJVsq",
+ "chains": [
+  [
+   {
+    "check": "blind",
+    "old": "none is needed; step 2 and the triage of old tests in step 4 don't apply",
+    "make": true,
+    "short": "fl23-e",
+    "wt": "/home/user/sm-23-e",
+    "branch": "claude/sm-23-e",
+    "dir": "packages/slice/case-checks",
+    "npm": "@civicsmith/slice-case-checks",
+    "owed": "slice/case-checks`|substrate/norms`",
+    "workers": true,
+    "base": "origin/main",
+    "name": "a case never carries the whole text of a standard that may not be passed on",
+    "mode": "one flaw mended in a finished package, with the read it needs of the package that holds norms",
+    "title": "slice/case-checks: a document that holds a sold standard travels only as the passages relied on, whatever leads the case to it",
+    "read": "the notice `nnp66pceb` whole, its second report (`canon notices slice/case-checks`; its first report, on a finding against an office, is another unit's); the entries `z2ae71`, `rjqgja` with what they cite; of substrate/norms the contract's sections on where a norm's text is held and on access, `normDocuments` and `normBehind`; of slice/case-checks `composeCase`, src/cited.ts (`standardStated`, `dutyBehind`) and what decides how a material travels",
+    "notes": "What holds for this unit: (1) No fault is written down and left (BUILDERS.md, rules 6 and 7): one you can mend at once in what this unit changes, you mend; any other gets a flaw notice at once, on the exact item. (2) Add no test, check or report that this task doesn't name; a test only where it proves something nothing else proves. (3) A changed contract item raises a notice for its users: change only the items this task names, and keep the words of the others. slice/case-checks' contract too must stay well under 100,000 bytes. (4) A step that the permission check refuses is left alone and told of. (5) Push only your own branch, never force. Change no package but substrate/norms, slice/case-checks and, where words are needed, edge/words. (6) A question that would be Bob's stops nothing: decide it by your recommendation, build it so, and give it in what you return.",
+    "task": "(Technical, decided by the session, items 208 and 243.) A case publishes the whole text of a standard that is sold, or kept inside the team, where a leg cites a passage of the document that holds it and no leg names the standard. Mend it: substrate/norms answers, for a document, which norms' text it holds (every version and copy that counts, seen by `whole` as the case's own check needs; it tells a member nothing they may not see); slice/case-checks asks that of **every** document that the case reaches, by whatever way (a leg on content, a side, a calculation, a money fact, a figure's source, a document behind a derived connection or a duty, an attachment, an earlier or redacted copy), in one place that all ways pass, and holds each to the access as it does for one named. A norm whose access can't be told is held to the narrowest, said to the owner. Look for the like in what reaches the published case after composing (what is pinned, what is carried, the checker's bundle). **The contract of substrate/norms is close to 100,000 bytes: say the new item in a few lines, and run `wc -c` before and after; it must end under 99,000.** If that can't be, shorten repeated comments there without changing what they promise. No canon entry needs a change by this; if you find one does, say so in what you return. The checks to run, each once: the packages whose code changed, by `pnpm check`, two at a time at most.",
+    "probes": "a leg on one paragraph of a document that holds a sold standard whole, and of one that only quotes it; the same document reached by each other way alone; a standard in several documents or versions, one replaced by its redacted copy; an open law and a sold standard in one document; a norm limited to a project the preparer can't see: what the owner is told, and whether it tells them of it; a norm withdrawn, corrected or whose access changed after preparing; what the case carries in its bundle, its images and its extracted text.",
+    "land": "What holds this unit back (it governs over step b): only an open pull request that changes the same FILES as this branch, and then only until it has merged. Documents alone hold nobody. In place of step e, by item 533: run `canon notices --below` for the packages the branch changes, and read each notice it names. It may land past a notice on a flaw or a changed requirement that it doesn't touch and that can't be met at once: the description names each by its id and says in a few words why. `nnp66pceb` stays open for its first report: the description says that its second is met. Before the pull request is opened, and again after main is merged in, run `canon package-keys --check --since origin/main`. claude/six-case-signing lands right after this one."
+   }
+  ]
+ ]
+}

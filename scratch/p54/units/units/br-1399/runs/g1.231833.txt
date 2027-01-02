@@ -1,0 +1,158 @@
+(node:21445) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ check /home/user/br-joint-1399
+> node --no-warnings tools/build-cache/src/cli.ts check packages/slice/case-judging packages/substrate/like-cases packages/slice/docket-signing packages/slice/reevaluation packages/slice/project-stances packages/slice/case-check-forms packages/slice/norm-answers packages/slice/case-checks
+
+ran and passed: packages/slice/case-checks/test/act-not-shown.test.ts
+ran and passed: packages/slice/case-checks/test/address-kept.test.ts
+ran and passed: packages/slice/case-checks/test/adopted.test.ts
+ran and passed: packages/slice/case-checks/test/after.test.ts
+ran and passed: packages/slice/case-checks/test/amount-entered.test.ts
+ran and passed: packages/slice/case-checks/test/against.test.ts
+ran and passed: packages/slice/case-checks/test/author-address.test.ts
+ran and passed: packages/slice/case-checks/test/beneath.test.ts
+ran and passed: packages/slice/case-checks/test/chosen.test.ts
+ran and passed: packages/slice/case-checks/test/composing.test.ts
+ran and passed: packages/slice/case-checks/test/confirmed.test.ts
+ran and passed: packages/slice/case-checks/test/confirming.test.ts
+ran and passed: packages/slice/case-checks/test/copied-event.test.ts
+ran and passed: packages/slice/case-checks/test/cut-open.test.ts
+ran and passed: packages/slice/case-checks/test/copy-move-told.test.ts
+ran and passed: packages/slice/case-checks/test/cut-rules.test.ts
+ran and passed: packages/slice/case-checks/test/cut-undone.test.ts
+ran and passed: packages/slice/case-checks/test/day-unfound.test.ts
+ran and passed: packages/slice/case-checks/test/duty-ended.test.ts
+ran and passed: packages/slice/case-checks/test/documents.test.ts
+ran and passed: packages/slice/case-checks/test/end-before.test.ts
+ran and passed: packages/slice/case-checks/test/duty-not-shown.test.ts
+ran and passed: packages/slice/case-checks/test/end-not-shown.test.ts
+ran and passed: packages/slice/case-checks/test/event-withdrawn.test.ts
+ran and passed: packages/slice/case-checks/test/event-not-shown.test.ts
+ran and passed: packages/slice/case-checks/test/figure-entered.test.ts
+ran and passed: packages/slice/case-checks/test/figure-typed.test.ts
+ran and passed: packages/slice/case-checks/test/form-before.test.ts
+ran and passed: packages/slice/case-checks/test/gone-for-good.test.ts
+ran and passed: packages/slice/case-checks/test/late.test.ts
+ran and passed: packages/slice/case-checks/test/how-it-came.test.ts
+ran and passed: packages/slice/case-checks/test/left-out.test.ts
+ran and passed: packages/slice/case-checks/test/law-not-shown.test.ts
+ran and passed: packages/slice/case-checks/test/list-not-shown.test.ts
+ran and passed: packages/slice/case-checks/test/look-not-told.test.ts
+ran and passed: packages/slice/case-checks/test/marking.test.ts
+ran and passed: packages/slice/case-checks/test/move-not-told.test.ts
+ran and passed: packages/slice/case-checks/test/name-told.test.ts
+ran and passed: packages/slice/case-checks/test/named-in-accounts.test.ts
+ran and passed: packages/slice/case-checks/test/not-told.test.ts
+ran and passed: packages/slice/case-checks/test/legs.test.ts
+ran and passed: packages/slice/case-checks/test/numbers-from.test.ts
+ran and passed: packages/slice/case-checks/test/open-words.test.ts
+ran and passed: packages/slice/case-checks/test/outcome-out.test.ts
+ran and passed: packages/slice/case-checks/test/outcome-over.test.ts
+ran and passed: packages/slice/case-checks/test/over-archive.test.ts
+ran and passed: packages/slice/case-checks/test/own-policy.test.ts
+ran and passed: packages/slice/case-checks/test/part-taken.test.ts
+ran and passed: packages/slice/case-checks/test/person-facts.test.ts
+ran and passed: packages/slice/case-checks/test/reversed.test.ts
+ran and passed: packages/slice/case-checks/test/rules-changed.test.ts
+ran and passed: packages/slice/case-checks/test/rule-not-shown.test.ts
+ran and passed: packages/slice/case-checks/test/settled.test.ts
+ran and passed: packages/slice/case-checks/test/side-wordless.test.ts
+ran and passed: packages/slice/case-checks/test/stale-again.test.ts
+ran and passed: packages/slice/case-checks/test/supported.test.ts
+ran and passed: packages/slice/case-checks/test/telling.test.ts
+ran and passed: packages/slice/case-checks/test/timeline-out.test.ts
+ran and passed: packages/slice/case-checks/test/told-aside.test.ts
+ran and passed: packages/slice/case-checks/test/told-left-out.test.ts
+ran and passed: packages/slice/case-checks/test/turned.test.ts
+ran and passed: packages/slice/case-checks/test/told.test.ts
+ran and passed: packages/slice/case-checks/test/undone.test.ts
+ran and passed: packages/slice/case-checks/test/way-by-act.test.ts
+ran and passed: packages/slice/case-judging/test/asked.test.ts
+ran and passed: packages/slice/case-judging/test/asking.test.ts
+ran and passed: packages/slice/case-judging/test/case-file.test.ts
+ran and passed: packages/slice/case-checks/test/way-went.test.ts
+ran and passed: packages/slice/case-judging/test/checks.test.ts
+ran and passed: packages/slice/case-judging/test/count-unfound.test.ts
+ran and passed: packages/slice/case-judging/test/covered.test.ts
+ran and passed: packages/slice/case-judging/test/entered.test.ts
+ran and passed: packages/slice/case-judging/test/extracted-text.test.ts
+ran and passed: packages/slice/case-judging/test/extracts.test.ts
+ran and passed: packages/slice/case-judging/test/hour.test.ts
+ran and passed: packages/slice/case-judging/test/left-out-events.test.ts
+ran and passed: packages/slice/case-judging/test/marking.test.ts
+ran and passed: packages/slice/case-judging/test/numbered-papers.test.ts
+ran and passed: packages/slice/case-judging/test/office-numbered.test.ts
+ran and passed: packages/slice/case-judging/test/open-words.test.ts
+ran and passed: packages/slice/case-judging/test/records.test.ts
+ran and passed: packages/slice/case-judging/test/sentences.test.ts
+ran and passed: packages/slice/case-judging/test/told-by-title.test.ts
+ran and passed: packages/slice/case-judging/test/undone-day.test.ts
+ran and passed: packages/slice/case-judging/test/rules.test.ts
+ran and passed: packages/slice/case-judging/test/undone.test.ts
+ran and passed: packages/slice/case-judging/test/which-words.test.ts
+ran and passed: packages/slice/docket-signing/test/acceptance-ended.test.ts
+ran and passed: packages/slice/docket-signing/test/accusing.test.ts
+ran and passed: packages/slice/docket-signing/test/address-told.test.ts
+ran and passed: packages/slice/docket-signing/test/contesting.test.ts
+ran and passed: packages/slice/docket-signing/test/citations.test.ts
+ran and passed: packages/slice/docket-signing/test/covered.test.ts
+ran and passed: packages/slice/docket-signing/test/deleting.test.ts
+ran and passed: packages/slice/docket-signing/test/docket-says.test.ts
+ran and passed: packages/slice/docket-signing/test/duty-not-owed.test.ts
+ran and passed: packages/slice/docket-signing/test/late-in-part.test.ts
+ran and passed: packages/slice/docket-signing/test/left-standing.test.ts
+ran and passed: packages/slice/docket-signing/test/meant.test.ts
+ran and passed: packages/slice/docket-signing/test/on-word.test.ts
+ran and passed: packages/slice/docket-signing/test/family.test.ts
+ran and passed: packages/slice/docket-signing/test/origin-accuses.test.ts
+ran and passed: packages/slice/docket-signing/test/owed-filings.test.ts
+ran and passed: packages/slice/docket-signing/test/placing-files.test.ts
+ran and passed: packages/slice/docket-signing/test/owed.test.ts
+ran and passed: packages/slice/docket-signing/test/placing-filings.test.ts
+ran and passed: packages/slice/docket-signing/test/placing.test.ts
+ran and passed: packages/slice/docket-signing/test/preparing-filings.test.ts
+ran and passed: packages/slice/docket-signing/test/preparing.test.ts
+ran and passed: packages/slice/docket-signing/test/removed.test.ts
+ran and passed: packages/slice/docket-signing/test/withdrawn-told.test.ts
+ran and passed: packages/slice/docket-signing/test/saying.test.ts
+ran and passed: packages/slice/norm-answers/test/answers.test.ts
+ran and passed: packages/slice/norm-answers/test/enough.test.ts
+ran and passed: packages/slice/norm-answers/test/between.test.ts
+ran and passed: packages/slice/norm-answers/test/handed-day.test.ts
+ran and passed: packages/slice/norm-answers/test/handed-office.test.ts
+ran and passed: packages/slice/norm-answers/test/imposed.test.ts
+ran and passed: packages/slice/norm-answers/test/handed.test.ts
+ran and passed: packages/slice/norm-answers/test/joined-tied.test.ts
+ran and passed: packages/slice/norm-answers/test/joined-unknown.test.ts
+ran and passed: packages/slice/norm-answers/test/lasting.test.ts
+ran and passed: packages/slice/norm-answers/test/misled.test.ts
+ran and passed: packages/slice/norm-answers/test/own-policy.test.ts
+ran and passed: packages/slice/norm-answers/test/part-taken.test.ts
+ran and passed: packages/slice/norm-answers/test/moved.test.ts
+ran and passed: packages/slice/norm-answers/test/provisions.test.ts
+ran and passed: packages/slice/norm-answers/test/passed-over.test.ts
+ran and passed: packages/slice/norm-answers/test/reading.test.ts
+ran and passed: packages/slice/norm-answers/test/removing.test.ts
+ran and passed: packages/slice/norm-answers/test/reversals.test.ts
+ran and passed: packages/slice/norm-answers/test/rival-version.test.ts
+ran and passed: packages/slice/norm-answers/test/sums.test.ts
+ran and passed: packages/slice/norm-answers/test/taken-back.test.ts
+ran and passed: packages/slice/norm-answers/test/told-apart.test.ts
+ran and passed: packages/slice/norm-answers/test/was-told.test.ts
+ran and passed: packages/slice/norm-answers/test/uncounted.test.ts
+ran and passed: packages/substrate/like-cases/test/recipes.test.ts
+ran and passed: packages/slice/norm-answers/test/withdrawn-provisions.test.ts
+ran and passed: packages/substrate/like-cases/test/workers.test.ts
+Passed: 164 tasks in 5.6 minutes
+  149 had passed before (144 from the shared cache, 5 from this machine's)
+  15 ran, 0 failed
+  slowest: @civicsmith/slice-reevaluation#test 242 s, @civicsmith/slice-project-stances#test 194 s, @civicsmith/slice-case-checks#test:judging 100 s, @civicsmith/slice-case-checks#test:moved 92 s
+  188 new passes kept for everyone, by Cloudflare's API
+  @civicsmith/slice-case-checks#test: 3 of 68 test files had passed before by themselves, 65 ran
+  @civicsmith/slice-case-judging#test: 2 of 24 test files had passed before by themselves, 22 ran
+  @civicsmith/slice-docket-signing#test: 2 of 27 test files had passed before by themselves, 25 ran
+  @civicsmith/slice-norm-answers#test: 2 of 28 test files had passed before by themselves, 26 ran
+  @civicsmith/substrate-like-cases#test: 1 of 3 test files had passed before by themselves, 2 ran
+  no test file, so nothing was tested: @civicsmith/slice-case-check-forms
+  the whole output: .turbo/check-1798845528223.log

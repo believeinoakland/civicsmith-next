@@ -1,0 +1,4 @@
+const h=await who("ann"); await h.page.locator("main summary",{hasText:"How was this found?"}).first().click(); await h.quiet(); await main(h,"How was this found?",600); await h.shot("j5-queue");
+await act(h,"Take up this question",null,{peek:1,n:900}); await h.shot("j5-taken");
+await h.go("/app/question/INQ-2027-108h349q1a7a8glg"); await main(h,null,500);
+await h.go("/app/question/INQ-2027-gf5qaxurle2beqse"); await h.press("The assistant").catch(()=>0); await dopen(h,"More you can ask for"); await dbtn(h,"Look for what is wrong with this"); if(await h.page.locator("aside.cs-dock").getByRole("button",{name:"Start",exact:true}).count()) await dbtn(h,"Start"); await waitrun(h); await h.shot("j5-check",true); say((await h.page.evaluate("document.querySelector('aside.cs-dock').innerText")).replace(/\s*\n\s*/g," | ").slice(0,1800)); await dockfields(h);

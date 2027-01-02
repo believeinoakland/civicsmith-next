@@ -1,0 +1,89 @@
+(node:3542) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-cover
+> node --no-warnings tools/build-cache/src/cli.ts once test/withholding.test.ts
+
+▶ removing.cases.ts
+  ✔ every package named is called once, in order, while the document still answers; until each is there none goes (490.275086ms)
+  ✔ who may not see it, may not contribute, or names no ground that stands removes nothing (380.006416ms)
+  ✔ a litigation hold stops only a removal as confidential, and the others are told of under it (507.605249ms)
+  ✔ what holds the bytes yet is told as far as the ground and the sight allow, and what is kept for it is cleared (698.947169ms)
+  ✔ a page that holds the bytes as one of its parts holds them still, and its own removal is no word of its parts (667.501992ms)
+  ✔ a file that waits outside the record is told by its digest for as long as it waits (452.364662ms)
+  ✔ the places in public that carried its bytes are asked before it goes, and kept, but never of the confidential (506.089581ms)
+  ✔ a copy put back tells of each removal as before, but of nothing that was kept beside it (1322.763986ms)
+✔ removing.cases.ts (6288.387833ms)
+▶ cutting.cases.ts
+  ✔ what follows the path goes from every place that kept it, and a further cut goes further (684.184597ms)
+  ✔ a shorter address keeps the captured scheme, and one that removes nothing cuts nothing (488.590604ms)
+  ✔ a reason kept here that is the address and nothing more is cut with it, and a sentence that holds it stays (432.768466ms)
+  ✔ another member's public capture of the address keeps it whole, and the one who cuts is told (435.1613ms)
+  ✔ of several addresses a document came at, the one of the arrival named is cut (404.471633ms)
+  ✔ a match's reason that is the address is cut in a document its cutter doesn't see, and stays another's match (674.406859ms)
+  ✔ words given with one document that are another's address are cut with that one, but where it stands whole elsewhere (803.012992ms)
+  ✔ a reason that no cut reaches is never the document's own address, a space typed in it included (692.729621ms)
+  ✔ an address typed with spaces among the words searched for is an address: refused where no cut reaches, cut in a match (868.516397ms)
+  ✔ what a match's reason says after `#` is more than its document's address, since no cut reaches it (519.930313ms)
+  ✔ once an address was cut back, no other spelling of the longer is taken with its document (677.346302ms)
+  ✔ an address a member stated and that of a page's part are cut as a captured one is (517.235092ms)
+  ✔ one not the caller's, an address that is no cut of the captured one, and any litigation hold are refused (807.920537ms)
+✔ cutting.cases.ts (9972.710866ms)
+▶ confiding.cases.ts
+  ✔ an archive is limited with its files and their open copies, whoever made them, and opened with its files (767.272864ms)
+  ✔ what is handed on is its new holder's alone to open, and an archive waits for whoever holds a file of it (615.102662ms)
+  ✔ an archive is shared with its files and their copies, each beside its own projects, and its holder alone is told all (758.152301ms)
+  ✔ what cannot be shared is refused, and a hidden project alike to an id of nothing (492.975436ms)
+  ✔ opening tells all that stands beside a document, and nothing that doesn't (472.448745ms)
+  ✔ in a copy put back opening tells of a giver, custody and a note that aren't here, and of a redacted copy no custody (1242.040443ms)
+  ✔ what is public, another's, or held openly elsewhere is not limited, and nothing is changed (574.248591ms)
+  ✔ that another member brought it in too is said only where the caller sees how (644.091765ms)
+  ✔ whom the caller stands for is judged of each document, and an original that is gone tells nothing of who brought it (537.4178ms)
+  ✔ an open copy of a limited copy goes with the original, and so does a limited copy of an open one (400.487576ms)
+  ✔ nothing is limited while something outside the projects may rest on it, and only what the caller sees is named (463.7101ms)
+✔ confiding.cases.ts (8979.609583ms)
+▶ redacting.cases.ts
+  ✔ a flagged place stands until a member takes it up or passes it over, and a machine doesn't bring it up again (477.386921ms)
+  ✔ why no copy was made is told to whoever asked for it, until one is (341.003955ms)
+  ✔ a copy waits until it is judged, becomes a document once it is approved, and goes with its original's record (477.39526ms)
+  ✔ as many removals as an act takes make a copy and its document, and more than can be kept are refused (835.965068ms)
+  ✔ a member's own copy is taken from an upload, which is spent, and is none where it is the original's bytes (367.264898ms)
+  ✔ a copy of limited material opens only by whoever could open that, and tells nothing of it (394.909886ms)
+  ✔ a copy of limited material that no member weighed says that none did (386.46288ms)
+  ✔ a copy of a file whose archive is kept from the caller is refused to them, and made by who sees both (403.959487ms)
+  ✔ a redaction is not told to who may no longer see its copy (341.786957ms)
+  ✔ a waiting copy that holds a removed document's bytes is told of by its original, then by what it became (396.783113ms)
+✔ redacting.cases.ts (5448.031927ms)
+▶ telling.cases.ts
+  ✔ whoever holds removed bytes is told the ground and the day, and of the confidential only who could see it (737.672675ms)
+  ✔ in a copy put back each stands under the same key, but for what was removed as confidential (1134.438558ms)
+  ✔ a document gives way to a copy at its own sight, with what its caller writes, in one act or not at all (480.016842ms)
+✔ telling.cases.ts (3267.2495ms)
+▶ passages.cases.ts
+  ✔ a passage goes from a letter sent long before, which keeps its id, and then another; what came is told by its digest (746.190253ms)
+  ✔ once it turns out that nothing was sent, no plain digest of what came stays anywhere, and the same bytes are known yet, in a copy put back too (1436.711357ms)
+  ✔ while another document holds the very file that came, its digest is noted for that one alone, and goes with it (510.69809ms)
+  ✔ more of a document that a passage went of goes where it is said to, on a day of its own, and what a machine read keeps its notes (476.136327ms)
+  ✔ a hold on the letter keeps a confidential passage in it until it ends, and lets one of another ground go, told (500.335718ms)
+  ✔ of several acts in one call the one that no hold stops is followed, though a confidential one came first, and whoever holds the same bytes is told its ground (476.37789ms)
+  ✔ whoever holds the first bytes is told once something goes on another ground, though a passage went on a confidence first (730.030432ms)
+  ✔ words taken over from another letter go by the expunging of the document they were of, and no act on what stood beside them passes a hold (521.921912ms)
+  ✔ nothing is taken but from a letter that the team sent, and nothing at all while nobody says which those are (415.387977ms)
+  ✔ of a copy that gives way in its turn no digest stays, but while another document holds that very file, whose holder is told yet (720.037478ms)
+  ✔ a letter as it was sent, brought in again for whatever readers, isn't kept by whoever may see it, and to anyone else it is any new file (558.183807ms)
+  ✔ the team's own copy, brought in again, is a second sighting that nothing is asked over, and whoever brings in the letter itself has a receipt of their own (536.393267ms)
+  ✔ on a person, what went on a confidence is told to whoever could see the document it was of, and what went on another ground to whoever sees the letter (499.436265ms)
+  ✔ on a person, a confidence is told to nobody once its document was purged, nor in a copy put back, whenever its passage goes (1084.676524ms)
+  ✔ the place that a letter whose file gave way, or the team's copy of it, is fetched signed in at is kept with it (390.657369ms)
+  ✔ each time the documents that may hold the passage yet are told, and the letter counts as none of them (673.614692ms)
+  ✔ an archive of any kind loses its files with the passage, an approved redaction stays, and an address is cut yet (566.767499ms)
+✔ passages.cases.ts (11820.374245ms)
+ℹ tests 68
+ℹ suites 0
+ℹ pass 68
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 46205.775676
+ran and passed: packages/intake/withholding/test/withholding.test.ts

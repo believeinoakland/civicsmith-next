@@ -1,0 +1,23 @@
+(node:16875) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-outcome-says
+> node --no-warnings tools/build-cache/src/cli.ts once test/said-so.test.ts
+
+✔ whose duty it was is told from another office of the name, as it is looked for and once it is chosen (5.997291ms)
+✔ whose duty it was is told from another office of the name on the page of what was set beside it too (30.160098ms)
+✔ as a case would publish it the office's undoing stands, and that a case says it only once carried, or why none can (12.102754ms)
+✔ of an outcome on a finding that isn't published yet it is said which edition can state it (6.776134ms)
+✔ the form for an act undone leads to the office's timeline, where who signed the document is recorded (2.765755ms)
+✔ of an act whose event was withdrawn nobody is offered to look again or to set out another (3.665001ms)
+✔ a passage is taken once, however often it is chosen (0.137509ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 7
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 694.358534
+not kept, since something it rests on changed while it ran: packages/ui/matter/test/said-so.test.ts
+ran and passed: packages/ui/matter/test/said-so.test.ts

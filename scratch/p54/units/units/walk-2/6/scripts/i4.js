@@ -1,0 +1,1 @@
+const h=await who("ann"); await open(h,"Work with it").catch(e=>say("no summary")); const m=await h.page.evaluate("document.querySelector('main').innerText"); await main(h,"Passages marked to be cited",1500); await fields(h,"Work with it",1500); await h.shot("i4-passage");

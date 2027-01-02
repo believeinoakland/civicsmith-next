@@ -1,0 +1,1 @@
+const a=await who("ann"); await vis(a,/^Choose this/); await vis(a,/^Record pressure/); await cut(a,"One or the other.",null,900); await conf(a); await slow(a,1200); await see(a,"02-pressure",{most:2600,noP:1}); await fields(a,null,1200);

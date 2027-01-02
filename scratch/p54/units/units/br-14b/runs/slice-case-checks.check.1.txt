@@ -1,0 +1,15 @@
+(node:26111) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ check /home/user/br-14b
+> node --no-warnings tools/build-cache/src/cli.ts check packages/slice/case-checks
+
+ran and passed: packages/slice/case-checks/test/cut-rules.test.ts
+Passed: 154 tasks in 1.2 minutes
+  152 had passed before (0 from the shared cache, 152 from this machine's)
+  2 ran, 0 failed
+  slowest: @civicsmith/slice-case-checks#test:moved 73 s
+  6 new passes kept for everyone, by Cloudflare's API
+  @civicsmith/slice-case-checks#test:judging: 1 of 1 test files had passed before by themselves, 0 ran
+  @civicsmith/slice-case-checks#test: 23 of 24 test files had passed before by themselves, 1 ran
+  the whole output: .turbo/check-1798622100163.log

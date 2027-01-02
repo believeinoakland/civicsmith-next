@@ -1,0 +1,1 @@
+const ann=await who("ann"); await sentlist(ann); await ann.go("/app/action/"+ACT); await cut(ann,"WHAT IT RESTS ON","HOW THIS KIND",900); await ann.go("/app/project/"+P); await grep(ann,/determination|withdr|Harbour/gi,60,250,5); await ann.go(HM); await grep(ann,/withdr|Signing/gi,60,250,5); await ann.go(C); await slow(ann,5000); await grep(ann,/withdr|P\.E\.B\.L/gi,60,300,5);

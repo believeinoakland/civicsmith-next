@@ -1,0 +1,3 @@
+const ann=await who("ann"); await ann.go("/app/document/INFO-2027-sfmwetny4id1eh5m"); await vis(ann,/^Say who issued this document/); await cut(ann,"Say who issued this document","Compare it",900); await vis(ann,/^Compare it with a copy/); await cut(ann,"Compare it with a copy","Keep it to",900); 
+const d=ann.page.locator("main details").filter({hasText:"Say who issued this document"}).first(); say((await d.locator("input,button,select,textarea").evaluateAll(x=>x.map(y=>y.tagName+" "+(y.type||"")+" "+(y.labels?.[0]?.innerText||y.innerText||"").slice(0,80)))).join("\n"));
+await ann.go(C2); await slow(ann); await cut(ann,"WHAT IT TELLS OF SOURCES",null,600);

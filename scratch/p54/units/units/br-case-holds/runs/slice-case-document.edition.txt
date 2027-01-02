@@ -1,0 +1,86 @@
+(node:4936) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-case-holds
+> node --no-warnings tools/build-cache/src/cli.ts once test/edition.test.ts
+
+✔ the edition is one page with nothing to run, nothing to fetch and nowhere to go, and the same arguments give the same bytes (43.42553ms)
+✔ the sections stand in their order under their headings, what changed only from the second edition, and an empty one says so (10.901365ms)
+✖ nothing the document states is left out of the edition, however long (19.913481ms)
+✔ a passage is shown at the place its address names and a checker looks in, with its label beside it (95.062471ms)
+✔ the notice names the team, the case, its edition and its signed text, and heads what a printer repeats on each page (1.303965ms)
+✔ the team heads the edition by its slug, with the name it goes by beside it and said not to be signed, and the signed text has no such name (4.341973ms)
+✔ both stakes are stated in both forms, and that none was declared is said (12.289764ms)
+✔ each contradiction says how it stands and who acknowledged it and when, and one with a record not shown alone is marked (71.316974ms)
+✔ the section says that it reaches one level, whether or not any contradiction is disclosed (19.982474ms)
+✔ where findings stand beneath the case's own, in its chain or named by a leg, the section names each and says how far they were looked through (25.236477ms)
+✔ the risk class is stated, and undetermined where no member stated one (6.197309ms)
+✔ the outward acts are shown each as what it is, and what was stopped with its date and with a reason only where one is stated (9.202987ms)
+✔ a finding against an office shows its criteria, condition, cause, effect and recommendation, and a cause not established as that (9.374613ms)
+✔ a standard says how its text may be had and whether it binds, and one whose text is not included says so and how to read it (5.068855ms)
+✔ a recipe given money facts says how many withdrawn ones were left out, and that transfers were counted only where they were (7.966707ms)
+✔ a workbook says what its cells are tied to and what recomputing it found, by which engine, or why it was not recomputed (6.637939ms)
+✔ a calculation says its kind and how it was worked out, and a workbook each second check made of it, or that none was (4.278011ms)
+✔ an input that is not carried, and the readings that stay out with it, are said not to be there and given no fingerprint (5.787481ms)
+✔ a finding opens with its role and the bar with its reason, and an axis with no bar and a project with none are said in words (8.127428ms)
+✔ each leg says how it was read on each axis, and why where it counts for nothing (6.904378ms)
+✔ the lens opens with the acknowledgment, then the statements with their reasons, then why teams declare bias (11.349821ms)
+✔ nobody but the writer is said to have read what was left out only where no reading is in doubt (3.798003ms)
+✔ everyone listed for their ties is shown, one who neither signs nor discloses any among them (3.051896ms)
+✔ a withheld source is shown as withheld with its reason and no address, and a member credited to the team by no name (3.409571ms)
+✔ every text of a case is written as text and none as markup, and what cannot be seen in one is shown (1.404073ms)
+✔ the page tells how to check the case, with the keys its signatures are by and what checking it shows (2.102248ms)
+✔ the edition carries the line on the assistant's drafts where a part has one, and none otherwise (7.142579ms)
+✔ every version of the method has its words, which name it, and the edition holds them (1.090942ms)
+✔ each rule the method's words give is the one its version grades by (16.502481ms)
+✔ the plain meaning of a capture grade allows for each the page may show (1.263479ms)
+✔ the words the canon fixes stand in the format as they are fixed (0.158731ms)
+✔ a reader who cannot know a source is told how they know, who vouches, what supports them and what shows their document genuine (7.566285ms)
+✔ each document says what outside the team confirms it and what is lacking, who relied on it all the same, and what it was released from (8.759332ms)
+✔ each document says its capture grade, a withheld source's as it counts and marked, whatever kind of leg reaches it (3.524267ms)
+✔ a finding's own grade says that it rests on a source withheld, where its letter does not tell (2.306913ms)
+✔ each document and observation says its origin and archived copy, that it has none, or that they are not told (5.747679ms)
+✔ evidence for a claim that a withheld source's words cut against is not said to support the source (5.499429ms)
+✔ the fixed words say the rules as they stand of a source not named (0.15037ms)
+✔ a determination and an outcome say what is not established, not shown or not carried, and never leave it to be missed (30.198542ms)
+✔ a finding concluded under another declared bias, or where that cannot be told, says so (3.019923ms)
+ℹ tests 40
+ℹ suites 0
+ℹ pass 39
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1345.418273
+
+✖ failing tests:
+
+test at test/edition.test.ts:108:1
+✖ nothing the document states is left out of the edition, however long (19.913481ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+  + [
+  +   '.calculations[0].results.output.numerator.value',
+  +   '.calculations[0].results.output.denominator.value',
+  +   '.calculations[0].results.steps[1].output.numerator.value',
+  +   '.calculations[0].results.steps[1].output.denominator.value'
+  + ]
+  - []
+  
+      at TestContext.<anonymous> (file:///home/user/br-case-holds/packages/slice/case-document/test/edition.test.ts:211:10)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1047:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+      at Test.postRun (node:internal/test_runner/test:1173:19)
+      at Test.run (node:internal/test_runner/test:1101:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:744:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ '.calculations[0].results.output.numerator.value', '.calculations[0].results.output.denominator.value', '.calculations[0].results.steps[1].output.numerator.value', '.calculations[0].results.steps[1].output.denominator.value' ],
+    expected: [],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+FAILED: packages/slice/case-document/test/edition.test.ts
+ ELIFECYCLE  Command failed with exit code 1.

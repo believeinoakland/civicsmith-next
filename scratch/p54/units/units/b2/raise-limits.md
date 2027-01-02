@@ -1,0 +1,9 @@
+Weight 2; no screen matches a payment or ties one to an event. Read in the code, not run. The pass that records changes (src/transitions.ts `limitsOfMatches`, and `limitsOfFacts` of src/condition-read.ts) names by which papers two readers differ, and misses three cases. 1 and 3 are NOT so on origin/main, where the acts of Ann's named here are told to Bo openly (`nkzcjq4c2`, `nh4n3902f`): they come with the mend of those on the branch of landing B2 (claude/br-b2-figure), and are what is left of it. 2 is so on origin/main (f123c615a0) and is older than item 1418.
+
+1. A match that all see, by a payment of a table's row, where the payment is dated by an event that Ann tied it to, or its amount goes by what she said is one figure, before Bo could read the table; and where no document's limit tells the two apart (her paper is gone, or is open and was declared in a hidden project). The change is recorded once, by Ann's reading of the day or amount. Bo's live read may say "overdue" where the recorded change says "met" to him.
+
+2. One table read from two papers, limited to projects A and B. `documentUnder` of `substrate/money` names one of them, so only the first paper's limit is named, and who is in B alone may be told "overdue" though they see the payment.
+
+3. The same as 1 of the amounts of an event that sets a duty off (`liesOf`, src/condition-read.ts). Ann tied a row's figure to the event before Bo could read the table, and no document's limit tells the two apart. The change is recorded once by her reading and told to all, and `amountsSeen` (src/rests.ts) asks only whether Bo sees the figure. So its `heldAgainst.facts` tells him a tie that `readFact` keeps from him, and his live read says otherwise.
+
+Should: a reading of its own for each, as a match has by its name and time (`namedIn`, src/whom.ts) (8vc2p7). To be mended before `nkzcjq4c2` and `nh4n3902f` are closed.

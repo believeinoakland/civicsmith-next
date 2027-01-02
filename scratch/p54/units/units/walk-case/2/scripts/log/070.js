@@ -1,0 +1,1 @@
+const ann=await who("ann"); await ann.go("/app/add"); await slow(ann,1000); await main(ann,"REQUESTS FOR LATER",300); say((await ann.pressable()).split("\n").filter(x=>/document\//.test(x)).slice(0,2).join("\n"));

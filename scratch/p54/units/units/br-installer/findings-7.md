@@ -1,0 +1,10 @@
+# br-installer 7: account of its writer
+Branch claude/br-installer-7, worktree /home/user/br-installer-7, main with 1320 in. The unit is commit ed0aa577d2. **NOBODY BUT ITS WRITER HAS READ IT.** No test was run. Whole typecheck, biome, package-keys pass. No Cloudflare account touched, nothing deployed.
+**What was tried by hand** (builds, no test): the page's bundle, 27 files, 3.07 MB, 1.38 compressed; the Worker's program, 480 KB, with no import left unmet. **Not tried:** the whole command, a Worker with files in it in workerd (test/built.test.ts does it first in ci), a release of real size.
+**For the reader, where harm could be done:** src/embed.ts and builtInstaller (that nothing unaccepted is embedded); src/worker.ts (what the Worker is given); deployedAs (nothing bound, no log); src/images.ts.
+**Tests written, read line by line, never run:** test/embed.test.ts (3 cases), test/built.test.ts (1, workerd), with test/signed.ts, a small signed release made by found/signatures.
+- The likeliest to fail at first: built.test.ts, whether Miniflare hands the Origin header on, and takes modules named release/0.bin; embed.test.ts, that a gzip cut short is refused by Node's DecompressionStream.
+**Changed outside the package:** dist/bundler/src/worker.ts, one line: buildWorker leaves "esbuild" out, and refuses (import_unmet, before build_failed) a script that would still import it. Without it a Worker that uses openRelease doesn't bundle at all. So dist/bundler's suite runs in ci too. pnpm-lock.yaml: the installer's own entry edited by hand (miniflare, found/signatures; esbuild and ui/assets no longer for tests alone); --frozen-lockfile accepts it.
+**The contract changed:** InstallerBuild has a new field, page (ReadFile): the contract gave the installer no way to its own page. installer, installerConfiguration and releaseToEmbed are bound; nothing in it is only declared any more. ReleaseRefused also covers a release that names no credentials.
+**Decided here:** dist.md 56 to 60.
+**Not measured, though the design's row 7 asks for it:** memory at a real release's size. A measurement is proposed to Bob first (447), so it is only named.

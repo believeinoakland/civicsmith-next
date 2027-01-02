@@ -1,0 +1,21 @@
+(node:24807) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-joint-1396-c
+> node --no-warnings tools/build-cache/src/cli.ts once '--again=the code beneath it, slice/case-judging src/asking.ts, which a file'"'"'s hash doesn'"'"'t count, was mended since' test/bears-out.test.ts
+
+▶ bears-out.cases.ts
+  ✔ the question of a finding and of a calculation bears out no statement of fact, and a letter may ask it again (4537.292243ms)
+  ✔ a question that a determination waits on bears out no statement of fact (8097.277ms)
+  ✔ a harm is given without its amount where that wasn't found, or rests on one that wasn't, and no sentence may state it (10304.715438ms)
+✔ bears-out.cases.ts (25761.334628ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 26171.68132
+ran and passed: packages/slice/filings/test/bears-out.test.ts
+run again though it had failed on exactly this code, because of "the code beneath it, slice/case-judging src/asking.ts, which a file's hash doesn't count, was mended since": packages/slice/filings/test/bears-out.test.ts

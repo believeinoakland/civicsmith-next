@@ -1,0 +1,79 @@
+(node:10301) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-case-holds
+> node --no-warnings tools/build-cache/src/cli.ts once test/undone.test.ts
+
+▶ undone.cases.ts
+  ✖ an act undone is stated by the words and the day of the office's document, which comes along by itself (9758.861061ms)
+  ✖ where its document can't go, or a copy covers its day, the case says nothing of it and states the breach all the same (11289.091711ms)
+  ✔ once its document is gone for good a held case is void, and its owner is told that nothing shows the outcome any more (8319.536001ms)
+  ✖ a harm shown only by the letter that undid the act goes with that letter, and falls with it (7839.299242ms)
+  ✔ an outcome that nothing in the case shows brings none of the papers of its breach (10050.963235ms)
+✖ undone.cases.ts (49447.771985ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 2
+ℹ fail 4
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 49831.247456
+
+✖ failing tests:
+
+test at ../../../tools/workers-test/suite.ts:124:17
+✖ an act undone is stated by the words and the day of the office's document, which comes along by itself (9758.861061ms)
+  Error [AssertionError]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+  + [ [], [ 'e9951626bc78bdde27a0272e764288f62252dc7d90ec208a809e820ff333b6d3' ], [] ]
+  - [ [ 'e9951626bc78bdde27a0272e764288f62252dc7d90ec208a809e820ff333b6d3' ], [], [] ]
+      at test/workers/undone.cases.ts:38:12
+      at ../../../tools/workers-test/cases.ts:36:9 {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    operator: 'deepStrictEqual',
+    diff: 'simple',
+    durableObjectId: '6cb4d2ef9a165367db13bf6826a3c82c7c1d06819193d40426ca04f55ea7ac1a',
+    remote: true,
+    [cause]: undefined
+  }
+
+test at ../../../tools/workers-test/suite.ts:124:17
+✖ where its document can't go, or a copy covers its day, the case says nothing of it and states the breach all the same (11289.091711ms)
+  Error [AssertionError]: false == true
+      at test/workers/undone.cases.ts:72:14
+      at ../../../tools/workers-test/cases.ts:36:9 {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple',
+    durableObjectId: '6cb4d2ef9a165367db13bf6826a3c82c7c1d06819193d40426ca04f55ea7ac1a',
+    remote: true,
+    [cause]: undefined
+  }
+
+test at ../../../tools/workers-test/suite.ts:124:17
+✖ a harm shown only by the letter that undid the act goes with that letter, and falls with it (7839.299242ms)
+  Error [AssertionError]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+  + [ [], [ 'a0cff43eff440c6d7b66a4d7fecbabcb9d5c98897518c77d860e78aa25a79de1' ] ]
+  - [ [ 'e5e8d4a72f46ff3f27085bcd396c4e797ec74c5a75c006ba881b2ef4b35eab9a',
+  -     'a0cff43eff440c6d7b66a4d7fecbabcb9d5c98897518c77d860e78aa25a79de1' ],
+  -   [] ]
+      at test/workers/undone.cases.ts:103:12
+      at ../../../tools/workers-test/cases.ts:36:9 {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    operator: 'deepStrictEqual',
+    diff: 'simple',
+    durableObjectId: '6cb4d2ef9a165367db13bf6826a3c82c7c1d06819193d40426ca04f55ea7ac1a',
+    remote: true,
+    [cause]: undefined
+  }
+FAILED: packages/slice/success-records/test/undone.test.ts
+ ELIFECYCLE  Command failed with exit code 1.

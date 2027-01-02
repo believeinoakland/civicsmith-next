@@ -1,0 +1,37 @@
+# Blind check of slice/action-keeping (at 4edc03e6b). Paths are under packages/slice/action-keeping/ unless said. Probes: check/probe.cases.ts, probe2.cases.ts.
+
+V1 defect src/fold.ts:65-66. `answeredBy` counts a sending as sent "no later than it came" with `sending.earliest <= letter.latest`, but `bounds` (found/civil-time) gives `latest` as the first instant AFTER the end. So a reply of a day answers a sending of the NEXT day. Probe 1: owed; sent 1 May, sent 6 May, reply 5 May: the reply reads `answers` = the 6 May sending and the action goes awaiting -> active; expected: it answers that of 1 May and stays awaiting. Same for silences and for a sending one second later. Breaks the contract's head, "which entries count", and the table of states (59z3wa); counts, bundle edges and `answered_already` follow it. Mend: `<`.
+
+V2 defect src/shown.ts:36-37 (src/judged.ts:21). `BasisShown.breach` is `breachStands`' answer, which "applies no sight", handed to the caller with its `norms`. Probe 2: a determination whose norm is withheld from the caller answers `norms: []`, `withheld: true`; the action resting on it shows that caller the norm's id and `withheld: false`. Breaks the contract's head ("told that something is withheld, and not what"), 98qhc1, yw3b6b.
+
+V3 defect src/expunge.ts:71-73, src/letters.ts:49-105. `expunged` is set only by the entry or by the act that recorded it. (a) Expunging the recording act marks the entry `expunged: true` while the receipt that a later act wrote still reads its means ("by a bailiff") and on whom ("Pat Doe"): `EntryShown` says that once expunged every quoted word and name reads null. (b) Expunging the receipt's (or not_quotable's) act leaves `expunged: false` with `means`, `on` null, which reads as "nothing was stated": the removal is told nowhere on the entry. Both shown by probe 3. Breaks `EntryShown`, d5kpaf.
+
+V4 defect src/state.ts:67-77 (positionAt/orderAt), src/lists.ts. `actionsHeld` "answers at once", but the first page with a `next` (or any position given) in a new store, or in a copy put back, draws the secret in a transaction of its own; asked within the caller's open transaction it throws "a transaction is already open on this storage object" (probe 5). A read also writes. Breaks the promise of `actionsHeld`; kernel/store `transact` (a second transaction is a defect).
+
+V5 defect src/eyes.ts:83-101 (`action`, `step`, `project`), src/shown.ts followedBy. For a call that a published case alone lets in, `tellsOfSource` is not asked of the action followed, the step, or the project a reply gave rise to. Probe 6: both ids told as telling of a source are shown, `withheld: false`. Contract head, table "who sees an action", row 2: it is asked "of each thing named"; 98qhc1.
+
+V6 defect src/letters.ts:141-149, 163-172. `readAs` finds corrected offices only among those actions are addressed to (`addressed`). A reply recorded as said by office C (`saidBy.other`), C later corrected to D, with no action addressed to C, isn't among D's replies (probe 4: 0 where 1). Breaks `responsesOf` ("every reply ... in that office's own words"), and the office rule of substrate/organisations (whoever named it reads that office).
+
+V7 defect src/lists.ts:76-79. Listing by an addressee first asks `entitySeen`, which is false once every document naming the office is hidden from the call or purged. The caller's own actions show that very addressee (eyes.ts: "an addressee itself ... is always shown"), and `responsesOf` answers for it, but the list by that office says there are none. By reading. Breaks `actionsHeld`: only what the call may not see answers none.
+
+V8 gap src/readers.ts:158-164. `kindOfRule` takes the first deadline with the rule's key. The profiles key a deadline by rule AND `applies_to` (found/jurisdictions combine.ts, `${rule}\0${applies_to}`; no check refuses two), so a rule that applies to two kinds starts a duty for the first kind alone. Breaks `requestsSent` ("an action of a kind its rule applies to"). By reading; no profile held today has such a pair.
+
+V9 gap src/shown.ts:127-131, src/write.ts:121-129. An override's `by` and `at` are those of the last act that stated the claim, not of who gave the ground. Probe 8: Ann's override, then Bo states `claimsBreach: true` again: it reads `by: bo`, though the reason still names Ann's act. Breaks `OverrideShown` ("who, when"), mdja54.
+
+V10 gap src/letters.ts:37-45, 86-91. A claim laid out and what arose from a reply are left out where the call may not see them, and nothing says so: neither the entry nor `ActionHeld.withheld` (computed without the entries). The contract's head: whoever may not see something named is told that something is withheld. `EntryShown` has no place for it: the contract's gap, xh9rrm/37bgcp; recommend a `withheld` on the entry.
+
+V11 gap src/letters.ts:144-147, src/readers.ts:125, src/lists.ts:41-46. Readers that answer at once go through every action: `readAs` reads the whole of `addressed` (a row an action) and asks `officeReadAs` of each distinct entity; `actionTimeline` does it once for EACH id in `over`; `requestsSent` at each obligation. And a page of `actionsHeld` reads each hidden action whole (six statements) before asking its sight, though the row has its project. Breaks the package's rule 2 (CLAUDE.md) and "Owes" of the contracts' page ("never goes through every action").
+
+V12 gap src/write.ts (entry_unknown :213, nothing_changed :226, entry_held :259, promise_unknown :360), src/letters.ts:132. The contract's rule "what a refusal tells" has each refusal tell how the action stands (`state`); these tell none, `entry_held` doesn't name the document, and `correspondence`'s `action_unknown` names no id.
+
+V13 standard src/write.ts:25-31. An act's id holds the act's number on its action (`action-keeping.00000003...`), so it carries a count, and `ActionSeen` with it. Contract: "The id of one act on an action, opaque"; dcw5xt: an id of what some caller may be refused carries no count and is drawn at random.
+
+V14 gap tools/world-actions/src/beneath.ts, cases.ts. The task (b) and the contracts' page have it hold the drafts as well (slice/case-drafts has code on main): there is no starter of them; and `oneOfEach` makes no step, success record or guide.
+
+Held by reading and probe: the three-order walks but for V1; the order of recording; purge of an action and of its basis; writes over a basis the writer can't see; the feed after a rebuild; counsel matters; mayGoOut; claimStands.
+
+## From the account and the page
+
+A1 gap src/fold.ts:121-125 (page, "Decided", second point). `replyOwed` set back to `null` moves `awaiting` to `active`. The contract's table gives that move to "that none is owed" alone, and says of anything else "no change"; nobody having said is told apart from none owed everywhere else in it. Decided and not reported as a departure from the contract. Either the table is changed or the code follows it.
+
+A2 gap src/expunge.ts:87-109 (page, "Decided", the tenth point). Expunging one earlier name, request or outcome removes EVERY earlier version of the bundle, those that never held the words among them, also while a litigation hold stands over the action. `expungeHeldWords` promises to remove the words asked for wherever they are held; 5sa174 lets an expunging take no more of the history; 5qbxm3 and 6v3f9w: what else the hold covers is kept. Mend: the versions whose body holds a copy of a removed slot.

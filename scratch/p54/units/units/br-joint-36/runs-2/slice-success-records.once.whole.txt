@@ -1,0 +1,19 @@
+(node:30042) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-joint-36
+> node --no-warnings tools/build-cache/src/cli.ts once test/whole.test.ts
+
+▶ whole.cases.ts
+  ✔ a case with one rule put in and one left out is prepared with no fault, stays held by what is no matter of its act, and ends by what is (38150.602351ms)
+  ✔ where a paper of a rule can't be published a case differs in what it says of that rule alone, and a review copy that rested on it falls (37725.286581ms)
+✔ whole.cases.ts (81687.969814ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 82454.179836
+ran and passed: packages/slice/success-records/test/whole.test.ts

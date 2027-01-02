@@ -1,0 +1,21 @@
+(node:25703) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/ui-action
+> node --no-warnings tools/build-cache/src/cli.ts once test/carrying.test.ts
+
+▶ carrying.cases.ts
+  ✔ that a rule was not followed waits for a case that states the same of the same act (11516.694713ms)
+  ✔ an action carries what the evidence shows now, of its own project's determination, to an office (8568.896746ms)
+  ✔ no statement is put on an action that rests on what may not stand outside the team (8827.551821ms)
+  ✔ a statement moves with the evidence and comes back with it, and is taken anew by a member alone (13811.952414ms)
+✔ carrying.cases.ts (46476.675474ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 47029.504382
+ran and passed: packages/slice/action/test/carrying.test.ts

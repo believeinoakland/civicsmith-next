@@ -1,0 +1,18 @@
+(node:22260) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-p1-u7
+> node --no-warnings tools/build-cache/src/cli.ts once test/outcome-over.test.ts
+
+▶ outcome-over.cases.ts
+  ✔ an owner is told that an edition states an outcome that is over, why, and that it couldn't be looked for (5390.807529ms)
+✔ outcome-over.cases.ts (8165.374958ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 8597.403604
+ran and passed: packages/slice/case-checks/test/outcome-over.test.ts

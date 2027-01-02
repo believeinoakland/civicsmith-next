@@ -1,0 +1,2 @@
+const ann=await who("ann"); await ann.go("/app/held"); await grep(ann,/resolution-14/g,20,500,2); await ann.go("/app/document/INFO-2027-"+DOC.res); await vis(ann,/^Vouch for this copy/); await grep(ann,/Vouch for this/g,20,700,2); await conf(ann); await slow(ann,2500); await grep(ann,/Refused|[Vv]ouched/g,50,300,3);
+await ann.go(Q2); await btn(ann,"Find one the team has"); await ann.fill("What to look for","mooring fee"); await btn(ann,"Look for it"); await slow(ann,1500); await cut(ann,"What to look for","HUNCHES",1500); await fields(ann,"What to look",700);

@@ -1,0 +1,2 @@
+const s=(people.pub??=await browser.somebody()); await snap(s,PUBC+"/editions/2","mid-ed2.txt"); await snap(s,PUBC+"/editions/1","mid-ed1.txt"); await snap(s,"/public/cases","mid-list.txt"); await snap(s,PUBC+"/docket","mid-docket.txt");
+const sol=await who("sol"); await sol.go("/app/home"); await unlock(sol); await sol.go(PUB3); await slow(sol,6000); await vis(sol,/^Read the whole page/).catch(()=>say("no whole page")); await slow(sol,3000); await keep(sol,OUT+"sol-ed3.txt"); await cut(sol,"WHAT THE OWNERS SAY",null,900);

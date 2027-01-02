@@ -1,0 +1,20 @@
+(node:30193) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-p1-u7
+> node --no-warnings tools/build-cache/src/cli.ts once test/lost-since.test.ts
+
+▶ lost-since.cases.ts
+  ✔ a determination made since a paper was withdrawn stays untold to who withdrew it once that paper is removed too (6341.987382ms)
+  ✔ a determination of an act that a member had withdrawn isn't superseded by one of the act that it was joined to (5181.566208ms)
+  ✔ an act that a member had withdrawn is so to them still where its own id is the one kept, which is named to them no more (5969.114745ms)
+✔ lost-since.cases.ts (22538.597296ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 23125.633382
+ran and passed: packages/slice/determinations/test/lost-since.test.ts

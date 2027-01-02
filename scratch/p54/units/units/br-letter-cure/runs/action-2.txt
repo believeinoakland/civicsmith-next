@@ -1,0 +1,20 @@
+(node:24012) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-letter-cure
+> node --no-warnings tools/build-cache/src/cli.ts once test/cured.test.ts
+
+▶ cured.cases.ts
+  ✔ a statement of a breach goes on an action only with what put it right, and the refusal says why it doesn't (7605.940468ms)
+  ✔ beside a breach that a later act put right goes Civicsmith's statement of that act, once its papers may stand outside (7634.362769ms)
+  ✔ a cure by a paper that not everyone in the project sees goes beside no breach, and is told to whoever sees it alone (5326.19837ms)
+✔ cured.cases.ts (24557.017831ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 25022.817525
+ran and passed: packages/slice/action/test/cured.test.ts

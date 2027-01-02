@@ -1,0 +1,17 @@
+(node:13696) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-joint-36
+> node --no-warnings tools/build-cache/src/cli.ts once test/told-by-title.test.ts
+
+✔ a person has a name, a title or both, and none of them blank (89.205318ms)
+✔ two papers by one person told of by title are one source, which only whoever knows the name can tell (22.433051ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1275.579931
+ran and passed: packages/slice/case-judging/test/told-by-title.test.ts

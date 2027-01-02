@@ -1,0 +1,94 @@
+# todo of Port #35 (hours UTC; newest last)
+- 02:27 TAKEN OVER from Port #34. setup check: two hosts not allowed (developers.cloudflare.com, leginfo), Bob's rules file missing. Canon answers; no question open.
+- 02:28 1287 MERGED (bf5a24acd). Port B #16 not started yet (Bob starts it). When the joint is on main: tell Port B #16, or Arch if it isn't there: comparison 1252 waits for its gate.
+- 02:33 STARTED four: LANDER of the joint (claude/ui-action, worktree ui-action); BLIND READER of claude/br-names; 12a beneath the pages (reads 5808010c99, merges ui-action+main in, ndc21mhmk); WIZARDS on paper (S/p19/units/screens-wizards). Next, as one ends: 12a's pages B3 with nv8y23w3r; notices of the lower layers once Arch has parted the packages.
+- 02:25 ARCH: 1256 = notices unit 11, 1257 = build of 12a, 1258 = unit 10 part 4; next free 1259, asked of Arch. NOTICES OURS: found/rule-questions, found/jurisdictions, tool/case-checker; slice/ every case-*, publication, review-copies, success-records, norm-answers, determinations, breach-effects, escalation, action, action-keeping, action-dates, filings; ui/action, case, published, matter, wizards. All others Port B's. Arch's: found/ai-gate, fleet/agent, fleet/ai-tester, dist/ai-*. Tell Arch each merge with the entries to fold, and a needless run in one line.
+- 02:33 next free item 1260 (1259 = Arch, a ruling of Bob's on AI models).
+- WIZARDS DRAWN (units/screens-wizards ground.md, design.md). Order: joint lands; A (shell additions, scripts, guide, Wizards page, ids in app/plane) beside P (plan screen in ui/matter); B (team's own wizards); C (five plan wizards). Before A: design read blind. For Arch at landing: 1zf3sf's acts, 8y34bx 316 chars, ketccy after the beta. "For the team / As myself" on Start and send not found: look.
+- P STARTED: claude/ui-plans ON claude/ui-action, worktree /home/user/ui-plans.
+- br-names READ (2nd) at 15bbb103b: real leaks mended; 7 commits unread; THIRD READER STARTED. For Bob (body.md): surname alone only warns; no program holds a title to a source or a day; an edition after one that named can't switch to the title.
+- 12a beneath the pages DONE at 71d9e072a (ui-action d13563eaa and main in; ndc21mhmk built; a conclusion contradicted two levels beneath mended). STARTED: worker reads 8bb4c4d10, 061b58509, bd9f77ae9, then draws B3 and nv8y23w3r. For Bob: body.md 11 to 13.
+- 03:00 next free item 1261 (1260 = Arch).
+- 03:03 br-names READ (3rd) fc3bdf9ce, main in: name matching written anew as ONE RULE (inside.ts). FOURTH READER STARTED (35e405a3a, fc3bdf9ce; the two 'who must act' lines of canon merged --dry-run).
+- PLAN SCREEN part 1 WRITTEN (claude/ui-plans ee173cb32, unread). STARTED: part 2 (reads part 1 first). Owed: ui/question's link (Port B's package; owed/ui-plans.md): tell Port B #16. For Arch: ui/matter implements mfsxfm.
+- 12a PAGES WRITTEN caad8b4ef (nv8y23w3r met). READER STARTED (27f2184af, 125bdb55c, caad8b4ef; and taking back a mistaken No).
+- DECIDED: units 11 + 12a + names land as ONE joint (claude/br-12a with claude/br-names merged in) after ui-action, one run a package; items 1256, 1257, 1258 in one description. Then 12b (split slice/case-document first).
+- 14b (page with agreeToCase / withholdAgreement) is what lets several owners publish: by plan after 12b and 13.
+- 03:13 br-names READ (4th), not clean; mended 474d78e14, c85ba7445, 8b4b7b802. FIFTH READER STARTED: rule by shape; ends with the small once files. Lander told of act-named.md line 72.
+- 12a's pages READ, two serious mended (eb652f75d); SECOND READER STARTED (ffed228c0, 5150661ab, eb652f75d). Owed to Port B: ui/question shows not who else said what.
+- 03:27 PORT B #16 = session_012hdw2UhKGLR6eqitpZgtGS. AGREED BY MESSAGE: its screens (sm-b15-joint-ui) land first; the joint takes them in before edge/words and ui/ run. TELL IT when the joint is on main (1252, 1254).
+- 03:35 br-names READ (5th) 28529b745: rule in two sentences, 8 small files passed by once. STARTED: a reader holds the code to the rule (limits are listed, not widened), then builds claude/br-joint-36 = br-12a (with 11) + br-names, one list of runs in units/br-joint-36.
+- For Bob from names (body.md): once a name is kept inside, only an owner may list somebody whose name shares a word; an organization's label with the whole name can't be reworded.
+- PLAN SCREEN part 2 WRITTEN d66334d34 (its two small files passed). BLIND READER STARTED. Next free worker: wizards part A (design read blind first).
+- 03:32 PORT B: its screens are 1294; merge REFUSED by its permission check, it asked Bob; NOT to be merged by me. Joint no longer waits for it (lander told).
+- 03:34 12a READ TO THE END: 6a95ea206 (read by me, sound). br-joint-36 takes it in at its end.
+- WIZARDS part A STARTED: claude/ui-wizards ON claude/ui-plans, worktree ui-wizards. Running now: lander (joint), joiner (br-joint-36), plan reader, wizards A.
+- 03:36 PORT B: nnbgwg4fx, n82xza9xd added to the joint's ids.txt (its gate meets them). It builds the read of nzaxfgg19 in substrate/organisations; OUR isTurned in slice/case-checks uses it AFTER the joint is in. NOT MET, ours: n7wa04dfy (slice/action src/stated.ts:155), nrt61pq9r (ui/matter src/standing.ts:284): both hy2tqr, another team's case named with edition and stake: next unit of actions' notices.
+- 03:41 PLAN SCREEN READ d08f85235; NEEDLESS RUN: test/plan, test/plan-laid ran twice (told Arch and Bob). STARTED: reader of d08f85235 with notices n0b0rxd7m, nrt61pq9r, nmc8rysr5. Asked Arch numbers for the plan screen and the wizards.
+- 03:42 ARCH: 1262 = plan screen, 1263 = wizards; next free 1264. 1261 = PORT B's: who is shown the free words of an AI's proposal; rule in kernel/work, some twenty packages, some ours: DON'T mend it in ours, they agree it with us.
+- ny66qm0q0 (ui/case, preselected answer) given to the joiner of br-joint-36. OPEN, ours: nsf5b1t4j (slice/determinations src/acting.ts:160, 302-309: nothing says that a thing that can't be named is missing).
+- JOINT: 13 of 31 passed; slice/case-checks once FAILED 03:37; lander finds the cause.
+- 03:46 JOINT: slice/case-checks' once passes after e0ca36cad (a made-up act in a test lacked details); its check runs.
+- For isTurned (slice/case-checks, nzaxfgg19), AFTER the joint and Port B's low joint PR (claude/sm-b16-offices 0e7066aa6): officesReadAlikeSince(organisations, office, act): isTurned = [body, ...above].some((one) => officesReadAlikeSince(given.organisations, one, officeAct).length > 0), pins.officeAct handed in, don't filter by `from`. Look too: an office of `from` parted and staying so isn't caught (compare `from` with officesReadAlike).
+- nv8y23w3r's sentence (home-copy-followed-do) changed by the joiner: cover the whole table, column or page.
+- 03:50 PORT B: for isTurned also from.some((one) => readings(one).length > 1). nc7049k92 (kernel/credentials) words GIVEN TO THE JOINER for br-joint-36.
+- 03:57 PORT B: n98e54kzd: it draws the read of substrate/norms (days in between); UPPER HALF OURS: slice/norm-answers, slice/determinations src/forces.ts:34; it sends the form first. nebxk0z4n (edge/words screens.ts:12860 "An owner prepares the case and signs it") -> br-joint-36. FLAWS in our packages in no branch: ny98cshqq (case-checks; ALSO into br-joint-36, by a worker once the joiner ends), nn6p5zymg = 12b, n7jbxzpjs = unit 15.
+- Contract notices of ours in no ids.txt: nejpv96sn (action-keeping), n3sc9h6sa, nev2dsfch (case-checks), natt9wj3h (success-records), nk0a9na2m, n9g671c8d (ui/case): the same worker answers them (12a likely meets most).
+- 04:0x WIZARDS part A WRITTEN (claude/ui-wizards; a3d291a09, dff1bd929; all 21; item 1263). BLIND READER STARTED. Then part B (a team's own: record, revise, copy, share) on top. Owed: Set up's first 4 steps with the installer.
+- 04:02 claude/br-joint-36 PUT TOGETHER at 19b59ca0f (units 11, 12a, 10-4; 48 ids; units/br-joint-36). STARTED: reader of its commits, who adds ny98cshqq, nebxk0z4n, no prefilled address/office, and six contract notices. Then a reader of THOSE; then runs after the joint is on main.
+- 04:08 PLAN SCREEN READ TO THE END (8e0200f38 and fa9a3c3cf read by me, sound; joint e0ca36cad merged in 14af89ccb): ready to land after the joint, with the wizards; nrt61pq9r met; test/plan-kept, plan, plan-laid by once first.
+- STARTED 12b ON PAPER (units/br-12b: split of slice/case-document, design, questions). Running: lander, reader of joint 36, reader of wizards, 12b paper.
+- 04:07 FLAW IN THE JOINT found by Port B, true by my reading: slice/determinations boundBy pins `days`. Lander told to stop that check, mend, look at every other pin, go on.
+- n98e54kzd, form of the read (substrate/norms): inForceTurns(norms, ctx, {norm, path}) -> {days}; hand to daysToAsk(span, [...leads, turns]); ask on each; differing days = undetermined; never keep or show a day or how many. Ours: norm-answers, success-records src/rests.ts, determinations src/forces.ts. Notes on claude/port-b16-scratch, units/b16-norm-days/paper-read.md, not saved there yet at 04:08: fetch again. Two more flaws raised on slice/norm-answers (a portion's repeal lost where the answer names a version that doesn't count; an override by a policy that doesn't bind the office still displaces). ONE UNIT: "in force on every day", after the joint.
+- 04:07 ARCH: next free item 1267; the unit 'in force on every day' (n98e54kzd, upper half) goes BEFORE the case's other notices (12b, 13).
+- 04:12 12b ON PAPER (units/br-12b): new package slice/case-words (split of case-document), parts 1, 2a, 2b, 3; closes 22 with nn6p5zymg; 12b, 13 (and 15) land from ONE branch if ready within days. Nothing is Bob's; three readings to tell him. NEXT for a free slot: 12b part 1 on br-joint-36.
+- WIZARDS A READ (4435dca15, unread). STARTED: part B (reads it first), claude/ui-wizards.
+- STARTED: 'in force on every day' claude/br-every-day ON ui-action, takes claude/sm-b16-norm-days in. Item number still to ask.
+- 04:13 next free item 1268 (1267 = Arch, a ruling of Bob's); asked 1268 for br-every-day.
+- 1268 = br-every-day (Arch); next free 1269.
+- 04:14 JOINT 36 at 55ef1de7d: read, ny98cshqq built (accounts and observations held to a basis), 55 ids. STARTED: a reader of 954302d09, 07377ebe6, 55ef1de7d, who then writes 12b PART 1 on claude/br-12b (new package slice/case-words). natt9wj3h stays open (6c).
+- For Bob, joint 36: an observation counts as a place that names someone (277yj4); a basis by name or by title is enough.
+- 04:17 PORT B 1264 (found/redaction): followed also holds covered telephone numbers; ui/case's words by owed/br-1264.md on claude/sm-b16-redaction: LANDER OF JOINT 36 looks at 'these addresses'.
+- 04:22 JOINT: days mended 27b1617a8 (determinations; success-records seals what it keeps of an act): read by me, sound. PORT B 1266 (repeal of 5 reaches 5(a)) needs our filter in success-records src/rests.ts:112: given to br-every-day's worker; TELL PORT B when on main.
+- 04:30 WIZARDS part B WRITTEN 3f0aa7c2c. BLIND READER STARTED; he makes one landing list for plan screen + wizards (1262, 1263): one pull request after the joint.
+- 04:35 1268 WRITTEN claude/br-every-day 316ea29e0; BLIND READER STARTED. n98e54kzd stays open till Port B's norm-binding part. PORT B asked: portionRelation's branch, turns.test.ts passed?, its notice 1 (whole rule with a repealed portion).
+- 04:36 PORT B: sm-b16-norm-days still moves (1266 step 1, portionRelation in found/passages); it NAMES THE COMMIT; theirs lands FIRST, then 1268 with it taken in. So 1268's runs wait. Whole rule with a repealed portion: theirs (nh6e832yy).
+- 04:39 JOINT 36 READ TO THE END at 53c6e2629 (196a8321b, 53c6e2629 read by me): waits for the joint on main, then runs (units/br-joint-36/left.md).
+- 12b PART 1 WRITTEN claude/br-12b b488fe7e8 (unread). STARTED: part 2a (2b if room). Asked Arch: canon entry for slice/case-words, a number for 12b.
+- 1269 = notices unit 12b; next free 1270; Arch sends the key of slice/case-words' entry by about 05:10.
+- 04:40 1268 READ, feecc8231 unread (also ui/matter, edge/words); next reading only WITH Port B's named commit (norm-binding days), then runs. Port B told of the gap between two imposing laws.
+- STARTED: a sorter of our open notices (units/notices/sorted-35.md).
+- slice/case-words = jy9404 (canon), told to 12b's worker.
+- 04:48 WIZARDS + PLAN SCREEN READ TO THE END at 350e4769f (438bcea16 read by me, sound): one pull request after the joint, by units/screens-wizards/landing.md, body-both.md, ids-both.txt (NOT the wizards' ids.txt: canon keys).
+- STARTED: LANDER OF JOINT 36 (lower packages now, edge/words and ui after the joint is on main).
+- 04:52 NOTICES SORTED (units/notices/sorted-35.md): 238 open; 110 in hand; 44 met (20 CLOSED now, 24 as joint/joint 36 merge: met-35.txt); 34 case units; 32 wait; LEFT: n7wa04dfy + 17 of rebuild 12a's action half (asked Arch for its place and 1270). natt9wj3h, n98e54kzd stay OPEN.
+- 1270 = claim and override out (br-claim-out ON ui-wizards), with n7wa04dfy; Arch agreed 04:47; next free 1271. The line in slice/plans to be agreed with Port B.
+- Port B agrees (04:48): 1270 changes CLAIMING in slice/plans and the test worlds of counsel-packets, plan-replies itself; tell it if a case of plans turns round.
+- 12b PART 2a WRITTEN fd1c70967 (jy9404 in). STARTED part 2b (reads 1 and 2a first). Then part 3 (pages), two blind readers.
+- 04:50 PORT B: 1266 step 1 + portionRelation at 3a6e9695b on sm-b16-norm-days, being read: WAIT for its word on the final commit, then: take it into br-every-day, use portionRelation in the filters (success-records, determinations), last reading, runs. It changes a little in ui/matter (a law moved as a whole links to the rule's page). nhqchj493's joined part on a rule asked whole = nh6e832yy, theirs.
+- 04:54 1294 (Port B's screens) ON MAIN 02641c9d7; joint's lander takes it in before edge/words. ntky5p503, n43c6npn9 may be doable now (ui/projects).
+- 04:56 1264: 'may still show', 'table or page' (not column): given to joint 36's lander.
+- 05:01 PORT B: FINAL 9b2bcfc1e of sm-b16-norm-days, sound; lands with claude/sm-b16-joint-low, BEFORE ours. NEXT FREE SLOT: 1268: take it in, portionRelation in both filters, read feecc8231, last reading.
+- 05:02 ARCH: I'm at 42%: BEGIN NO NEW UNIT; land the joint, joint 36 if it fits; hand over by 50%, start Port #36 (depth 30) myself. Order for #36: the joints; plan screen + wizards; 1268 and 1270; then the case's notices by subject (12b, 13, 14b, 15, 6c; units/notices/sorted-35.md). Next free item 1271. Arch #34 follows #33 at about the same time (ARCH-HANDOFF.md).
+- FREE SLOT NEXT = the HANDOVER drafter (claude/p35-handoff), not 1268.
+- JOINT: slice/case-signing check FAILED 1 at 04:59; cause sought.
+- 05:06 1270 WRITTEN claude/br-claim-out ac6c9de755 (8 commits unread; conflicts with main through ui-wizards: join main THERE first; blind reading; runs; ids.txt 18). Changed beyond Port B's leave: saidByAction in slice/counsel-packets src/accusing.ts and a phrase of its contract: TELL PORT B.
+- HANDOVER DRAFTER STARTED (claude/p35-handoff).
+- 05:14 PORT B: 1270's two edits in counsel-packets are fine, IF saidByAction still finds every accusing word it found in what is left of an action (1270's blind reader checks). norm-binding's part (for n98e54kzd) starts once the joint is on main, by Port B #17. Its low joint waits for a reading, then for Bob's word on the merge (its permission check).
+- 05:20 HANDOVER DRAFTED claude/p35-handoff 4b0efaa836 (3 LAST STATE rows are mine). nsf5b1t4j taken out of the joint's ids (not met). n98e54kzd goes under Holds on publishing. ids of met-35 / ids-both saved as .md.
+- 05:21 ARCH: ui/case says one constant sentence for each PDF copy (line ends still show the length): given to joint 36's lander.
+- 05:31 PORT B #16 STOPS; PORT B #17 follows (list_sessions). 1298 = its low joint PR, ci running, waits for BOB'S WORD on the merge: don't merge it. 1268 lands after 1298. 1252, 1254 after our joint: tell Port B #17 (or Arch). Key of the PDF sentence: screen.document.copy-line-ends (given to lander 36).
+- JOINT at ui/published, ui/case; edge/words passed.
+- 05:35 PORT B #17 = session_012hdw2SyeiPDhzh9xSavtvd. TELL IT when the joint is on main (1252, 1254, norm-binding). It lands 1298 itself.
+- JOINT: ui/published passed; ui/action once FAILED 05:33, cause sought.
+- 05:36 next free item 1272 (1271 taken).
+- 05:41 JOINT 36 STOPPED: it lacked six commits of unit 11 (br-12a took br-held-to-evidence in at 4299ce6291). MY FAULT TOO: I said 12a held 11 whole, unchecked. Its lander merges them, mends, runs nothing; then a NEW READER of the joined result; then runs: case-document, case-judging and what rests on them AGAIN (needless first runs: told Arch, Bob). LESSON: before a joint runs, `git log --no-merges joint..origin/<each branch>` must be empty.
+- 05:43 12b PART 2b WRITTEN 55faff4a61 (9c8b76d65a, fc867a4781, 8adc307736 and two merges unread). LEFT: part 3 (pages), two blind readers; it lacks joint 36's unit-11 merge.
+- 05:42 n9405thrp is PORT B's (by my yes).
+- 05:44 ARCH #34 = session_012hdw2Sf52Lvkce4sF4GqML (Arch #33 stopped). 1272, 1273 Port B's; next free 1274. Tell it the joint's merge and Port #36's id.
+- 05:46 JOINT 36 at 50390c7536: unit 11 whole now, nothing of its branches missing; EVERY pass on it is void (case-document, case-judging ran for nothing; case-document's first check once more by order). STARTED: new blind reader of the joined result. Then all of left.md's list.
+- 05:52 PORT B #17: 1261 step 2 lands after our joint; it mends ui/case test/case.test.ts:193 itself (no objection); raises a notice with the like places in ui/action, ui/case, ui/matter: OURS, needed only before a real AI works for a team. JOINT: 28 of 31, ui/projects failed, being looked at.
+- 05:52 1298 ON MAIN 4e4eacbbf (inForceTurns, movedBy, portionRelation, officesReadAlikeSince, copy-line-ends): 1268 can go on; nzaxfgg19 (isTurned) can be done.
+- 05:58 JOINT 36 READ JOINED: 07ed0618df (specification mended: it had differed from the program; contract comments; two sentences), read by nobody else. Not checked: decision 7 of part 2, reading 6 of part 3, decisions 14-16, cases above slice/case-checks. THEN all runs. For Bob: reading 11: "Grant" passes untold where the paper has "the grant".
+- 05:58 ARCH #34: ours, before the walk, when next open: npfx2etvf (slice/case-drafts), n623vknvb (ui/case): who may read an AI's own words (1261). Next free item 1275.
+- 05:59 BOB, typed to me: "Your context is 50%. Present a prompt and prepare to refresh." So HE gets the prompt and starts #36; I start none.

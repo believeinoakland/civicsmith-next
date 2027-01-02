@@ -1,0 +1,24 @@
+(node:19409) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-provision-out
+> node --no-warnings tools/build-cache/src/cli.ts once test/limits.test.ts
+
+▶ limits.cases.ts
+  ✔ a target that another rule displaced for the body, or may have, is told neither met nor not met, and one made before that isn't accepted (1370.261401ms)
+  ✔ nothing is measured against a portion that is withdrawn, and one that was says no more that a duty of it was met, until it is entered again (1131.159229ms)
+  ✔ what a rule limited to a project displaces is told to that project alone, and whoever can't see it reads what they read before (686.127721ms)
+  ✔ one made before another rule displaced its target is stale from the next pass, to whoever sees that rule (1763.426942ms)
+  ✔ one that met a duty says so no more once its rule may not have stood, to whoever sees why, and one that didn't still doesn't (3016.424568ms)
+  ✔ a target of a policy that began within the period is told neither met nor not met for all of it, and is for the time since (639.639135ms)
+  ✔ a target of a policy in whose place another was declared from its first day is told with the doubt, and that of the other as it is (648.910725ms)
+✔ limits.cases.ts (10280.117075ms)
+ℹ tests 8
+ℹ suites 0
+ℹ pass 8
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 10643.403915
+ran and passed: packages/substrate/analysis/test/limits.test.ts

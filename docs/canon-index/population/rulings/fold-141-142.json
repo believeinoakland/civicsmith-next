@@ -1,9 +1,0 @@
-{"reason": "Bob's answers to two wave 2 challenges, as recommended (harvest map §6 items 141-142).",
- "source": "docs/harvest/HARVEST-MAP.md §6 items 141-142",
- "ops": [
-  {"op": "retire", "key": "vhkcwf", "note": "Bob kept the earlier side (item 141): only a hunch the case leans on holds its publication, as h3n85m says; the Publication draft's 'every hunch' is not adopted."},
-  {"op": "source", "key": "h3n85m", "document": "docs/harvest/HARVEST-MAP.md", "locator": "§6 item 141"},
-  {"op": "source", "key": "h3n85m", "document": "docs/specs/13-publication-and-import.md", "locator": "rule 27 (superseded)"},
-  {"op": "edit", "key": "y830vm", "body": "Beyond membership, an administrator may: adopt a bias set for the team; declare, revise or retire the team's aspiration; enable a file safety tool; choose whether members are told about court orders; grant translation of a language to named members; pause and resume unattended fetching; resolve a To-do, or decide a task, whose subject they may see, and receive a task no owner can; set the team's display name and logo, record the team's web domain, and list the team in civicsmith.org's list of teams; choose the release an update installs; clear an AI account stopped for a credits charge, and switch off re-testing they pay for; record a pattern's false-alarm rate. Nothing else is an administrator's.", "note": "Bob accepted the later side (item 142): recording the team's web domain is an administrator's act, beside the display name and logo."},
-  {"op": "source", "key": "y830vm", "document": "docs/harvest/HARVEST-MAP.md", "locator": "§6 item 142"}
- ]}

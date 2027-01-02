@@ -1,0 +1,20 @@
+(node:23302) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-14b
+> node --no-warnings tools/build-cache/src/cli.ts once test/left-out.test.ts
+
+▶ left-out.cases.ts
+  ✔ a case names what was connected against its claim and what was set aside, though withdrawn since, and stands no more once either moves or goes (5770.262486ms)
+  ✔ a conclusion that something left out contradicts is refused to its owners, and so is one that rests on it, until the conflict is resolved (8930.69453ms)
+  ✔ of what isn't open to all the project a case says nothing, whoever prepares it, and of what may not be named only that something was left out (4774.241508ms)
+✔ left-out.cases.ts (21777.004698ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 22125.282639
+ran and passed: packages/slice/case-checks/test/left-out.test.ts

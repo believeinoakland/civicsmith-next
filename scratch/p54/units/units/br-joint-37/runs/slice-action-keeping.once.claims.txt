@@ -1,0 +1,25 @@
+(node:13211) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-joint-37
+> node --no-warnings tools/build-cache/src/cli.ts once test/claims.test.ts
+
+▶ claims.cases.ts
+  ✔ what an action rests on says whether it finds a breach, and has moved once that fell (5017.269569ms)
+  ✔ where a norm may not be told of, whether there is a breach is not told, but that something is withheld (4808.935465ms)
+  ✔ a statement stands while the determination reads as it gave, and tells who may not see the norm nothing (5011.92898ms)
+  ✔ of a statement that rests on a paper withheld from a reader they learn neither the outcome nor how it stands (4704.970483ms)
+  ✔ whoever is shown a determination that an action rests on is told what went of what it was worked out from (5499.291595ms)
+  ✔ what a kind that thanks is for (7683.018593ms)
+  ✔ an act that the office undid is thanked for as undone, by the part of the rule, and never as a rule followed (5228.302206ms)
+  ✔ a breach cured by a later act is thanked for by that act's determination, once, with the part of the rule that was followed (16280.024134ms)
+✔ claims.cases.ts (57750.2562ms)
+ℹ tests 9
+ℹ suites 0
+ℹ pass 9
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 58174.673252
+ran and passed: packages/slice/action-keeping/test/claims.test.ts

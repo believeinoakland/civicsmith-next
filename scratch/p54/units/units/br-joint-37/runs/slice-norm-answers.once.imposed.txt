@@ -1,0 +1,18 @@
+(node:32658) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-joint-37
+> node --no-warnings tools/build-cache/src/cli.ts once test/imposed.test.ts
+
+▶ imposed.cases.ts
+  ✔ a law that only a paper of another project says was in force imposes nothing here, nor is the office told to be free of it (3817.270773ms)
+✔ imposed.cases.ts (7431.022503ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 7966.599606
+ran and passed: packages/slice/norm-answers/test/imposed.test.ts

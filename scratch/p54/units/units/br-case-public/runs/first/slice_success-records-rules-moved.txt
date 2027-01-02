@@ -1,0 +1,40 @@
+(node:26312) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-case-public
+> node --no-warnings tools/build-cache/src/cli.ts once test/rules-moved.test.ts
+
+▶ rules-moved.cases.ts
+  ✖ what moved of a case's rule and outcomes is told by what it is and of which determination (13716.472036ms)
+✖ rules-moved.cases.ts (15579.689625ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 0
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 15924.736183
+
+✖ failing tests:
+
+test at ../../../tools/workers-test/suite.ts:124:17
+✖ what moved of a case's rule and outcomes is told by what it is and of which determination (13716.472036ms)
+  Error [AssertionError]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+  + [ [ 'same_act DETR-2026-l39paq28808qi2vw', 'worked_out DETR-2026-l39paq28808qi2vw' ],
+  +   [] ]
+  - [ [ 'same_act DETR-2026-l39paq28808qi2vw' ], [] ]
+      at test/workers/rules-moved.cases.ts:41:12
+      at ../../../tools/workers-test/cases.ts:36:9 {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    operator: 'deepStrictEqual',
+    diff: 'simple',
+    durableObjectId: '6cb4d2ef9a165367db13bf6826a3c82c7c1d06819193d40426ca04f55ea7ac1a',
+    remote: true,
+    [cause]: undefined
+  }
+FAILED: packages/slice/success-records/test/rules-moved.test.ts
+ ELIFECYCLE  Command failed with exit code 1.

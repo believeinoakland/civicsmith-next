@@ -1,0 +1,40 @@
+(node:6474) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-joint-36
+> node --no-warnings tools/build-cache/src/cli.ts once test/evidence.test.ts
+
+✔ each cite of a case holds what the document states of it and nothing further (50.584541ms)
+✔ a material holds the day it was relied on with nothing outside the team to vouch for it (0.617627ms)
+✔ a calculation holds how many rows a step left out of the periods asked for, as its page prints it (1.370211ms)
+✖ a calculation holds its result and what is printed with it, and no note of how it was worked out (1.715893ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 3
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1589.628122
+
+✖ failing tests:
+
+test at test/evidence.test.ts:176:1
+✖ a calculation holds its result and what is printed with it, and no note of how it was worked out (1.715893ms)
+  AssertionError [ERR_ASSERTION]: All 40 berths
+      at TestContext.<anonymous> (file:///home/user/br-joint-36/packages/slice/case-document/test/evidence.test.ts:198:12)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1047:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+      at Test.postRun (node:internal/test_runner/test:1173:19)
+      at Test.run (node:internal/test_runner/test:1101:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:744:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+FAILED: packages/slice/case-document/test/evidence.test.ts
+ ELIFECYCLE  Command failed with exit code 1.

@@ -1,0 +1,1 @@
+const ann=await who("ann"); await ann.go(C2); await slow(ann); await cut(ann,"You see no rule","WHAT THIS CASE SAYS",500); await vis(ann,/^Put it in/); await slow(ann,3000); await ann.go(C2); await slow(ann); await cut(ann,"Signing ·","WHAT THIS CASE SAYS",5000); say(await ann.shot("19-rule2"));

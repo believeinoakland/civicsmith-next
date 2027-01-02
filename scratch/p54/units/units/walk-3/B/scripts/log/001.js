@@ -1,0 +1,1 @@
+const ann=await who("ann"); await ann.go("/app/project/"+P); await links(ann,/action|plan|matter|send|letter|hold/i); await ann.go(M); await links(ann,/action|letter|send|escalat/i); await ann.go("/app/send"); await main(ann,"",1200); await ann.go("/app/start-action/"+P); await main(ann,"",3000); await fields(ann,"",3500);

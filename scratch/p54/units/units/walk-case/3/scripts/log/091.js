@@ -1,0 +1,1 @@
+for(const n of ["gil","cleo"]){ const g=await who(n); await g.go(AD); await unlock(g); say("==",n); await main(g,null,2600); for(const id of ["DFIL-2027-93k91sir4jimyt4p","DFIL-2027-9xyvzlzzqjr7oo3u"]){await g.go("/app/docket/"+id); await main(g,null,900);} await g.go("/app/litigation-hold/"+P); await main(g,null,200); await inq2(g,["decking","docket","threat","response"]);}

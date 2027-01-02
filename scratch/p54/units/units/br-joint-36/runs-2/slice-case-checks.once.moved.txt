@@ -1,0 +1,30 @@
+(node:10850) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-joint-36
+> node --no-warnings tools/build-cache/src/cli.ts once test/moved.test.ts
+
+▶ moved.cases.ts
+  ✔ each thing done to what a case states is told as its cause, and nothing is where nothing was done (7563.301553ms)
+  ✔ a prepared case that carries a document whole is void once a standard that is sold is declared from it, and not by one declared elsewhere (5229.571672ms)
+  ✔ a conflict on what stood in a letter's old file is told of the finding whose leg cites it there (5674.631818ms)
+  ✔ what was served at the address of a standard that is sold is held to its passages and called no standard, once what held that is expunged too (3411.82696ms)
+  ✔ a prepared case is void once a standard that is sold comes in again from the address of a document it carries whole (4502.115536ms)
+  ✔ another case with its finding, a deletion, a removal and a change of who may prepare it are told as their causes (5745.000466ms)
+  ✔ what a package above can't tell of is told as untold and as no cause, until judging the case settles it (5342.80003ms)
+  ✔ a case is void once a person it names is known, or it is a member's own matter, and not by what was so before it (5653.013608ms)
+  ✔ another version of its question removed for good is nothing to a case, and the version it states is gone (3966.356226ms)
+  ✔ a document deleted from the edition before voids no next edition that does without it (4154.152683ms)
+  ✔ a reader's comment and a register's row removed for good are told as gone, and end a case made from its draft's words (5704.587765ms)
+  ✔ a case is void once a fact it calls material, or an office's address in its words, is taken back in its draft (9054.937929ms)
+  ✔ the last look finds nothing in a case as it was composed, and each thing moved since as the fault of its check (5911.208065ms)
+✔ moved.cases.ts (74509.992804ms)
+ℹ tests 14
+ℹ suites 0
+ℹ pass 14
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 74908.914125
+ran and passed: packages/slice/case-checks/test/moved.test.ts

@@ -1,0 +1,3 @@
+const ann=await who("ann"); await ann.go(C); await slow(ann); await open(ann,"Add to it"); await open(ann,"Say what this rule leaves open"); await cut(ann,"Say what this rule leaves open","Take out",1600); await main(ann,"Add to it",1200); 
+const s=ann.page.locator("main summary").filter({hasText:/^Add to it/}); say(await s.count()); for(let i=0;i<await s.count();i++) say(i, await s.nth(i).evaluate(x=>{let d=x.parentElement;let q=d.closest('section')??d.parentElement;return q.innerText.slice(0,40)}));
+await s.nth(1).click(); await ann.quiet(); say(flat(await s.nth(1).evaluate(x=>x.parentElement.innerText)).slice(0,1500)); say(await ann.shot("13-add"));

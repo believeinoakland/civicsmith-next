@@ -1,0 +1,30 @@
+(node:20020) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-joint-36
+> node --no-warnings tools/build-cache/src/cli.ts once test/ceremony.test.ts
+
+✔ where the check or the signing was overtaken the checks are run again, and what the docket settles leads there (6.698578ms)
+✔ an observation is no document of the case (1.802304ms)
+✔ of a photo that was public the Photos step says why nothing is asked, and of any other it asks both things (3.025554ms)
+✔ what only a reader can judge names what is to be read (1.44713ms)
+✔ what rests on what is left is named, with the letter it was read in (11.993262ms)
+✔ a hunch nobody cleared is told before all else that refuses the case, and then the case can't be prepared (1.468817ms)
+✔ a missing key is told before the first step, with making one here, and one kept elsewhere is told as that (4.017392ms)
+✔ a member who is no owner is offered to ask one, and nothing that prepares or signs (0.5671ms)
+✔ a case nothing stands against is prepared by its owner's word on their ties, and is signed only once it is held (0.8979ms)
+✔ a held case shows each text the key signs and the last warning before it is signed (1.9662ms)
+✔ a prepared case that holds no more, that can't be told or that is another owner's isn't offered for signing (6.205755ms)
+✔ a signed case that is still being published is gone on with by whoever signed it, and stopped by any owner (1.819257ms)
+✔ a stopped signing says why, by what had changed and what failed; a published one leads to its public page (1.54914ms)
+✔ where the case opens the project's thinking, only what was stamped before it was read can be judged (1.764755ms)
+✔ the prepared text says what the case states of each rule, to every member, and the warnings go to the owners alone (3.453901ms)
+ℹ tests 15
+ℹ suites 0
+ℹ pass 15
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 511.282709
+ran and passed: packages/ui/case/test/ceremony.test.ts

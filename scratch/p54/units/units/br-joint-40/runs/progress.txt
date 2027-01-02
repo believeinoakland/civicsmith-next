@@ -1,0 +1,64 @@
+16:43:42 slice/docket-inbox once free-words passed
+16:43:44 slice/steps once free-words passed
+16:44:16 slice/understanding once kept passed
+16:44:53 slice/understanding once free-words passed
+16:45:30 slice/docket-inbox once docket-inbox passed
+16:45:53 slice/project-stances once kept passed
+16:46:40 slice/case-checks once left-out passed
+16:47:05 slice/case-checks once told-aside passed
+16:48:19 slice/case-preparation once agreeing passed
+16:48:45 slice/determinations once free-words passed
+16:49:05 slice/action once kept passed
+16:50:05 slice/action-dates once free-words passed
+16:50:33 slice/filings once free-words passed
+16:50:55 slice/plans once kept passed
+16:51:11 ui/subjects once subjects passed
+16:51:11 found/civil-time begins
+16:51:59 found/civil-time check passed
+16:51:59 slice/guides begins
+16:51:59 substrate/calendar begins
+16:52:39 slice/guides check passed
+16:52:39 slice/standing-acts begins
+16:53:25 slice/standing-acts check passed
+16:53:25 slice/publication begins
+16:53:38 substrate/calendar check passed
+16:53:38 substrate/obligation-forms begins
+16:54:25 substrate/obligation-forms check passed
+16:54:25 substrate/obligations begins
+16:54:41 slice/publication check passed
+16:54:41 slice/question-keeping begins
+16:55:26 slice/question-keeping check passed
+16:55:26 slice/inquiry begins
+16:56:16 slice/inquiry check passed
+16:56:16 slice/sweeps begins
+16:57:41 slice/sweeps check passed
+16:57:41 slice/following begins
+16:59:20 slice/following check passed
+16:59:31 substrate/obligations check passed
+16:59:31 slice/question-reading begins
+17:01:01 slice/question-reading check passed
+17:01:01 slice/citing begins
+17:03:14 slice/citing check passed
+17:03:14 slice/steps begins
+17:03:14 slice/case-drafts begins
+17:07:16 slice/case-drafts check passed
+17:07:16 slice/review-copies begins
+17:07:56 slice/steps check passed
+17:07:56 slice/understanding begins
+17:09:52 slice/understanding check passed
+17:09:52 slice/docket-inbox begins
+17:10:35 slice/docket-inbox check passed
+17:10:35 slice/project-stances begins
+17:11:10 slice/review-copies check passed
+17:13:52 slice/project-stances check passed
+17:13:52 slice/case-check-forms begins
+17:14:30 slice/case-check-forms check passed
+17:14:30 slice/case-checks begins
+17:24:07 slice/case-checks check passed
+17:24:07 slice/case-preparation begins
+17:26:36 slice/case-preparation check passed
+17:26:36 slice/determinations begins
+17:31:22 slice/determinations check passed
+17:31:22 slice/action-keeping begins
+17:33:12 slice/action-keeping check passed
+17:33:12 slice/action begins

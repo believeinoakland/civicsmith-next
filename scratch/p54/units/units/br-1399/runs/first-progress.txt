@@ -1,0 +1,27 @@
+22:41:39 slice/case-judging counts-said passed
+22:41:57 slice/case-judging sentence-seems passed
+22:42:06 substrate/like-cases declared passed
+22:42:28 slice/docket-signing outcome-stated passed
+22:42:56 slice/docket-signing said-each-way passed
+22:43:41 slice/norm-answers outcome-fell passed
+22:44:24 slice/norm-answers outcome-gone passed
+22:45:11 slice/case-checks joined-since FAILED 1
+22:45:11 stopped
+22:48:04 slice/case-checks joined-since passed
+22:49:12 slice/case-checks people-list passed
+22:50:04 slice/case-checks people-untold FAILED 1
+22:50:04 stopped
+22:52:59 slice/case-checks people-untold passed
+22:53:45 slice/determinations papers-gone passed
+22:56:46 slice/success-records outcome-removed passed
+22:58:23 slice/success-records rules-over passed
+22:58:58 slice/filing-facts people-counts passed
+22:59:29 slice/filing-facts uncited passed
+23:00:39 slice/filings looked-again passed
+23:01:50 slice/filings looked-unknowing passed
+23:03:34 slice/filings moved-and-spared passed
+23:04:14 slice/filings opinion passed
+23:05:04 slice/filings people-counts passed
+23:06:14 slice/filings quoted-again passed
+23:07:07 slice/filings quoted-sent passed
+23:08:46 slice/filings quoted-short passed (read from its log; the runner was ended)

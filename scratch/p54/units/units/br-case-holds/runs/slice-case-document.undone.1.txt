@@ -1,0 +1,19 @@
+(node:9150) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-case-holds
+> node --no-warnings tools/build-cache/src/cli.ts once test/undone.test.ts
+
+✔ an act undone is read back whole, and told by its document of that day with the words that show both (26.617175ms)
+✔ without its document's words or their day, or with another field, it is refused by its place (22.683474ms)
+✔ a sentence may rest on what the document says of the undoing, but on nothing that a machine alone read there (3.863494ms)
+✔ the day on which a member recorded a later act or a harm put right is told as that, and not as the day of either (6.782509ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 880.234855
+ran and passed: packages/slice/case-document/test/undone.test.ts

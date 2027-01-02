@@ -1,0 +1,17 @@
+(node:6954) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-p1-u7
+> node --no-warnings tools/build-cache/src/cli.ts once test/docket-word.test.ts
+
+✔ whoever says that anybody can get a document is asked where, and what of a home stands in it, and neither is presumed (4.793459ms)
+✔ an owner reads who said that anybody can get it, and what was said of homes in it, or that nobody said that yet (2.026065ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1507.037662
+ran and passed: packages/ui/case/test/docket-word.test.ts

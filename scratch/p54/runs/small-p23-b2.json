@@ -1,0 +1,31 @@
+{
+ "plan": "the small units of the handoff's order of work: flaws found on main are mended at once, and nothing lands over a fault beneath it (rulings 481, 525, 531 and 533).",
+ "scratch": "/tmp/claude-0/s/176718746820/scratchpad/p19/small-p23-b2",
+ "trailer": "Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com> and, on the next line, Claude-Session: https://claude.ai/code/session_018BhcefXe5k1coniM7KJVsq (and name no model anywhere else)",
+ "session": "https://claude.ai/code/session_018BhcefXe5k1coniM7KJVsq",
+ "chains": [
+  [
+   {
+    "check": "blind",
+    "old": "none is needed; step 2 and the triage of old tests in step 4 don't apply",
+    "make": true,
+    "short": "fl23-b2",
+    "wt": "/home/user/sm-23-b2",
+    "branch": "claude/sm-23-b2",
+    "dir": "packages/slice/case-facts",
+    "npm": "@civicsmith/slice-case-facts",
+    "owed": "slice/(case-facts|case-document|case-judging)`|ui/published`|tool/case-checker`",
+    "workers": true,
+    "base": "origin/main",
+    "name": "a case's form for a finding against an office may say that no rule is cited",
+    "mode": "one shape widened, with all that read it",
+    "title": "A finding against an office can be published where no rule or duty is cited, and says so",
+    "read": "docs/engineering/slices/port/owed/904-against-an-office.md whole; docs/harvest/rulings/904.md; the entries `ghfdbc`, `nh6ewp`, `s8y2p6`, `bas156`, `ta9082`, `xmn9ry`, `3w90h4`; the notice `nnp66pceb` (`canon notices slice/case-checks`)",
+    "notes": "What holds for this unit: (1) No fault is written down and left (BUILDERS.md, rules 6 and 7): one you can mend at once in what this unit changes, you mend; any other gets a flaw notice at once, on the exact item. (2) Add no test, check or report that this task doesn't name; a test only where it proves something nothing else proves. (3) A changed contract item raises a notice for its users: change only the items this task names, and keep the words of the others. (4) A step that the permission check refuses is left alone and told of. (5) Push only your own branch, never force. Change no package but those named in the task. (6) The names on the page are proposals; what each piece must hold is not. A contract that passes 99,000 bytes is no longer built: shorten repeated comments without changing a promise, and say so. ",
+    "task": "Build of docs/engineering/slices/port/owed/904-against-an-office.md, \"slice/case-facts\" alone: `AgainstOffice.criteria` may say that no rule or duty is cited, and its \"Must act\": slice/case-document (its shape, `officeForm`), slice/case-judging (`office_finding_unsupported`), ui/published, tool/case-checker with its specification. A case published before reads and checks as it did: nothing of the signed format of what is published changes for a finding with criteria. The checks to run, each once: the packages whose code changed, by `pnpm check`, two at a time at most.",
+    "probes": "a document of a case with criteria, and without: composed, signed, read again by the checker, shown; one written before this change; criteria empty for want of a leg against criteria said to be none; the words a reader outside is shown; the specification against the checker's code",
+    "land": "What holds this unit back (it governs over step b): only an open pull request that changes the same FILES as this branch, and then only until it has merged. Documents alone hold nobody. In place of step e, by item 533: run `canon notices --below` for the packages the branch changes, and read each notice it names. It may land past a notice on a flaw or a changed requirement that it doesn't touch and that can't be met at once: the description names each by its id and says in a few words why. Before the pull request is opened, and again after main is merged in, run `canon package-keys --check --since origin/main`."
+   }
+  ]
+ ]
+}

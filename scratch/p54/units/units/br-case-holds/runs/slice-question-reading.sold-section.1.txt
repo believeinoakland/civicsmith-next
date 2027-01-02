@@ -1,0 +1,18 @@
+(node:16794) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-case-holds
+> node --no-warnings tools/build-cache/src/cli.ts once test/sold-section.test.ts
+
+▶ sold-section.cases.ts
+  ✔ a duty from a section of a standard that is sold counts for nothing once an open paper shows that the standard had ended first (4504.474858ms)
+✔ sold-section.cases.ts (6612.388797ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 7000.153185
+ran and passed: packages/slice/question-reading/test/sold-section.test.ts

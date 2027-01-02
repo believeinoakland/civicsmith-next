@@ -1,0 +1,17 @@
+(node:25636) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-rest-joint
+> node --no-warnings tools/build-cache/src/cli.ts once test/line-places.test.ts
+
+✔ the lines of each page land with the reader whose text won, a blank one left out, and cut to the page (14.466508ms)
+✔ a page of which one line has no place on it, or whose places are of other lines, lands with none (5.679884ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 746.273541
+ran and passed: packages/found/reading/test/line-places.test.ts

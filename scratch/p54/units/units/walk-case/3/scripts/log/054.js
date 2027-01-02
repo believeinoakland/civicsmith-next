@@ -1,0 +1,1 @@
+const b=await who("ben"); await chg(b,"DFIL-2027-4utlee4pn4a0rnfz",async()=>{await ask(b,"Does a person","It is a redacted");},"Marked on the photo's page.","Readers should see where the contractor works from."); await b.go("/app/document/INFO-2027-33yjc7kqt0pgsfrz"); await open(b,"What a published photo"); await cut(b,"What a published photo","Remove it for good",700);

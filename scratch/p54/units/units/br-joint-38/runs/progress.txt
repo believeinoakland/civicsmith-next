@@ -1,0 +1,81 @@
+11:18:53 substrate/norms begins
+11:18:56 substrate/norms once ended passed
+11:19:07 substrate/norms once portions passed
+11:20:51 substrate/norms check passed
+11:20:51 substrate/norm-binding begins
+11:21:05 substrate/norm-binding once part-taken passed
+11:21:14 substrate/norm-binding once open FAILED 1
+11:21:14 stopped
+11:22:12 substrate/norm-binding begins
+11:22:21 substrate/norm-binding once open passed
+11:22:44 substrate/norm-binding once ends passed
+11:24:05 substrate/norm-binding check passed
+11:24:05 substrate/standards begins
+11:24:05 substrate/law begins
+11:24:15 substrate/standards once part-taken passed
+11:24:25 substrate/standards once ends passed
+11:25:02 substrate/law check passed
+11:25:02 substrate/judgments begins
+11:26:06 substrate/judgments check passed
+11:26:06 substrate/policies begins
+11:27:11 substrate/policies check passed
+11:27:11 substrate/obligations begins
+11:27:24 substrate/obligations once imposed passed
+11:27:45 substrate/obligations once displaced passed
+11:28:19 substrate/standards check passed
+11:33:10 substrate/obligations check passed
+11:33:10 substrate/analysis begins
+11:33:35 substrate/analysis once stale-for passed
+11:36:21 substrate/analysis check passed
+11:36:21 slice/norm-answers begins
+11:36:21 slice/question-reading begins
+11:36:40 slice/question-reading once stale-sight passed
+11:36:47 slice/norm-answers once part-taken passed
+11:37:14 slice/norm-answers once provisions FAILED 1
+11:38:14 slice/question-reading check passed
+11:38:14 stopped
+11:38:55 slice/norm-answers begins
+11:38:55 slice/reevaluation begins
+11:39:12 slice/reevaluation once stale-sight FAILED 1
+11:39:19 slice/norm-answers once provisions passed
+11:44:07 slice/norm-answers check FAILED 2
+11:44:07 stopped
+11:44:43 slice/norm-answers begins
+11:44:43 slice/reevaluation begins
+11:45:18 slice/reevaluation once stale-sight passed
+11:45:53 slice/norm-answers check passed
+11:45:53 slice/docket-signing begins
+11:46:03 slice/docket-signing once duty-not-owed passed
+11:49:17 slice/docket-signing check passed
+11:49:20 slice/reevaluation check passed
+11:49:20 slice/project-stances begins
+11:51:37 slice/project-stances check passed
+11:51:37 slice/determinations begins
+11:51:37 slice/case-evidence begins
+11:51:59 slice/determinations once provisions passed
+11:52:17 slice/determinations once free-words passed
+11:52:45 slice/case-evidence once reach passed
+11:55:23 slice/case-evidence check passed
+11:55:23 slice/case-check-forms begins
+11:56:11 slice/case-check-forms check passed
+11:56:11 slice/case-checks begins
+11:56:28 slice/determinations check passed
+11:56:28 slice/action-dates begins
+11:56:42 slice/case-checks once end-not-shown passed
+11:56:54 slice/action-dates once free-words passed
+11:57:23 slice/case-checks once duty-ended passed
+11:57:47 slice/case-checks once part-taken passed
+11:58:12 slice/case-checks once adopted passed
+11:59:56 slice/action-dates check passed
+11:59:56 slice/filings begins
+12:00:23 slice/filings once free-words passed
+12:07:41 slice/case-checks check passed
+12:07:41 slice/success-records begins
+12:08:08 slice/success-records once provisions passed
+12:11:21 slice/filings check passed
+12:11:21 slice/breach-effects begins
+12:14:27 slice/breach-effects check passed
+12:17:04 slice/success-records check passed
+12:17:04 slice/counsel-packets begins
+12:19:57 slice/counsel-packets check passed
+12:19:57 ended

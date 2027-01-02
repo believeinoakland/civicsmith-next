@@ -1,0 +1,1 @@
+const ann=await who("ann"); await ann.go(C2); await slow(ann); await cut(ann,"WHAT IT STILL NEEDS","WHAT IT COVERS",2500); await cut(ann,"DOCUMENTS IT CARRIES","HOW MEMBERS",2500); await cut(ann,"Signing ·","WHAT THIS CASE",900);

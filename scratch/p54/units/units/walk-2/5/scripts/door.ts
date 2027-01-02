@@ -1,0 +1,3 @@
+// A door to this walk's own copy on this machine, for the program that takes a team's copy.
+import { createServer } from "node:http"; import { request } from "node:https"; import { readFileSync } from "node:fs";
+createServer((q,a)=>{const port=Number(readFileSync("/home/user/walk-2-data/copies/s5/port.txt","utf8")); const r=request({host:"127.0.0.1",port,path:q.url,method:q.method,headers:{...q.headers,host:"team.example.org"},servername:"team.example.org",rejectUnauthorized:false},(s)=>{a.writeHead(s.statusCode??500,s.headers); s.pipe(a);}); r.on("error",()=>a.destroy()); q.pipe(r);}).listen(7760,"127.0.0.1");

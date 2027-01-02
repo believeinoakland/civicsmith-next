@@ -1,0 +1,17 @@
+
+> civicsmith@ once /home/user/br-judging
+> node --no-warnings tools/build-cache/src/cli.ts once test/numbered.test.ts
+
+✔ the number of a resolution, a section, an item, a page or the like is no day: the month stands, and its day isn't told (14.714991ms)
+✔ a day stays one in each way that signed papers write it (1.528311ms)
+✔ what stands before the number is looked at near it alone, and a text of one name over and over ends (0.340616ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1298.055413
+ran and passed: packages/found/recognisers/test/numbered.test.ts
+exit 0

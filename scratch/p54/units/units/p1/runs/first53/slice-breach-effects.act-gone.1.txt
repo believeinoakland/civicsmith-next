@@ -1,0 +1,19 @@
+(node:1713) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-p1-u7
+> node --no-warnings tools/build-cache/src/cli.ts once test/act-gone.test.ts
+
+▶ act-gone.cases.ts
+  ✔ a harm and a cure of an act, or by one, whose papers are gone are told still, and that they went, whatever a hidden paper holds (43599.336981ms)
+  ✔ a cure by a later act stands though a day that no paper gives would put it first, and falls by one that a paper gives (11129.746604ms)
+✔ act-gone.cases.ts (59617.547036ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 60162.517942
+ran and passed: packages/slice/breach-effects/test/act-gone.test.ts

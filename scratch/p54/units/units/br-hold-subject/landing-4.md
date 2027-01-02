@@ -1,0 +1,9 @@
+# Landing 4 of the hold by subject (item 1363): points for its paper, settled by Arch #40 (1 January 2027, 00:53 UTC)
+Bob in the viewer on qdgzh260m: "As recommended." (two members together for a lawyer; a complete copy carries them sealed.) Folded c5a9n2ya3; new rule under 4xnejv.
+1. What tells who a protected source is (m99y27) stays OUT of the lawyer's file until Bob answers q5eq7zzhp; draw so that either answer fits.
+2. Two different members. Is whoever placed the hold gone, any member who can see what the hold is on may ask. A team of one can't use it: it says so, and that the hosting account's holder can read the storage with a lawyer's advice.
+3. "The time of that hold": every copy made from the day it was placed until the file is written, whatever other holds stand. An AI's kept words go along.
+4. The file is locked to a passphrase shown once, to the administrator alone; the file goes to the member who asked. Neither has both alone. Write the tradeoff down: together they could open it.
+5. A complete copy says always, hold or none, the same sentence about sealed copies. They open after a move only with the hold, which goes along.
+7. 5qbxm3's title and 9vk4q9 still say that such an expunging is refused. WITH LANDING 2 SEND ARCH THE TEXTS.
+1 again, ANSWERED (item 1366, Bob: "As a newsroom does"; folded 5qbxm3, m99y27): what tells who a protected source is stays out of the lawyer's file and stays kept, locked. Inside the file the lawyer finds HOW MANY such things are held back and nothing of what they are; the two who take it out are told only that the file MAY leave such things out. The members who may see that source are told that a file was made, and each can hand what they may see of it to the lawyer themselves, in a locked file of its own. They read which hold it is for only where they may see that hold.

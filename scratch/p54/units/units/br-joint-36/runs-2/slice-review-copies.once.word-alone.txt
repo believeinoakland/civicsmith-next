@@ -1,0 +1,18 @@
+(node:28293) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-joint-36
+> node --no-warnings tools/build-cache/src/cli.ts once test/word-alone.test.ts
+
+▶ word-alone.cases.ts
+  ✔ a surname by itself is covered to a reader outside, and the same word in small letters is not (1576.10016ms)
+✔ word-alone.cases.ts (4871.761357ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 5465.888276
+ran and passed: packages/slice/review-copies/test/word-alone.test.ts

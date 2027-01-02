@@ -1,0 +1,7 @@
+That a rule was in force on the day of an act is answered as certain where only a paper that doesn't count in the project shows it. A rule's text states no end, and nobody recorded that it was known to be in force. So the project's own papers leave open whether it was still in force on the day. Then a paper limited to another project says that the rule was repealed two years after the act. `aloneOn` (src/list.ts) takes the whole record's answer, "in force", since a later end shows that it hadn't ended before; `aloneCounts` asks only the papers of the rule's own period, which names no repeal; and `endHere`, asked without the repeal, finds no end and leaves the answer as it is.
+
+What it breaks: the outcome turns from "not known" to "followed" or "not followed" by a paper that people in the project can't see, a published case may state it, and it tells them that something hidden bears on the rule. The contract says that it is told for certain only where the papers that count say it too. The same holds of a repeal whose paper may not be published. A leg of a case has it right since item 1304 (`stoodByLost`, src/bound.ts of `slice/case-checks`).
+
+To mend: where the answer is "in force" by a bound that the rule's own period doesn't state, one of the relations that end it later has to count, or a record that it was known to be in force through the day or later.
+
+Found by reading the code, not by a run.

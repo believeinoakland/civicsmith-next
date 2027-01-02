@@ -1,0 +1,18 @@
+(node:670) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-joint-38
+> node --no-warnings tools/build-cache/src/cli.ts once test/provisions.test.ts
+
+▶ provisions.cases.ts
+  ✔ the repeal of the section by which a law puts a rule on the office is among what a determination rests on, and so are a later version of that law and the repeal of a part of the rule; what repeals another section isn't (9146.56017ms)
+✔ provisions.cases.ts (12655.69018ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 13114.691671
+ran and passed: packages/slice/success-records/test/provisions.test.ts

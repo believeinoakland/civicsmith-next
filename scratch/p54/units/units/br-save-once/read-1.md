@@ -1,0 +1,13 @@
+# First reading of br-save-once (base e5c6eea1f8, head read 8cbd98bb75)
+**Found and mended, one that weighs:** two saves of different parts under way at once. The later one's answer came first and its check was taken; the earlier one's answer, made before it, then came and was taken over it, since taking an answer didn't count as asking. So "nothing stands in the way" could have stood on the check without the later words, until the next act. Now an answer taken counts as asked (`#take` of ui/shell src/instance.ts): the earlier act's answer is left alone and the check is asked anew. In the usual order, two overlapping saves now ask the check once more by itself; single saves don't.
+**Closed beforehand (nobody does it today):** an act with `next` gives nothing by `answers`, since a step after it may make its answer old (src/acts.ts, contract).
+**Small:** ui/shell CLAUDE.md names answered.test.ts among the tests that need no browser.
+
+**Read and found right, by reading:**
+1. Who learns: `draftCheck` asks the door of `checkCase` after composing and judging (own session, not the assistant's; joined; owner; not published or aside). From there to the answer nothing waits. It is composed in the saver's own sight; what is kept of a call is let go at every write. An overtaken save tells nothing (count of `takeAway`). A member whose position changed meanwhile gets none. That what they may see of a document changed while it was composed is as in `checkCase` itself, which doesn't ask that again either.
+2. Nothing is kept between calls. The words are committed before the drawing; a throw in the check leaves the words, the copy and the answer. Composing and judging were in the save already; only the seal (`over`) and a few reads are new.
+3. The page: a taken check is asked anew at every later act on the page, in the assistant's or the guide's panel, at Check again, on coming back from the locked page, and on opening it again. Another member's change is no sooner seen than before: Case's check was never asked as time passes, while the draft beside it is. `over` refuses a preparation on an old check. Screens without `answers`: the same path as before.
+4. Shortened comments of ui/shell's contract keep their meaning. Of BUILDERS.md's lists the second alone is due, and done. The one older whole answer (slice/case-drafts proposals.cases.ts:141) has a keeper that tells nobody, and holds.
+
+**Not mended, harmless:** letting a comment be carried, on the review page (review-said.ts), is a `writeDraft` too: an owner is answered a check there that the page doesn't ask for.
+**Run:** ui/shell test/answered.test.ts once, 5 passed (once-ui-shell-read-1.txt). Types of ui/shell, biome, parse.mjs pass.

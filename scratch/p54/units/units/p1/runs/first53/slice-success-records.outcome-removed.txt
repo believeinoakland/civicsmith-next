@@ -1,0 +1,26 @@
+(node:32621) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-p1-u7
+> node --no-warnings tools/build-cache/src/cli.ts once test/outcome-removed.test.ts
+
+▶ outcome-removed.cases.ts
+  ✔ a breach left undetermined by a paper limited elsewhere is told to nobody, and once that paper is removed for good to whoever could see it (12248.441715ms)
+  ✔ a breach by an act that one paper alone attested is told as undetermined once that paper is removed for good (11181.751051ms)
+  ✔ and no otherwise to an owner who can't see that another paper attests the act still (14375.489042ms)
+  ✔ nor where the act was found since to be one with another that this owner may not see (10495.34062ms)
+  ✔ nor where that other was withdrawn for this owner, who can't see that it is held still and the act is one with it (11422.675624ms)
+  ✔ and not to an owner from whom that paper was limited as it went, who reads before and after that it can't be told (12769.061387ms)
+  ✔ of a success whose only paper was removed an owner who couldn't see that one reads that it is undetermined, and of a harm put right everybody reads why (12301.533116ms)
+  ✔ a cure is told of as its later act is left undetermined by a member's act, and by a paper removed for good (37115.953897ms)
+  ✔ and as undetermined once the one paper that attested its later act is removed for good (26941.259651ms)
+✔ outcome-removed.cases.ts (151960.055705ms)
+ℹ tests 10
+ℹ suites 0
+ℹ pass 10
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 152371.720313
+ran and passed: packages/slice/success-records/test/outcome-removed.test.ts

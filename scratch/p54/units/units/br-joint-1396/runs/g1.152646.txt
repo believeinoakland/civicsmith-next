@@ -1,0 +1,39 @@
+(node:14678) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ check /home/user/br-joint-1396-c
+> node --no-warnings tools/build-cache/src/cli.ts check packages/found/images packages/found/redaction packages/intake/gathering packages/slice/case-facts packages/intake/review packages/slice/case-words packages/slice/public-docket packages/intake/withholding packages/slice/case-document
+
+ran and passed: packages/found/redaction/test/across-cells.test.ts
+ran and passed: packages/found/redaction/test/called.test.ts
+ran and passed: packages/found/redaction/test/file.test.ts
+ran and passed: packages/found/redaction/test/find.test.ts
+ran and passed: packages/found/redaction/test/may-stand.test.ts
+ran and passed: packages/found/redaction/test/heavy.test.ts
+ran and passed: packages/found/redaction/test/pdf-compact-names.test.ts
+ran and passed: packages/found/redaction/test/pdf-compact-rare.test.ts
+ran and passed: packages/found/redaction/test/pdf-fields.test.ts
+ran and passed: packages/found/redaction/test/pdf-fonts-anew.test.ts
+ran and passed: packages/found/redaction/test/pdf-lines.test.ts
+ran and passed: packages/found/redaction/test/office.test.ts
+ran and passed: packages/found/redaction/test/pdf-older.test.ts
+ran and passed: packages/found/redaction/test/pdf-shared-fonts.test.ts
+ran and passed: packages/found/redaction/test/picture.test.ts
+ran and passed: packages/found/redaction/test/text.test.ts
+ran and passed: packages/found/redaction/test/unseen-kept.test.ts
+ran and passed: packages/found/redaction/test/pdf.test.ts
+ran and passed: packages/found/redaction/test/unseen-places.test.ts
+ran and passed: packages/found/redaction/test/unseen.test.ts
+ran and passed: packages/found/redaction/test/what-tells.test.ts
+ran and passed: packages/slice/public-docket/test/entry-format.test.ts
+ran and passed: packages/slice/public-docket/test/kind-and-contesting.test.ts
+ran and passed: packages/slice/public-docket/test/original.test.ts
+ran and passed: packages/slice/public-docket/test/public-docket.test.ts
+Passed: 60 tasks in 1.8 minutes
+  53 had passed before (0 from the shared cache, 53 from this machine's)
+  7 ran, 0 failed
+  slowest: @civicsmith/intake-withholding#test 72 s, @civicsmith/intake-gathering#test 44 s, @civicsmith/intake-review#test 39 s, @civicsmith/slice-case-document#test 20 s, @civicsmith/found-images#test 17 s
+  103 new passes kept for everyone, by Cloudflare's API
+  @civicsmith/found-redaction#test: 1 of 22 test files had passed before by themselves, 21 ran
+  @civicsmith/slice-public-docket#test: 1 of 5 test files had passed before by themselves, 4 ran
+  the whole output: .turbo/check-1798817220900.log

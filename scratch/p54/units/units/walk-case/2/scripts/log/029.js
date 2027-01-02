@@ -1,0 +1,1 @@
+const ann=await who("ann"); await pick(ann,"The contract for the decking"); await typ(ann,"What readers of the case are told","By canceling the contract the Harbour Master followed the rule after all."); await btn(ann,"Carry this into the case"); await slow(ann,800); await conf(ann); await slow(ann,1800); await cut(ann,"End this link","WHAT YOUR TEAM DOES",2000); 

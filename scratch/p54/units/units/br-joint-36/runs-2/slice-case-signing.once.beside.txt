@@ -1,0 +1,27 @@
+(node:28744) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-joint-36
+> node --no-warnings tools/build-cache/src/cli.ts once test/beside.test.ts
+
+▶ beside.cases.ts
+  ✔ a finding of a divided question is linked to the one beside it once both are published, and nobody is told before (11258.738898ms)
+  ✔ what is opened of a project's thinking is what an owner cleared of every source its editions withhold (18730.678271ms)
+  ✔ only an owner who may read all of a case judges over it, and of what they aren't given they are told nothing (20149.61103ms)
+cgroup working set is at least 90% of the memory limit (12318 of 13674 MiB) (CgroupV1("/sys/fs/cgroup/memory/process_api/01a2c58a-7d4d-70fa-af8b-a38138626601/claude-code-bash"))
+  ✔ a thing judged to tell of a source stops a case that opens it, and only an owner is told why (34318.41199ms)
+  ✔ an owner is asked to sign a draft once, until it is signed or the asking is taken back (13220.127749ms)
+  ✔ a project's signings are read a page at a time, newest first, those stopped included (13765.911048ms)
+  ✔ a case that a deletion bars is refused with the entry of the docket that stands in the way (3985.676689ms)
+  ✔ a file of a signing is moved as the table of its states says, and by nothing else (6597.984371ms)
+  ✔ in a copy put back what was cleared of a project's thinking is judged again, and what tells of a source still does (30296.960109ms)
+✔ beside.cases.ts (155399.215856ms)
+ℹ tests 10
+ℹ suites 0
+ℹ pass 10
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 155833.547088
+ran and passed: packages/slice/case-signing/test/beside.test.ts

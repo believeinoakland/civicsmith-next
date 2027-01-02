@@ -1,0 +1,11 @@
+# Blind check of 3f541c6c0 (fl23-m2)
+
+V1 defect. packages/substrate/analysis/src/expunged.ts:192 (tellGone). `lost` is the first input whose ref isn't seen (`refSeen`), which was not given `isTableThen` as `calculationRow` was. Where analysis hears of the expunging after the table's rows went and it came in again cell for cell, `refSeen` is true of the new table, so `lost` is undefined and the staling names the first input, whichever it is. Probe (check/probe.cases.ts, first case): a calculation over n0 (a table that stands) and n1 (the expunged one) is told stale by input "n0". Breaks `Staled` ("an input whose change makes it so") and canon tnxf4b.
+
+V2 gap. packages/substrate/datasets/src/tables.ts:80-88 (STAND_IN_KEY, administrators_only). slice/export's `goes` carries that class open, in the reduced copy too, which needs no administrator's signature. Whoever holds such a copy has the secret, and data_table with each expunged table's stand-in and seq, so sha256(canonicalJson([secret, "table", [guessed key, seq]])) tests a guess offline. Canon 5871np: neither copy carries a secret, one exception, that never in a reduced one; kernel/store's NeverExported is the class for secrets. Item 925 allows the secret in the team's own copy and an administrator as the one who could test; contract.ts says "Nobody else can". slice/registers BAR_KEY has the same class, so the two should be settled together.
+
+V3 standard. packages/substrate/money/contract.ts:313 still says a binding's key is "the fingerprint of its table and the roles adopted together, its only identity"; it is now a digest under a secret (datasets contract BindingKey). The contract of the package that takes the key says what is no longer so.
+
+From the account:
+
+A1 gap. packages/substrate/organisations/src/lines.ts:461 (sourceDigest), kept in line_removed.source (src/tables.ts:83). A plain sha256 of the source row's system and key stays for good once a line is expunged, and also when it goes with its document (`along`). The account leaves it unmended with notice njqwzy8gz, since it is "of a line, not of a document". Item 925 lets no plain digest of the content stay, as a mark or as a key; and organisations is changed by this branch, so item 525 lets no known flaw of it stand open.

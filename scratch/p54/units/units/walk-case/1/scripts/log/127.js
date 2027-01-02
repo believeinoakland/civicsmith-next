@@ -1,0 +1,1 @@
+const ann=await who("ann"); for (const a of ["SRC-2027-sxdlobgi7ox88hli","/app/source/SRC-2027-sxdlobgi7ox88hli"]) await gave(ann,"urd4qs5nn08ji5pr",/^A source with a page here/,a,"The Town Clerk's office handed it over."); ann.page.on("response",async r=>{if(/record_giver|source/.test(r.request().postData()||"")) ann.last=(r.request().postData()||"").slice(0,400)}); 

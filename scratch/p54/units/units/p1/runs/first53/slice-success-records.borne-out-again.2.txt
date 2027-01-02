@@ -1,0 +1,19 @@
+(node:14356) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-p1-u7
+> node --no-warnings tools/build-cache/src/cli.ts once test/borne-out-again.test.ts '--again=its cause is mended beneath it, in kernel/ops src/once.ts (9840a19fbf)'
+
+▶ borne-out-again.cases.ts
+  ✔ a rule, its act and a harm put right each stand, and the harm is over while a member says otherwise (14340.424947ms)
+✔ borne-out-again.cases.ts (17465.49073ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 17894.477607
+ran and passed: packages/slice/success-records/test/borne-out-again.test.ts
+run again though it had failed on exactly this code, because of "its cause is mended beneath it, in kernel/ops src/once.ts (9840a19fbf)": packages/slice/success-records/test/borne-out-again.test.ts

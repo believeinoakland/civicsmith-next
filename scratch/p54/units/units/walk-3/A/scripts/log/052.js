@@ -1,0 +1,1 @@
+const ann=await who("ann"); await ann.go("/app/project/"+P); await slow(ann,1500); await cut(ann,"Asked here","Ask a question",600); await open(ann,"Draw on a question from elsewhere"); await cut(ann,"Draw on a question from elsewhere",null,900); await fields(ann,"Draw on",400);

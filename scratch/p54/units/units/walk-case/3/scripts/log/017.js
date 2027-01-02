@@ -1,0 +1,1 @@
+say(pub("/public/cases/"+CASE+"/feed").toString().slice(0,2500)); const o=await some("out"); await o.go("/public/cases/"+CASE); const t=flat(await o.words()); for(const w of ["docket","response","Response"]){const i=t.indexOf(w); say(w,i<0?"-":t.slice(Math.max(0,i-200),i+150));}

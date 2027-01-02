@@ -1,0 +1,1 @@
+await btn(ann2,"Vouch for it"); await yes(ann2); await ann2.page.waitForTimeout(3000); await ann2.quiet(); await main(ann2,"clerk-before.docx",300); await ann2.go("/app/document/INFO-2027-p2f5pm7sbyrrisx7"); await main(ann2,"READ IT",700); await main(ann2,"THE RECORD OF THIS COPY",500);

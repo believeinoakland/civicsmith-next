@@ -1,0 +1,18 @@
+(node:20536) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-p1-u7
+> node --no-warnings tools/build-cache/src/cli.ts once test/office-alike.test.ts
+
+▶ office-alike.cases.ts
+  ✔ an owner is told that the office judged has another of its name, while the case gives no number of it and the two aren't one (6519.800539ms)
+✔ office-alike.cases.ts (9426.334553ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 9885.012002
+ran and passed: packages/slice/case-checks/test/office-alike.test.ts

@@ -1,0 +1,76 @@
+# Port #48's list, newest last (UTC)
+- 13:28 began; scratch taken over from p47.
+- 13:29 Arch: 1394 folded, 32 notices closed. Running: 1397 (read 79de2afcf1, office's numbers), three notices, the walk's seed (/home/user/walk-3). 1395's head to write against: sm-b28-joint bfe1d6dd69.
+- 13:31 Port B is #29: session_01RAN5en3Cer3S7AAxNCyXrW; it names the head of sm-b28-joint with 1394 in it before its list: THEN start the writer of after-1395.md. Arch: the walk goes on 1396's head b6804f9ba9 (walk-3 rebuilt so).
+- 13:33 natqnx4sn (w1, Arch: asked-only evidence bears out 'we state') given to a writer on br-rest-after, with three comments.
+- 13:34 Seed whole (walk-3, on b6804f9ba9). STARTED Walker A. Walker B as soon as a worker ends. nd1p0d39q given to the writer on br-rest-after too.
+- 13:35 1395's joint f9cab79927 (1394 in), joining screen 063806372c (may not land before Port B's mend of standsOn: it names the head). Unit 7+looking+save-once: Port B lands them after 1397 (proposed to Arch). claude/br-after-1395 made: b6804f9ba9 + the screen's head; the writer of after-1395.md works there.
+- 13:36 Item 1398 = unit 7 + br-looking + br-save-once, landed by Port B after 1396 and 1397 (Arch agreed). claude/br-after-1395 joined, c2f46bccd; its writer waits for a slot: units/br-rest-after/task-after-1395.md.
+- 13:39 Three notices read (n14tcd6vb met; np25bcfay, n0djnswpy to the writer). 1394: all closed but n8kzxc041, which closes with 1396. STARTED the writer of after-1395 on br-after-1395. 1395's list runs (736a788298). Next slot: Walker B.
+- 13:41 1397 head 8b99446693 (reading 2 of 79de2afcf1 clean; office's numbers in stateRule + determination's page; neither commit read by another yet). Finding 1 to Arch. STARTED Walker B. Next slot: reader of 62370522c7 + 8b99446693.
+- 13:41 Arch: 1397's clause folded at its landing; the paper beside an act's number into 1397 if small. NEXT SLOT: units/br-split-filings/task-read-3.md. THEN a reader of natqnx4sn + nd1p0d39q (br-rest-after).
+- 13:44 From Port B #29: determinations changed.ts:384 opened + hearsLine (+ two small, w3) given to the writer of after-1395. standsOn mend goes into 1395 if read in time; then the screen may land with 1396.
+- 13:46 br-rest-after 726db20980 (natqnx4sn, also in letters; nd1p0d39q; 3 comments). STARTED its reader (also: 'never paid' borne out by a search). NEXT SLOT: br-split-filings/task-read-3.md.
+- 13:49 1395's head 41187f27fe; standsOn mend coming into it; the final head is taken into br-after-1395 once, when it is on main.
+- 13:59 br-rest-after READ 2, d579289631 (w1-2 more by the same door, mended; nd1p0d39q clean). STARTED reader 3 of that commit. Then: br-split-filings/task-read-3.md.
+- 14:04 Arch is #44: session_01RAN5enZaWunbJ1uh59TzGN.
+- 14:09 1395 joint 2b89ab00fb (button that brings an event back: op weighed Reasoned, page drops the reason; Port B's reader looks for others, names ours). Told Walker B.
+- 14:10 br-rest-after READ 3, 9c6a8ff729, pushed (three more of w1, now by one rule). NEEDS reader 4 (next slot). STARTED the reader of 1397 (task-read-3.md).
+- 14:11 after-1395 WRITTEN (045e6d25f5, 1 avoidable), br-rest-after 9c6a8ff729 joined in: claude/br-after-1395 is 1396's head now. STARTED its reader. NEXT SLOT: reader 4 of asking.ts (on br-rest-after, joined later).
+- 14:15 Seven buttons without reason:asked (ui/case six, ui/matter one; nq2j94des, part of ncxmcpcwh, which stays open) mended 468150c759 on br-rest-after, types green; reader 4 sees them; to be joined into br-after-1395.
+- 14:19 1395 joint 9715de8a48, standsOn mended in it, contracts settled; slice and screen suites run there. The joining screen may land with 1396.
+- 14:21 1397 READ 3 + the paper beside each number: 7a07941f8f (1 avoidable; determinations' contract 99,999 there and 99,986 in 1396: the join must shorten). NEEDS a reader (next slot). PROPOSED to Arch #44: 1396+1397 as ONE landing, one list; going by it unless it says no. STARTED reader 4 of asking.ts + the buttons.
+- 14:22 ARCH #44 AGREED: 1396+1397 ONE landing, one list, on main with 1395. Two items in the description, each with its own "For the folds". Name the settled joined head before the list. Before opening the PR tell Arch: it unlinks g137f4, then package-keys on slice/filing-facts + slice/filings. ny1y39v5v stays open. Of the walk only weight 1 with a small mend goes in; all else notices.
+- 14:31 br-after-1395 READ, 2d6610d920 (two w1 mended: a case, statementOf; 0 avoidable). Its three mends (59761911af 47fe06d406 e32233cf56) NEED a reader. claude/br-joint-1396 made: the join's worker STARTED (units/br-joint-1396/task-join.md). NEXT SLOTS: a reader of the three mends; a reader of 7a07941f8f.
+- 14:31 asking.ts READ 4, d65c71e74c: the rule turned round (strict side). NEEDS one short last reading (PLAIN, hasTwoVerbs). Buttons clean. STARTED the reader of the three mends. NEXT SLOT: reader of 7a07941f8f + that short reading.
+- 14:40 br-after-1395 READ 2, fbab9c421f (w2 curesBeside mended; 8b14b41c2f tiedTo). STARTED the last reader (units/br-joint-1396/read-last.md): 7a07941f8f, 8b14b41c2f+fbab9c421f, asking.ts PLAIN. All these go into claude/br-joint-1396: after-1395 fbab9c421f, rest-after d65c71e74c, split 7a07941f8f, + what this reader mends.
+- 14:44 1395 FINAL 1b5bc1336a; two suites left, then its PR. ui/published parts.ts:210/220, docket.ts:343: Port B's, part C of 1398.
+- 14:46 JOINED: claude/br-joint-1396 5b10c67f5f (1396+1397; types of 233 green; 94 suites due after 1395). STARTED old-cases A (slice/*, and reads ea7f4aaf19). NEXT SLOT: old-cases B (the rest).
+- 14:47 WALKER A DONE (units/walk-3/A: 0 w1, 4 w2, 11 w3, 3 w4); told Arch the four w2; NOTICES STILL TO RAISE (one worker for A and B, once B ends). STARTED old-cases B on claude/br-joint-1396-b (to be joined).
+- 14:49 LAST READER done: bdd3373d9a (br-after-1395, norm-answers), 6bc42326b9 (br-rest-after, case-judging): read them, merge into br-joint-1396 once A has ended.
+- 14:49 bdd3373d9a and 6bc42326b9 READ by Port #48: right. READINGS ARE CLOSED; no further hunt in asking.ts.
+- 14:49 ARCH #44: take the JOINING SCREEN out of br-joint-1396 (own branch; lands with Port B's mend in substrate/time); Port B's mends in the six packages stay. Next unit ITEM 1399: A-14, A-17, A-15, A-6, A-18 + weight 3 in the same files (its whole message: what each should be; see units/br-1399/task.md). Bob is back since ~14:40.
+- 14:50 claude/br-joint-1396-c: joint + both last mends + screen reverted; types green. At the end: merge br-joint-1396 (A's mends) and -b (B's) into it; br-joint-1396-c becomes the head.
+- 14:50 1395 = PR 1466, head 1b5bc1336a, list green, in ci; then main into br-joint-1396-c, once.
+- 14:52 old-cases B done, c7c31c27a0 (1 sure failure, words; read by Port #48), joined into -c. STARTED 1399's drawing (br-1399/design.md).
+- 14:56 Walker A's 18 filed (units/walk-3/notices.md). nak7qjn3r, n8kzxc041 STAY OPEN at the landing (ids.txt put right).
+- 14:57 WALKER B DONE (units/walk-3/B: 0 w1, 3 w2, 5 w3, 2 w4 lists); filing worker goes on with them; B-7, B-8 asked of Arch.
+- 14:57 Arch's word on B-7, B-8, B-1: all in 1399 (task.md).
+- 14:57 old-cases A done, 44cf65131e (1 sure failure, in CODE: isActKept).
+- 14:58 44cf65131e READ by Port #48, right; joined. SETTLED HEAD claude/br-joint-1396-c dc811caca0 (only main with 1395 to come).
+- 15:00 Walk B filed (8 notices); WALK 3 CLOSED: units/walk-3/notices.md has the units. Asked Arch: B-3 (opinion as fact), ui/action in 1399.
+- 15:00 Arch on B-3: into 1399; landing order 1396+1397, 1398 (Port B), 1399; ui/action of 1399 after 1398's branch.
+- 15:00 BOB, in chat to Arch #44, 1 January, about 15:02 UTC (told by Arch): "Let's not do any more walks. Let's turn today's focus instead on improving the interface to AI models and closing out notices to get s clean build." NO WALK IS STARTED. 1396+1397, 1399, then open notices; the AI work comes by Arch. Asked Arch whether Port #44's look on 2 January is called off.
+- 1398's ui/action: claude/sm-b29-rest (on our dc811caca0); Port B #29/#30 names the head when read.
+- 15:01 ARCH'S ORDER (item 1401): AI work is Port B's. Ours: 1396+1397, 1399, then notices-order.md §4: (a) people by race (954) (b) nj1rr41cy+1297 (c) held-to+like cases (d) locked copies for a lawyer (1363,1366,1371) (e) report of a fault (1113); page to Arch BEFORE building: units/after-1399/page.md, reader STARTED. Also list the ~40 comment-only notices no landing opens.
+- 15:02 Look of 2 January CALLED OFF (Arch); Port #44 asked to delete its task and end the copy by down; the HANDOFF must say what the look was to show (units/walk-2/6/day-later.md).
+- 15:02 Port #44 is archived (its copy s6 was down already); its scheduled look of 2 January (trig_01NDtG3ikZGse6TdSGvqrFb1) turned OFF, not deleted.
+- 15:04 1399 DRAWN (br-1399/design.md, ~940 lines, slices first).
+- 15:04 1399 slices: builders 1 (claude/br-1399-a) and 2 (claude/br-1399-b) STARTED, from dc811caca0. Three questions to Arch (design part 10).
+- 15:05 body.md mended by Arch's three points. Port B's two w3 notices on ours before the joining screen (item 1400): slice/case-check-forms RuleUnshown, slice/case-drafts DraftEvent: later. Arch unlinks y8zgab, 07m27g, hpvkta, xcm3zz from g137f4 before our PR.
+- 15:10 slice/case-checks' pass was never kept (rules-moved held "moved.cases.ts"): renamed rules-changed, on -c. ncxmcpcwh has one more report (looking.ts itsFile, day in UTC; stays open). 1398's ui/* pushed on claude/sm-b29-rest 3a918419e7, not read yet: Port B #30 names the head.
+- 15:11 PAGE after-1399/page.md done: 279 open, 171 after 1395-1400, 96 after (a)-(d)+comments (69 AI). (e) is held by BOB'S word (1113). To Arch.
+- 15:11 Page sent to Arch with recommendations (X next, Y last, e untouched). STARTED: a reader who settles the looks and writes the comments' words (after-1399/looks.md).
+- 15:12 ARCH on the page: after-1399/arch.md. STARTED: a worker closing the 2+10 and following the possible flaw. X is #49's.
+- 15:15 1395 ON MAIN (36f66183b0), taken into -c (a3307d65b3). THE ONE LIST BEGAN: types, cure-beside, owners-told, then groups.txt (91 packages, 11 groups). NOBODY TOUCHES /home/user/br-joint-1396-c. 1398's head: claude/sm-b29-rest e6728407c6 (ui/action not read yet).
+- 15:16 ITEM 1402 (Bob, addresses: kept in the record, published only if already public and material): quoted in br-1399/task.md. 1396+1397 land as they stand.
+- 15:18 LOOKS settled (after-1399/looks.md; comments.patch.md = the patch of 19 contracts, for X). Ten close: the closing worker does it.
+- 15:19 Port B is #30: session_01RAN5enP5jFdVedtms9pbW8; tell it when 1396+1397 are on main.
+- 15:19 1399-a slices BUILT f23988fd65 (2 avoidable). STARTED its reader 1. Then small-counts.md on top (case-checks), then step U of builder 1.
+- 15:20 Items 1403, 1404, 1405 (Bob, viewer): quoted in br-1399/task.md. 1405's part goes into 1399 once Arch's map comes.
+- 15:23 19 NOTICES CLOSED by reading (after-1399/closed.md). Small counts: holds (nbn2tmtjf case w2, nfngpj2vz letter); drawn br-1399/small-counts.md; (a) public list ok, (b) letter points out: asked Arch, built so unless no. NEXT: a builder for it after builder 2 (shares filing-facts) and reader of 1399-a (shares case-checks).
+- 15:23 ITEM 1409 = e-mail addresses in a case + 1405 (letters, packets), right behind 1399 (map: contact-details.md on claude/arch44). ITEM 1408 standing: 'who still owes' by entry in each description + look at canon cites. Written for 1396/1397 in body.md.
+- 15:24 Arch on small counts: public list may stand; a LETTER IS STOPPED as a case (small-counts.md, end).
+- 15:26 1399-b slices BUILT b6303c187c (1 avoidable; 1019+375 lines). STARTED reader 1b.
+- 15:28 CONTEXT 46%: NOTHING NEW. cure-beside and owners-told PASSED; group 1 of 11 runs. Handover being drafted (claude/port48-handover). Left for #49 of 1399: readers 1a/1b's results, small-counts.md (builder, after both), step U (screens: builder 1 ui/matter, ui/published, ui/subjects; builder 2 ui/projects, ui/document, then on 1398 ui/action, ui/question, ui/find), the join, readings, old cases, one list after 1398; then 1409, then X.
+- 15:30 1399-a READ 1, 2a80f26ad6 (five w2 mended in 41e283cdf3). STARTED a short reader of that commit. ASKED Arch: a paper removed for good under a published outcome: owners told? (recommended yes; fellByPaper).
+- 15:30 Arch: removed for good IS told (br-1399/task.md, end): #49 builds it. n0np4jq45, ng7d9h8cg close with the landing. Start #49 in the environment Civicsmith and send Arch its id.
+- 15:31 1398's screens READ: claude/sm-b29-rest f9c3dea7e1: the base for 1399's step U.
+- 15:32 Canon folds need "owes" since 15:33 UTC (PR 1470, item 1408): for each entry changed, added or retired and each implements link {"package","asks"} or []. For #49's page.
+- 15:33 HANDOVER DRAFTED 17f9d48e80 (marks HANDOFF.md:41, :58). body.md's footer is last again.
+- 15:34 BOB, in chat to Port #48, about 15:37 UTC: "Your context is 48% and your session depth quite high. Prepare a prompt for me to refresh you when you're ready." So BOB STARTS #49 HIMSELF; I start none. The list ends after group 2 (groups.txt cut; whole in runs/groups.txt); #49 goes on from group 3.
+- 15:35 1399-a READ 2, f01c7b110d (two w2 mended, read by nobody else; no case). For Arch (w3): undetermined disclosed, broken disclosed, undetermined again: the docket's last word stays 'broken' and nobody is told.
+- 15:37 1399-b READ 1, 862f499edd (w2: a quotation in an earlier version or an uncited sentence stayed; mended 87b9f8d2f2). BOTH f01c7b110d (a) and 87b9f8d2f2 (b) need a SHORT reader. Four questions sent to Arch (br-1399/task.md, end).
+- 15:38 GROUPS 1 AND 2 PASSED; the list ended there by design. #49 goes on with runs/groups.txt (11 groups). Handover: pull request 1473. Hourly task deleted. Port #48 ends; Bob starts #49.
+- 15:40 BOB (by Arch #45, session_01RAN5ekJy8VARBaTx8oDfBT): only what is begun is finished until the weekly reset, some 20 h from 15:39 UTC: 1396+1397, then 1399; 1409 and X WAIT. Arch's four answers on 1399: br-1399/arch-at-landing.md (all as recommended).
+- 15:43 Port B #30 adds three small mends to claude/sm-b29-rest within the hour (ui/case ceremony.ts:165, ui/matter looking.ts:280, ui/published cites.ts:59; none open with us): so 1399's step U begins on its NEWEST read head, past f9c3dea7e1: ask it.

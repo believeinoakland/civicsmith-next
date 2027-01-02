@@ -1,0 +1,1 @@
+Pull request 883 (another session; `nn1h913mj`, `eventMovedSeen` in slice/determinations src/standing.ts) must be on main before this lands: merge main with it in, and where the two meet, theirs governs on that function.

@@ -1,0 +1,1 @@
+const ann=await who("ann"); await reasoned(ann,/^Include with a reason/,"It is the price."); await ann.go(MON); await cut(ann,"Committed against",null,900); await ann.go("/app/calculation/MSR-2027-0002"); await main(ann,"",2500); await fields(ann,"",1800);

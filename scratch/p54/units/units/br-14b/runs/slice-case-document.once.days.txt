@@ -1,0 +1,19 @@
+(node:10485) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-14b
+> node --no-warnings tools/build-cache/src/cli.ts once test/days.test.ts
+
+✔ an account that relays an unnamed source says so, and is a D as any account is, marked (12.177163ms)
+✔ a reader is told of an earlier timestamp left out, and of none that can be shown, each only where it is so (12.617235ms)
+✔ a day alone is said to be some time on that day, and is what a sentence may state (3.834087ms)
+✔ a finding's own text is the same whether a case gives an instant or its day (1.074634ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 851.645939
+ran and passed: packages/slice/case-document/test/days.test.ts

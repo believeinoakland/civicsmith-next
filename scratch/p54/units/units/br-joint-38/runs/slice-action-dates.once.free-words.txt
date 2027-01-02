@@ -1,0 +1,19 @@
+(node:29431) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-joint-38
+> node --no-warnings tools/build-cache/src/cli.ts once test/free-words.test.ts
+
+▶ free-words.cases.ts
+  ✔ why an AI proposes something is told to whoever may see all that its run had read, and what is its words alone to nobody else (6172.029767ms)
+  ✔ what a run wrote from an instant on goes for good once something it had read is expunged, and what a member took stays (5344.457272ms)
+✔ free-words.cases.ts (14716.604472ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 15151.871388
+ran and passed: packages/slice/action-dates/test/free-words.test.ts

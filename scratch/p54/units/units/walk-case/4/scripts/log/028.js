@@ -1,0 +1,2 @@
+const a=await who("ann"); await a.go("/app/queue"); const k=a.page.locator("main a:visible").filter({hasText:"See to it on its page"}); const n=await k.count(); say("links",await k.evaluateAll(x=>x.map(y=>y.getAttribute("href")).join(" ; "))); say(await a.shot("08-ann-told"));
+await a.go(CASE); await main(a,null,4200); say(await a.page.evaluate("[...document.querySelectorAll('main summary,main h2')].filter(x=>x.checkVisibility()).map(x=>x.innerText.replace(/\\n/g,' ')).join(' ; ')")); await fields(a,null,3500);

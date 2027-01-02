@@ -1,0 +1,25 @@
+(node:23938) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-joint-36
+> node --no-warnings tools/build-cache/src/cli.ts once test/for-cases.test.ts
+
+▶ for-cases.cases.ts
+  ✔ a case is given each determination on its findings, whatever it found, and its own checks find no fault in it (14204.482725ms)
+  ✔ a case is given what was carried to it and holds, with the breach it is of; once an edition states it, it waits no more (17365.782671ms)
+  ✔ what rests on a held finding waits, and is neither stated nor told as moved until its case is published (9162.28683ms)
+  ✔ a case can't be given what its preparer may not read, and is told that something is out of their sight (6159.350695ms)
+  ✔ a cure that another project found is stated and told of to who may read that project, and the case waits for anybody else (12177.078129ms)
+  ✔ what a determination or an outcome rests on is told whole, by which a reader outside may be told of it (13085.815757ms)
+  ✔ what says when a norm was in force is among what a determination rests on, and counts for nothing once another project alone holds it (5031.648083ms)
+  ✔ an outcome rests on what showed its cure, though a later judgment of that act finds otherwise (10078.836591ms)
+✔ for-cases.cases.ts (89871.797574ms)
+ℹ tests 9
+ℹ suites 0
+ℹ pass 9
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 90258.929139
+ran and passed: packages/slice/success-records/test/for-cases.test.ts

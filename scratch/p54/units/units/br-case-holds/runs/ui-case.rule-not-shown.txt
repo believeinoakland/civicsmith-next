@@ -1,0 +1,18 @@
+(node:15349) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-case-holds
+> node --no-warnings tools/build-cache/src/cli.ts once test/rule-not-shown.test.ts
+
+✔ each owner is warned and may acknowledge it; what it is of is told to one who may see it (10.582041ms)
+✔ where it is of the act itself the determination is named and no rule (2.400203ms)
+✔ where it is of an event the leg or the event is named, and of one on the timeline that it may be left out of it (8.130268ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 459.276347
+ran and passed: packages/ui/case/test/rule-not-shown.test.ts

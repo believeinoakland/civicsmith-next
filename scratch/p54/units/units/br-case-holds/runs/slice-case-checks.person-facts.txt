@@ -1,0 +1,17 @@
+(node:3883) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-case-holds
+> node --no-warnings tools/build-cache/src/cli.ts once test/person-facts.test.ts
+
+✔ an address is found in each place where a member wrote, and in no quotation, rule, digest or figure (168.137021ms)
+✔ a private link to what a case shows in part is given only where the record or a member says that it is open (0.628505ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3003.968419
+ran and passed: packages/slice/case-checks/test/person-facts.test.ts

@@ -1,0 +1,12 @@
+# Left by br-rest-matter
+- **No test was run.** `pnpm -w once` wants origin/main taken in first, and the unit was not to merge it. To run: `test/not-known.test.ts` of ui/matter first, then ui/matter and edge/words. `test/plan-drawn.ts` has one more argument, at its end. No older case spoke against the new behavior.
+- **`screen.standard.began`**: ui/matter uses it no more. On this branch and on main ui/subjects (`src/standard.ts:558`, its test) still does; on sm-b22-money it doesn't. Take the word out of `edge/words` `screens.ts` in the joint, once money is in.
+- **`ncxmcpcwh` stays open.** Here: item 2 (the sentence above the box) and item 4 (the words). Not here: 1, 3, 5 (G1, G4, G6, with the case), (its "72,000 GBP" is mended since, by reading 1).
+- **`ne4qwd864`** (counsel packets, ui/matter) is open too, and isn't of this unit.
+- **G19 on Matter**: no screen lists determinations, so its link goes to the projects. The refusal's "Go back to the list." is as it was.
+- **G5**: both words change once item 1348 is built.
+- `screen.action.events-show-means` (ui/action, Port B's) still says "the events that your team's record holds".
+- One more sentence like row 5's was mended on the way: `screen.matter.no-event`.
+- None of the new sentences has a placeholder, so say.test.ts needs nothing.
+- Beyond the paper: "Nothing to plan" says "open or concluded", since a question set aside may have been asked there.
+- Not looked at in the drawing (`tools/design/draw.mjs`) nor in a browser.

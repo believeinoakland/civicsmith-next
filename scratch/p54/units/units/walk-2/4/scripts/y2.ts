@@ -1,0 +1,3 @@
+import {browser,end,PP,say,can,why,ops} from "./lib.ts";
+const c=await browser.as("cleo"); const p=PP(c); await c.go("/app/notes"); await p.getByRole("button",{name:/^Delete this note/}).click(); await c.quiet(); const dl=await c.words(); console.log(dl.replace(/\n+/g," | ").match(/Delete this note.{0,500}/)?.[0]); const w=p.locator("textarea[data-first]:visible"); if(await w.count()) await why(c,"no longer needed"); else {await p.locator("button:visible",{hasText:/^Delete this note$/}).last().click(); await c.quiet();} await say(c,"gone","New note",500); await c.shot("y2");
+const a=await browser.as("ann"); await a.go("/app/question/INQ-2027-gf5qaxurle2beqse"); await can(a,"question",/remove|comment|note|for good/i); await end();

@@ -1,0 +1,1 @@
+const q=await who("ann"); await vis(q,/^Prepare the entry/); await slow(q,2500); await cut(q,"The entry, whole","The key you sign",3000); await dsign(q); const o=await some("out"); await o.go(PD); await cut(o,"Entry 3","Ellery Watch",900); await filesOn(o);

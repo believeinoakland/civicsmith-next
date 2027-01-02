@@ -1,0 +1,2 @@
+const ann=await who("ann"); await btn(ann,"Mark to cite"); await slow(ann,1500); await cut(ann,"Passages marked to be cited","LINKS THIS",300); await cut(ann,"WHERE IT STANDS","READ IT",700);
+await ann.go(TL); await slow(ann,1000); await btn(ann,"Add who took part"); await sel(ann,"Which event",{index:1}); await typ(ann,"A name","Harbour Master"); await btn(ann,"Look"); await slow(ann,1500); await fields(ann,"Which event",1500); await cut(ann,"ADD WHO TOOK PART","PROGRESSIONS",1600);

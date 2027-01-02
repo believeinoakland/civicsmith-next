@@ -1,0 +1,76 @@
+19:22:08 substrate/datasets once withdrawn-paper passed
+19:22:30 substrate/analysis once limits passed
+19:22:46 substrate/analysis once withdrawn-paper passed
+19:22:50 substrate/analysis once stale-now passed
+19:23:10 slice/project-stances once no-project passed
+19:23:44 slice/norm-answers once withdrawn-provisions passed
+19:24:12 slice/norm-answers once enough passed
+19:24:42 slice/norm-answers once uncounted passed
+19:25:50 slice/norm-answers once between passed
+19:26:19 slice/norm-answers once provisions passed
+19:26:43 slice/norm-answers once own-policy passed
+19:27:58 slice/case-checks once rule-not-shown passed
+19:28:24 slice/case-checks once own-policy passed
+19:28:48 slice/case-preparation once preparing-later passed
+19:31:11 slice/counsel-packets once packets passed
+19:31:16 ui/entry once setup-signed-out passed
+19:31:26 ui/action once rule-otherwise passed
+19:31:30 ui/matter once plan-aside passed
+19:31:43 ui/action once send passed
+19:31:47 ui/matter once no-address passed
+19:31:57 ui/action once counsel passed
+19:32:00 ui/subjects once withdrawn-provisions passed
+19:32:10 ui/action once way-there passed
+19:32:14 ui/subjects once provisions passed
+19:32:26 app/plane once named passed
+19:32:26 substrate/norms begins
+19:32:26 ui/assets begins
+19:32:55 ui/assets check passed
+19:34:41 substrate/norms check passed
+19:34:41 substrate/norm-binding begins
+19:34:41 substrate/obligation-forms begins
+19:35:06 substrate/obligation-forms check passed
+19:36:29 substrate/norm-binding check passed
+19:36:29 substrate/obligations begins
+19:36:29 slice/inquiry begins
+19:37:14 slice/inquiry check passed
+19:37:14 slice/following begins
+19:41:10 substrate/obligations check passed
+19:41:10 substrate/datasets begins
+19:42:28 slice/following check passed
+19:43:57 substrate/datasets check passed
+19:43:57 substrate/analysis begins
+19:46:10 substrate/analysis check passed
+19:46:10 slice/question-reading begins
+19:47:35 slice/question-reading check passed
+19:47:35 slice/project-stances begins
+19:51:00 slice/project-stances check passed
+19:51:00 slice/norm-answers begins
+19:51:00 slice/case-evidence begins
+19:52:50 slice/case-evidence check passed
+19:56:48 slice/norm-answers check passed
+19:56:48 slice/case-checks begins
+20:05:35 slice/case-checks check passed
+20:05:35 slice/case-preparation begins
+20:07:54 slice/case-preparation check passed
+20:07:54 slice/filings begins
+20:14:54 slice/filings check passed
+20:14:54 slice/plans begins
+20:14:54 slice/counsel-packets begins
+20:22:07 slice/plans check passed
+20:22:07 slice/plan-replies begins
+20:23:43 slice/counsel-packets check passed
+20:25:54 slice/plan-replies check passed
+20:25:54 edge/words begins
+20:27:03 edge/words check passed
+20:27:03 ui/entry begins
+20:27:03 ui/action begins
+20:27:38 ui/entry check passed
+20:27:38 ui/matter begins
+20:28:22 ui/action check passed
+20:28:22 ui/subjects begins
+20:29:01 ui/matter check passed
+20:29:01 app/plane begins
+20:29:47 ui/subjects check passed
+20:33:34 app/plane check passed
+20:33:34 ended

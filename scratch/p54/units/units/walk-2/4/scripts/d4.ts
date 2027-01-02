@@ -1,0 +1,7 @@
+import {browser,say,end,PP,I,reasoned} from "./lib.ts";
+const a=await browser.as("ann"); const p=PP(a); await a.go("/app/inbox"); await a.press("knock-decking.txt"); await a.press("See what else came with this secret phrase"); await say(a,"others","OTHER MATERIAL",700);
+await p.getByLabel(/^C: only/).check(); await p.getByLabel("The project it is for").selectOption({label:"Pier 7"});
+await reasoned(a,p.getByRole("button",{name:/^Move into the record/}),"It bears on the decking of Pier 7."); await say(a,"moved","",2500); await a.shot("d4-moved");
+await a.go("/app/inbox"); await p.getByLabel("Sort by").selectOption({label:"The project it was moved in for"}); await a.quiet(); await say(a,"by project","Show |",1500); await p.getByLabel("Sort by").selectOption({label:"With a secret phrase first"}); await a.quiet(); await say(a,"phrase first","Show |",1500);
+await a.press("knock-boats.txt"); await a.press("See what else came with this secret phrase"); await say(a,"others of boats","OTHER MATERIAL",700); await a.press("Open the source"); await say(a,"source","",3500); console.log(a.page.url());
+await a.go("/app/held"); await p.getByText("Everyone's",{exact:true}).first().click(); await a.quiet(); await say(a,"held","",300); console.log(await a.page.evaluate<string>(`[...document.querySelectorAll('main strong, main h3, main li b')].map(a=>a.innerText.trim()).join(' ; ')`)); await a.shot("d4-held"); await end();

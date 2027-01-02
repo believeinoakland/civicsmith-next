@@ -1,0 +1,106 @@
+(node:24669) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-rest-joint
+> node --no-warnings tools/build-cache/src/cli.ts once test/workers.test.ts
+
+▶ members.cases.ts
+  ✔ a head-scope dependent reads each member's handle, whether active and whether administering, and nothing else (92.877548ms)
+  ✔ the exposure gives when each member was last deactivated, kept through a reactivation, and nothing else (40.226684ms)
+  ✔ members kept before the exposure gave the instant take that of their latest deactivation (34.625687ms)
+  ✔ the package provides its ops once, through its own hold (25.40443ms)
+  ✔ the claim makes the founder the first member and administrator, once, keeping their password (41.196469ms)
+  ✔ a claim is counted before its one-time password is judged, and taken back unless that was wrong; paused, it writes nothing (47.452927ms)
+  ✔ a claim spent by another while its password was being kept stays counted; one whose handle was being taken is taken back (53.083641ms)
+  ✔ until the seam of member secrets is registered, enrollment and the claim refuse and write nothing (43.4217ms)
+  ✔ the founder may claim the handle admin, which no member may take (44.353988ms)
+  ✔ a handle is held while its password is kept: a concurrent enrollment or claim choosing it keeps no password (66.945053ms)
+  ✔ an invitation enrolls one member with its cover and capabilities, and is spent (42.60669ms)
+  ✔ a used, withdrawn, lapsed or unknown invitation answers alike (26.745675ms)
+  ✔ a live invitation tells whoever holds its link what it offers and names nobody, and once used it tells nothing (32.295521ms)
+  ✔ a member's settings are their own: kept one by one, and never read or set for another (35.234396ms)
+  ✔ an invitation is made by an administrator's session or the operator, recorded as the operator's (34.995544ms)
+  ✔ a handle is checked while an invitation is live: free, or taken with free ones close to it (38.044339ms)
+  ✔ an administrator sets a member's capabilities, never an administrator's (25.400552ms)
+  ✔ the contribute reader answers held only for an active member's own session that holds contribute (41.334861ms)
+  ✔ the contribute reader reads the record at every call, so a capability changed or a member deactivated counts at once (28.645732ms)
+  ✔ deactivation ends access on the next call and keeps the member; reactivation restores them (20.982588ms)
+  ✔ a member declares expertise, an administrator confirms it, and a withdrawal keeps the confirmation (32.904841ms)
+  ✔ an administrator is told of each expertise nobody ever confirmed, of the members who are active (30.050298ms)
+  ✔ the members with an expertise are the active ones who declared it, confirmed or not (26.101584ms)
+  ✔ the cover is shown only to administrators and to the member, or where the pairing is published, the member's choice governing (23.462209ms)
+  ✔ an administrator records who holds the hosting account (25.2255ms)
+  ✔ authority is told every member with the cover and how they came, one who left included (26.569726ms)
+  ✔ a member and the administrators read whether the pairing is published, whose choice it is and since when (37.496415ms)
+  ✔ any member finds the active ones by how a handle begins, a page at a time, and reads handles alone (47.229727ms)
+  ✔ whoever watches departures is told of each once it is committed, and one that fails keeps nobody in (41.493997ms)
+✔ members.cases.ts (1975.32203ms)
+▶ administrators.cases.ts
+  ✔ the first administrator adds a second alone; every later addition needs every administrator (54.536638ms)
+  ✔ a new person is invited as an administrator only once every endorsement is in (34.917693ms)
+  ✔ an endorsement refuses a candidate who cannot be added, and every caller but an administrator's session (26.433497ms)
+  ✔ the operator proposes an administrator, and the addition still waits for every administrator (26.291233ms)
+  ✔ a proposal of the operator's adds nobody, though every administrator who is left has endorsed (31.117281ms)
+  ✔ an administrator's invitation not used before somebody else became one waits for their endorsement too (50.058384ms)
+  ✔ an operator's proposal made before any administrator exists adds nobody (22.809085ms)
+  ✔ removal takes a majority of all administrators, the one concerned counted and voting like any other (33.308343ms)
+  ✔ with two administrators, both must agree, the one concerned too, and the last can't be removed (21.80495ms)
+  ✔ an administrator steps down and stays a member, save the last (44.664917ms)
+  ✔ the website key invites ordinary members under its daily cap, for its term, as made by its administrator (33.509679ms)
+  ✔ a removal counts only the votes of administrators as they stand (34.386306ms)
+  ✔ a removal that has its majority because an administrator left carries when one who voted votes again (37.376873ms)
+  ✔ every administrator reads the open ballots on who administers, with who has acted, who is awaited and how many it takes (38.997259ms)
+  ✔ a removed administrator's own votes close with their removal (31.432018ms)
+  ✔ an addition every administrator as they stand has endorsed carries on the next endorsement (30.512879ms)
+  ✔ administrators list every invitation, however it came, and withdraw an open one by its id (25.920204ms)
+  ✔ an administrator withdraws the website key, which then opens nothing (32.047052ms)
+  ✔ the join link is off until switched on, replaced by a new one, and switched off at once (53.141776ms)
+✔ administrators.cases.ts (1195.665086ms)
+▶ access.cases.ts
+  ✔ each act that changes administrators or gives someone access asks for the password, and shutting a door asks nothing (94.688395ms)
+  ✔ each act that gave someone access is told to every administrator, and to nobody else, for 30 days (89.581104ms)
+✔ access.cases.ts (1109.636443ms)
+▶ ended.cases.ts
+  ✔ a vote that carried is told to the one voted out, with its first reason, and without it to the administrators left (106.185654ms)
+  ✔ stepping down is told to both, to the one left that they are alone, and to nobody once the member administers again (58.663035ms)
+✔ ended.cases.ts (962.054519ms)
+▶ readers.cases.ts
+  ✔ custody is read as it stands: the active administrators, and the founder, who may administer no longer (46.304456ms)
+  ✔ only the founder's own active session is the founder (32.291741ms)
+  ✔ a member is active until deactivated and again once back, and a handle nobody holds is never active (29.491505ms)
+  ✔ the reader of covers answers what an administrator gave, a deactivated member's too, and nothing for no member (24.029625ms)
+  ✔ a member contributes while active and holding the capability, an administrator always, whoever is calling (22.72678ms)
+✔ readers.cases.ts (859.200153ms)
+▶ pauses.cases.ts
+  ✔ whoever deactivates a member is first shown what will pause, and the act answers it (97.625986ms)
+  ✔ what was shown no longer serves once what pauses has changed, nor for another member (32.271536ms)
+  ✔ what pauses in a project the caller cannot see in full is withheld without its id, its project or a count (30.236903ms)
+  ✔ until each kind has its reader nobody is deactivated, and a kind has one reader (24.702662ms)
+  ✔ whoever deactivates a member is first shown how much they hold in confidence, as a count, which keeps nobody in (19.00872ms)
+  ✔ until what members hold in confidence has its reader nobody is deactivated, and there is one (39.471625ms)
+  ✔ what cannot be read is said to be unread, and does not keep the member in once that is shown (24.191325ms)
+  ✔ a watch that begins while the sweeps are read is shown before the member is deactivated (41.336917ms)
+  ✔ a deactivation judges its caller and the member again after what pauses is read (38.56603ms)
+  ✔ what pauses is shown to an administrator's session and the operator, of a member who exists (48.926294ms)
+✔ pauses.cases.ts (1069.206526ms)
+▶ put-back.cases.ts
+  ✔ a copy put back answers as the old one did, and its founder can't be claimed again (140.234064ms)
+  ✔ votes cast before a copy was taken count in the one put back, and the reason recorded is still the first voter's (146.920219ms)
+  ✔ a vote closed as its voter left, before such votes were told apart, is held where the vote on that administrator is still open (82.477915ms)
+✔ put-back.cases.ts (1165.579739ms)
+▶ expunge.cases.ts
+  ✔ an administrator expunges why a member was deactivated, and nothing of what was set for them (73.693132ms)
+  ✔ nobody expunges the reasons of a vote to remove an administrator while it is open, on any ground, and older words go (56.957292ms)
+  ✔ the reason of a voter who administers no more stays while the vote is open, told to nobody, and goes once it is over (33.472461ms)
+  ✔ the founder is never voted out, and a vote on them that was open is over, so that its reasons can go (28.392617ms)
+  ✔ a hold in the team stops the confidential ground for words about a member, and is told of the others (56.235272ms)
+✔ expunge.cases.ts (957.745523ms)
+ℹ tests 83
+ℹ suites 0
+ℹ pass 83
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 9809.124996
+ran and passed: packages/kernel/members/test/workers.test.ts

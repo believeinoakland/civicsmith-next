@@ -1,0 +1,1 @@
+const ann=await who("ann"); await ann.go(RC2); await slow(ann,4000); await main(ann,"Review copy",1300); say((await ann.pressable()).split("\n").filter(x=>/^(button|input|textarea|select|summary)/.test(x)).slice(3,25).join("\n"));

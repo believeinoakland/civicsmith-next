@@ -1,0 +1,18 @@
+(node:10384) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-joint-36
+> node --no-warnings tools/build-cache/src/cli.ts once test/letting-out.test.ts
+
+▶ letting-out.cases.ts
+  ✔ a member who is no owner may tell of a person by title, and only an owner gives the name after that (1293.277228ms)
+✔ letting-out.cases.ts (3161.712452ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3543.949067
+ran and passed: packages/slice/case-drafts/test/letting-out.test.ts

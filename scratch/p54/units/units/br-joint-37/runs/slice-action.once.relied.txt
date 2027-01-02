@@ -1,0 +1,18 @@
+(node:15325) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-joint-37
+> node --no-warnings tools/build-cache/src/cli.ts once test/relied.test.ts
+
+▶ relied.cases.ts
+  ✔ whose case a statement stands by, which edition and what that team has at stake is told before the action is started (8118.903358ms)
+✔ relied.cases.ts (11367.704176ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 11752.334274
+ran and passed: packages/slice/action/test/relied.test.ts

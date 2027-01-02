@@ -1,0 +1,1 @@
+const h=await who("fay"); if(await h.page.getByRole("button",{name:"Cancel"}).count()) await h.press("Cancel"); await act(h,/^Run the test/,null,{as:"run with 5",peek:1,n:2500}); await h.shot("b7-running"); await main(h,null,2500);

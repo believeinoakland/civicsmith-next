@@ -1,0 +1,26 @@
+(node:24247) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-14b
+> node --no-warnings tools/build-cache/src/cli.ts once test/after.test.ts
+
+▶ after.cases.ts
+  ✔ a reason removed for good counts as none, voids the case that quoted it, and is told by its ground under a hold (4414.71755ms)
+  ✔ a published case ends what was acknowledged for its draft, and its outcomes are told until whoever keeps them heard (3460.423615ms)
+  ✔ a copy stands, and its sentences may cite and show, while what they rest on is held and open, and no longer (3598.012191ms)
+  ✔ of a list of private persons that wasn't public a case and its copy tell the name alone, and one that rests on it alone is refused (8590.797451ms)
+  ✔ a sentence on a determination or an outcome is shown outside while what that rests on may go outside, and is covered else (4260.348756ms)
+  ✔ a copy stands no more, and shows no finding by another account of it, once the claim it states was removed for good (3128.500618ms)
+  ✔ a published case whose calculation was given a table read anew since owes that, once it is known since when (5272.854812ms)
+  ✔ an acknowledgment in a team's copy put back stands while its thing does, and what is acknowledged next is told after it (4141.315656ms)
+  ✔ an acknowledgment kept before its word had a table of its own is held, without that word, and is asked for again (28.658136ms)
+✔ after.cases.ts (39359.695317ms)
+ℹ tests 10
+ℹ suites 0
+ℹ pass 10
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 39727.755495
+ran and passed: packages/slice/case-checks/test/after.test.ts

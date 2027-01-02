@@ -1,0 +1,18 @@
+(node:22572) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-case-holds
+> node --no-warnings tools/build-cache/src/cli.ts once test/on-word.test.ts
+
+▶ on-word.cases.ts
+  ✔ a document goes by a member's word that anybody can get it only where whoever signed was told of that word, and its entry says where (2410.048352ms)
+✔ on-word.cases.ts (4696.637124ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 5071.148439
+ran and passed: packages/slice/docket-signing/test/on-word.test.ts

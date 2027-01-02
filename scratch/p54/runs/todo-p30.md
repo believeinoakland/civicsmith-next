@@ -1,0 +1,59 @@
+# Port #30: what happens, newest last (UTC)
+- 02:25 TOOK OVER from Port #29 (all stopped). main at ecc5588c. Scratch, scripts, limit in place.
+- 02:27 BOB (typed): 'Under the guidelines provided in your last prompt, continue Civicsmith development, including the porting process and addressing the many notices that have built up since the last Port session ran.' So: (a) to (e) as ordered, and the open notices with them.
+- 02:32 RULINGS READ: units/rulings-1083-1129.md. 6b-2 gains a part for 1vvs96, d35sdn, d738cc (designed first). STARTED: day of an act (claude/br-day); 6b-2 design. Running: notices sorter; C2 blind reader.
+- 02:37 BOB attached the port state page (html) and the AI model map (pdf), in /root/.claude/uploads/ad341014-a87a-5cba-a228-b617ab9eefc9/. OWED TO HIM: the state page brought up to date, the model map remade here by claude/ai-first-tests tools/ai-first-tests/map/README.md (type Data; read that branch only; money.csv only from the pdf, never in the repo). At the next free places, before other queue.
+- 02:39 NOTICES SORTED: 1,062 (units/notices/plan.md). By Bob's message of today they are to be addressed. Pages worker STARTED. NEXT places, in order: 8b (merge of main begun in /home/user/br-8b, 3 conflicts); unit 5 (a list's part; 6b-2 needs it); D as soon as its design is in; notices unit 1 with the check of close-now.md; the draft's marks (with n7tj85p2b); units 3, 4; 9b.
+- 02:42 6b-2 DESIGN of 1vvs96, d35sdn, d738cc: §15 of case-held-answers.md on claude/br-6b2-d (f35e7642f). Parts: P1+P2 (claude/br-6b2-part from main, own PR, before E; holds notices unit 5), D first half (STARTED, reads §15 first), B2, B3 (claude/br-6b2 after C2), D second half, C3, E.
+- 02:45 C2 READ BLIND (5a813b5f9, nine mends; suites green but for D). STARTED: B2 on claude/br-6b2 (reads 5a813b5f9 first). NEXT: 8b; P1 (claude/br-6b2-part).
+- 02:46 PAGES up: state 69a1e05e (E3YnMWAPhMUqm1SyNLGpq9), map XDwzotPETp1nsg12fpCjP6; ARCH-HANDOFF's slugs to change with the handoff. Two more notices n4f4sqtx9 (case-document), ndfyzwsf0 (filings): the wrong day of an act, for br-day / 6b-2 E / 9b. STARTED: 8b on claude/br-8b. NEXT: P1.
+- 03:07 br-day WRITTEN (e2214a571, e2381e07d); reader and lander STARTED. Closes ng9bjrcz0, n3e2qxnzh. NEXT: P1 (claude/br-6b2-part, from main with br-day in).
+- 03:10 br-day READ, no fault: PR 1147, merge26 runs. STARTED: P1 on claude/br-6b2-part (on claude/br-day).
+- 03:19 1147 MERGED (the day of an act): (a) done.
+- 03:50 BOB asked for the prompt of a second session, Port B #10 (given in chat): it takes notices units 1, 2, 3, 4, 7, close-now, and Port B's three repairs. NOT OURS from now on. Ours: 6b-2, 8b, marks, 9b, then notices 10, 11, 12, 13, 14, 8, 9, 6, 15.
+- 03:50 B2 WRITTEN (52439a62d, 53a2a0332 unread). STARTED: B3 on claude/br-6b2 (reads both first). NEXT: C3 (worktree of its own), then the draft's marks.
+- 04:04 D FIRST HALF WRITTEN (314fcba86; §15 mended 473f70be7). STARTED: D second half (reads the first blind). Memory: a pnpm check of three packages was killed; big checks one at a time. NEXT: C3 once B3 has pushed what compiles.
+- 04:07 8b WRITTEN AND MENDED (1b00cb25f); reader and lander STARTED.
+- 04:15 B3 WRITTEN (8c8bf3c57, 71002c0c6, af6d3bbb4 unread). STARTED: C3 on claude/br-6b2 (reads them first). Running: D second half, P1, 8b's reader. NEXT: P2 after P1; the draft's marks.
+- 04:23 P1 WRITTEN (25c8e6a45). STARTED: P2 (reads P1 first). one_way: 0bwqpp allows 'no measure'; no question for Bob. Four run: P2, C3, D, 8b's reader. 9b must compare outcomes with the part (action-keeping judged.ts); E: success-records showed.ts.
+- 04:28 8b READ (2a0895005 by me): PR 1157, merge26 runs. STARTED: the draft's marks (d) on claude/br-marks, on br-8b.
+- 04:30 1157's ci failed on formatting of escalation/CLAUDE.md alone; mended 7ab80f084, merge26 runs again.
+- 05:05 C3 WRITTEN (c14650508, b172f776d, 7bc60f328 unread, for E's writer). D told of restsOn's third argument. STARTED: 9b's paper (claude/br-9b). Use pnpm install --frozen-lockfile only.
+- 05:06 P2 WRITTEN (7f211ff11). STARTED: reader and lander of claude/br-6b2-part (takes 8b in). Four run: D, marks, 9b's paper, this.
+- 05:12 9b PAPER written (1794700b2; parts 9b-1, -2, -3). STARTED: 9b-1 (reads the paper; another team's accepted case: question if no sure way).
+- 05:33 1157 MERGED (8b): (c) done. Port B #10 works beside us (1150, 1152, 1159 merged).
+- 05:44 (d) WRITTEN (claude/br-marks 474579aba); reader and lander STARTED. Closes n79cffr60,nam4kt4v4,nnqmt961s,ng69xdpjq,n7tj85p2b.
+- 05:56 (d) READ (934fd49e5 by me): PR 1163, merge26 runs. STARTED: blind reader of C3 on claude/br-6b2.
+- 06:13 PR 1162 OPEN (the part of a rule; 4a220f825, ci green); second reader STARTED (5 commits, 53 notices, a question on 7kx8wp). Merge after him.
+- 06:18 1163 MERGED (the draft's marks): (d) done.
+- 06:19 9b-1 WRITTEN (12a6e5730); reader and lander STARTED. QUESTION qy34mxaqn (jehzrp) raised for Bob: another team's accepted case doesn't serve yet.
+- 06:20 D WHOLE WRITTEN (b2fc4c3d2); blind reader STARTED. Then E on claude/br-6b2, once C3's and D's readers have ended and 1162 is on main.
+- 06:26 ARCH #26 (peer, not Bob typing here): Bob would have sessions refresh themselves at 50% and start their successor; Arch #27 leads and records it as 1137. Bob's own prompt to me: start no successor. Ask him; look for 1137 on main.
+- 06:29 ARCH #27 = session_012hdw2Tig5mA7Q2tCqJ3Lxr leads (order: 6b-2 before Port B's repairs; numbers and folds come of it). Told of 1147, 1157, 1163, 1162. Bob asked here whether I start Port #31.
+- 06:31 CHECKED in Arch #27's record: Bob typed (06:26, 06:29:58 UTC) that Port sessions refresh themselves at 50%, and that he is away: no session stops to ask; questions go in the viewer. So at 50% I close and START Port #31.
+- 06:46 C3 READ BLIND (four mends to 3d8d0b505). STARTED: E on claude/br-6b2 (reads them, joins part, D, main). D's and 1162's and 9b-1's readers run.
+- 07:05 D READ BLIND (e449123f9); its five points given to E. Free place: 1162's and 9b-1's readers run; next 9b-2 when 9b-1's paper is read.
+- 07:07 9b-1 READ (91d0908f1 by me): PR 1169, merge26 runs. STARTED: 9b-2 on claude/br-9b2 (worktree /home/user/br-9b); paper for notices unit 10 on claude/br-people.
+- 07:09 1162 SECOND READING done (28a8dbe80, read by me); one edge of partsBroken goes back to its writer; then merge with the 54 ids in units/br-6b2/part/ids.txt.
+- 07:14 PAPER on people in a case written (claude/br-people 10b1dd7d6; notices unit 10, four parts; the hole confirmed); second reader STARTED. No case published, no review link to an outsider on such a case, before its part 3.
+- 07:16 1162's edge mended (e7c8ecd53, read by me); merge26 runs with units/br-6b2/part/ids.txt.
+- 07:21 1169 MERGED (9b-1).
+- 07:21 PAPER on people READ TWICE (1be566449, unread since its mends: part 1's writer reads it first). Parts 1, 2a, 2b, 3a, 3b, 4 after 6b-2. Hold: no case, no review link to an outsider before 3a. QUESTION qy8bfg5vf (6mfsp9).
+- 07:37 1162 MERGED (the part of a rule).
+- 08:11 9b-2 WRITTEN (claude/br-9b2 03b313d79); reader and lander STARTED. E of 6b-2 runs.
+- 09:00 9b-2 READ (6f235217b by me): PR 1176, merge26 runs. 9b-3 after 6b-2: S/p19/units/br-9b/left.md.
+- 09:11 1176's ci: one case of slice/counsel-packets needs a case in its world; its reader mends it, then merge26 again (ids in the line above's run).
+- 09:15 mended e9f730490 (read by me); merge26 of 1176 runs again.
+- 09:20 1176 MERGED (9b-2). 9b-3 waits for 6b-2.
+- 09:35 E WRITTEN (claude/br-6b2 15ce845b0; body.md, close.txt 85 ids). BLOCKER: checkCase 10-15 s, prepareCase 27 s with one rule: mender on claude/br-6b2-fast (/home/user/br-9b). READERS: A on claude/br-6b2 (/home/user/br-6b2), B on claude/br-6b2-read (/home/user/br-6b2-d). Then one joins, opens the PR, merge with close.txt.
+- 09:40 HANDOFF drafted on claude/p30-handoff (e5362fb01); its worker names the lines to bring up to date. 658 notices open today, ~150 newer than the plan and in no unit.
+- 10:03 READER B done (claude/br-6b2-read 9a63dc731); reader A joins it, mends his point 4 and body.md. Speed's mender runs. Then: join claude/br-6b2-fast (read by another), ci, PR, merge with units/br-6b2/close.txt.
+- 10:34 ARCH #27 closed; ARCH #28 takes over (id in ARCH-HANDOFF.md or its message). 1162 = item 1154, 1169 = 1153, 1176 = 1155 (comes from Arch #28). Prompt and handoff for Port #31 must name Arch #28.
+- 10:35 ARCH #28 = session_012hdw2VEsojacmTEZnN62Ti leads; records 1176 as 1155.
+- 10:45 READER A done, both joined (504411bcc). STARTED: last reader and lander of 6b-2 (reads five commits, the day's sentence, joins claude/br-6b2-fast when done, opens the PR). Then merge26 with units/br-6b2/close.txt.
+- 11:11 LAST READER done: claude/br-6b2 a108e8f53 (c24749a56, c77a2cdb9 read by me). Waits for claude/br-6b2-fast (082683d71 read, no fault; units/br-6b2/land/left.md says how it joins). Then the same agent joins, tests, opens the PR.
+- 11:24 SPEED done (082683d71: one rule 2/4 s, five 4.4/10.7 s). Last reader woken to join and open 6b-2's PR. At his report: merge26 with units/br-6b2/close.txt, then CLOSE (handoff, prompt, Port #31).
+- 11:26 HANDOFF = PR 1180 (470f2c5f2, read by me), merge26 runs. Waiting for 6b-2's PR.
+- 11:47 6b-2 = PR 1181 (56c90e6cc; join read by me). ncq6jgtag closed: no fault, an installed copy gives a call 300 s (cpuMilliseconds of app/plane), some 170 rules. merge26 runs with close.txt.
+- 12:00 1181 MERGED (6b-2), its 85 notices closed by the script. (a) to (d) done, (e) but for 9b-3. PORT #30 HAS NOTHING RUNNING, starts Port #31 and stops. The handoff's bound of 16 rules is wrong: some 170 (see above). C2 to E's notes: units/br-6b2/.
+- 12:01 Port #31 is NOT started yet: the step waits for Bob in Port #30's session. The next session begins with 9b-3 (6b-2 is on main, its notices closed).

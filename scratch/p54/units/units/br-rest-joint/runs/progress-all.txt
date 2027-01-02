@@ -1,0 +1,25 @@
+01:56:02 found/jurisdictions verdict-phrases passed
+01:56:02 found/formats-pdf line-places passed
+01:56:12 found/formats-pdf picture-places passed
+01:56:23 kernel/members workers passed
+01:56:24 fleet/pdf-worker line-places passed
+01:56:24 found/redaction pdf-older passed
+01:56:33 kernel/credentials devices passed
+01:56:40 found/redaction pdf passed
+01:56:49 found/reading line-places passed
+01:56:58 found/reading picture-lines passed
+01:58:22 intake/text text passed
+01:59:45 slice/content content FAILED 1
+01:59:45 stopped
+02:02:29 slice/content content passed
+02:02:52 slice/determinations correcting passed
+02:03:05 ui/intake sweep-history passed
+02:03:06 ui/find told passed
+02:03:07 ui/document lines passed
+02:03:23 ui/home administrator-ended passed
+02:03:24 ui/document told passed
+02:03:24 ui/matter not-known passed
+02:03:36 ui/entry first-walk passed
+02:03:37 ui/settings first-walk FAILED 1
+02:03:38 ui/projects not-known passed
+02:03:38 stopped

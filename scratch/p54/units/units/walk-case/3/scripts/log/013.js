@@ -1,0 +1,1 @@
+const q=await who("ann"); await vals(q); await typ(q,/^Why you file it so/,"The office that the finding is about answers it."); await vis(q,/^Change what is said of this/); await conf(q); await slow(q,2500); await vals(q); await cut(q,"Where it came from","Does it",200);  await cut(q,"WHAT KEEPS IT","WHAT YOU CAN",2500); await cut(q,"WHAT WAS DONE WITH",null,600);

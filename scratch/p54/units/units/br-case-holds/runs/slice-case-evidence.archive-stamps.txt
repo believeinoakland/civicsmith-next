@@ -1,0 +1,17 @@
+(node:24511) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-case-holds
+> node --no-warnings tools/build-cache/src/cli.ts once test/archive-stamps.test.ts
+
+✔ of an archive the first timestamp counts for a file in it, unless one of the file's own was asked for before (0.763411ms)
+✔ one that would tell that somebody gave the archive or the file never does (0.19519ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 88.50215
+ran and passed: packages/slice/case-evidence/test/archive-stamps.test.ts

@@ -1,0 +1,42 @@
+(node:19889) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-joint-36
+> node --no-warnings tools/build-cache/src/cli.ts once test/case.test.ts
+
+✔ a finding the case rests on says on which axis it falls short, and a supporting one never says that it meets the bar (9.097195ms)
+✔ what isn't drawn, or couldn't be checked, is never told as nothing (2.421433ms)
+✔ that nobody but its author acknowledged what is left out is said, and its author isn't asked to (3.581773ms)
+✔ an owner acknowledges each contradiction, one whose other side they can't see among them, and nobody else can (24.594125ms)
+✔ a workbook that was not recomputed may be explained, once (1.181605ms)
+✔ each citation says that it is pinned, that it names a copy alone, or that its version can't be told (1.761773ms)
+✔ the words on a contradiction stay with it, are any writer's, and are read by an owner whose draft is set aside (3.477676ms)
+✔ what the case says of how a source knows is shown, and an owner alone says it otherwise or removes it (1.997578ms)
+✔ an address that names a thing of another kind says so, and leads to a case's docket (0.628456ms)
+✔ a machine's draft is labeled and offered for the account alone, and an owner alone writes the acknowledgment of bias (2.535275ms)
+✔ a draft that was set aside stands apart and can still be taken up, and what was said of a sentence only read (3.525941ms)
+✔ what was suggested for a draft is asked again as time passes, those set aside too (0.464013ms)
+✔ every suggestion that names something gone can be removed at once, and that nobody is shown one is said (2.369089ms)
+✔ what somebody else changed since the member began to write is said, before anything is written over it (3.86169ms)
+✔ a detail being typed when somebody else writes it first keeps its form, and says so (2.59693ms)
+✔ a cite that its member can't see is given back by where its sentence stands now (0.411768ms)
+✔ nothing is written in a draft that was published or set aside, nor by whoever takes no part (1.674353ms)
+✔ a draft that somebody outside can read is set aside by an owner alone, and says first that their links end (1.385232ms)
+✔ a draft opened by its own id is found among the member's projects, and one not found is told by how far was looked (0.470063ms)
+✔ a document nothing confirms is asked for again before an owner can rely on it all the same (1.767095ms)
+✔ what was found of where a person lives says that it stays covered, and what can't be covered by itself says so (4.650294ms)
+✔ a member chooses how they are named for what is theirs alone, and nobody chooses for another (1.82185ms)
+✔ whoever is asked how a case names them is told nothing of the project, and chooses until it is published (0.338512ms)
+✔ an owner chooses the rules and is warned of each, and another member sees only what the case says of those chosen (4.468128ms)
+✔ a rule out of the reader's sight stays as it was, and only an owner is told that one is there (1.761491ms)
+✔ a fault names its act and its rule by themselves, whatever the draft's rules are since (1.526305ms)
+✔ a rule chosen that isn't drawn yet is told as that, and never as one with no outcome (0.777518ms)
+ℹ tests 27
+ℹ suites 0
+ℹ pass 27
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 599.929018
+ran and passed: packages/ui/case/test/case.test.ts

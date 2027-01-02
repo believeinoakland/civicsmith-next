@@ -1,0 +1,20 @@
+(node:22704) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-provision-out
+> node --no-warnings tools/build-cache/src/cli.ts once test/rule-not-shown.test.ts
+
+▶ rule-not-shown.cases.ts
+  ✔ that a rule was repealed or overridden, or its vote reversed, by a paper limited to another project alone, is a conflict with a record not shown at each leg on it, and none where that paper is open (37602.149638ms)
+  ✔ that another version of a rule set beside an act had taken its place, by papers limited to another project alone, is such a conflict too, though a version was in force by either; and a case prepared before is judged again (4152.272395ms)
+  ✔ a leg says that a rule binds only where the paper by which it, or the section of a law that imposes it, was known to be in force may go too, which the words of a standard that is sold may, and so may what gives the day of its repeal (13909.470757ms)
+✔ rule-not-shown.cases.ts (57872.627912ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 58218.12789
+ran and passed: packages/slice/case-checks/test/rule-not-shown.test.ts

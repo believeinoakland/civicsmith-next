@@ -1,0 +1,19 @@
+# H1: head, binding, matters, a plan as a whole, options
+
+(files under packages/slice/plans unless said; probes in check-H1/probe)
+
+- H1-1 defect. src/done.ts:64 (movesOf), src/phases.ts:90 (transitionsOf), :103 (occurrencesOf), used by src/consumer.ts:67 and laying.ts prepareLayout with `wholeDoor`. The scheduler's context (`given.whole()`, class `scheduler`) asks ops by `call`; those ops admit only interface and assistant (escalation/src/declare.ts:104, obligations/src/declare.ts:167,294), so kernel/ops answers `class_refused` (ops/src/dispatch.ts:93). Then moves are null / the duty reads not whole, and the phase is `undetermined` for the whole record, which phasesFound never marks. No `phase_opened` ever comes for a phase that waits on a matter that has an escalation (any `reaches`), nor for one on the first occurrence of a duty (`occurrence: null`) or an occurrence told by transitionsOf alone. Probe: phase "begun" (documentation) reads started 2026-12-23 to a member, after a later reply plan.marks is [].
+- H1-2 defect. src/reading.ts:64 `listed` asks withheld only where head.suspectedAlone is true. With every matter hidden from the call, headOf(door,false) gives false, so the list says `suspectedAlone: false`; the page says `undetermined`. Probe: cy: page 0 undetermined true; list [0,false].
+- H1-3 defect. src/changing.ts:165 (`opened` done with why null), :238 title, :303 wants, options.ts:227, laying.ts putScenario. What stood before isn't in the history nor readable: the opening tells no title, so once renamed the first title is read nowhere; with a reason given (writeOption again needs one) the act tells the reason alone; earlier versions in option_version / layout are read by no function that answers a call. Contract: changePlan "what stood before staying in the history"; writeOption "the earlier wording staying readable".
+- H1-4 gap. src/options.ts:114 hasOffer: an offer given back as read is spared only where a MATTER is withheld. Where recognition was taken up by one who sees the cure, and the cure's determination (or the escalation) is withheld from the member who writes the option again, their unchanged `takesUp` is refused `offer_unknown`.
+- H1-5 gap. src/laying.ts settle, src/state.ts SETTLED_BY: laying out again or setting aside settles every phase_opened mark "whoever saw them"; head: "no act of any other settles it".
+- H1-6 gap. src/option-dates.ts:144 dateShown `onClock`, src/option-shown.ts:75 `heldBy`: shown to a call let in as `opened` with no tellsOfSource (stands.ts asks it of the same clock id). And where a dependency's reason is withheld as telling of a source, `basis` reads null and `withheld` isn't noted.
+- H1-7 gap. packages/app/plane/src/planning.ts:40: strengthOf by `call` under the scheduler's context: class_refused, so a finding held and not published yet is always null and support `undetermined` in the whole record; premise_changed never follows a change of how well it is borne out.
+- H1-8 gap. src/acting.ts:43-47, changing.ts:143, 326, options.ts:281,343: plan_unknown, plan_closed, plan_moved, reason_missing and a project's refusal carry no item and no fact.
+- H1-9 standard. src/state.ts:21-42 cites F1..F15 of a design paper as bare ids; src/changing.ts:93 the comment "Writes a matter into a plan by an act" stands on `linked`, which only links, and `added`, which writes, has none.
+
+After the account:
+- H1-A1 defect: packages/app/plane doesn't type-check as pushed (outwardActs of slice/action-dates lacks `expunged`).
+- H1-A2 gap: head "whose words" (search holds no words) is not so: src/surface.ts holds the words in the record's document.
+- H1-A3 gap: PLAN_TEAM_TEXTS promises title, options and names; surface.ts foundIn drops details past the document's bound and says so to nobody.
+- H1-A4 gap: head "a matter is seen by whoever sees its plan and the determination": sight.ts outcome leaves it out where the norm alone is withheld.

@@ -1,0 +1,79 @@
+# Port #27's list (hours UTC, by the clock). Newer than HANDOFF.md, and governs over it. Port #26's own is todo-p26.md
+- (hours from 07:29 to 07:44 below ran up to 8 minutes ahead)
+- 07:25 27 Dec. STARTED by Port #26. Whose a branch is: claude/br-1b, claude/br-4 mine at once; claude/br-1a, br-3b, br-4b, br-8 once todo-p26.md on claude/p26-scratch says HANDED OVER or MERGED (watch27.sh watches it).
+- 07:23 STARTED: br-1b (reads 6dff20d2c, 0a24c22a9, 51b258a36; lands after 1028), br-4 (reads 5a20cabf7, adds other_body, other_citation; lands after br-1b), br-6 (contracts of 6a, 6b, on paper, from br-4b's head), br-7 (contracts of 7a, 7b, on paper, from br-4b's head). Then blind readers of br-6 and br-7; contract of 10.
+- 07:24 ARCH: item 1014 on main (a cure is of two kinds: a later act that follows the rule, or the act undone by the office's own document, told as 'undone', never 'followed'; merely stopping is none). CHECK that br-8's contracts and 3b-4 (breach-effects) take it in, in the blind reading of br-8. vs0tsj, v2vz12 have new titles (package-keys). Next free item 1015.
+- 07:27 br-8 is MINE (handed over). Its blind reading STARTS when a place is free; then canon key for slice/filing-templates asked of Arch. br-1b's landing: exact texts for its two lists in units/br-1a/left.md.
+- 07:27 ARCH #19 = session_018BhceeGP2Sd29aP4oaY5Tx took over from Arch #18: questions, folds, numbers, merge order go there. Next free item 1015, given out by Arch only.
+- 07:32 br-4 WRITTEN (b992901de, both reasons added; read by nobody else: its LANDER, a fresh worker, reads it first; lands after 1028, br-1b). br-8 blind reader STARTED.
+- 07:29 br-3b is MINE (dd4c25956). Third builder STARTS at the next free place (code first, tests in a turn of its own). br-4's lander is told of stillPartOf on Shows, NormStatement.
+- 07:31 br-1b READ and mended (658c3b898, two false 'not followed' in Port Ellery's contracts list; read by nobody else: its lander reads it). For br-4b, once mine: test/rules-support.ts gives `contract_number` in each look, its calendar begins by 3 March 2017.
+- 07:31 units/br-3b-1/decided.md was never saved by Port #26 (copy.py left it out; mended here): being fetched from its transcript; then br-3b's third builder.
+- 07:35 decided.md whole again. br-3b's third builder STARTED (code to compile and run; tests by a fourth).
+- 07:37 br-6 WRITTEN (49456271a); blind reader STARTED. Question on kjhgd2 raised (a new edition itself says that a rule's outcome changed since the last): built as option 1; the field of CaseRule and its sentence go into br-4 by its LANDER, the check into br-4b or 6b. 6b-1 (slice/case-evidence) may hang on 1014, which waits for Bob: the reader says what may go ahead without it.
+- 07:42 br-7 WRITTEN (338de0f26, 709b4322d, 43392f2ef and the head); blind reader STARTED. Question on c02xkd raised: a member's words that a rule WAS followed are refused too (option 1, decided meanwhile; the canon's wording by Arch, code in 7a-1). New units 7a-1, 7a-2, 7b, 7c (slice/docket, after 4a, before 6b).
+- 07:44 br-8 READ BLIND (f1bb5b393, read next by br-9a's builder). for-arch.md sent. br-9a (slice/filing-templates, moved out of slice/filings) STARTED on claude/br-9a. For br-3b: §7 of action-answers.md (breachEnded takes the norms asked about; CureShown.by; statementOf asks mayGo of every document).
+- 07:36 ARCH #19: br-8's four requests are yes, item 1015, being folded; the key of slice/filing-templates follows (give it to br-9a). If 6b-1 must wait for 1014: tell Arch in a line.
+- 07:39 slice/filing-templates = hg89t1 (1040, item 1015), given to br-9a. When 9a lands: tell Arch (it unlinks six template entries from slice/filings).
+- 07:39 1030 (cut of case-checks) on main. 3c (substrate/norm-binding: a corrected office is still bound) is FREE: starts at the next place.
+- 07:40 ARCH: qkq4hb6d3 asked of Bob (must a letter with the statement wait for a published case?). Meanwhile as built: a live determination is enough. Units 8a to 8c, 9b are built so (tell their builders).
+- 07:40 br-6 READ BLIND (2148414bc: read next by 6b-1's builder, its §13 by br-4's). 6b-1 needs neither 1014 nor 3b, 4b: FREE to build from main. 1014 conflicts by trial with main since 1030 (case-checks contract.ts) and with br-4b (specification.ts). §12 = what 3b-1 must hold: give it to norm-answers' next worker. br-4 STARTED again: reads b992901de, adds §13 (edition's changed outcome). NEXT places: 6b-1, then 3c.
+- 07:41 ARCH: Port B #7 takes slice/action, action-dates, escalation for nf1nezz68, n4fh9ga3g, ncg7qyzzt and lands before our 8a (nf1nezz68 is no more 6b-2's). When 3b-3 is about to land: tell ARCH, who tells Port B (my prompt forbids writing to Port B). slice/docket stands at 100,660 bytes: 7c shortens its comments first and adds nothing net.
+- 07:41 ARCH: item 1017 = br-6's three wordings (vby91z ends: 'Where any of it may not stand outside the team, the case states no such outcome.'). 1014's conflict is left until Bob has spoken.
+- 07:42 1032 (cut of determinations into breach-effects) on main. 3b-2 (one way to a determination in tests, two PRs) now waits for br-1b alone.
+- 07:42 br-7 READ BLIND (c689f3da4, 237fde885 read next by its first builder). Units now: 7c (slice/docket, FREE), then 7a-0 (takes the yes out of cases), 7a-1a (after 1a, 1b), 7a-1b (after 4b), 7a-2, 7b, 12b. br-6b1 (slice/case-evidence) STARTED on claude/br-6b1 from main. NEXT places: 7c, 3c.
+- 07:42 For br-4b once mine, and br-6b2: S/p19/br-7/for-others.md (accusing.ts judges questions as statements; a case that opens a project's thinking and old accusing reasons; 7a-0 does part of case-held-answers §1, 5, 6, 13). Wordings of c02xkd, 77gvnq sent to Arch.
+- 07:42 ARCH: item 1018 = c02xkd, 77gvnq folded ('its question may ask it'); code takes the new title as each package is opened (package-keys).
+- 07:46 br-4b is MINE (2b7f78c08), all unread: a blind check FIRST, at the next place; its rule tests are red until br-1b's lists are reworded. br-1b's lander ALSO makes packages declare the list data they read (turbo inputs), else a cached 'Passed' may be false.
+- 07:50 br-4 WRITTEN and pushed, cc78f19fc (9b7c94429, 923f16999 being read by br-4b's checker). br-4b's blind checker STARTED.
+- 07:51 1028 at ba88262c5, being merged by Port #26. SETTLED: every other sum of money in a document an amount is laid from is answered for, else undetermined; printed and checked in the case (units/br-3b-1/decided.md, 8). Given to br-3b's builder and br-4b's checker; the form's field goes into br-4b (or br-4).
+- 07:52 1028 MERGED; Port #26 has stopped; every branch is mine. br-1b's LANDER takes the very next place (before 7c, 3c).
+- 07:54 br-6b1 WRITTEN (6415bcce1, 7d2eb579d unread by another): reader next place. br-1b's LANDER STARTED.
+- 07:54 DECIDED for 6b-1 (told to Arch): a document limited to named projects (72kdx3) never crosses uncited; no outcome that needs it or that it would change; members of the project alone are told why. br-6b1's READER builds it (a code of its own in cannotCarry).
+- 07:54 ARCH agrees on the limited document; the why is told only to a member who may see that document; an outcome that reads the same without it IS stated.
+- 08:07 br-9a WRITTEN (fa5e6cfd9; its paper action-answers.md is newer than claude/br-8's and governs); reader and lander STARTED; closes n8xwsw4vz; then tell Arch to unlink ryzrxm, xcm3zz, mnvwe4, 14xb01, s8rx2c, 7j4qch from slice/filings. NEXT places: br-6b1's reader, 7c, 3c.
+- 08:10 br-3b BUILT but for the act that answers for another sum (48b962ba7; eight commits unread by another). FOURTH worker STARTED: that act, then the tests (tests.md). Then a blind check; PR after br-1b.
+- 08:11 1046 opened by br-1b's lander; merge after its commits are read.
+- 08:12 1046 = br-1b, b0229e0b0 read by me, no fault; merge26.sh runs. br-6b1's reader STARTED (with the limited document). After 1046: br-4 lands, then br-4b; br-4b, br-3b take the turbo.json lines and drop lists.patch (units/br-1b/left.md).
+- 08:14 1047 = br-9a, read by me, merge26.sh runs; then tell Arch (the six template links). br-7c (slice/docket) STARTED. NEXT places: 3c, 7a-0 (after 7c), landing of br-4.
+- 08:17 br-4b CHECKED BLIND (ff7b6e4a7; e6f6625dc on br-4 and 78615f574 unread by another): one LANDER STARTED for br-4 then br-4b. Five places where norm-answers fills otherwise than the checker takes: end of units/br-4b/left.md, given to br-3b's worker.
+- 08:17 1047 MERGED (br-9a), told to Arch.
+- 08:20 1046 MERGED (br-1b). 3b-2 (tests' one way to a determination, two PRs) is FREE; unit 11 too, by dependencies (Oakland's four wait for its published code).
+- 08:24 1048 = br-4 (e730697eb read by me), merge26.sh runs with twelve ids; nb76wtw12, nnkpxzfxq (unit 10 of held-to), ntsmyr4nb (6c) stay open. 1049 = br-6b1; 8475e167d to be read, then merge26.sh 1049 (no ids).
+- 08:24 br-3b2 (3b-2, first of two PRs) STARTED; its worker first reads 8475e167d of 1049.
+- 08:24 PORT B #7: 8a takes `removed: readonly RemovedNote[]` on BasisShown of a determination in slice/action-keeping (steps: port/owed/b7-breach.md, in 1050; notices n58w9e95y, nv6r4x9fw are handed to 8a). 1042 = onceInCall, writesSoFar; how to use: scratch/port-b7/units/b6-once/for-port-27.md on claude/port-b7-scratch (the key names in whose sight an answer was worked out). For 3b-3, 3b-4, 6b-2: jobs 3 to 6 of repeated-reads.md.
+- 08:26 1051 = br-7c; subjectsOf and tests read by me; the shortened comments of 4d6cd15bd being read by br-7a0's worker (STARTED), then merge26.sh 1051. br-7a0 (7a-0) builds after on claude/br-7a0.
+- 08:27 1051 all read (7886bd59a by me), merge26.sh runs, closes nqtfgkrv0.
+- 08:28 1049 all read (585a9becc by me), merge26.sh runs.
+- 08:31 1052 = br-4b, after 1048; 205a9902f being read by br-6a's worker (STARTED), who then builds 6a. 1052 closes ndfpsq7d8,n76eazfbm,n6yqjdpfz,nh9d3t5vc,ns6ab16fh,nfae49ape,n8trf9kr6,nkzgb3xjb,n82z7qm9t; not n8razm03h (10), nf2fqb2tv (6c).
+- 08:41 1049 MERGED (6b-1).
+- 08:46 1051 MERGED (7c).
+- 08:53 1050 (Port B: escalation, case-checks) on main; steps for 8a in port/owed/b7-breach.md. Port #26's watch ended (it has stopped).
+- 09:02 br-3b WRITTEN (093da357a). DECIDED: item 1023 governs normStatement (an outcome that reads the same without what can't be published is stated). Blind checker STARTED (first half: what decides the outcome).
+- 09:02 1052's ci failed at formatting (case-facts/test/rules-support.ts): br-6a's worker mends it with its reading. 1048 on its fourth ci run.
+- 09:04 1048 MERGED (4a).
+- 09:05 1052: 8c5863074 read by me, no fault; merge26.sh runs with nine ids. br-3b's checker follows it in lookLaid, namesDay. br-6a's worker goes on with 6a.
+- 09:07 1052: GitHub said CONFLICT, none was there; main taken in by me (9e2ec9166, clean), merge26.sh runs again.
+- 09:20 ARCH: ui/subjects, ui/document, ui/projects, ui/find, ui/settings, ui/entry (the note that something went) are Port B #7's; ours not begun. 7a-2 touches ui/document later: merge main first. nf5h9r8w4 (legibility by page) in slice/filings goes into 9b. PRs up to 1051 numbered as items 1024 to 1031.
+- 09:21 1052: ci failed on a storage timeout in slice/case-signing test:beside (280 s; 94 s at 1048; publishing 292 s, was 180). Rerun once. If beside is again far over 94 s, the new checks have made signing slow: a fault to mend, not a flake.
+- 09:23 ARCH: 7a-1a (found/rule-questions, found/jurisdictions: words that a rule WAS followed; new title of c02xkd in the cites; and state in the owed page who must act on ruleListsOf, nj1f83zzg) is FREE: NEXT place. Then 3c. slice/filings keeps mnvwe4, 14xb01, xcm3zz.
+- 09:25 br-6a WRITTEN (6822623f7 and on; unread): its blind reader at the next place, once 1052 is in. br-7a1a (7a-1a) STARTED from main.
+- 09:27 1056 = 3b-2 first PR (tests alone), being read by br-3b2-b's worker (STARTED), who then writes the second (escalation, filings). NEXT place: br-6a's blind reader; then 3c.
+- 09:27 CONTEXT 37%. Keep every branch pushed.
+- 09:29 ARCH: push at every step; land 1052, 1056, 3b-1, 6a before opening more; the handover on main NOW, brought up to date at each merge. A handoff worker STARTED (claude/p27-handoff; documents only). No new units (3c, 6b-2) until those four are in.
+- 09:29 1056 READ whole, nothing to mend; merges after 1052 (so that 1052 needn't run ci again).
+- 09:31 1060 = br-3b (norm-answers), after 1052. Its checker's 7af9ebbf9, bd464890f, 31067feee, 16ddf96b7, c012d12e5 being read by a second checker (STARTED), with what was left (stopped consumer, purge, bounds). Then merge26.sh 1060 nggt5vc7n. br-6a's reader at the next place.
+- 09:34 1052 MERGED (4b).
+- 09:34 1061 = the handoff, read by me, merges. br-7a0 is built and pushed (75bf55be5), its worker not ended. br-6a's blind reader STARTED, who opens its PR.
+- 09:36 1061 MERGED: the handoff is on main.
+- 09:41 br-7a0 WRITTEN (980fbee60; fa38cf08b, 5fa756351, 75bf55be5 unread; closes n38v5nvnb): its blind reader at the next place; lands after 6a (both change case-checks, ui/case).
+- 09:44 1056 HELD: ruleOf twice in one world makes 'in force' undetermined; its reader mends it on claude/br-3b2, then it merges.
+- 09:54 1056 mended (cc395118f read by me), merge26.sh runs. br-7a1a WRITTEN with 7a-1b (27728abbc): blind reader STARTED, opens its PR; closes nj1f83zzg; meets 1060 (norm-answers' fixtures). br-7a0's reader next.
+- 09:58 1064 = br-6a; 6bd41b6db, 15834b099 being read by br-7a0's blind reader (STARTED), then merge26.sh 1064 nagny0pt8; then br-7a0 takes main and opens its PR.
+- 09:59 1064 READ, no fault; merges after 1056, closes nagny0pt8.
+- 10:04 1056 MERGED (3b-2, first).
+- 10:07 1060: second checker found four more grave faults (bc67b4d01, c6d3b7927, 37c1cdf68 unread by another): THIRD checker STARTED on these and the wiring; then merge26.sh 1060 nggt5vc7n.
+- 10:08 1064 MERGED (6a).
+- 10:10 1065 = br-7a1a (7a-1a, 7a-1b), 2c1b23ae4, ed2f69845 and the conflict read by me; merge26.sh runs, closes nj1f83zzg, nggt5vc7n (so 1060 closes none). 1060 then: accusingUnlessGiven in laying.ts (units/br-7a1a/on-1060.md).
+- 10:10 CONTEXT 45%: no new units by Port #27. The handoff is brought up to date for Port #28 (claude/p27-handoff). I still finish: 1060 (claude/br-3b), claude/br-7a0, claude/br-3b2-b, 1065. 3c is FREE for Port #28.
+- 10:13 1066 MERGED: the handoff to Port #28 is on main. Port #28 is being started. PORT #27 STILL FINISHES: 1065 (claude/br-7a1a), 1060 (claude/br-3b), claude/br-7a0, claude/br-3b2-b. Each gets here a line MERGED or HANDED OVER. filters.md (units/br-3b-1) is being written by 1060's third checker.

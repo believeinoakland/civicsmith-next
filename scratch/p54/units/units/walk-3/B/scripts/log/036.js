@@ -1,0 +1,1 @@
+const ann=await who("ann"); await sentlist(ann); await ann.page.getByLabel(/^As the team/).first().check(); await vis(ann,/^Approve this letter/); await slow(ann,1500); await yes(ann); await slow(ann,4000); await appr(ann,2500); await ann.shot("05-approved");

@@ -1,0 +1,18 @@
+(node:19533) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-case-words
+> node --no-warnings tools/build-cache/src/cli.ts once test/event-hidden.test.ts
+
+▶ event-hidden.cases.ts
+  ✔ a day that a paper moved is a cause, and closed, to whoever may see that paper, and to nobody else (5890.275316ms)
+✔ event-hidden.cases.ts (8609.698005ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 9006.139195
+ran and passed: packages/slice/reevaluation/test/event-hidden.test.ts

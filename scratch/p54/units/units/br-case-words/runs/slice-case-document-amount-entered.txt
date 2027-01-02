@@ -1,0 +1,18 @@
+(node:15539) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-case-words
+> node --no-warnings tools/build-cache/src/cli.ts once test/amount-entered.test.ts
+
+✔ an amount not found in the words cited for it is told as what a member entered, on whichever side it stands (106.895238ms)
+✔ a mark that says no more than that it isn't so is no form of a side (10.823208ms)
+✔ such an amount is held as a member's words, and the other side's as what the record shows (7.163488ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1059.099513
+ran and passed: packages/slice/case-document/test/amount-entered.test.ts

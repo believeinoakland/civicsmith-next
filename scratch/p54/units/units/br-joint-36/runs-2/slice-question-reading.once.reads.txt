@@ -1,0 +1,27 @@
+(node:21845) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-joint-36
+> node --no-warnings tools/build-cache/src/cli.ts once test/reads.test.ts
+
+▶ reads.cases.ts
+  ✔ a question's page has all of it, less what the reader may not see, of which it says only that there is some (1993.677655ms)
+  ✔ questions are listed and counted for each reader as if those kept from them were not there (1345.128048ms)
+  ✔ a question's history has what became of its documents among its own acts, and leaves out what is withheld (1424.037946ms)
+  ✔ what rests on a thing is told by leg and account, and one that rests there no longer is said to (1354.131015ms)
+  ✔ packages beneath are told what rests on a document they limit, a question's words, and whether a run may be over it (1357.364659ms)
+  ✔ a flag says what came under it and through which leg, and ends by the re-evaluation of whoever saw all of it (1208.871135ms)
+  ✔ of an act on a leg withheld from a member no flag, history, page, account or mark tells them (1288.179411ms)
+  ✔ a search finds questions by their words and fields, and by letters worked out anew up the chain after a change (1527.617288ms)
+  ✔ a passage names the questions that rest on it, and a hunch joins what it names in its own question alone (1394.753957ms)
+  ✔ every question is owed its letters again once a copy is put back (1241.665992ms)
+✔ reads.cases.ts (16206.952127ms)
+ℹ tests 11
+ℹ suites 0
+ℹ pass 11
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 16620.119915
+ran and passed: packages/slice/question-reading/test/reads.test.ts

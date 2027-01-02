@@ -1,0 +1,2 @@
+const h=await who("cleo"); await open(h,"Our stand-in"); await main(h,"Our stand-in",900); await h.page.locator("main").getByRole("link",{name:"The provider's own page"}).first().evaluate(x=>x.href).then(x=>say("href",x));
+await gbtn(h,"Next"); await guide(h); await h.page.locator("main").getByRole("link",{name:"Connect this plan"}).last().click(); await h.quiet(); await see(h,"c3-connect",{most:5000,pfrom:"Settings |"}); await guide(h);

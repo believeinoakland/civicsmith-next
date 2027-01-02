@@ -1,0 +1,25 @@
+(node:16581) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-joint-40
+> node --no-warnings tools/build-cache/src/cli.ts once test/free-words.test.ts
+
+▶ free-words.cases.ts
+  ✔ why an AI proposes something is told to whoever may see all that its run had read, and what is its words alone to nobody else (5796.212775ms)
+  ✔ what a member left as it was in an edit is told as theirs only to whoever sees all that the edit names (5229.053463ms)
+  ✔ whoever isn't told an AI's words can't remove them, and isn't told that they went; whoever did it goes on reading why (5680.433977ms)
+  ✔ why another set an AI's proposal aside is removed by whoever wrote it, and what names something gone by whoever is told all of it (5053.011235ms)
+  ✔ an AI's words removed together with a date's have a line of their own, and their id is then no place in a list (4957.900415ms)
+  ✔ what a run wrote from an instant on goes for good once something it had read is expunged, and what a member took stays (4919.297551ms)
+  ✔ an AI's own words that a member removes as confidential are kept while a hold stands anywhere in the team, and a member's go (5017.550467ms)
+  ✔ whoever had set aside an AI's proposal that another removes reads the same of it, whether a hold keeps why they did or not (5435.226155ms)
+✔ free-words.cases.ts (44716.796108ms)
+ℹ tests 9
+ℹ suites 0
+ℹ pass 9
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 45188.059456
+ran and passed: packages/slice/action-dates/test/free-words.test.ts

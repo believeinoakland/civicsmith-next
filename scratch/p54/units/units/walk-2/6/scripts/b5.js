@@ -1,0 +1,1 @@
+const h=await who("fay"); await pick(h,"Answering a question"); await pick(h,"Checking"); await act(h,"See what this would cost",null,{n:3000}); await fields(h,"See what this",900); await h.shot("b5-cost");

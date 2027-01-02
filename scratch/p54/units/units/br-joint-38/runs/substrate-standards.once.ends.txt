@@ -1,0 +1,18 @@
+(node:22400) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-joint-38
+> node --no-warnings tools/build-cache/src/cli.ts once test/ends.test.ts
+
+▶ ends.cases.ts
+  ✔ an adoption that ended decides nothing and brings no earlier edition back, one that may have ended leaves it open, and the last to start decides though it is of an older edition (912.604239ms)
+✔ ends.cases.ts (2285.48413ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2873.358162
+ran and passed: packages/substrate/standards/test/ends.test.ts

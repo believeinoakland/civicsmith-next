@@ -1,0 +1,2 @@
+const g=await who("gil"); await g.go(EV); await vis(g,/^What was put right/); await act(g,/^Bring it back/,"It did happen."); 
+const ann=await who("ann"); await gone(ann,"/app/document/INFO-2027-hv7jnpuu5wigjdh5",/^It was given in confidence/); for(const n of ["ann","gil","cleo"]){const h=await who(n); await h.go("/app/document/INFO-2027-hv7jnpuu5wigjdh5"); say(n,(await txt(h)).slice(0,250)); await h.go(QN); await cut(h,"Was contract 2026-14 approved before it was signed? | Opened","SUPPORTS",900); await grep(h,/removed for good|gone|withheld/gi,120,250,5);}

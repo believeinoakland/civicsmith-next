@@ -1,0 +1,5 @@
+- A blind reader reads the branch and opens the pull request (body.md, ids.txt).
+- For the reader to judge: decision 4 of body.md. `ArgumentShape` (kernel/ops contract.ts) types a description on every shape but `null`; within `orNull` there is none now, by a cast in src/shapes.ts. The task forbade changing the contract. To put it right, the type would let an option of `anyOf` go without one. Words short enough to keep the type true ("That value.") leave asking at 76 and checking at 75, over the bound.
+- docs/engineering/slices/port/owed/six-assistant.md still gives the figures of 27 December, dated as such.
+- Until claude/br-route lands no member's request for such work reaches anybody, so only what the assistant proposes in a run, or a member sends, is listed.
+- draw/ holds the throwaway page (draw.ts) and the pictures. Nothing of it is in the repository.

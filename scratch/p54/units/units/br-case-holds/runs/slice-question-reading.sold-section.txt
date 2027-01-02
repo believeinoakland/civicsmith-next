@@ -1,0 +1,37 @@
+(node:14152) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-case-holds
+> node --no-warnings tools/build-cache/src/cli.ts once test/sold-section.test.ts
+
+▶ sold-section.cases.ts
+  ✖ a duty from a section of a standard that is sold counts for nothing once an open paper shows that the standard had ended first (3815.972584ms)
+✖ sold-section.cases.ts (5802.541088ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 0
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 6216.592785
+
+✖ failing tests:
+
+test at ../../../tools/workers-test/suite.ts:124:17
+✖ a duty from a section of a standard that is sold counts for nothing once an open paper shows that the standard had ended first (3815.972584ms)
+  Error [AssertionError]: declare_norm refused with {"ok":false,"code":"kind_unregistered"}
+      at test/workers/support.ts:89:46
+      at test/workers/duty.ts:37:24
+      at test/workers/sold-section.cases.ts:14:17
+      at ../../../tools/workers-test/cases.ts:36:9 {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    operator: 'fail',
+    diff: 'simple',
+    durableObjectId: '6cb4d2ef9a165367db13bf6826a3c82c7c1d06819193d40426ca04f55ea7ac1a',
+    remote: true,
+    [cause]: undefined
+  }
+FAILED: packages/slice/question-reading/test/sold-section.test.ts
+ ELIFECYCLE  Command failed with exit code 1.

@@ -1,0 +1,29 @@
+(node:14315) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-case-holds
+> node --no-warnings tools/build-cache/src/cli.ts once test/docket.test.ts
+
+✔ an owner is told what the docket owes and how to do it, and nobody else is (5.735933ms)
+✔ what is not known is never told as nothing (1.222841ms)
+✔ what was sent to this case is filed by any member, and a claim set aside by an owner alone (2.356887ms)
+✔ a response suggested and set aside stands apart and can still be filed, and one filed since can't (2.416912ms)
+✔ an entry is offered to be taken back only where one can be (1.257945ms)
+✔ a filing is listed whole, as received, or as withdrawn, as it stands (2.450256ms)
+✔ a filing changed while it is stated anew says so before it is saved over (2.23665ms)
+✔ what is done in one form empties that form alone, and its document is chosen in no other (0.42102ms)
+✔ whoever may not see the case's project is told nothing of that (0.65376ms)
+✔ a filing whose words are gone says what is kept of it, and is stated anew or declined on its own page (5.867859ms)
+✔ what is owed is taken back by an owner alone, and nothing is changed while it is being published (1.350698ms)
+✔ a prepared entry is shown whole, says what is final, and is signed by its own act (1.834379ms)
+✔ a deletion is signed only once what it does and doesn't reach is told (1.52429ms)
+✔ in a copy put back an owner says what was published last (1.09661ms)
+ℹ tests 14
+ℹ suites 0
+ℹ pass 14
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 490.241612
+ran and passed: packages/ui/case/test/docket.test.ts

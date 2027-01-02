@@ -1,0 +1,31 @@
+(node:17945) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ check /home/user/br-joint-36
+> node --no-warnings tools/build-cache/src/cli.ts check packages/slice/case-signing
+
+--- @civicsmith/slice-case-signing#test:beside
+✖ failing tests:
+
+test at ../../../tools/workers-test/suite.ts:124:17
+✖ only an owner who may read all of a case judges over it, and of what they aren't given they are told nothing (15808.669493ms)
+  Error: it isn't ready: [[{"finding":"inq-2026-2myyyeec30joeam2","leg":null,"material":null,"calculation":null,"determination":null,"outcome":null,"axis":null,"part":null,"sentence":null,"exclusion":null,"contradiction":null,"hour":null,"check":"finding_unsupported","told":"readers","unmade":false,"about":null,"name":null}],[]]
+      at test/workers/support.ts:237:47
+      at test/workers/support.ts:221:16
+      at test/workers/beside.cases.ts:235:20
+      at ../../../tools/workers-test/cases.ts:36:9 {
+    durableObjectId: '6cb4d2ef9a165367db13bf6826a3c82c7c1d06819193d40426ca04f55ea7ac1a',
+    remote: true,
+    [cause]: undefined
+  }
+ ELIFECYCLE  Command failed with exit code 1.
+
+FAILED: 168 tasks in 3.2 minutes
+  166 had passed before (0 from the shared cache, 166 from this machine's)
+  2 ran, 1 failed
+  failed: @civicsmith/slice-case-signing#test:beside
+  slowest: @civicsmith/slice-case-signing#test:publishing 193 s, @civicsmith/slice-case-signing#test:beside 160 s
+  2 new passes kept for everyone, by Cloudflare's API
+  @civicsmith/slice-case-signing#test: 1 of 1 test files had passed before by themselves, 0 ran
+  the whole output: .turbo/check-1798617556740.log
+ ELIFECYCLE  Command failed with exit code 1.

@@ -1,0 +1,20 @@
+(node:22892) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-case-holds
+> node --no-warnings tools/build-cache/src/cli.ts once test/placing-filings.test.ts
+
+▶ placing-filings.cases.ts
+  ✔ a filing says what became of its entry, from its signing on, and may be placed again once that is taken back (2576.005263ms)
+  ✔ a receipt, and the entry that a response was withdrawn, are said of their filings (2388.774152ms)
+  ✔ expunging a filing stops its entry while that isn't public, and leaves none of its words here (2408.676728ms)
+✔ placing-filings.cases.ts (9300.371973ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 9667.801626
+ran and passed: packages/slice/docket-signing/test/placing-filings.test.ts

@@ -1,0 +1,37 @@
+(node:10852) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-joint-36
+> node --no-warnings tools/build-cache/src/cli.ts once test/writing.test.ts
+
+▶ writing.cases.ts
+  ✔ whoever has joined lists and reads drafts, and to anybody else, an administrator included, there is none (3090.956987ms)
+  ✔ drafts are listed the last changed first, a page at a time (2778.538974ms)
+  ✔ a draft is started and written by a member who has joined and holds contribute (2203.75139ms)
+  ✔ two members write two parts at once, and nobody writes over words they have not seen (2042.126879ms)
+  ✔ a stamp moves with every change and never returns, and the writer is new only with the words (2738.007024ms)
+  ✔ every part is kept as it was given, and entries keep their keys (2136.618218ms)
+  ✔ words outside their bounds, and things given twice, are refused and never cut (2323.760771ms)
+  ✔ a person's name holds no telephone number and no street address (2116.301389ms)
+  ✔ a guess at what is hidden, beside the hidden thing itself given back, is answered as any wrong one (2673.936681ms)
+  ✔ what a member may not see is answered as unseen in its place, and nothing they cannot see is cited (2784.156722ms)
+  ✔ a rule chosen reads as unseen to who may not see its determination, who keeps it by its key and can't guess at it (1831.266094ms)
+  ✔ a hidden cite is given back by the sentence and place it had, wherever its sentence goes (1897.223018ms)
+  ✔ an owner alone writes the acknowledgment of bias, and no machine's draft stands where a member answers for it (1861.514105ms)
+  ✔ a fact about people is material by a member's word with its reason, and an owner alone says why one is named beside it (1931.668271ms)
+  ✔ a part keeps the mark of a machine's draft through every edit, until it is emptied or another takes its place (1599.106041ms)
+  ✔ a sentence is framed only under a statement in force for the project (1779.966549ms)
+  ✔ a question, a level, an exclusion and the edition before are judged here, and of anything else the keeper is asked (1648.073125ms)
+  ✔ a part written over is one act: its time is that of the change, and nothing else's moves (1541.952926ms)
+  ✔ a case carries only comments on this draft that still have their words (1447.994433ms)
+  ✔ a refusal tells the part, the place, the cite and the text at fault, and no figure that counts what is hidden (1663.055476ms)
+✔ writing.cases.ts (46483.139129ms)
+ℹ tests 21
+ℹ suites 0
+ℹ pass 21
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 47156.399946
+ran and passed: packages/slice/case-drafts/test/writing.test.ts

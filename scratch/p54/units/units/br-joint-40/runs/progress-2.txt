@@ -1,0 +1,3 @@
+16:38:52 slice/sweeps once declared FAILED 1
+16:38:59 slice/inquiry once free-words passed
+16:38:59 stopped

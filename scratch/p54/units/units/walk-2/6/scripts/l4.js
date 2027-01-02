@@ -1,0 +1,4 @@
+const b=await who("ben"); await b.go("/app/project-ai/PROJ-2027-3wr2mcl60k6bqarn"); await main(b,null,900); await main(b,"ITS ORDER",700); await fields(b,null,800); await b.shot("l4-ben-projectai");
+const h=await who("ann"); await h.go("/app/project-ai/PROJ-2027-3wr2mcl60k6bqarn"); await main(h,"THIS PROJECT'S LIMITS",900); await h.page.locator("main input[type=checkbox]").nth(0).evaluate(x=>x.checked+" "+x.labels[0].innerText).then(x=>say(x));
+await h.go("/app/your-ai"); await open(h,"What it pays for, and how it is set"); await act(h,/^End this loan/,"We have what we needed.",{peek:1,n:500}); await h.shot("l4-ended");
+await b.go("/app/projects"); await b.press("Pier 7"); say("assistant button:",(await b.pressable()).split("\n").filter(x=>/ssistant/.test(x)).join(";")); await b.press("The assistant").catch(()=>0); await dock(b,700); await b.go("/app/your-ai"); await main(b,null,500);

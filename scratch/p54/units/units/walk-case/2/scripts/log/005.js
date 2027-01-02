@@ -1,0 +1,1 @@
+const ann=await who("ann"); for(const l of ["People and offices","Dates and deadlines","Events in minutes and agendas"]) await ann.page.getByLabel(l).first().check(); await btn(ann,"Find"); await slow(ann,1500); await cut(ann,"Finds these words",null,3000); await fields(ann,"Find",2500); await ann.shot("2-found");

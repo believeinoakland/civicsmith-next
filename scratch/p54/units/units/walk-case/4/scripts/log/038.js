@@ -1,0 +1,2 @@
+const b=await who("ben"); await b.page.waitForTimeout(3000); await rm(b,"r9vm211o6blgpi3o",/unlawful to hold/i,"We may not have it."); await main(b,null,700); await slow(b,7000);
+for (const n of ["ann","fay","sol","ben"]){const h=await who(n); await h.go("/app/queue"); await slow(h,1000); const t=flat(await h.words()); say("==",n,t.match(/Queue \| \d+/)?.[0]); for(const m of t.matchAll(/unlawful/g)) say("  ",t.slice(Math.max(0,m.index-250),m.index+460));}

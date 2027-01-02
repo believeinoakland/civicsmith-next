@@ -1,0 +1,1 @@
+const ann=await who("ann"); await btn(ann,"Leave it as it was").catch(()=>0); const D=/^A determination/, F=/^A finding of/, R=/Received/; for(const [i,l] of [[4,[D]],[5,[D]],[6,[R]],[7,[D]],[8,[F]]]) {await cite(ann,i,l); } await grep(ann,/Not kept yet/g,60,1,9); 

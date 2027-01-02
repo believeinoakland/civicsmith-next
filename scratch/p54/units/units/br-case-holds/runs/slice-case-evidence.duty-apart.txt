@@ -1,0 +1,21 @@
+(node:24928) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-case-holds
+> node --no-warnings tools/build-cache/src/cli.ts once test/duty-apart.test.ts
+
+▶ duty-apart.cases.ts
+  ✔ a duty stands for every owner as the project's own papers have it, whatever a paper of another project tells: that its law began later or had ended, or that what set it running was on another day or was called off (4790.904721ms)
+  ✔ a paper of another project that gives the same day, or only the month of it, tells nothing otherwise, and isn't among what shows the day to anybody (2805.28946ms)
+  ✔ a paper of another project that was found not to give the day it is cited for tells nothing otherwise, though the duty is due by a day of its own (2886.957276ms)
+  ✔ a duty from a section of a standard that is sold is gone to every owner once an open paper shows that the standard had ended, and nothing says that a record not shown tells it otherwise (2773.892589ms)
+✔ duty-apart.cases.ts (15692.115846ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 16050.680465
+ran and passed: packages/slice/case-evidence/test/duty-apart.test.ts

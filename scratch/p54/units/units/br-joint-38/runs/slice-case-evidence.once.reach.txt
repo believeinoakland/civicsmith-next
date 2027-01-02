@@ -1,0 +1,29 @@
+(node:26907) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-joint-38
+> node --no-warnings tools/build-cache/src/cli.ts once test/reach.test.ts
+
+▶ reach.cases.ts
+  ✔ what the call may not see is reached unseen, and the days it came in on are the same for whoever asks (4047.6928ms)
+  ✔ the day a knock came in is kept though it was pulled later, for whoever may not see its document too (3222.45425ms)
+  ✔ a connection of a duty and its event is held in the documents of both, and one whose event the call may not see is told as out of its sight (3941.002346ms)
+  ✔ a duty whose law ended before it was due, as only a document out of the call's sight says, stays in its sight (4675.226949ms)
+  ✔ a connection that joins two documents by what is left, a letter's mention that a member chose having gone, says so to whoever sees both, and is the same otherwise (3748.338107ms)
+  ✔ a calculation of which not every document can be told is said to be read in part (3798.456062ms)
+  ✔ where one of two who gave a document may be named, its day is kept and its timestamp is owed for the day's end (4075.348173ms)
+  ✔ on the day an unnamed source's material came in no archive is asked, and it is asked once that day has ended (5255.063122ms)
+  ✔ for a file cut from an archive the archive's own failed copy is asked for again, but on no day that would tell an hour (5452.806697ms)
+  ✔ whoever captured a document has each account they signed of it shown once they are credited by name (3838.608988ms)
+  ✔ a case with an archive stands no longer once somebody covers something in another file of it (4499.53583ms)
+  ✔ a photo stated by its fingerprint alone stands until it is out of use, and is then told as held (4974.033622ms)
+✔ reach.cases.ts (54543.612812ms)
+ℹ tests 13
+ℹ suites 0
+ℹ pass 13
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 54970.390529
+ran and passed: packages/slice/case-evidence/test/reach.test.ts

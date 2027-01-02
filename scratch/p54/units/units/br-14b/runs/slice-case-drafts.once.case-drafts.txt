@@ -1,0 +1,74 @@
+(node:14046) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-14b
+> node --no-warnings tools/build-cache/src/cli.ts once test/case-drafts.test.ts
+
+▶ states.cases.ts
+  ✔ each act does to the words, the evidence, the links and the versions what the table of a draft's states says (1746.632151ms)
+  ✔ an act and what its copy loses are one commit: a throw of the keeper undoes the act, but for a drawing after it (1148.445793ms)
+  ✔ the keeper is asked what a member sees and which comments stand before an act writes anything (1103.141141ms)
+  ✔ until there is a keeper of copies no draft is begun or read, and there is one (1340.295949ms)
+  ✔ a draft is given whole to who has joined its project, and is none to anybody else (1238.790077ms)
+  ✔ a draft named for an edition, set aside and then published from is published for good, and set aside no more (1352.295077ms)
+  ✔ what joins a copy dates it and puts the draft first, and evidence drawn over the last change leaves what that was (1189.273038ms)
+  ✔ a draft of a next edition says what was taken since from the edition before it, and why (1111.068414ms)
+  ✖ a draft that cites a document, as it stands, in a version kept or in what is proposed, rests on it outside its project (2978.561518ms)
+✖ states.cases.ts (15096.400811ms)
+▶ proposals.cases.ts
+  ✔ what is proposed is held apart, labeled as whose it is, and changes nothing of the draft (1457.13001ms)
+  ✔ a proposal states facts and questions, and a member's an opinion, and of nothing the draft has not (1575.943579ms)
+  ✔ a member takes a proposal up as it is, edited, or writes their own, and the part says which (1400.088485ms)
+  ✔ the machine's words sent as a member's own keep its mark, whole or one sentence of them (1365.493339ms)
+  ✔ a part taken up is the member's who took it up, though it held the same words (1298.018156ms)
+  ✔ a proposal that names what a member may not see is left out for them, and set aside only by who sees it (1493.119678ms)
+  ✔ a flag is closed as its sentence changes, and follows one that only moves (1606.695633ms)
+  ✔ a draft holds at most so many proposals nobody has decided on (1458.693029ms)
+✔ proposals.cases.ts (13481.126483ms)
+▶ removing.cases.ts
+  ✔ a part goes only once a case was published from the draft, and nothing of it is begun again (1683.80238ms)
+  ✔ the flags on an account go with it, open and decided, and no word of why is left (1643.510015ms)
+  ✔ a proposal goes whole, open or decided, and only for who sees all it names (1410.533758ms)
+  ✔ the proposals that name something since gone go, open and decided, though nobody is shown one (1445.825889ms)
+  ✔ a purge of one project leaves no draft of it, and every other project's (1588.40564ms)
+  ✔ it does not start where a package it registers with refuses, and says which (1911.295415ms)
+✔ removing.cases.ts (12428.765451ms)
+▶ keeping.cases.ts
+  ✔ without a hold words written over are gone, and under one the draft as it stood and each version after it are kept (1507.769463ms)
+  ✔ whoever may see the draft reads its kept versions, with what they may not see said to be unseen, and nobody else (1327.528934ms)
+  ✔ kept versions go once no hold covers them, whether or not the release is told, and until then stay (1284.11812ms)
+  ✔ which drafts a member worked on is told in order, once for each day, and reading one is no work (1283.86966ms)
+  ✔ until a reader of holds is registered every version is kept, and there is one reader (1235.298069ms)
+  ✔ a hold on a case covers its draft alone, and a draft taken off that case leaves all it held behind (1493.866202ms)
+  ✔ a version kept as its draft left one case, and written over under a hold on another, stays until neither holds it (1102.996453ms)
+  ✔ an expunging that goes on under a hold reaches the versions kept, by themselves or with their part (1159.76676ms)
+  ✔ each draft that states what was left out in the same words is told with who wrote it, and never from a version kept (1302.212592ms)
+✔ keeping.cases.ts (14336.895809ms)
+ℹ tests 36
+ℹ suites 0
+ℹ pass 34
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 55749.704339
+
+✖ failing tests:
+
+test at ../../../tools/workers-test/suite.ts:124:17
+✖ a draft that cites a document, as it stands, in a version kept or in what is proposed, rests on it outside its project (2978.561518ms)
+  Error [AssertionError]: propose_drafting refused with {"ok":false,"code":"stated_as_refused","facts":[{"name":"part","code":"account"},{"name":"place","value":0}]}
+      at test/workers/support.ts:77:46
+      at test/workers/states.cases.ts:275:17
+      at test/workers/states.cases.ts:277:7
+      at ../../../tools/workers-test/cases.ts:36:9 {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    operator: 'fail',
+    diff: 'simple',
+    durableObjectId: '6cb4d2ef9a165367db13bf6826a3c82c7c1d06819193d40426ca04f55ea7ac1a',
+    remote: true,
+    [cause]: undefined
+  }
+FAILED: packages/slice/case-drafts/test/case-drafts.test.ts
+ ELIFECYCLE  Command failed with exit code 1.

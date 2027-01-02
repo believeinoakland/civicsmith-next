@@ -1,0 +1,24 @@
+(node:30250) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-joint-40
+> node --no-warnings tools/build-cache/src/cli.ts once test/doubtful-lines.test.ts
+
+▶ doubtful-lines.cases.ts
+  ✔ by a line with no end stated a date is counted with it and without it: the same day stands, and two are both told (420.328153ms)
+  ✔ without such a line the next nearest by the lines known to hold counts, and not the town's own calendar (457.63849ms)
+  ✔ where two lines on one way have no end stated, it is counted without either (299.267316ms)
+  ✔ where the closed days without the line aren't known, it is due from the first day by weekends alone, and no last one is told; where those by it aren't, there is none (267.306672ms)
+  ✔ one office found by lines known to hold beside a nearer way that isn't counts for certain, and rests on both (297.493517ms)
+  ✔ where a body on the way has too many lines to read, no day is told, and past an office with a calendar none is asked (301.441881ms)
+  ✔ of such a line in a letter of one project nobody else is told that anything is uncertain (240.355537ms)
+✔ doubtful-lines.cases.ts (3555.113131ms)
+ℹ tests 8
+ℹ suites 0
+ℹ pass 8
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 4373.948296
+ran and passed: packages/substrate/calendar/test/doubtful-lines.test.ts

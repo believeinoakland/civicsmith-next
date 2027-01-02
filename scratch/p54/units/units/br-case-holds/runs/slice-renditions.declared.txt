@@ -1,0 +1,18 @@
+(node:13078) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-case-holds
+> node --no-warnings tools/build-cache/src/cli.ts once test/declared.test.ts
+
+✔ what waits to be made and the record of copies never leave, and every table that travels has a reading (1.703533ms)
+✔ every table about a document goes with it, and no mark and no seal is rewritten (0.147065ms)
+✔ every op is a member's in session, and each act has its rung, a translation's effect being outside (0.317836ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1748.785135
+ran and passed: packages/slice/renditions/test/declared.test.ts

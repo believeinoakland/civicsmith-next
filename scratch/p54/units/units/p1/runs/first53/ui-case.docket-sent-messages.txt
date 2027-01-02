@@ -1,0 +1,17 @@
+(node:7280) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-p1-u7
+> node --no-warnings tools/build-cache/src/cli.ts once test/docket-sent-messages.test.ts
+
+✔ messages that give the number of what was sent stand beside it before it is filed, and nothing where there are none (4.918045ms)
+✔ an owner reads of each such message among what they are told before they sign (0.94434ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1470.333671
+ran and passed: packages/ui/case/test/docket-sent-messages.test.ts

@@ -1,0 +1,2 @@
+const ann=await who("ann"); await vis(ann,/^What the dispute is about, and/); await slow(ann,1000); await cut(ann,"What the dispute is about, and who","A hold keeps",600);
+const T="/app/document/INFO-2027-pqxiditiuoam5yiz"; await ann.go(T); await links(ann,/remove|for good|hold/i); await vis(ann,/^Remove it for good/); await slow(ann,1000); await cut(ann,"Remove it for good",null,1800); await fields(ann,"Remove it for good",700);

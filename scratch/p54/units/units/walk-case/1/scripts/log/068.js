@@ -1,0 +1,1 @@
+const ann=await who("ann"); await ann.go(PUB); await slow(ann); await cut(ann,"Check again | Would","xx",10); const t=flat(await ann.words()); const i=t.indexOf("YOUR SIGNING KEY"); say(t.slice(i,i+1800)); await cut(ann,"OWNERS","YOUR SIGNING",1200);

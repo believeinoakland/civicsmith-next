@@ -1,0 +1,2 @@
+const ann=await who("ann"); await main(ann,"Leave this out | Say why",900); await main(ann,"If the rest were sure",300);
+await pick(ann,"It says nothing of what is asked"); await main(ann,"Why doesn't it belong here",700); await fields(ann,"It is about another act",700); await btn(ann,"Leave this out of the question"); await yes(ann); await ann.page.waitForTimeout(2500); await ann.quiet(); await main(ann,"Why doesn't it belong here",700); await main(ann,"What the rule turns on",400);

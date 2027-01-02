@@ -1,0 +1,2 @@
+const ann=await who("ann"); await btn(ann,"Say who gave it"); await ann.fill("From whom","the Town Clerk's office"); await ann.fill("On what day","2026-12-16"); await btn(ann,"Say who gave your team this paper"); await ann.page.waitForTimeout(2000);
+const ben=await who("ben"); await ben.go(M); await btn(ben,"I have looked at the paper, and I agree"); await ben.page.waitForTimeout(3000); await ben.quiet(); await main(ben,"clerk-before.docx · the",700); await main(ben,"What is missing",500);

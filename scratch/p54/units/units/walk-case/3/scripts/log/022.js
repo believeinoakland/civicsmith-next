@@ -1,0 +1,1 @@
+const b=await who("ben"); await b.page.locator("main input[type=date]:visible").first().fill("2027-01-01"); await vis(b,/^File on this case/); await slow(b,2500); await cut(b,"FILED BY YOUR","FILE SOMETHING",1000); await vis(b,/^Wilf Dray$/); await slow(b,1000); await see(b,"13-wilf-entry",{most:5000,noP:1}); await fields(b,"letter-wilf",1200);

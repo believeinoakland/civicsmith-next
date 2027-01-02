@@ -1,0 +1,9 @@
+On slice/determinations `DETERMINATIONS_ITEMS`, kind flaw.
+
+**Third walk, A-14, the part that no ruling covers. Weight 2, of an office.** Seen by Ann, Sol and Ben. Edition 2 says in public that the Harbour Master didn't follow the rule, on two members' word about a certificate. Ben takes the agreement back, and Matter reads "Undetermined" at once. Nobody has a word of it in their queue, after a minute and after four.
+That an edition's owners aren't told on the docket while the outcome is only undetermined is decided (`ar00xf`, item 1394, a session's decision), and the code gives as its reason that "an item of the determination's own tells of it" (slice/success-records src/over.ts:34). Here that item stays silent.
+Cause, by reading: `determination_outcome_moved` is for each norm that came to another outcome since the last look, to whoever looked last. `tellsMoved` (src/items.ts) takes the FIRST move since that look and tells only while the norm reads otherwise than it did before that one. Made while undetermined, the determination came to "not followed" by Ben's agreement, was published so, and fell back to "undetermined", which is what it read at Ann's look: so nothing seems to have moved. That it stood published meanwhile isn't asked. `determination_undetermined` doesn't come either: that is for a finding pinned that fell, and here a question's answer did.
+Should: a breach that fell back to undetermined after it was stated anywhere (an edition, at the least) is told to whoever looked last, or the owners; so the first move is measured from the latest outcome that was stated, or one that ends "not followed" is always told. Once each, as now, and never where an outcome is withheld.
+Breaks: `e2accy`, `z5zsfd`.
+
+Found by walking on 1 January 2027, third walk, Walker A, on b6804f9ba9; the cause was read on claude/br-joint-1396 5b10c67f5f, where it stands, and in no test.

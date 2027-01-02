@@ -1,0 +1,10 @@
+import { browser, say, can, end, event, on, fold, fields, inner, after, flat, hear, reasoned, passage } from "./lib.ts";
+const ann = await browser.as("ann"); const p = ann.page as any; hear(ann,"unreached");
+await ann.go("/app/timeline/ENT-2027-0007"); await p.getByRole("link",{name:"Vote",exact:true}).click(); await ann.quiet(); await say(ann,"vote page","WHO TOOK",1500); await can(ann,"vote",/button/); await ann.shot("event-vote");
+await reasoned(ann, p.getByRole("button",{name:/[Ww]ithdraw|Take .*back/}).last(), "The minutes don't say that the letter led to the vote."); await say(ann,"link withdrawn","WHO TOOK",1500);
+await ann.go("/app/timeline/ENT-2027-0007"); await p.getByRole("link",{name:"Statement",exact:true}).click(); await ann.quiet();
+await ann.press("Say what became of it"); await p.getByLabel("What became of it").selectOption({label:"Canceled"}); await p.getByText("My own word, from what I know",{exact:true}).last().click(); await ann.quiet(); await say(ann,"became form","WHAT IT IS",900);
+const t = p.locator("textarea:visible"); if (await t.count()) await t.first().fill("There was no such statement; I entered it by mistake.");
+await p.getByRole("button",{name:/Say what became of this event/}).click(); await ann.quiet(); await say(ann,"became","",1300);
+await ann.go("/app/proceeding"); await p.getByRole("link",{name:/Orrin v/}).first().click(); await ann.quiet(); await say(ann,"case","",7000); await can(ann,"case",/./,5000); await ann.shot("case0");
+await end();

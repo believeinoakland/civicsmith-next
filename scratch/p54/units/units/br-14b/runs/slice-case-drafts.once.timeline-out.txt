@@ -1,0 +1,18 @@
+(node:13281) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-14b
+> node --no-warnings tools/build-cache/src/cli.ts once test/timeline-out.test.ts
+
+▶ timeline-out.cases.ts
+  ✔ an event left out reads as unseen to who may not see it, who keeps it by its key and can't guess at it (1475.12241ms)
+✔ timeline-out.cases.ts (3191.967473ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3566.098209
+ran and passed: packages/slice/case-drafts/test/timeline-out.test.ts

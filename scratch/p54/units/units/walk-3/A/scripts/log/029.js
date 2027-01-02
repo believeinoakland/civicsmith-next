@@ -1,0 +1,1 @@
+const ann=await who("ann"); await ann.go("/app/project/"+P); await ann.page.locator("main summary").filter({hasText:/^Ask a question/}).first().click(); await ann.quiet(); await cut(ann,"Ask a question","Draw on",900); await fields(ann,"Ask a question",500);

@@ -1,0 +1,12 @@
+(node:6484) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ check /home/user/br-joint-36
+> node --no-warnings tools/build-cache/src/cli.ts check packages/slice/case-check-forms
+
+Passed: 144 tasks in 0.0 minutes
+  143 had passed before (0 from the shared cache, 143 from this machine's)
+  1 ran, 0 failed
+  1 new passes kept for everyone, by Cloudflare's API
+  no test file, so nothing was tested: @civicsmith/slice-case-check-forms
+  the whole output: .turbo/check-1798613481244.log

@@ -1,0 +1,2 @@
+const ann=await who("ann"); await ann.go("/app/calculation"); await btn(ann,"Ask how to work it out"); await slow(ann,2500); say(await ann.page.evaluate("[...document.querySelectorAll('[aria-expanded=true],dialog[open],.cs-dock,.cs-assistant')].map(x=>x.className+': '+x.innerText.slice(0,500).replace(/\\n/g,' | ')).join('\\n')")); say(await ann.shot("01-ask"));
+await ann.go("/app/question/INQ-2027-hqtu7xd87ds6doc4"); await links(ann,/^(button|summary)|alcul|money/i);

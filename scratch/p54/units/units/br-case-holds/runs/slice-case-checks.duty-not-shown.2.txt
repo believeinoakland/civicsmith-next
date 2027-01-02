@@ -1,0 +1,23 @@
+(node:4166) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-case-holds
+> node --no-warnings tools/build-cache/src/cli.ts once test/duty-not-shown.test.ts
+
+▶ duty-not-shown.cases.ts
+  ✔ a law that began, by a paper limited to another project alone, only after the day that set the duty running is a conflict with a record not shown, and the duty and the day it was due stand (12280.302176ms)
+  ✔ another day of the event that set the duty running, by such a paper, is the same conflict (10650.150147ms)
+  ✔ such papers that leave the duty as the case has it, on an end of its law after it was due, or a repeal years on, send nobody to look again, and keep nobody from the case (8607.765081ms)
+  ✔ a paper of another project that gives the event the same day keeps no owner from the case, though it governs (8227.801651ms)
+  ✔ a line between offices, by such a paper alone, that has the duty counted by another office's closed days is the same conflict, and the day stands by the lines that the project has (9476.336421ms)
+  ✔ a duty from a section of a standard that is sold, which everybody may see to have ended before it fell due, is told so, and is no conflict with a record not shown (7911.615193ms)
+✔ duty-not-shown.cases.ts (59642.02307ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 7
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 59988.946537
+ran and passed: packages/slice/case-checks/test/duty-not-shown.test.ts

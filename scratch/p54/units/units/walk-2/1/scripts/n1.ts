@@ -1,0 +1,7 @@
+import { browser, say, can, end, doing, flat, main, declare } from "./lib.ts";
+const ann=await browser.as("ann"); const p=ann.page as any;
+await ann.go("/app/calculation/table-ef37df7c55b5235eb90d235432b100da2102f6ae70cecd1fca6e0384d2c715c4");
+await ann.press("Work it out"); await ann.fill("What is worked out","Paid on contract 2026-14, last quarter"); await p.getByLabel("From",{exact:true}).fill("2026-10-01"); await p.getByLabel("To",{exact:true}).fill("2026-12-31"); await ann.fill("What counts","Payments on 2026-14."); await p.getByLabel("What is to be worked out?").selectOption({label:"Total"}); await ann.quiet(); const s=p.locator("main select:visible"); for(let i=0;i<await s.count();i++) console.log(i,flat(await s.nth(i).evaluate((x:any)=>x.labels?.[0]?.innerText+" : "+[...x.options].map((o:any)=>o.text).join("; "))).slice(0,260));
+const a=p.locator("main select",{hasText:"Sum"}).first(); await a.selectOption({label:"Sum"}); await p.getByLabel("Which rows count?").selectOption({label:"Contract number"}); await ann.quiet(); await p.getByLabel("How is it judged?").selectOption({label:"is"}); await ann.fill("Compared with","2026-14"); await ann.quiet();
+await p.getByLabel(/made one/).first().selectOption({label:"Add up"}); await ann.quiet(); await doing(ann,"look",()=>ann.press("Look at its figures first"),1500); await can(ann,"opts",/select|input/); await ann.fill("How you worked it out","Added."); await p.getByRole("button",{name:/^Work it out/}).last().click(); await ann.quiet(); await say(ann,"calc","",1800); await ann.shot("n1");
+await end();

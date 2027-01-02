@@ -1,0 +1,1 @@
+await ann2.go("/app/add"); await ann2.page.locator("main").getByRole("tab",{name:"A file or photo"}).click(); await ann2.quiet(); await ann2.give("/tmp/claude-0/s/039668340740/scratchpad/p19/units/walk-case/1/papers/clerk-before.docx"); await fields(ann2,"",1800);

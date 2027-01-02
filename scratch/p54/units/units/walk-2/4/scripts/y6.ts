@@ -1,0 +1,4 @@
+import {browser,end,PP,say,can,fold,ops,inner,fields,why} from "./lib.ts";
+const a=await browser.as("ann"); const q=PP(a); ops(a,/expunge|note|change_/); const Q="/app/question/INQ-2027-gf5qaxurle2beqse"; await a.go(Q); await q.locator("main summary",{hasText:/^Work on this$/}).last().click(); await a.quiet(); const w=q.locator("details[open]",{has:q.locator("summary",{hasText:/^Work on this$/})}).last(); 
+const n=w.getByLabel("A note about it"); if(await n.count()){ await n.first().fill("She told me this by phone."); await w.getByRole("button",{name:/^Change it/}).first().click(); await a.quiet(); await why(a,"Too much was said."); }
+await a.go(Q); await say(a,"changed","No notice was posted",300); await q.locator("main summary",{hasText:/^More you can do/}).click(); let d=await fold(a,"Remove words of it for good"); await inner(d,"now",1600); await fields(d); await a.shot("y6"); await end();

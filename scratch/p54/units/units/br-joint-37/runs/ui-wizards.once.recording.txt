@@ -1,0 +1,16 @@
+(node:22614) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-joint-37
+> node --no-warnings tools/build-cache/src/cli.ts once test/recording.test.ts
+
+✔ a recording lists the pages opened and the acts answered there, never what they were about, until it is kept or dropped (2.424937ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 443.73728
+ran and passed: packages/ui/wizards/test/recording.test.ts

@@ -1,0 +1,75 @@
+(node:2846) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-clean
+> node --no-warnings tools/build-cache/src/cli.ts once test/clean.test.ts
+
+✔ the format is judged from the bytes alone: pdf, docx, xlsx, a macro-enabled twin named by its plain twin, odt, ods, odp, html and text (142.886354ms)
+✔ a PDF holding an object stream whose list of objects can't be told is no clean one: its copy leaves that out (1.852008ms)
+✔ a PDF that holds a second definition of an object in an object stream, or bytes after its end, is no clean one (2.176526ms)
+✔ a JPEG that a page paints inline is refused however its entries are parted between the page's contents or written (1.660528ms)
+✔ an appearance is looked through where one object gives an annotation's looks and the states of another's (0.455584ms)
+✔ a PDF whose objects begin from 0 is copied whole, though each then goes by a higher number (11.642ms)
+✔ a PDF with a content past its ceiling is too large, not unreadable (0.493362ms)
+✔ CSV, plain text and HTML without a data:image URI answer clean, with nothing else (0.537291ms)
+✔ a web page loses who wrote it, with what and when, in the encoding it is in, and keeps every other byte (1.610066ms)
+✔ a quote that begins no value hides nothing of what a web page's copy leaves out (2.4806ms)
+✔ a comment ends where a browser ends it, and an island that never ends takes nothing with it (0.199909ms)
+✔ a comment that another alone names, its window and a field's box lose who made them and when, and what the field is called (1.391078ms)
+✔ a copy answers its bytes, its format and the counts of images stripped and left unchanged (22.807656ms)
+✔ a document carrying no image or document metadata answers clean: a PDF, a .docx, an ODF package; a ZIP time is removed (19.532166ms)
+✔ an exception is a defect and passes through: a reader that throws is never answered as an unreadable document (2.593426ms)
+✔ never throws: any value, empty, truncated or random bytes answer a refusal (2.054446ms)
+✔ a PDF copy: its JPEG carries no EXIF, XMP or comment, its coded data unchanged, and no image /Metadata (1.436592ms)
+✔ a PDF copy is the latest revision rewritten whole: an incrementally replaced image is gone, every object reachable (1.158391ms)
+✔ a PDF copy expands object streams and leaves out a page's /Thumb image (2.120049ms)
+✔ a JPEG 2000 image's xml box is stripped, in a PDF and in a package (12.298735ms)
+✔ a package copy is the same parts in the same order, only image and metadata parts changed, every part at the fixed time with no extra field or comment (50.293428ms)
+✔ a package's JPEG and PNG keep their coded data byte for byte; an EMZ's gzip header loses its name and time (11.025656ms)
+✔ encrypted: a PDF with a security handler, an encrypted OOXML compound file, an ODF manifest listing encrypted parts (1.826879ms)
+✔ embedded-file: a PDF attachment (name tree and annotation), an OOXML embedding, a VBA project, an ODF embedded object, each named (17.322785ms)
+✔ image-not-cleanable: TIFF, HEIC, AVIF, JPEG XL; a metafile holding a raster; SVG with <image> or <metadata>; an inline JPEG; a BMP with a profile (119.476477ms)
+✔ html-embeds-image, archive and not-a-cleanable-format (4.312945ms)
+✔ document-too-large: a file over the clean ceiling, nothing read; a part declaring more than the part ceiling (2.045265ms)
+✔ document-unreadable: a dangling PDF reference, a content stream that cannot be decoded, a part failing its CRC, a duplicated part (271.649375ms)
+✔ a refusal of an image's stripping is relayed under its own code, naming the image (22.931817ms)
+✔ embedded-media: a video or audio part, a PDF RichMedia, 3D, screen or sound object (63.619909ms)
+✔ a PDF copy: no trailer /Info, no catalog XMP or /Perms, no annotation /T, /M or /CreationDate (a number in the place of a widget's field name), no signer, the field unsigned (1.717089ms)
+✔ a .docx copy: core and app properties emptied, custom.xml removed with its relationship and override, comment and change authors and dates emptied, their text kept (9.780954ms)
+✔ Excel's comment authors and their leading author run, its shared-workbook name and folder path are removed (11.716307ms)
+✔ a workbook's threaded comments, revisions, tasks and pivot caches tell neither when nor who, a date the format requires fixed and the words kept (42.689858ms)
+✔ a deck's comments, replies and task history tell no time, and its logs of who edited it are gone with what names them (5.339552ms)
+✔ a Word document's changes tell no time in universal time either, nor do its tasks; a required date that is no date is emptied (10.302308ms)
+✔ who reacted to a comment and when, who wrote a classic one, and an older task history's times are gone from a copy (18.90469ms)
+✔ an ODF comment's date in words, and its initials under LibreOffice's older name, are emptied (6.117937ms)
+✔ an ODF copy: meta.xml kept with nothing stated in it, annotations' and changes' creator and date emptied, their text kept (15.203614ms)
+✔ an ODF copy drops settings.xml's printer name and printer setup items, under any prefix, and keeps the rest (10.320431ms)
+✔ the edits find a namespace by the prefix the part declares, in either quote and in UTF-16, leaving every other byte (24.042575ms)
+✔ OOXML printer settings and custom XML parts are removed with their relationships, overrides and r:id references (8.415005ms)
+✔ an EMF's description and an SVG's editor-namespace markup are removed; the pictures kept (21.840048ms)
+✔ a JBIG2 image's and its globals' comment segments are dropped, every other segment kept byte for byte (2.152682ms)
+✔ cleaning is pure and deterministic: the same bytes answer the same bytes, alone, repeated or interleaved, the input unchanged (46.251604ms)
+✔ never a partial copy: one image that cannot be stripped among good ones refuses the whole document (9.227087ms)
+✔ too-many-entries: a package of more entries than the office ceiling is refused with its count; one of exactly that many is copied (2809.09328ms)
+✔ a part declaring a ratio past the archive ceiling is refused by name from the directory, before it is inflated; the densest honest part is copied (155.132921ms)
+✔ the bytes the markup scan reads are at most four times the part's, counted not timed: 200,000 declarations (140.145824ms)
+✔ the bytes the markup scan reads are at most four times the part's, counted not timed: 40,000 unended attribute values (39.007102ms)
+✔ the bytes the markup scan reads are at most four times the part's, counted not timed: 20,000 unclosed start tags (13.78283ms)
+✔ the bytes the markup scan reads are at most four times the part's, counted not timed: 200,000 declarations without a closing tag (125.75434ms)
+✔ the bytes the markup scan reads are at most four times the part's, counted not timed: 100,000 end tags (41.641603ms)
+✔ the bytes the markup scan reads are at most four times the part's, counted not timed: 100,000 comments and processing instructions (45.982235ms)
+✔ the bytes the markup scan reads are at most four times the part's, counted not timed: 50,000 attributes in one tag (10.123817ms)
+✔ the markup scan yields at least every 65,536 tags, and its counts are given back (159.226687ms)
+✔ a tag longer than the XML tag ceiling is document-unreadable naming the part; a tag of exactly that many bytes is read (25.483485ms)
+✔ a package holding a PNG declaring a 30,000,000-pixel row is refused image-too-large naming the image (25.503173ms)
+✔ a PDF copy writes every string from its raw bytes: binary, odd-length UTF-16, C1 controls, as hex and literal, in every place a value lies (4.044723ms)
+✔ a copy cleaned again reads back the same strings (2.822237ms)
+ℹ tests 60
+ℹ suites 0
+ℹ pass 60
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 5136.451641
+ran and passed: packages/found/images/test/clean.test.ts

@@ -1,0 +1,19 @@
+(node:30148) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-rest-joint
+> node --no-warnings tools/build-cache/src/cli.ts once test/lines.test.ts
+
+✔ words selected on a page mark the line or the lines that hold them, and the page where these can't be told or cited (11.823392ms)
+✔ the lines marked stand apart on the page with the ways to others, and of a page without places that is said (26.993066ms)
+✔ that no connection was found is told with that nobody looked for names, where nobody did (1.652695ms)
+✔ the amounts read in a document lead to their pages, and a theme is offered with its test (0.96112ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 694.443147
+ran and passed: packages/ui/document/test/lines.test.ts

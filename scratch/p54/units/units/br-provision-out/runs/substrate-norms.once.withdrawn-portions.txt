@@ -1,0 +1,23 @@
+(node:15166) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-provision-out
+> node --no-warnings tools/build-cache/src/cli.ts once test/withdrawn-portions.test.ts
+
+▶ withdrawn-portions.cases.ts
+  ✔ a portion withdrawn is held no more, and whether it was in force isn't known by any read, but where the whole norm wasn't; its force goes with it, and both are told (430.001895ms)
+  ✔ the path of one withdrawn takes the same passages again, by which what names it stands as before, and no others; and it stays withdrawn once its own were expunged (325.631694ms)
+  ✔ one that is overridden reads as withdrawn, not as one that stood; and one that overrides leaves it open whether it does (280.64345ms)
+  ✔ one withdrawn of an earlier version leaves the later as it was, and of the earlier's days is told to whoever asks of that (270.292736ms)
+  ✔ whoever may not see the paper of one that is withdrawn reads all as before, and is told of no change (280.920646ms)
+  ✔ the force that goes with a portion is told, with the reason, to nobody who may not see all that the portion names (270.251717ms)
+✔ withdrawn-portions.cases.ts (5560.218843ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 7
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 6030.042675
+ran and passed: packages/substrate/norms/test/withdrawn-portions.test.ts

@@ -1,0 +1,1 @@
+const h=await who("cleo"); await h.go("/app/settings"); await h.press("Your AI"); await main(h,null,1500); await h.press("Show me how"); await h.shot("c1-guide"); say(flat(await h.words()).slice(-1500));

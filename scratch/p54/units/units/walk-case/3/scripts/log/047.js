@@ -1,0 +1,1 @@
+const q=await who("ann"); await dsign(q); const o=await some("out"); await o.go(PD); await cut(o,"An entry changes","Ellery Watch",1500); await filesOn(o); await o.press("Entry 2"); await main(o,"Entry 2 of",1500);

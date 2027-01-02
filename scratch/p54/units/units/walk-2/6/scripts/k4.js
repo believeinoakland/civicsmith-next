@@ -1,0 +1,1 @@
+const h=await who("ann"); await dbtn(h,"See what it would take"); await dock(h,1800,"Work that was waiting"); await dockfields(h); const b=h.page.locator("aside.cs-dock").getByRole("button",{name:/^(Start|Accept|Go on|Let it)/}); say(await b.count()); if(await b.count()){await b.first().click(); await h.quiet();} await waitrun(h); await dock(h,1800); await h.shot("k4",true);
