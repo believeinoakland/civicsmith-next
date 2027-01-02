@@ -32,3 +32,8 @@
 - 15:20 FLOW 2 READ BLIND: READY (paper-read.md governs under arch-answers.md; the field's better words §6 sent to Arch; pin set last). Builder after the common commit of types (needs flow 3's reading), on S's head + claude/arch48-ai.
 - ARCH 14:00: field and sentence settled. END: PDF unit, S's mends; then handover on main; no building of pieces 2, 3 by #35. Arch asks that Bob gets #36's prompt in chat.
 - 15:30 FLOW 3 READ BLIND: READY, 850 lines (paper-read.md under arch-answers.md; adjusted in ui/ai proposed to Arch).
+- 14:09 (clock) PORT #53 hands over to PORT #54, which Bob starts: write to that one. P1: all new files passed, waits for some suites.
+- 15:50 PDF UNIT A BUILT ca1b24db67; READER going (runs the 4 suites once); then open33.sh b35-pdf + bg.sh; then notices (for-arch.md 3, paper-read.md 6).
+- PORT #54 = session_018BhcefXe5k1coniM7KJVsq; all that was agreed stands.
+- ARCH #48 closes; ARCH #49 (Bob starts it) gets S's head, 1435's unit A with its folds, and the handover. Arch's mends on S: scratch/arch48/r1434.md on claude/arch48-scratch. 1426's head: claude/arch48-ai e22e2ae5ec. adjusted in ui/ai: AGREED.
+- ARCH #49 = session_018BhcedYkVacgbvCxYQkMjc, lead. Send it S's new head before any suite; 1435 unit A may land once read.

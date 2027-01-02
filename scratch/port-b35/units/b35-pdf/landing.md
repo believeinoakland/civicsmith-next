@@ -55,7 +55,7 @@ Everything under "Rulings" is a session's technical reading, for Bob to overturn
 
 ### What ran
 
-- Types of all that stands above `found/formats-pdf` and `intake/text`: TYPES_RESULT
+- Types of all that stands above `found/formats-pdf` and `intake/text`: 151 type checks ran, none failed.
 - Each new file once, all green: `found/formats-pdf` laid (5 cases), `found/reading` rules-laid (3), `intake/text` costs (1).
 - The suites of the three packages and `found/redaction` test/find.test.ts are run by the reader: SUITES_RESULT
 
