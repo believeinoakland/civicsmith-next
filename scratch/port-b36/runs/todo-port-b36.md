@@ -29,3 +29,4 @@
 - 15:17 ARCH yes: a sentence goes with its guard (#37 builds it, slice/answer-check; b35-flow2/arch-answers.md).
 - 15:20 T's PAPER drawn whole (b36-t/paper.md; for-arch.md 6 points sent; BLIND READER due). RAISED for Bob: q9p4atv8k on 72kdx3 (words that rest on a confidential paper; T doesn't merge before his answer). Types' builder told of AccountToPay.of.
 - 15:22 ARCH answered T's six (b36-t/arch-answers.md).
+- 15:23 PIECE 3B READ, SOUND as mended: sm-b36-menus ee955036d5; short second reader due for 540885cc40. HANDOVER drafted in /home/user/sm-b36-handover; PROMPT-PORT-B37.md written. Waits for the types' builder alone.
