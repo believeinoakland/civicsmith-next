@@ -39,14 +39,18 @@ The order is Arch's: [`notices-order.md`](../engineering/slices/port/owed/notice
 
 ### 1. P1, item 1428, the case from the picture up, with the e-mail half of item 1409: claude/br-p1-u7 c3cf519394
 
-**Settled and wholly read, by Arch's reader too, and its one list has begun.** It holds `main` as of 02:24 UTC and all of 1418, which is pull request 1506, in `ci` with auto-merge on. **Nothing more is merged into it before its list has ended.** P1 goes before item 1426.
+**Wholly read, by Arch's reader too; its one list has begun, and one new file failed.** It holds `main` as of 02:24 UTC and all of 1418, which is pull request 1506, in `ci` with auto-merge on. **Nothing more is merged into it before its list has ended.** P1 goes before item 1426.
 
 | Part of the list | Where | State at 02:50 UTC |
 |---|---|---|
 | 14 of the 73 new files | Port #52 | passed, each at its first run |
-| the other 59 new files | Arch's machine | running; Arch says how they ended |
+| 5 of the other 59 new files: `slice/norm-answers` joined-behind, joined-lost, joined-word, told-joined, joined-named | Arch's machine | passed |
+| `slice/norm-answers` named-by-papers | Arch's machine | **FAILED, and the list stopped there** |
+| the 53 after it in `units/p1/first.txt` | nobody | not begun |
 | 24 suites, `units/p1/groups-now.txt` | Port #52 | running; 143 files passed at 02:41, none failed |
 | the other 35 of the 59 in `units/p1/groups.txt` | nobody yet | not begun; Arch takes half |
+
+**The failure, first of all.** `test/named-by-papers.test.ts` (`test/workers/named-by-papers.cases.ts`) of `slice/norm-answers`, at c3cf519394, the case "a rule binds still by the paper that is left of the vote behind it, whether or not another project's attests it too": AssertionError "by the minutes alone", actual `'not_known'`, expected `'yes'`. **Its cause is found by reading alone, before anything runs again.** Arch's question: is it 1418's 7007eb29aa, by which what goes by a lost event stays undetermined, meeting a case of P1 written before it, or a true flaw? If `src` changes, look which of the passed suites rest on it, and say so to Arch. Then the 53 files, then the suites.
 
 What passed is in the shared record and isn't run again, whoever goes on and on whatever machine. `runs/todo-p52.md` and Arch say how the running parts ended. **Then:** the 35 suites left; `canon package-keys --check --since origin/main`; `canon merged --dry-run`; the pull request with `units/p1/body.md` (its "Runs" is the lander's), once 1418 is on `main`; `merge26.sh`; a line to Arch. `folds.md` and `closes.md` (31 notices) are ready.
 
