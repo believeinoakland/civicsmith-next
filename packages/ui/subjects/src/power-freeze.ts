@@ -18,7 +18,7 @@ import {
   type ViewPart,
 } from "@civicsmith/ui-shell";
 import { askTables, chooseTable } from "./calculation-tables.ts";
-import { projectsOf } from "./joined.ts";
+import { forProjects } from "./joined.ts";
 import { OPS } from "./ops.ts";
 import { atTimes, menu, menuAtOnce, note, tableAt } from "./parts.ts";
 import { askPowers } from "./person-powers.ts";
@@ -115,8 +115,7 @@ function classing(view: PowerView): ViewPart {
 // canon:2pb6vf — A member may freeze the held uses of powers they may see, or the acts that a duty covers, into a table, one row per act; a machine never does
 export function freezing(view: PowerView, power: string): View {
   const { memory, readings, go } = view;
-  const projects = atTimes(readings.projects);
-  const mine = projects?.is === "read" ? projectsOf(projects.value) : [];
+  const { mine, told, lacks } = forProjects(readings.projects);
   return form(
     note("screen.power.table-says"),
     state(atTimes(readings.powers) ?? { is: "waiting" }, ({ given: { items, next } }) => {
@@ -147,7 +146,7 @@ export function freezing(view: PowerView, power: string): View {
           takes: "day",
         }),
         classing(view),
-        projects?.is === "refused" || projects?.is === "unreached" ? note("screen.calculation.projects-unread") : null,
+        told,
         mine.length === 0
           ? null
           : menu(
@@ -170,6 +169,7 @@ export function freezing(view: PowerView, power: string): View {
               if (from !== "" && to !== "" && from > to) return { missing: "screen.power.table-days-turned" };
               const classed = classGiven(view, given);
               if ("missing" in classed) return classed;
+              if (lacks !== null) return lacks;
               return {
                 powers,
                 office: memory.office,

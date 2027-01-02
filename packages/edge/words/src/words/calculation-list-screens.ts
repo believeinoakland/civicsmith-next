@@ -20,6 +20,7 @@ export const CALCULATION_LIST_SCREEN_WORDS = {
   "screen.calculation.over-all": { en: "What your team worked out" },
   "screen.calculation.over-all-none": { en: "Nothing has been worked out yet that you can see." },
   "screen.calculation.over-figures": { en: "Worked out from these figures" },
+  "screen.calculation.projects-waiting": { en: "Your projects are still being read. Try again in a moment." },
   "screen.calculation.start-not-joined": {
     en: "This is of a project that you haven't joined, so what you make here is of no project. Every member who may see what it rests on can read it: its question, your words and its result.",
     protected: true,

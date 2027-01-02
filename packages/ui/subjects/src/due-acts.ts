@@ -15,9 +15,9 @@ import {
   type ViewPart,
 } from "@civicsmith/ui-shell";
 import { changed, type MeetingView, stands } from "./due-met.ts";
-import { projectsOf } from "./joined.ts";
+import { forProjects } from "./joined.ts";
 import { OPS } from "./ops.ts";
-import { atTimes, formButton, menu, note, tableAt, thisMinute } from "./parts.ts";
+import { formButton, menu, note, tableAt, thisMinute } from "./parts.ts";
 
 export type TablingMemory = {
   /** Whether the form for a table of the duty's acts stands open. */
@@ -42,8 +42,7 @@ export function tablingActs(view: TablingView, duty: Obligation, change: (isTabl
   if (modality !== "duty" || trigger.kind !== "event" || duty.withdrawn !== null) return null;
   const { isTabling, tabled } = view.memory;
   const at = (name: string): string => `acts-${name}-${tabled}`;
-  const projects = atTimes(view.readings.projects);
-  const mine = projects?.is === "read" ? projectsOf(projects.value ?? []) : [];
+  const { mine, told, lacks } = forProjects(view.readings.projects);
   return together(
     layout(
       "acts",
@@ -57,9 +56,7 @@ export function tablingActs(view: TablingView, duty: Obligation, change: (isTabl
           note("screen.due-date.acts-table-says"),
           field({ name: at("from"), label: "screen.power.table-from", takes: "day" }),
           field({ name: at("to"), label: "screen.power.table-to", takes: "day" }),
-          projects?.is === "refused" || projects?.is === "unreached"
-            ? note("screen.calculation.projects-unread")
-            : null,
+          told,
           mine.length === 0
             ? null
             : menu(at("project"), "screen.power.table-project", [
@@ -77,6 +74,7 @@ export function tablingActs(view: TablingView, duty: Obligation, change: (isTabl
                 const [from, to] = [typed(at("from")), typed(at("to"))];
                 if (from === "" || to === "") return { missing: "screen.due-date.acts-table-days-needed" };
                 if (from > to) return { missing: "screen.power.table-days-turned" };
+                if (lacks !== null) return lacks;
                 return {
                   ...{ obligation: duty.id, asOf: thisMinute(view.now), from, to, classBy: null },
                   focus: chosen(at("project")) || null,
