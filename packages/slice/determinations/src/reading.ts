@@ -226,16 +226,16 @@ function keepsAnswers({ eyes }: Showing, kept: DeterminationKept): boolean {
   return kept.norms.some((_, at) => reads[at]?.withheld !== false && said(reads[at]) !== said(wholes[at]));
 }
 /** Whether the call may have been told that a norm wasn't followed, of an act whose papers went: by when they did, since
- *  nothing is said of how it reads from then on. Where the record doesn't tell when, it wasn't. */
+ *  nothing is said of how it reads from then on. Where the record doesn't tell when, as after a purge, it may have been:
+ *  nobody would else be told of the words that a member said of it, and so nobody could remove them. That is so whether or not a
+ *  paper that the call can't see attests the act still. */
 function mayHaveTold({ eyes }: Showing, kept: DeterminationKept): boolean {
   if (actToCall(eyes, kept) !== "gone") return true;
   const went = actUntil(eyes, kept);
+  if (went === null) return true;
   const { state, ctx } = eyes.act;
-  return (
-    went !== null &&
-    kept.norms.some(
-      (one) => eyes.sees(one.norm) && wasTold(state.given.answers, ctx, pairOf(kept, one), "not_followed", went),
-    )
+  return kept.norms.some(
+    (one) => eyes.sees(one.norm) && wasTold(state.given.answers, ctx, pairOf(kept, one), "not_followed", went),
   );
 }
 /** Each act by which a cause was said or taken back, now or before, and whose words are held still, so that they can be

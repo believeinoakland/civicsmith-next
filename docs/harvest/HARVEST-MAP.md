@@ -2289,6 +2289,16 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **1429** [A concerted focus on how AI models are used, beside clearing the notices: the cheap model first, the stronger one where needed, the member asked where the situation calls for it, and what is wrong changed where it stands](rulings/1429.md). 2 January 2027, Bob
 - **1431** [Members of the team may know that there is a legal dispute, as long as nothing confidential shows](rulings/1431.md). 2 January 2027, Bob
 - **1432** [The stronger model answered 77 of 78 questions rightly; it is given one small question, and the search is mended](rulings/1432.md). 2 January 2027, a session (Arch #48)
+- **1433** [Where a part of a question stays open though the program has read on, the whole question goes to the stronger AI too](rulings/1433.md). 2 January 2027, Bob
+- **1435** [A PDF page with words laid over it says that it wasn't read whole, and the PDF worker is asked for every page that it could better](rulings/1435.md). 2 January 2027, a session, under Bob's delegation
+- **1437** [A stronger AI looks once more at what came from an AI's answer when a member takes it into a case or a letter](rulings/1437.md). 2 January 2027, Bob
+- **1438** [The search is counted once after its mend, question by question and without any AI](rulings/1438.md). 2 January 2027, Bob
+- **1439** [That a source named only in somebody's own words can still reach the lawyer's file is said beforehand, and whoever removes a text is asked each time whether it tells who a source is](rulings/1439.md). 2 January 2027, Bob
+- **1440** [The search is counted once more, and by it one part of its mend is taken out again](rulings/1440.md). 2 January 2027, Bob
+- **1441** [What rests on a changed kernel is tested once: 1426, P2 and S land as one joint after P1](rulings/1441.md). 2 January 2027, Bob's question, a session's decision
+- **1442** [Lower contracts are settled before higher modules are begun, and a changed contract runs only the tests that a notice concerns](rulings/1442.md). 2 January 2027, Bob
+- **1443** [Before a case is signed, an owner decides with one press on each thing that the stronger AI found beside its evidence](rulings/1443.md). 2 January 2027, Bob
+- **1444** [A job on a module addresses every notice on that module; why that wasn't followed, and what changes](rulings/1444.md). 2 January 2027, Bob
 
 ### Leaning, not yet firm
 

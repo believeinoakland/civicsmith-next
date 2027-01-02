@@ -22,9 +22,9 @@ import { linesOnPage, type PlacedAt } from "../rules/line-places.ts";
 import { ocrText } from "../rules/ocr.ts";
 import { ocrProducer, refusedAs } from "../rules/picture.ts";
 import { answeredBy, pageRecord } from "../rules/provenance.ts";
-import { mergePictures, picturesUnlisted } from "../rules/tiers.ts";
+import { isUndecoded, mergePictures, picturesUnlisted } from "../rules/tiers.ts";
 import { pageUnits } from "../rules/units.ts";
-import { conversionOf, isUndecoded, placed, producersAt, withLines } from "./account.ts";
+import { conversionOf, placed, producersAt, withLines } from "./account.ts";
 import { landed, unreadBy } from "./settle.ts";
 import {
   fewMarks,

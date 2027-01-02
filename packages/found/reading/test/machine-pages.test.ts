@@ -149,7 +149,7 @@ test("a page the PDF worker failed on is owed, its text standing, until it alone
     ["undecoded", "over-worker-bound"],
   ]);
   assert.deepEqual(refused.finished.owed, []);
-  // Page 1 ends it, so page 0 is read without it, though alone it would not have needed the worker.
+  // Page 1 ends it, so each is asked for again alone, and page 0 is read.
   const notes = [{ code: "xref-reconstructed", textLost: false }] as const;
   const few: MadePage[] = [
     { text: "abcde", marks: missing(0, 3) },
@@ -220,12 +220,17 @@ test("with no PDF worker the pages that needed it are owed, with the text they h
   const purpose = { read: "ocr-pages", pages: [3], held: heldOf({ asks, pieces, finished }) } as const;
   assert.deepEqual((await drive(told({ purpose }), ocr)).finished.owed, owed);
   const few = await drive(told({ workers: { pdf: false, ocr: true } }), pdf([...pagesOf(5), pages[1] as MadePage]));
-  assert.deepEqual(few.finished.owed, [], "a range that would not have been sent to it needed none");
+  assert.deepEqual(few.finished.owed, [{ page: 5, why: "no-pdf-worker" }], "one page needed it among five read well");
 });
 
 test("a page with characters nobody decoded is read, and the document's words are not counted", async () => {
   const pages: MadePage[] = [{ text: "one two three four", marks: missing(0, 1) }, { text: " \n" }];
-  const { finished } = await drive(told(), pdf(pages));
+  const { finished } = await drive(told(), {
+    ...pdf(pages),
+    // The PDF worker does no better.
+    "pdf-worker": (step) =>
+      workerRead(step, { 0: { text: "one two three four", undetermined: 1 }, 1: { text: "", undetermined: 0 } }),
+  });
   assert.equal(finished.completeness, "whole");
   assert.deepEqual(finished.words, { read: 4, total: null });
   const gaps: MadePage[] = [{ text: "one two", marks: [mark(0, "word-gap-undetermined", 1)] }];

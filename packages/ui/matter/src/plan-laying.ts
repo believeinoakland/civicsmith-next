@@ -201,6 +201,9 @@ function dutyChosen(
     const isHeld = String(held?.obligation) === duty.id;
     const read = isHeld ? valueIn(known.things.read("duty", duty.id)) : null;
     const name = duty.name || read?.given[0]?.name?.act || "";
+    // What an office may not do is never told as met or as overdue, so neither is offered of it; one that the phase was made
+    // to wait for before stays as it stands, until it is chosen anew.
+    const isForbidden = read?.given[0]?.name?.modality === "prohibition";
     const time = isHeld ? (held?.occurrence ?? null) : null;
     const kept = time === null ? [] : [{ value: String(time), words: said("screen.plan.duty-time-kept") }];
     const chose = phase.hangs.time ?? FIRST;
@@ -248,7 +251,9 @@ function dutyChosen(
           ),
       hanging(laying, phase, remake, {
         ...{ of: "state", label: "screen.plan.duty-state" },
-        all: STATES.map((value) => ({ value, words: said(codeWord("obligations", value)) })),
+        all: STATES.filter((value) => !isForbidden || value === "undetermined" || value === phase.hangs.state).map(
+          (value) => ({ value, words: said(codeWord("obligations", value)) }),
+        ),
       }),
     );
   }

@@ -222,12 +222,18 @@ function overCodes(doc: PdfDoc): void {
 /** A name value's name, references followed. */
 export const nameOfIn = (doc: PdfDoc, v: Obj | undefined): string | null => nameIn(doc.resolve(v));
 
-/** Loads a font: its map, code width (2 bytes for a composite font, 1 otherwise, unless its CMap says), and widths. */
+/** The simple fonts (ISO 32000-1 §9.6). */
+const SIMPLE: ReadonlySet<string> = new Set(["Type1", "MMType1", "TrueType", "Type3"]);
+
+/** Loads a font: its map, code width, and widths. A simple font's codes are one byte each, in whatever width its map
+ *  writes them. A composite font's are 2 bytes unless its map says otherwise. One of no kind that is known is read as its
+ *  map says, else by single bytes. */
 export async function loadFont(doc: PdfDoc, fontVal: Obj | undefined): Promise<Font | null> {
   const map = doc.dictOf(fontVal);
   if (!map) return null;
   const subtype = nameOfIn(doc, map.Subtype);
   const isType0 = subtype === "Type0";
+  const isSimple = subtype !== null && SIMPLE.has(subtype);
   let baseFont = nameOfIn(doc, map.BaseFont);
   if (!baseFont && isType0) {
     const desc = doc.resolve(map.DescendantFonts);
@@ -258,8 +264,8 @@ export async function loadFont(doc: PdfDoc, fontVal: Obj | undefined): Promise<F
     isType0,
     baseFont,
     toUni,
-    width: width ?? (isType0 ? 2 : 1),
-    spaces,
+    width: isSimple ? 1 : (width ?? (isType0 ? 2 : 1)),
+    spaces: isSimple ? null : spaces,
     widths: w.widths,
     widthsWhy: w.why,
     hasEm: nameOfIn(doc, map.Encoding) !== "Identity-V" && isOfSize(doc, map, subtype),

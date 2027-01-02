@@ -252,11 +252,17 @@ export const documentsOf = (state: State, norm: string): readonly string[] => {
   return read.ok ? read.value : [];
 };
 /** The documents by which an event is held: those that its attestations name, and those of the dated facts that attest it,
- *  which it names by the fact alone. */
+ *  which it names by the fact alone. One that the event only tells was removed attests it no more, and is none. */
 export const eventDocuments = (state: State, event: string): readonly string[] => {
-  const { time, whole } = state.given;
   const [read, cited] = [eventHeld(state, event), citedHeld(state, event)];
-  return [...new Set([...(read.ok ? documentsIn(read.value) : []), ...(cited.ok ? cited.value : [])])];
+  const { removed: _, participantsRemoved: __, ...held } = read.ok ? read.value : {};
+  return [...new Set([...documentsIn(held), ...(cited.ok ? cited.value : [])])];
+};
+/** The documents that an event tells were removed from it. */
+// canon:tnxf4b — The removal of cited material is never silent
+export const eventRemoved = (state: State, event: string): readonly string[] => {
+  const read = eventHeld(state, event);
+  return read.ok ? documentsIn([read.value.removed, read.value.participantsRemoved]) : [];
 };
 /** The documents by which an event counts in a project where it stands behind how a norm holds or binds: those by which it
  *  was known as what names it was recorded (`at`, each instant where several do, of which one is enough; of none that is

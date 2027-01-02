@@ -3,10 +3,9 @@
 
 import type { Producer } from "@civicsmith/found-formats-pdf";
 import { type Step, stepCovers, stepKinds } from "@civicsmith/found-text-chain";
-import type { Counters, LadderPage, PageProducer, PageRecord, ReadPart, Tier } from "../../contract.ts";
+import type { Counters, PageProducer, PageRecord, ReadPart, Tier } from "../../contract.ts";
 import { composeChain } from "../rules/chain.ts";
 import { unreadStands } from "../rules/completeness.ts";
-import { needsPdfWorker } from "../rules/tiers.ts";
 import { chainFrom, type PageLine, type Reading, type StoredChain, storedChain, type Way } from "./state.ts";
 
 /** The item's place in the list, with the list that holds it. */
@@ -98,11 +97,6 @@ export function layerPartsOf(
 }
 
 // ---- pages ----
-
-/** Whether a mark says that characters are there and were not read. A mark of a picture says nothing of characters, and
- *  one of a doubtful word gap says every character was read. */
-export const isUndecoded = (mark: LadderPage["undetermined"][number]): boolean =>
-  mark.reason !== "word-gap-undetermined" && needsPdfWorker([{ page: 0, text: "", undetermined: [mark] }]);
 
 /** The producers at these places of the list, in the places' order. */
 export const producersAt = (list: readonly PageProducer[], places: readonly number[]): readonly PageProducer[] =>

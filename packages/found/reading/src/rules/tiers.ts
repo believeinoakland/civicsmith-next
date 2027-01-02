@@ -24,12 +24,21 @@ const showsPicture = ({ reason }: Marker): boolean => ofPicture(reason) === "pag
 /** The most glyphs a page number has, as `found/formats-pdf` measured it for the mark `image-content-unread`. */
 const PAGE_NUMBER_GLYPHS = 4;
 
+/** Whether the marker tells of words laid over the page, a stamp or a typed note, which no reader here gives: they are no
+ *  part of what the page shows itself. */
+export const isLaidOn = ({ reason, rect }: Marker): boolean => reason === "form-text-unread" && rect !== undefined;
+
+/** Whether a mark says that characters are there and were not read. A mark of a picture says nothing of characters, and
+ *  one of a doubtful word gap says every character was read. */
+export const isUndecoded = ({ reason }: Marker): boolean =>
+  ofPicture(reason) === null && reason !== "word-gap-undetermined";
+
 /** Whether a page shows no text and nothing undecoded, and a picture of any size is marked on it: a layer of white space
  *  alone is no text layer. */
 const isBarePicture = ({ text, undetermined }: LadderPage): boolean =>
   glyphs(text) === 0 &&
   undetermined.some(showsPicture) &&
-  undetermined.every((mark) => ofPicture(mark.reason) !== null || mark.reason === "word-gap-undetermined");
+  undetermined.every((mark) => !isUndecoded(mark) || isLaidOn(mark));
 
 /** Whether the page is itself an unread picture: no text layer, or a picture filling it with a page number at most.
  *  The mark says what tier 1 found; the text in hand may since be tier 2's, and longer. */
@@ -60,19 +69,13 @@ export function unreadPicturesOf(page: LadderPage): number {
 export const picturesUnlisted = ({ undetermined }: Pick<LadderPage, "undetermined">): boolean =>
   undetermined.some((mark) => ofPicture(mark.reason) === "unlisted");
 
+/** Whether tier 2's text could take the place of this page's: tier 1 counted characters there that it couldn't decode, or
+ *  read nothing of the page for a reason that counts none. */
 // canon:jnzxdh — Text is produced in up to three tiers, each run on its own condition
-// canon:brst8e — Text on a page is counted in glyphs, and a page of whitespace holds no text
-export function needsPdfWorker(pages: readonly LadderPage[]): boolean {
-  let decoded = 0;
-  let undecoded = 0;
-  for (const page of pages) {
-    decoded += glyphs(page.text);
-    // A picture is no undecoded character: scanned pages, or a page's many small images, would otherwise outweigh
-    // text that was read well.
-    undecoded += page.undetermined.filter((mark) => ofPicture(mark.reason) === null).length;
-  }
-  return undecoded > decoded;
-}
+export const mayBeWon = (page: LadderPage): boolean => admittedBy(page) > 0;
+
+// canon:jnzxdh — Text is produced in up to three tiers, each run on its own condition
+export const needsPdfWorker = (pages: readonly LadderPage[]): boolean => pages.some(mayBeWon);
 
 // canon:jnzxdh — Text is produced in up to three tiers, each run on its own condition
 // canon:vv43kp — A page has a text layer when something on it shows text
@@ -91,13 +94,13 @@ function failedIn(text: string): number {
   return n;
 }
 
-/** The characters tier 1 says it failed on. A count of word gaps is of joins between characters it did decode. A page it
- *  read nothing of, for a reason that covers no counted character, failed on every character any reader finds there:
- *  its zero is an unknown number, never none. */
+/** The characters tier 1 says it failed on, of those that tier 2 may read: what is laid over a page is read by neither. A
+ *  count of word gaps is of joins between characters it did decode. A page it read nothing of, for a reason that covers
+ *  no counted character, failed on every character any reader finds there: its zero is an unknown number, never none. */
 // canon:e9yzxn — Why a character count never promotes a page
 // canon:zxxqde — Undetermined is never a default and never zero, and it is counted apart
 function admittedBy({ text, undetermined }: LadderPage): number {
-  const marks = undetermined.filter(({ reason }) => ofPicture(reason) === null && reason !== "word-gap-undetermined");
+  const marks = undetermined.filter((mark) => isUndecoded(mark) && !isLaidOn(mark));
   if (glyphs(text) === 0 && marks.some((mark) => mark.count === 0)) return Number.POSITIVE_INFINITY;
   return marks.reduce((n, mark) => n + mark.count, 0);
 }
@@ -141,8 +144,8 @@ export function mergePdfWorker(pages: readonly LadderPage[], answer: readonly Wo
     if (given === undefined || !tier2Wins(page, given)) return page;
     const { text } = given;
     won.push(page.page);
-    const pictures = page.undetermined.filter((mark) => ofPicture(mark.reason) !== null);
-    return { page: page.page, text, ...linesOf(given), undetermined: [...undecodedIn(page.page, text), ...pictures] };
+    const stays = page.undetermined.filter((mark) => ofPicture(mark.reason) !== null || isLaidOn(mark));
+    return { page: page.page, text, ...linesOf(given), undetermined: [...undecodedIn(page.page, text), ...stays] };
   });
   const adopted = [...offered]
     .filter(([page]) => !held.has(page))

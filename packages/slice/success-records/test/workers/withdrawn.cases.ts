@@ -98,8 +98,9 @@ export const Cases = casesObject({
       const gone = "event_withdrawn";
       const toAnn = [
         [
-          [second, gone],
+          // The first is asked of still, since not all of the project are told that another took its place (slice/determinations).
           [first, "replaced"],
+          [second, gone],
         ],
         [[second, gone]],
         false,

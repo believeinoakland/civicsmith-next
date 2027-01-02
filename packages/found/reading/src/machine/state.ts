@@ -42,7 +42,7 @@ import type {
   Tier,
 } from "../../contract.ts";
 import type { PlacedAt } from "../rules/line-places.ts";
-import { givesOwnText } from "../rules/tiers.ts";
+import { givesOwnText, isLaidOn } from "../rules/tiers.ts";
 
 // ---- what the state holds ----
 
@@ -121,14 +121,11 @@ export interface ReadPicture {
 }
 
 /** Where a range of pages stands: its first page, how many are asked for, and the end of a range that failed, inside
- *  which the asking goes by halves; whether the PDF worker was needed for that range and ended on it, so that it is asked
- *  for each page of it with characters nobody decoded; and whether the range's notes were given with the document's
- *  facts. */
+ *  which the asking goes by halves; and whether the range's notes were given with the document's facts. */
 export interface RangeAt {
   readonly from: number;
   readonly count: number;
   readonly failing: number | null;
-  readonly needed: boolean;
   readonly noted: boolean;
 }
 
@@ -481,11 +478,16 @@ export function readState(
 /** The most characters a page's marks take in the state as its reader wrote them. */
 const MARKS_CHARS = 1024;
 
-/** The marks as the state keeps them: one of each reason, its count the sum, where a page has more than a few. */
+/** The marks as the state keeps them: one of each reason, its count the sum, where a page has more than a few. That of
+ *  what is laid over the page stays as it is, since its rectangle alone tells it from text that wasn't decoded. */
 export function fewMarks(marks: readonly Marker[]): readonly Marker[] {
   if (marks.length <= 16 && JSON.stringify(marks).length <= MARKS_CHARS) return marks;
   const byReason = new Map<string, Marker>();
   for (const mark of marks) {
+    if (isLaidOn(mark)) {
+      byReason.set("laid on", mark);
+      continue;
+    }
     const same = byReason.get(mark.reason);
     byReason.set(
       mark.reason,

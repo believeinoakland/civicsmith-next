@@ -129,7 +129,9 @@ const madeAt = (state: State, act: string): Instant => {
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export function isActSeen(eyes: Eyes, { event, act }: OfAct): boolean {
   const at = madeAt(eyes.state, act);
-  return eyes.act.seesEvent(event, at) || (eyes.act !== eyes && typeof lostBy(eyes.act, event, at) === "object");
+  if (eyes.act.seesEvent(event, at)) return true;
+  const lost = eyes.act === eyes ? null : lostBy(eyes.act, event, at);
+  return lost !== null && lost !== "gone";
 }
 /** The same as of the act of something else, whose event is the same one now: of one that the call had lost before the two
  *  were joined it is no such act. */
