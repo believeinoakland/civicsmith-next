@@ -11,3 +11,4 @@
 - 14:53 PIECE 1 read blind READY (b36-read-on/paper-read.md, 380 lines): types, A after pieces 2+3 pushed exchange/former/jobs, B after 2+3 in ui/ai.
 - 14:54 ARCH: bb3f8baad yes; sm-b34-cases 1299c2f12 goes into the JOINT, which PORT #54 makes (P1,P2,B2,1426,S,cases); we name S's head and have somebody read what the joining wrote in S's packages. Port told. Piece 3 B going (sm-b36-menus).
 - 14:55 CONFLICTS told to Port. B2 (asking 73.5) + cases (3.1) = 76.6 over 75: asked Arch (a) cut 730 characters.
+- 14:56 SHORTER texts of asking drawn: b36-cases/shorter.md + shorter.py (331 characters, 76.6 -> 75.9); sent to Arch; on yes: run shorter.py on sm-b34-cases, biome, types, mend the comment at LOOKS_OF, somebody reads it, tell Port the new head. Throwaway tree /home/user/tmp-looks.

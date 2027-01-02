@@ -1,0 +1,56 @@
+# Asking's looks, old beside new (wording alone; no warning and no fact goes)
+
+- **slice/public-read** (1x), 27 less
+  - old: The position a page of this same list gave as its next, or null for the start.
+  - new: `next` of the page before; null for the first page.
+- **slice/public-read** (1x), 6 less
+  - old: The most items to answer.
+  - new: The most to answer.
+- **slice/public-read** (1x), 28 less
+  - old: The id of the project whose cases to list, or null for every one.
+  - new: The project's id; null for every one.
+- **slice/public-read** (1x), 43 less
+  - old: Read the words of a published case, a few parts at a time, each under its heading. `id` names the case with the edition read; `standing` says whether that edition is withdrawn, and which is the newest where there is a newer.
+  - new: Read a published case's words, a few parts at a time, by heading. `id` names the case with its edition; `standing` says whether that is withdrawn, and the newest where one is newer.
+- **slice/public-read** (1x), 15 less
+  - old: What the answer before gave as its next, or null for the start.
+  - new: `next` of the answer before; null for the start.
+- **substrate/entities** (1x), 25 less
+  - old: The position the page before answered as `next`, or null for the first page.
+  - new: `next` of the page before; null for the first page.
+- **substrate/entities** (1x), 8 less
+  - old: How many to answer at most.
+  - new: The most to answer.
+- **intake/text** (1x), 22 less
+  - old: The position the page before answered as `next`.
+  - new: `next` of the page before.
+- **intake/text** (1x), 8 less
+  - old: How many units to answer at most.
+  - new: The most units to answer.
+- **slice/registers** (1x), 25 less
+  - old: The position the page before answered as `next`, or null for the first.
+  - new: `next` of the page before; null for the first.
+- **slice/registers** (1x), 8 less
+  - old: How many to answer at most.
+  - new: The most to answer.
+- **slice/register-list** (1x), 25 less
+  - old: The position the page before answered as `next`, or null for the first.
+  - new: `next` of the page before; null for the first.
+- **slice/register-list** (1x), 8 less
+  - old: How many to answer at most.
+  - new: The most to answer.
+- **slice/guides** (1x), 16 less
+  - old: How the kind is named.", ["recognized"]
+  - new: Fixed.", ["recognized"]
+- **slice/guides** (1x), 16 less
+  - old: How the kind is named.", ["named"]
+  - new: Fixed.", ["named"]
+- **slice/question-reading** (1x), 28 less
+  - old: Somebody or something in the registry.
+  - new: An entity.
+- **slice/question-reading** (1x), 8 less
+  - old: what a question's evidence is worth, one answer for how well the documents are established, one for how well they connect, one for people's own accounts, never joined.
+  - new: what a question's evidence is worth: how well the documents are established, how well they connect, and people's own accounts, each by itself and never joined.
+- **slice/content** (1x), 15 less
+  - old: readInPart says that more stands at the place than was read, or may, so that what the words leave out is not known;
+  - new: readInPart says that more stands there than was read, or may: what the words leave out is not known;
