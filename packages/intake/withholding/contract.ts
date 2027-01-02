@@ -854,7 +854,8 @@ export const registerPlaceJudge: (withholding: WithholdingActs, judge: PlaceJudg
 /** Takes a document, places that may need redacting, 1 to 1,000, each with its class and why, all of them together at
  *  most 500,000 bytes as JSON in UTF-8, and flags them as candidates, for a member to look at: nothing is removed. A
  *  place is flagged once while it stands, a machine doesn't bring up again one that a member took or passed over, and
- *  `flagged` counts what is new. A machine may leave a reason empty, and a member never does: another is refused
+ *  `flagged` counts what is new; but one that stands flagged by the assistant and that the caller isn't told of
+ *  (`redactionsOf`) is flagged anew. A machine may leave a reason empty, and a member never does: another is refused
  *  `words_malformed`. An `extent` is held as `readExtent` of `found/passages` reads it, and what it can't read is
  *  refused; so is, all of it, a flagging with one that lies outside the document (`PlaceJudge`), `arguments_malformed`.
  *  A machine names a hidden field by one of the names that the formats give theirs (`HIDDEN_FIELDS`):
@@ -870,7 +871,7 @@ export const flagForRedaction: Op<
 > = flagForRedactionImpl;
 
 /** Where a machine's own words stand in a place it flags, each place being a proposal (`FreeWords` of `kernel/work`): its
- *  reason. The place and its class are told by the document alone. */
+ *  reason. */
 // canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
 export const FLAG_FREE_WORDS: FreeWords = FLAG_FREE_WORDSImpl;
 
@@ -914,9 +915,10 @@ export type CopyRefused = {
 
 /** Takes a document, and answers the places flagged on it that no member has taken up or passed over, whether each was
  *  flagged by the assistant; its redactions, newest first; and why the redactor refused the caller's own last try to
- *  have a copy made here, `null` where it did not, whatever else that try ended in. The reason of a place that the
- *  assistant flagged is empty where it gave none, where its run had read something that the caller may not see, and once
- *  something it had read was expunged; which of these it is, isn't told. Admitted to a member's session. */
+ *  have a copy made here, `null` where it did not, whatever else that try ended in. A place that the assistant flagged
+ *  is left out where something is kept from the caller that its run had read; its reason is empty where it gave none,
+ *  and once something it had read is gone, and which of the two isn't told. Each place is told once, whoever flagged it
+ *  too. Admitted to a member's session. */
 // canon:3m9ae9 — A passage to be removed that still stands elsewhere in the document stops the copy, unless the member lets it stand
 // canon:jxjkb9 — A machine may flag candidates for redaction; carrying it out and approving it are a member's acts
 export const redactionsOf: Op<
@@ -930,8 +932,9 @@ export const redactionsOf: Op<
   "look"
 > = redactionsOfImpl;
 
-/** Takes a flagged document and candidates a member looked at and will not redact, 1 to 1,000, and passes them over.
- *  Admitted to a session of a member who holds contribute. */
+/** Takes a flagged document and candidates a member looked at and will not redact, 1 to 1,000, and passes them over,
+ *  whoever flagged the same places too; `passed` counts those that the member is told of. Admitted to a session of a
+ *  member who holds contribute. */
 // canon:jxjkb9 — A machine may flag candidates for redaction; carrying it out and approving it are a member's acts
 export const passOverCandidates: Op<
   { readonly document: string; readonly candidates: readonly number[] },

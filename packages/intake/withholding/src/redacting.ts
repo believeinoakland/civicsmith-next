@@ -84,7 +84,8 @@ const isNamedByFormat = ({ place }: C.Removal): boolean =>
   place.at !== "metadata" || HIDDEN_FIELDS.includes(place.field);
 
 /** A place that stands flagged is not flagged twice, and one that a member dealt with is not brought up again by a
- *  machine. */
+ *  machine. One that an AI flagged and this call isn't told of stops nobody while it is open: else what it found would be
+ *  found again and shown to no one who covers the document. */
 // canon:jxjkb9 — A machine may flag candidates for redaction; carrying it out and approving it are a member's acts
 export async function flagRun(
   state: State,
@@ -103,7 +104,8 @@ export async function flagRun(
     if (!areReasons(state, ctx, document, isMachine ? removals.filter(isReasoned) : removals))
       return refuse("words_malformed");
     const held = candidatesOf(state, document);
-    const stands = new Set(held.filter((one) => isMachine || one.state === "open").map((one) => placeOf(one.removal)));
+    const dealtWith = isMachine ? held.filter((one) => one.state !== "open") : [];
+    const stands = new Set([...dealtWith, ...flaggedTold(state, ctx, document)].map((one) => placeOf(one.removal)));
     const last = held.at(-1)?.candidate ?? 0;
     const added = removals.filter((one) => {
       const isNew = !stands.has(placeOf(one));
@@ -125,22 +127,24 @@ const notInUse = (seen: Seen) =>
     ...(seen.heldFrom === null ? {} : { heldFor: seen.heldFrom }),
   });
 
-/** Ends flagged places that are open, and answers how many. */
-const end = (
+/** Ends all that stands flagged at some places of a document: what a member did with a place they did with each flag on
+ *  it, one that they aren't told of too. */
+function endAt(
   state: State,
   tx: Transaction,
   ctx: CallContext,
   document: string,
-  numbers: readonly number[],
-  as: string,
-) =>
-  [...new Set(numbers)].filter(
-    (one) =>
+  removals: readonly C.Removal[],
+  as: "passed" | "taken",
+): void {
+  const places = new Set(removals.map(placeOf));
+  for (const { candidate, removal } of candidatesOf(state, document))
+    if (places.has(placeOf(removal)))
       runIn(
         tx,
-        sql`UPDATE ${CANDIDATE} SET state = ${as}, ended_by = ${ctx.caller}, ended_at = ${state.instant()} WHERE document = ${document} AND candidate = ${one} AND state = 'open' RETURNING candidate`,
-      ).length > 0,
-  ).length;
+        sql`UPDATE ${CANDIDATE} SET state = ${as}, ended_by = ${ctx.caller}, ended_at = ${state.instant()} WHERE document = ${document} AND candidate = ${candidate} AND state = 'open'`,
+      );
+}
 
 // canon:jxjkb9 — A machine may flag candidates for redaction; carrying it out and approving it are a member's acts
 export async function passOverRun(
@@ -152,7 +156,16 @@ export async function passOverRun(
     const refused = actRefused(state, ctx);
     if (refused !== null) return refuse(refused);
     if (!isSeen(state, ctx, document)) return refuse("document_unknown");
-    return accept({ passed: end(state, tx, ctx, document, candidates, "passed") });
+    const passed = flaggedTold(state, ctx, document).filter((one) => candidates.includes(one.candidate));
+    endAt(
+      state,
+      tx,
+      ctx,
+      document,
+      passed.map(({ removal }) => removal),
+      "passed",
+    );
+    return accept({ passed: passed.length });
   });
 }
 
@@ -160,16 +173,20 @@ export async function passOverRun(
 
 export const FLAG_FREE_WORDS: FreeWords = Object.freeze({ whole: [], beside: ["reason"] });
 type Flagged = { readonly candidate: number; readonly byAssistant: boolean; readonly removal: C.Removal };
-/** The places that stand flagged, each with why it was, where the call may be told that. */
+/** The places that stand flagged, as the call is told of them: each once, by the first flag on it that is there for the
+ *  call. */
 // canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
 function flaggedTold(state: State, ctx: CallContext, document: string): readonly Flagged[] {
   const told = proposalsTold(state.given.work, ctx, FLAG_FREE_WORDS);
+  const places = new Set<string>();
   return candidatesOf(state, document).flatMap(({ state: stands, removal, candidate, row }) => {
     if (stands !== "open") return [];
     const byAssistant = row.by_assistant === 1;
     const made = { by: String(row.by_actor), machine: byAssistant, at: String(row.at) as Instant };
     const one = told(made, { proposal: removal as unknown as JsonValue });
-    return one === null ? [] : [{ candidate, byAssistant, removal: one.proposal as unknown as C.Removal }];
+    if (one === null || places.has(placeOf(removal))) return [];
+    places.add(placeOf(removal));
+    return [{ candidate, byAssistant, removal: one.proposal as unknown as C.Removal }];
   });
 }
 
@@ -363,16 +380,7 @@ export async function redactRun(state: State, ctx: CallContext, sent: Redacting)
       tx,
       sql`INSERT INTO ${REDACTION} (redaction, n, document, state, removals, made, told, copy, bytes, media_type, by_actor, at) VALUES (${redaction}, ${nextNumber(tx, REDACTION.name)}, ${seen.document}, 'waiting', ${JSON.stringify(args.removals)}, ${copy.made}, ${told === null ? null : JSON.stringify(told)}, ${file.capture}, ${file.bytes}, ${mediaType}, ${ctx.caller}, ${state.instant()})`,
     );
-    const places = new Set(args.removals.map(placeOf));
-    const taken = candidatesOf(state, args.document).filter((one) => places.has(placeOf(one.removal)));
-    end(
-      state,
-      tx,
-      ctx,
-      args.document,
-      taken.map((one) => one.candidate),
-      "taken",
-    );
+    endAt(state, tx, ctx, args.document, args.removals, "taken");
     return accept(redactionHeld(state, ctx, redaction));
   });
   if (done.ok) await armCapture(given.capturing);
