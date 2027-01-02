@@ -225,7 +225,7 @@ export type SightCode = SightMemberAbsent | SightMemberInactive | KeepAwayUnread
 /** What starting authority gives the composition root: its hold, and the sight producer to register with ops. The
  *  producer gives a member, in their own session or away, the projects the member has joined or owns, and whether the
  *  member administers, refusing one deactivated and a handle no member holds; an administrator's or the founder's sight
- *  also holds every discoverable project; an assistant's credential sees at most one project, the one its run is over,
+ *  also holds every discoverable project, those of them that they haven't joined as only read (`readsOnly`); an assistant's credential sees at most one project, the one its run is over,
  *  and that only while the member it acts for has joined it and it is not kept from AI, and nothing limited to that
  *  project and to another that is; one whose run is over a question, one that has no run, and one minted for the team
  *  (acting for no member, its `actsFor` `null`) see no project, and so reach only the team-wide record that no project
@@ -1146,7 +1146,7 @@ export type ProjectStanding = {
 
 /** Takes a project, and answers the caller's standing in it, or refuses as for an id naming nothing when the caller
  *  cannot see it. A caller that is not a member's session is placed by its sight: joined in a project it sees in full,
- *  invited in its skeleton, uninvited to the classes that see every project; it holds no owner's act. Every package that acts on a project asks this before its own checks. Admitted to every class. */
+ *  uninvited in one that it only reads, invited in its skeleton, uninvited to the classes that see every project; it holds no owner's act. Every package that acts on a project asks this before its own checks. Admitted to every class. */
 // canon:9vkpjy — Every act on a project checks the actor's own position
 // canon:yw3b6b — A hidden project answers as an id that names nothing
 export const projectStanding: Op<
