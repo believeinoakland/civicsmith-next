@@ -705,7 +705,7 @@ async function nearestOf<Within>(
   const behind = withFollowed([...ahead, ...nearest.filter((one) => !isAhead(one))], followed);
   const ordered = [...ahead, ...behind.filter((one) => !isAhead(one))];
   const near = new Set(ordered.slice(0, WITH_NEIGHBOURS).map(({ hit }) => keyOf(hit)));
-  const own = withTurns(ordered, namedIn(ordered, asAsked(), titles), near, ahead.length).map(({ hit }) => hit);
+  const own = withTurns(ordered, namedIn(ordered, asAsked(), titles), near, ahead.length);
   const copies = new Set<string>();
   await fills(message, own, titles, reader, { copies, near });
   // Only now what an AI thought of, so that none of it takes anything from the member's own words. Its pages are put in order by both,
@@ -781,11 +781,11 @@ async function votesCome(message: Message, paper: ReturnType<typeof paperPages>)
 }
 
 /** Fills a message with pages until it is full: those that are `near`, or else the first ones, with the one before and the one after
- *  them, or by themselves where those have no room, and the others by themselves. One that was read `before` doesn't go in again, nor
+ *  them, or by themselves where those have no room, and the others by themselves, as each that `isAlone`. One that was read `before` doesn't go in again, nor
  *  one whose words stand in the message already, whose key then is among the `copies`. */
 export async function fills(
   message: Message,
-  pages: readonly Hit[],
+  pages: readonly InTurn[],
   titles: ReadonlyMap<string, string>,
   reader: Pick<ReturnType<typeof readerOf>, "around" | "page">,
   {
@@ -813,12 +813,15 @@ export async function fills(
         one === own || !(before.has(keyOf({ document: hit.document, place: one.place })) || message.repeats(one)),
     );
     const isIn =
-      (near.has(keyOf(hit)) && message.takes(hit.document, title, beside)) || message.takes(hit.document, title, [own]);
+      (near.has(keyOf(hit)) && hit.isAlone !== true && message.takes(hit.document, title, beside)) ||
+      message.takes(hit.document, title, [own]);
     without = isIn ? 0 : without + 1;
   }
 }
 
 type Ordered = { readonly hit: Hit; readonly by: readonly string[] };
+/** A page as it is put in. `isAlone`: without those beside it, whether it is near or not. */
+type InTurn = Hit & { readonly isAlone?: true };
 /** A number of a contract or a case that was searched: the nearest page that it was read on, and the pages that have it. */
 type Followed = { readonly page: Hit; readonly hits: readonly Hit[] };
 /** Pages in their order, with those of a number directly behind the page that it was read on: a paper that has the number alone
@@ -886,13 +889,15 @@ function namedIn(
 }
 /** Pages in their order, but that no paper takes more than `IN_A_ROW` before the nearest page of others is in: else two long papers, or one
  *  with a number at the head of each page, leave no room for a third on the same matter. Where none takes so many nothing changes.
- *  Pages that are `near` count with both beside them. The turn comes behind the first `ahead` pages in any case. */
+ *  Pages that are `near` count with both beside them. In the turn each comes alone, so that it takes little from the pages behind it,
+ *  and those beside a near one come where it stands by its weight. The turn comes behind the first `ahead` pages in any case. */
 function withTurns(
   ordered: readonly Ordered[],
   named: readonly Ordered[],
   near: ReadonlySet<string>,
   ahead: number,
-): readonly Ordered[] {
+): readonly InTurn[] {
+  const pagesOf = (some: readonly Ordered[]): readonly Hit[] => some.map(({ hit }) => hit);
   const taken = new Map<string, Set<number | string>>();
   const at = ordered.findIndex(({ hit }, n) => {
     const { page } = hit.place;
@@ -902,7 +907,7 @@ function withTurns(
     if (page !== undefined && near.has(keyOf(hit))) for (const one of [Math.max(0, page - 1), page + 1]) pages.add(one);
     return n >= ahead && pages.size > IN_A_ROW;
   });
-  if (at < 0) return ordered;
+  if (at < 0) return pagesOf(ordered);
   const begun = new Set(ordered.slice(0, at).map(({ hit }) => hit.document));
   const bearing = new Set(named.map(({ hit }) => hit.document));
   const others = nearestOfEach(ordered).filter(({ hit }) => !begun.has(hit.document));
@@ -911,7 +916,11 @@ function withTurns(
     ...others.filter(({ hit }) => !bearing.has(hit.document)).slice(0, NAMELESS),
   ].slice(0, TURNS);
   const isNow = new Set(turn);
-  return [...ordered.slice(0, at), ...turn, ...ordered.slice(at).filter((one) => !isNow.has(one))];
+  return [
+    ...pagesOf(ordered.slice(0, at)),
+    ...pagesOf(turn).map((hit) => ({ ...hit, isAlone: true as const })),
+    ...pagesOf(ordered.slice(at).filter((one) => near.has(keyOf(one.hit)) || !isNow.has(one))),
+  ];
 }
 
 const plainWords = (text: string): readonly string[] =>
