@@ -9,7 +9,7 @@
 - `slice/case-document` `CarriedSide` -> none: `beneathNotInText` may be left out; `slice/case-checks` gives it, and `ui/published` and `ui/case` say it here.
 - `slice/case-drafts` `DraftWords` -> none: its comment, on email addresses among `offices`.
 - `slice/case-judging` `CheckFault`, `RecordCheck` -> none: `said` is there for two checks more, and `ui/case` says it here; a comment.
-- `slice/case-facts` `CitedOccurrence` -> none: `forbidden` is new, and absent of any duty; `slice/case-checks` gives it, and `slice/case-document`, `ui/published`, `ui/case` and `tool/case-checker` say it here.
+- `slice/case-facts` * -> none: the rest is comments. In `CitedOccurrence` `forbidden` is new, and absent of any duty; `slice/case-checks` gives it, and `slice/case-document`, `ui/published`, `ui/case` and `tool/case-checker` say it here.
 - `slice/case-words` * -> none: eight keys more, said by `slice/case-document` here; four sentences changed, which `ui/published` says alike here.
 - `slice/contradiction` * -> none: `beneathNotInText` may be left out; `slice/case-checks` and `ui/case` take it here. The rest is comments.
 - `slice/contradiction-acts` `Pair`, `KeyReport` -> none: `yearUnfound` may be left out, and no screen shows a pair of amounts yet.
