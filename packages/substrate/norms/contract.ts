@@ -953,7 +953,8 @@ export const knownThroughOf: (
 
 /** A member's word that they read the limit of a norm's target at the passage cited for it. It is told as theirs, by name,
  *  and never as what the words there were found to have: `Norm.targetInText` stays `null`. It says nothing of what the
- *  target measures, nor of its period. */
+ *  target measures, nor of its period. It stands though the paper is taken out of use, or its words are read better later:
+ *  nothing is asked of them again. */
 // canon:s9p9w3 — Words or a day that a member enters from a passage are held against its text, and told as the document's own only where they were found there
 export type LimitRead = {
   readonly id: FactId;

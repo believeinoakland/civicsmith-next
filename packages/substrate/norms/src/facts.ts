@@ -568,9 +568,10 @@ export function* standingFacts(
 /** The fact's row and kind, where the core holds it and the call may see every norm it names, each of its passages,
  *  a restriction of its document included, and every event it names; a portion or a force, only where the norm's
  *  text is one the call is told of (`textKnown`), and so a known-through record whose source lies in that text, and a
- *  reading of a limit, which takes all that the target rests on too, since its reason may speak of that; a force withdrawn with
- *  its portion, only where that is seen too, as by `forceSeen`; `null` otherwise. `sees` tells how a passage and an event are seen:
- *  as they stand, or as once (`seenOnce`), when what was read in a file that gave way could be. */
+ *  reading of a limit, which takes all that the target rests on too, since its reason may speak of that; a force
+ *  withdrawn with its portion, only where that is seen too, as by `forceSeen`; `null` otherwise. `sees` tells how a
+ *  passage and an event are seen: as they stand, or as once (`seenOnce`), when what was read in a file that gave way
+ *  could be. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 // canon:x1q2wf — A relation is answered only to a viewer who may see both of its ends
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team

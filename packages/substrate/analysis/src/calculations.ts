@@ -958,8 +958,8 @@ export function occurrenceEvidence(state: AnalysisState): OccurrenceEvidence {
       const isWithheld = whole === null;
       const judged = meetsRule(row, ask.rule);
       // By a figure that its source doesn't have, or a limit that the rule's own words don't, or of which that can't be told
-      // and no member read it there, nobody is told to have met the duty, nor to be overdue beside it. Whoever sees the calculation sees the words cited
-      // for the limit (`thresholdSeen`), so each of them is told alike.
+      // and no member read it there, nobody is told to have met the duty, nor to be overdue beside it. Whoever sees the
+      // calculation sees the words cited for the limit (`thresholdSeen`), so each of them is told alike.
       // canon:s9p9w3 — Words or a day that a member enters from a passage are held against its text, and told as the document's own only where they were found there
       const isUnfound = () =>
         isLimitOpen(targetInText(state, ctx, json<Threshold | null>(row.threshold))) ||
