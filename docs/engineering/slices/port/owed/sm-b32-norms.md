@@ -17,3 +17,6 @@ Item 1418, by [`norm-forms.md`](../../splits/norm-forms.md).
 - `substrate/norms` `inForce` -> none: its comment alone.
 - `substrate/law` `ProvisionReading` -> none: `undone` and `relatedUndone` are new and may be missing.
 - `substrate/norm-binding` `bindsAt`, `BindsAtTold` -> none: `undone` is new and may be missing.
+- `substrate/norm-forms` `PeriodBound`, `Relation`, `Override` -> none: a bound that isn't stated may say `withdrawn`, a temporal relation may have no `effective`, and an override may be until `withdrawn`, each of an event that was lost to the call (`eventLost` of `substrate/time`). `substrate/norms` answers them, and `substrate/obligations` and `ui/subjects` read them, all here. Everybody else reads such a bound as not stated, and by `inForce` that it can't be told.
+- `substrate/norms` `OverrideHeld` -> none: its comment alone; of an override until `withdrawn`, `ends` names the overriding norm, `undetermined`.
+- `substrate/norm-binding` `Adoption`, `Reliance` -> none: an adoption's act or start may be `withdrawn`, and a reliance's `decision` `null`, the same way. `substrate/analysis` and `ui/subjects`, which alone read those, are brought up here.
