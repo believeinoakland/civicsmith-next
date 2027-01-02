@@ -9,7 +9,12 @@ import {
   withNext,
 } from "@civicsmith/found-ai-jobs";
 import type { Id } from "@civicsmith/kernel-grammar";
-import type { AnswerSearched, AnswerSentence, SentenceWithheld } from "@civicsmith/slice-answer-check";
+import {
+  type AnswerSearched,
+  type AnswerSentence,
+  type SentenceWithheld,
+  wentAlong,
+} from "@civicsmith/slice-answer-check";
 
 /** Why the check holds each of some sentences back, in their order, `null` for one that it lets stand by itself. */
 export type Judges = (sentences: readonly AnswerSentence[]) => readonly (SentenceWithheld | null)[];
@@ -36,15 +41,25 @@ const isOnOnePage = (one: At, other: At): boolean => one.paper === other.paper &
  *  next beside it, and the word on why, never whether it is shown; but a place that has the words no more, in what the run read as its
  *  AI may have that now, is left out, and a sentence with no place left. What stands around the same words may take them back in one
  *  paper and not in another, so each place is judged by itself: those of a sentence of which the same is to be said stand with it as
- *  one, and the others as another beside it. `placesOf` gives those of a sentence that was named, and `isAll` says that each has one.
+ *  one, and the others as another beside it. With a sentence left out goes, by `stands`, what stood only beneath it, and what it may have
+ *  replaced: neither passes for an answer. `placesOf` gives those of a sentence that was named, and `isAll` says that each has one.
  *  `standing` gives how sentences stand to each other, by their places: what is to be read `with` one that answers, and those named
- *  at `first` alone. One of these that may take back what another says is no such, and is read with that one. `differing` gives those
- *  that differ. */
+ *  at `first` alone. One of these that may take back what another says is no such, and is read with that one. And which another is said
+ *  to have `replaced`, for each with all that may have: what asks something replaces nothing. `differing` gives those
+ *  that differ, and `apart` two amounts for one thing asked and the numbers under which they stand apart. */
 // canon:ej0xnp — The assistant answers only from what the team holds
-export function asShown(named: AnswerFromRecord["sentences"], papers: Papers, judges: Judges) {
+export function asShown(
+  named: AnswerFromRecord["sentences"],
+  papers: Papers,
+  judges: Judges,
+  stands: Pick<AnswerFromRecord, "parts" | "with"> = { parts: [], with: [] },
+) {
   const all = named.flatMap(({ copies, ...one }, of) => [one, ...copies].map((place) => ({ ...place, of })));
   const why = judges(all.map((one) => quoting([one], one.text)));
-  const places = all.map((one, n) => ({ ...one, why: why[n] ?? null })).filter((one) => one.why !== "quote_not_read");
+  const had = all.map((one, n) => ({ ...one, why: why[n] ?? null })).filter((one) => one.why !== "quote_not_read");
+  const gone = new Set([...named.keys()].filter((of) => !had.some((one) => one.of === of)));
+  const went = gone.size === 0 ? gone : wentAlong(gone, standsOf(named, stands));
+  const places = had.filter(({ of }) => !went.has(of));
   const withBoth = places.flatMap((one) => {
     const both = one.why === null ? null : bothOf(one, papers);
     return both === null ? [] : [{ one, both }];
@@ -91,7 +106,9 @@ export function asShown(named: AnswerFromRecord["sentences"], papers: Papers, ju
     parts,
     with: needed,
     namedAtFirst,
-  }: Pick<AnswerFromRecord, "parts" | "with" | "namedAtFirst">): Required<Pick<AnswerSearched, "with" | "first">> {
+  }: Pick<AnswerFromRecord, "parts" | "with" | "namedAtFirst">): Required<
+    Pick<AnswerSearched, "with" | "first" | "replaced">
+  > {
     const answers = new Set(parts.flatMap(({ lines }) => lines.flatMap(placesOf)));
     const first = new Set(namedAtFirst.flatMap(placesOf));
     const beneath = new Map<number, Set<number>>();
@@ -106,7 +123,12 @@ export function asShown(named: AnswerFromRecord["sentences"], papers: Papers, ju
       const above = [...beneath].find(([, needs]) => needs.has(note.at))?.[0] ?? note.at;
       put(above, note.next);
     }
-    return { with: [...beneath].map(([at, needs]) => ({ at, needs: [...needs] })), first: [...first] };
+    const replaced = needed.flatMap(({ lines, replaced: old }) => {
+      const by = lines.flatMap(placesOf).filter((at) => noteOf(sentences[at]?.text ?? "") !== "asks");
+      const places = old.flatMap(placesOf).filter((at) => !answers.has(at));
+      return by.length === 0 ? [] : places.map((at) => ({ at, by }));
+    });
+    return { with: [...beneath].map(([at, needs]) => ({ at, needs: [...needs] })), first: [...first], replaced };
   }
   /** The sets that differ of which each sentence is shown, with by what each is proved to. One that is left of two would tell of the
    *  other. */
@@ -122,6 +144,21 @@ export function asShown(named: AnswerFromRecord["sentences"], papers: Papers, ju
     });
     return { differ: whole.map(({ set }) => set), differBy: whole.map(({ by }) => by) };
   }
+  /** One of two amounts that lost its sentences, and a number that is left alone, tell nothing. */
+  function apart({
+    twoAmounts,
+    heads,
+  }: Pick<AnswerFromRecord, "twoAmounts" | "heads">): Required<Pick<AnswerSearched, "twoAmounts" | "heads">> {
+    const numbers = heads
+      .map(({ number, lines }) => ({ number, at: lines.flatMap(placesOf) }))
+      .filter(({ at }) => at.length > 0);
+    return {
+      twoAmounts: twoAmounts
+        .map(([one, other]) => [one.flatMap(placesOf), other.flatMap(placesOf)] as const)
+        .filter((pair) => pair.every((places) => places.length > 0)),
+      heads: numbers.length < 2 ? [] : numbers,
+    };
+  }
   return {
     sentences: sentences.map((one, at) =>
       quoting(one.places, nextAt(one, at) === null ? (one.both ?? one.text) : one.text),
@@ -130,7 +167,24 @@ export function asShown(named: AnswerFromRecord["sentences"], papers: Papers, ju
     placesOf,
     standing,
     differing,
+    apart,
     isAll: named.every((_, of) => sentences.some((one) => one.of === of)),
+  };
+}
+/** How the sentences that were named stand to each other, by their numbers among these. One that answers itself hangs on no other. */
+function standsOf(
+  named: AnswerFromRecord["sentences"],
+  { parts, with: needed }: Pick<AnswerFromRecord, "parts" | "with">,
+): Required<Pick<AnswerSearched, "with" | "replaced">> {
+  const answers = new Set(parts.flatMap(({ lines }) => lines));
+  return {
+    with: needed.flatMap(({ lines, needs }) =>
+      lines.map((at) => ({ at, needs: needs.filter((need) => !answers.has(need)) })),
+    ),
+    replaced: needed.flatMap(({ lines, replaced }) => {
+      const by = lines.filter((at) => noteOf(named[at]?.text ?? "") !== "asks");
+      return by.length === 0 ? [] : replaced.map((at) => ({ at, by }));
+    }),
   };
 }
 /** A sentence together with the next one on its page. */

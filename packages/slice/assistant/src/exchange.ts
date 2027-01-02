@@ -115,15 +115,28 @@ const questionOf = (state: State, run: AtWork): string => {
 const formerOf = (state: State, run: AtWork): Former | null =>
   formerIn(askedOf(state, run, run.work.answer)?.asked ?? null);
 const handed = () => ({ rules: { work: exchangeTold() }, digest: sha256 });
-/** An answer that an older release kept tells nothing of its parts: all its sentences then answer one. */
-const ofNow = (came: AnswerFromRecord): AnswerFromRecord =>
-  (came.parts as unknown) === undefined
-    ? {
-        ...came,
-        parts: [{ asked: null, lines: [...came.sentences.keys()], isWhole: came.answers === "all" }],
-        ...{ with: [], twoAmounts: [], heads: [], namedAtFirst: [], isOpenUntold: false },
-      }
-    : came;
+/** What an older release kept of an answer lacks some of its fields, and not always the same ones. */
+type KeptEarlier = Omit<Partial<AnswerFromRecord>, "with" | "counted"> & {
+  readonly with?: readonly (Omit<AnswerFromRecord["with"][number], "replaced"> &
+    Partial<AnswerFromRecord["with"][number]>)[];
+  readonly counted:
+    | (Omit<NonNullable<AnswerFromRecord["counted"]>, "at"> & Partial<AnswerFromRecord["counted"]>)
+    | null;
+};
+/** The same with each field that lacks filled by itself. One that tells nothing of its parts has all its sentences answer one. */
+function ofNow(came: AnswerFromRecord): AnswerFromRecord {
+  const kept: KeptEarlier = came;
+  return {
+    ...came,
+    parts: kept.parts ?? [{ asked: null, lines: [...came.sentences.keys()], isWhole: came.answers === "all" }],
+    with: (kept.with ?? []).map((one) => ({ ...one, replaced: one.replaced ?? [] })),
+    twoAmounts: kept.twoAmounts ?? [],
+    heads: kept.heads ?? [],
+    namedAtFirst: kept.namedAtFirst ?? [],
+    isOpenUntold: kept.isOpenUntold ?? false,
+    counted: kept.counted === null ? null : { ...kept.counted, at: kept.counted.at ?? [[], []] },
+  };
+}
 /** The question to the papers of a run, made anew from what it keeps, which is the same each time. */
 function answerOf(state: State, run: AtWork, { papers, first }: Pick<Exchange, "papers" | "first">) {
   const before = formerOf(state, run);
@@ -541,7 +554,7 @@ function resultOf(state: State, ctx: CallContext, run: AtWork, kept: Exchange, b
   };
   const judges: Judges = (sentences) => checked(sentences).why;
   const papers = [...(kept.first?.papers ?? []), ...kept.papers];
-  const { sentences, notes, differing, standing, isAll } = asShown(came.sentences, papers, judges);
+  const { sentences, notes, differing, standing, apart, isAll } = asShown(came.sentences, papers, judges, came);
   const isAnswered = isAll && (came.answers === "all" || came.answers === "some");
   // What was named at first alone tells nothing of the contract that the answer is on.
   const answering = came.sentences.filter((_, at) => !came.namedAtFirst.includes(at));
@@ -565,6 +578,7 @@ function resultOf(state: State, ctx: CallContext, run: AtWork, kept: Exchange, b
       isOpenUntold: came.isOpenUntold,
       ...differing(came),
       ...standing(came),
+      ...apart(came),
       notes,
       counted: isAll ? came.counted : null,
       mayBeMore: came.mayBeMore,
