@@ -58,3 +58,5 @@ acts.ts: ask 64-87; agree 124-142; stop 158-162; reads 172-180. giving.ts: 148-1
 **Lockfile:** `pnpm install --lockfile-only` in this worktree: 259 lines added, none changed or taken: the new importer, and one link in `edge/words`, which has every package as a dependency (its own test asks it). No third-party package is new.
 
 **The three lists:** no branded type in a kernel contract. Codes: `words/codes/slice-held-copies.ts`, `test/read.ts`, `test/unmet-types.ts`. No screen asks an op yet (A). Words of the acts, refusals and items stand in a file of their own, `words/locked-copies.ts`, with one line each in `acts.ts`, `items.ts` and `refusals.ts`, since those three can't compile or pass without them; A may reword them there. `test/say.test.ts` has the two kinds.
+
+**After the reading (09f7b88db3, read-l1.md):** the state `suspended`; `about.until` is gone; a file that falls into the next part is named there; the making is held to at the end of a part. Where this file says otherwise, that holds.

@@ -14,3 +14,5 @@
 **Rulings of the session, with their tradeoffs:** who agreed must still be an administrator when the file is downloaded (*a lawyer waits for a new agreement if they stepped down*); a file is cut into parts of 200 MB, worked out anew each time, and no cut is remembered (*after something was destroyed all parts are to be taken again, and only the lawyer's page can say so*); the reason of an asking is read by administrators who can't see the hold (1424), so the act warns the asker.
 
 **Must act:** new items only; nobody uses them yet: none.
+
+**After the reading:** `7vkb7r` gets besides: while whoever asked can't see the hold, or whoever agreed is no administrator any more, the taking is suspended; its time runs on, and it can be stopped.

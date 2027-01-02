@@ -73,7 +73,7 @@ Twenty-eight notices on the case, from the packages beneath it up to its screens
 ### What the code does NOT do
 - Nobody is told that an entry on a calculation, or on another team's work, is untrue again (`nb37g643z`).
 - Once somebody who sees a hidden paper makes a later determination of an act that is gone, and rests it on a finding of a held case, a case with a harm or a cure of that act says that it waits for a publication (`nv8hqpgxx`).
-- Where two events are joined and the id kept is that of the one that a member had lost, that one reads to them as never known: a determination's page goes from "withdrawn" to "withheld" (`nw8en5kxb`, for the page that joins events).
+- Where two events are joined and the id kept is that of the one that a member had lost, a determination's page says that the act was withdrawn and no longer which event that is, since its id names the other to them by then. A cure's line still says "Its page says who withdrew it", though no page of it is there to go to. Nobody meets either until a screen joins events.
 - A PDF's descriptions for people who can't see the page still go from a published copy (`n9kwmdb60`), and nothing that was taken in before is looked through anew for signs that show nothing (`ng976mh7s`).
 - Email addresses printed in a document, in a register's row or in a table aren't looked for; nor one written out, "jane at example dot com". Letters and counsel packets come with item 1405; until then a letter may call a document by a name with an email address in it.
 - The year of an amount that a member set against another isn't told beside it. A sentence that only asks ("The team asks the board to vote ...") may still be taken for a fact (`n83s5dtva`, its second part).
@@ -89,8 +89,8 @@ In folds.md, a row for each entry with its new text. In short: `8vc2p7`, `ar00xf
 Nobody: every user of a changed contract item is changed here or reads it with no change. Each contract's line stands in the unit's page (docs/engineering/slices/port/owed/p1-picture-up.md).
 
 ### Notices
-Closed, each with the line that meets it in closes.md: `nak7qjn3r`, `n39etd8ha`, `n2r9zd00w`, `n1xy9wm8w`, `nm1svmrq5`, `n2a95kbv7`, `n7pnp0178`, `nym3gzt75`, `nmmpxp948`, `nxm5d7z1r`, `nbn2tmtjf`, `ns17s3gag`, `nre2ge7at`, `n5p8w0b1d`, `npgaz2y28`, `nt9q6bh59`, `n8ac9xgrx`, `nvxzztmsy`, `nhac29emv`, `n675v3cwq`, `nv7hw1rr3`, `n8kzxc041`, `nw0pn2wtw`, `ny1y39v5v`, `napz5fc8f`, `nf9ghac3k`, `n90stz729`, `n4w7cdn0m`.
-Open: `nb37g643z`, `nv8hqpgxx`, `nw8en5kxb`, `ng976mh7s`, `n9kwmdb60`, `n83s5dtva` (its second part), `nvmz6sak3`, the third report of `ndr52tnr3`, and three raised with this landing: `ngjvy04w3`, `nayna2wx2`, `nh4ty6q9h`.
+Closed, each with the line that meets it in closes.md: `nak7qjn3r`, `n39etd8ha`, `n2r9zd00w`, `n1xy9wm8w`, `nm1svmrq5`, `n2a95kbv7`, `n7pnp0178`, `nym3gzt75`, `nmmpxp948`, `nxm5d7z1r`, `nbn2tmtjf`, `ns17s3gag`, `nre2ge7at`, `n5p8w0b1d`, `npgaz2y28`, `nt9q6bh59`, `n8ac9xgrx`, `nvxzztmsy`, `nhac29emv`, `n675v3cwq`, `nv7hw1rr3`, `n8kzxc041`, `nw0pn2wtw`, `ny1y39v5v`, `napz5fc8f`, `nf9ghac3k`, `n90stz729`, `n4w7cdn0m`, and `nw8en5kxb`, by item 1418's `eventLost`, which P1's packages ask.
+Open: `nb37g643z`, `nv8hqpgxx`, `ng976mh7s`, `n9kwmdb60`, `n83s5dtva` (its second part), `nvmz6sak3`, the third report of `ndr52tnr3`, and three raised with this landing: `ngjvy04w3`, `nayna2wx2`, `nh4ty6q9h`.
 
 ### Runs
 (For the lander: how many files ran, which failed and why, and how many runs were needless. By the writing of this page no case of P1 had run, but for one file of item 1409: found/jurisdictions test/details.test.ts, 7 of 7.)

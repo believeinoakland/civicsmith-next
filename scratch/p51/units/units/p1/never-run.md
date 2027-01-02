@@ -41,3 +41,9 @@ Its new files ran first by themselves on claude/br-joint-1399 and passed (br-139
 
 ## 5. First runs by `once`, all of section 1 and 2 but details
 And these two, which no list named and which would have failed: **edge/words test/bound.test.ts and test/say.test.ts** (read-joint.md, 1).
+
+## 6. Added with nw8en5kxb (2 January, account-lost.md; traced by their writer alone)
+slice/determinations lost-since (a third case); slice/norm-answers told-joined (a new second case, and a parameter); slice/success-records withdrawn-joined 2 (bo is told the same as before now); slice/filing-facts joined-letter (a second case; the first moved into a function, unchanged). Changed src, so these files fall due too: slice/case-checks joined-kept and joined-gone, slice/breach-effects joined-own and withdrawn-removed. Port B's own new files of 1418, which the merge at c07a8d5b03 brings, are Port B's.
+
+## 7. Gone on with by the last reading (2 January, read-lost.md; traced by its writer alone)
+slice/filings looked-unknowing (its first case, six lines more); slice/counsel-packets event-withdrawn (its one case, where a hidden paper holds the event). Changed src: slice/filings basis.ts, slice/counsel-packets eyes.ts, slice/filing-facts blanks.ts. slice/counsel-packets had no change of P1's own before.

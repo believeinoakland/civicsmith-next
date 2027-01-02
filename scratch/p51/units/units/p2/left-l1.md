@@ -16,3 +16,5 @@
 **Known and not mended:** each part is worked out twice over all that is locked, and asks the size of every file up to it; a Worker may ask its storage some thousands of times in one request. A dispute under which several thousand files were removed can't be given out. To mend: sizes kept with the locked files in `kernel/store`. Weight 1.
 
 **Due by this unit:** `slice/held-copies` (new), `edge/words`, and by its contract whatever rests on it.
+
+**After the reading (read-l1.md):** the door isn't opened before L3 is in (item 1366). `l1-l2.md` takes the place of "To agree with L2". "Known and not mended" is wrong: the plane allows 50,000 requests to storage in one call, so thousands of files can go out; only the time isn't known. J fills `team` and members' names in `about`.
