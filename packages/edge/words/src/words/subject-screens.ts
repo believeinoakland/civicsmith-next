@@ -155,22 +155,29 @@ export const SUBJECT_SCREEN_WORDS = {
     en: "“Overdue” is a question to look into. It does not say that anyone broke a rule.",
   },
   "screen.calculation.acts-duty-behind": {
-    en: "What met the duty each time, who said so and why, and why it is undetermined where it is, stand on the duty's own page, as they are now.",
+    en: "Of the times that the duty's own page shows, it tells what met the duty, who said so and why, and why it is undetermined where it is, as things are now.",
+  },
+  "screen.calculation.acts-duty-changed": {
+    en: "This duty was changed after the table was made. What it was and who owed it stand here as they were then.",
   },
   "screen.calculation.acts-duty-differ": {
     en: "By what you can see now, it would read otherwise for that same time.",
   },
-  "screen.calculation.acts-duty-ended": { en: "What the duty rests on ended before this was due" },
+  "screen.calculation.acts-duty-ended": {
+    en: "By what the table's maker could see, what the duty rests on ended before this was due",
+  },
   "screen.calculation.acts-duty-held-only": {
-    en: "The table goes by what your team holds and its maker could see, of the acts and of what met the duty. More may have happened.",
+    en: "The table goes by what your team held, and its maker could see, when it was made: of the acts and their amounts, of what met the duty, and of what the duty rests on. More may have happened.",
   },
   "screen.calculation.acts-duty-none-left-out": {
     en: "Of this duty and these days, no act that its maker could see was left out.",
   },
   "screen.calculation.acts-duty-not-in-force": {
-    en: "What the duty rests on wasn't in force that day, so nothing was owed",
+    en: "By what the table's maker could see, what the duty rests on wasn't in force on the day that counts, so nothing was owed",
   },
-  "screen.calculation.acts-duty-not-told": { en: "Whether the duty takes in this act can't be told" },
+  "screen.calculation.acts-duty-not-told": {
+    en: "By what the table's maker could see, it couldn't be told whether the duty takes in this act",
+  },
   "screen.calculation.acts-duty-outside": { en: "acts outside the limits that the duty states: {count}" },
   "screen.calculation.acts-duty-ties": {
     en: "Ties held that day between whom it concerned and the office, or who decided for it",
@@ -182,7 +189,7 @@ export const SUBJECT_SCREEN_WORDS = {
   "screen.due-date.acts-table": { en: "Set its acts side by side" },
   "screen.due-date.acts-table-days-needed": { en: "Give the first and the last day." },
   "screen.due-date.acts-table-says": {
-    en: "Every act of these days that sets this duty off, and that you can see, is taken; none can be picked. The table keeps how the duty stood to each of them now.",
+    en: "Every act of these days that sets this duty off, and that you can see, is taken; none can be picked. The table keeps how the duty stands to each of them now.",
   },
   "screen.due-date.acts-table-who-sees": {
     en: "Every member who may see all that it rests on can read the table, and that you made it. One made for a hidden project can be read only by those who have joined that project.",

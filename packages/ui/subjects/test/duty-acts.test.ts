@@ -4,7 +4,6 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { codeWord } from "@civicsmith/edge-words";
 import type { FrozenOf, Table } from "@civicsmith/substrate-datasets";
-import type { ObligationName } from "@civicsmith/substrate-obligations";
 import type { Reading } from "@civicsmith/ui-shell";
 import { askDutyActs } from "../src/acts-duty.ts";
 import { calculation } from "../src/calculation.ts";
@@ -20,9 +19,13 @@ const FROZEN: OfDuty = {
   ...{ asOf: "2026-12-20T09:31:00Z" as OfDuty["asOf"], from: "2026-01-01", to: "2026-12-31" },
   ...{ classBy: { by: "kind" }, outside: 3, canceled: 0, undated: 2 },
 };
-const NAME: ObligationName = {
-  ...{ modality: "duty", obligor: "ENT-2" as ObligationName["obligor"], act: "Answer the request", source: "norm" },
-  withdrawn: false,
+const ACT = "Answer the request";
+/** What a duty says: what it is, who owes it and what is owed. */
+const said = (modality = "duty", obligor = "ENT-2", act = ACT) => ({ modality, obligor, performance: { act } });
+/** The duty as it is now, with its versions; the table goes by the second. */
+const DUTY = {
+  ...{ id: "DUT-9", version: 2, fields: said(), withdrawn: null },
+  versions: [1, 2].map((version) => ({ version, fields: said() })),
 };
 const COLUMNS = [
   ...["event", "act", "provision", "covered", "decider", "subject", "subject_class", "relationship"],
@@ -55,12 +58,12 @@ const given = (rows: readonly object[], frozen: Partial<OfDuty>) => ({
   rows: { items: rows, next: null },
 });
 type Some = {
-  readonly name?: Partial<ObligationName> | null;
+  readonly duty?: object | null;
   readonly frozen?: Partial<OfDuty>;
   readonly stands?: Reading<unknown>;
   readonly projects?: Reading<unknown>;
 };
-const page = (rows: readonly object[], { name = {}, frozen = {}, stands, projects }: Some = {}) => {
+const page = (rows: readonly object[], { duty = {}, frozen = {}, stands, projects }: Some = {}) => {
   const table = given(rows, frozen);
   const names = {
     entity: (id: string) => ({ label: `Name of ${id}`, kind: "office" }),
@@ -70,13 +73,15 @@ const page = (rows: readonly object[], { name = {}, frozen = {}, stands, project
         ? "unseen"
         : { kind: "waiver", when: null, putOff: false, participants: [], concerns: [], within: null },
   };
-  const of = [{ id: "DUT-9", name: name === null ? null : { ...NAME, ...name } }];
   return shown(calculation, `table-${KEY}`, {
     table: yes({
       given: table,
       more: {
         rows: yes({ given: table, names, rules: new Map() }),
-        of: yes({ given: of, names }),
+        duty:
+          duty === null
+            ? { is: "refused", refusal: { code: "obligation_unknown" }, op: null }
+            : yes({ given: { ...DUTY, ...duty }, names }),
         stands: stands ?? yes({ now: "same" }),
       },
     }),
@@ -90,7 +95,7 @@ const WORD = "screen.calculation.acts";
 test("a table of a duty's acts says what it is of, by which minute, and what it leaves out, before any act", () => {
   const { text, says } = page([OVERDUE]);
   const order = [
-    ...[`"${WORD}-of"`, NAME.act, "Name of ENT-2", `"${FROZEN.asOf}"`, `"${WORD}-left-out"`],
+    ...[`"${WORD}-of"`, ACT, "Name of ENT-2", `"${FROZEN.asOf}"`, `"${WORD}-left-out"`],
     ...[`"${WORD}-duty-outside"`, `"${WORD}-undated"`, `"${WORD}-duty-held-only"`, `"${WORD}-duty-again"`],
     ...[`"${WORD}-rows"`, `"${WORD}-duty-asks"`, `"${WORD}-duty-behind"`],
   ];
@@ -138,9 +143,26 @@ test("a prohibition's table shows its head alone, one of a duty withdrawn stays 
     return [...keys.map((key) => says(`${WORD}-${key}`)), acts(OPS.freezeOccurrences).length];
   };
   assert.deepEqual(of({}), [0, 0, 1, 1, 1, 1, 1]);
-  assert.deepEqual(of({ name: { modality: "prohibition" } }), [0, 0, 0, 0, 0, 0, 0]);
-  assert.deepEqual(of({ name: { withdrawn: true }, stands: yes({ now: "differ" }) }), [0, 1, 0, 0, 1, 1, 0]);
-  assert.deepEqual(of({ name: null }), [1, 0, 0, 0, 0, 0, 0]);
+  const barred = said("prohibition");
+  assert.deepEqual(of({ duty: { version: 3, fields: barred } }), [0, 0, 0, 0, 0, 0, 0]);
+  // So does one that was a prohibition when the table was made, and is a duty now.
+  assert.deepEqual(of({ duty: { version: 3, versions: [{ version: 2, fields: barred }] } }), [0, 0, 0, 0, 0, 0, 0]);
+  const withdrawn = { by: "ana", at: "2026-12-28T10:00:00.000Z", reason: "Held twice." };
+  assert.deepEqual(of({ duty: { withdrawn }, stands: yes({ now: "differ" }) }), [0, 1, 0, 0, 1, 1, 0]);
+  assert.deepEqual(of({ duty: null }), [1, 0, 0, 0, 0, 0, 0]);
+});
+
+// canon:ar2gpe — A recorded change is never rewritten by a later capture, correction or rule change
+test("a duty that was changed since is told as it was then, so how one office's duty stood isn't told of another", () => {
+  const fields = said("duty", "ENT-7", "Publish the answer");
+  const { text, says } = page([OVERDUE], {
+    duty: { version: 3, fields, versions: [...DUTY.versions, { version: 3, fields }] },
+  });
+  assert.deepEqual(
+    [ACT, "Name of ENT-2", "Publish the answer", "Name of ENT-7"].map((one) => text.includes(one)),
+    [true, true, false, false],
+  );
+  assert.deepEqual([says(`${WORD}-duty-changed`), page([OVERDUE]).says(`${WORD}-duty-changed`)], [1, 0]);
 });
 
 // canon:j5jjrt — Calculations, tables, frozen sets, draws and workbooks are records of the team, with the project they were made in as focus

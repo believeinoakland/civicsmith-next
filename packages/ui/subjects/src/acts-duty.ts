@@ -4,6 +4,7 @@
 
 import { codeWord } from "@civicsmith/edge-words";
 import type { Table } from "@civicsmith/substrate-datasets";
+import type { Obligation } from "@civicsmith/substrate-obligations";
 import {
   act,
   called,
@@ -11,6 +12,7 @@ import {
   itemClass,
   layout,
   link,
+  look,
   moment,
   type Reading,
   said,
@@ -26,7 +28,6 @@ import {
   type ActRow,
   type ActsMore,
   actSaid,
-  askNamesOf,
   askPage,
   askStands,
   cellIn,
@@ -46,10 +47,19 @@ import { dueDateOf, entityNamed, gapless, named, note, pager, type Turned, table
  *  the table has the office there; nor is the rule, which is the same on every row and stands on the duty's own page. */
 const SHOWN: readonly string[] = ["subject", "covered", "state", "relationship", "reason_said", "reason"];
 
-/** What is asked of one: its acts, what its duty is called and who owes it, and whether it would read the same now. */
-export const askDutyActs = ({ key }: Table, { obligation }: OfDuty, turned: Turned) => ({
+/** What a duty said at the version that the table goes by. It may have been changed since, who owes it too, and how another
+ *  office's duty stood is never told of the one that it names now. */
+// canon:ar2gpe — A recorded change is never rewritten by a later capture, correction or rule change
+const saidThen = ({ versions }: Obligation, { version }: OfDuty): Obligation["fields"] | null =>
+  versions.find((one) => one.version === version)?.fields ?? null;
+
+/** What is asked of one: its acts, its duty and who owed it then, and whether it would read the same now. */
+export const askDutyActs = ({ key }: Table, frozen: OfDuty, turned: Turned) => ({
   rows: askPage(key, turned, SHOWN),
-  of: named(askNamesOf([obligation]), ([one]) => ({ entities: one?.name ? [one.name.obligor] : [] })),
+  duty: named(look(OPS.readObligation, { obligation: frozen.obligation, at: frozen.asOf.slice(0, 10) }), (duty) => {
+    const then = saidThen(duty, frozen);
+    return then === null ? {} : { entities: [then.obligor] };
+  }),
   stands: askStands(key),
 });
 
@@ -135,12 +145,15 @@ export const dutyActsOn = (
   view: CalculationView,
   table: Table,
   frozen: OfDuty,
-  { rows, of, stands }: Partial<{ readonly [K in keyof ActsMore]: Reading<ActsMore[K]> }>,
-): View =>
-  state(of ?? { is: "waiting" }, ({ given: [one], names }): ViewPart => {
-    const name = one?.name ?? null;
-    if (name === null) return note("screen.calculation.acts-duty-unseen");
-    if (name.modality !== "duty") return null;
+  { rows, duty, stands }: Partial<{ readonly [K in keyof ActsMore]: Reading<ActsMore[K]> }>,
+): View => {
+  if (duty?.is === "refused" && duty.refusal.code === "obligation_unknown")
+    return note("screen.calculation.acts-duty-unseen");
+  return state(duty ?? { is: "waiting" }, ({ given, names }): ViewPart => {
+    const then = saidThen(given, frozen);
+    if (then === null) return note("screen.calculation.acts-duty-unseen");
+    if (then.modality !== "duty" || given.fields.modality !== "duty") return null;
+    const isWithdrawn = given.withdrawn !== null;
     const { outside, undated, canceled } = frozen;
     const lacks = [
       ...(outside === 0 ? [] : [note({ key: "screen.calculation.acts-duty-outside", values: { count: outside } })]),
@@ -149,28 +162,31 @@ export const dutyActsOn = (
     return together(
       section(
         "screen.calculation.acts-of",
-        facts([
-          ["screen.calculation.acts-duty", link(dueDateOf(frozen.obligation, null), called(name.act))],
-          ["screen.calculation.acts-office", entityNamed(names, name.obligor)],
-          ["screen.calculation.acts-days", daysSaid(frozen)],
-          ["screen.calculation.acts-duty-as-of", moment(frozen.asOf)],
-        ]),
+        together(
+          facts([
+            ["screen.calculation.acts-duty", link(dueDateOf(frozen.obligation, null), called(then.performance.act))],
+            ["screen.calculation.acts-office", entityNamed(names, then.obligor)],
+            ["screen.calculation.acts-days", daysSaid(frozen)],
+            ["screen.calculation.acts-duty-as-of", moment(frozen.asOf)],
+          ]),
+          given.version === frozen.version ? null : note("screen.calculation.acts-duty-changed"),
+        ),
       ),
       section(
         "screen.calculation.acts-left-out",
         together(
-          name.withdrawn ? note("screen.calculation.acts-duty-withdrawn") : null,
+          isWithdrawn ? note("screen.calculation.acts-duty-withdrawn") : null,
           ...lacks,
-          lacks.length > 0 || name.withdrawn ? null : note("screen.calculation.acts-duty-none-left-out"),
+          lacks.length > 0 || isWithdrawn ? null : note("screen.calculation.acts-duty-none-left-out"),
           note("screen.calculation.acts-duty-held-only"),
-          name.withdrawn ? null : againSaid(view, table, frozen, stands),
+          isWithdrawn ? null : againSaid(view, table, frozen, stands),
         ),
       ),
       section(
         "screen.calculation.acts-rows",
         state(rows ?? { is: "waiting" }, (read) => [
           // The reader may see what the maker couldn't, so it isn't said that nothing they can see met it.
-          !name.withdrawn && read.given.rows.items.some((row) => cellIn(table, row, "state") === "overdue")
+          !isWithdrawn && read.given.rows.items.some((row) => cellIn(table, row, "state") === "overdue")
             ? layout("note", itemClass("noticed"), gapless, said("screen.calculation.acts-duty-asks"))
             : null,
           rowsOn(table, read),
@@ -180,3 +196,4 @@ export const dutyActsOn = (
       ),
     );
   });
+};

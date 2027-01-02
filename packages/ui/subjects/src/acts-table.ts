@@ -4,6 +4,7 @@
 
 import { codeWord } from "@civicsmith/edge-words";
 import type { FrozenOf, Table } from "@civicsmith/substrate-datasets";
+import type { Obligation } from "@civicsmith/substrate-obligations";
 import {
   type Ask,
   act,
@@ -55,7 +56,7 @@ export type OfDuty = Extract<FrozenOf, { readonly of: "occurrences" }>;
 export const dutyIn = ({ frozen }: Table): OfDuty | null => (frozen?.of === "occurrences" ? frozen : null);
 
 type Answered<O> = O extends Ask<infer T> ? T : never;
-export const askNamesOf = (ids: readonly string[]) => look(OPS.namesOfObligations, { ids });
+const askNamesOf = (ids: readonly string[]) => look(OPS.namesOfObligations, { ids });
 export const askStands = (table: string) => look(OPS.frozenStands, { table });
 const askRows = (table: string, turned: Turned) =>
   look(OPS.readTable, { table, after: after(turned), limit: ACTS_SHOWN });
@@ -63,11 +64,12 @@ export type RowsAnswer = Answered<ReturnType<typeof askRows>>;
 export type ActRow = RowsAnswer["rows"]["items"][number];
 const ACTS_SHOWN = 50;
 
-/** What is asked beside a table of acts: a page of its acts, what its powers and its office are called, and whether it
- *  would read the same now. */
+/** What is asked beside a table of acts: a page of its acts, what its powers and its office are called, or of a duty's acts
+ *  the duty with every version of it, and whether it would read the same now. */
 export type ActsMore = {
   readonly rows: WithCells<RowsAnswer>;
   readonly of: Named<Answered<ReturnType<typeof askNamesOf>>>;
+  readonly duty: Named<Obligation>;
   readonly stands: Answered<ReturnType<typeof askStands>>;
 };
 
