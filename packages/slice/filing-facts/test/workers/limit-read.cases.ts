@@ -2,7 +2,7 @@
 // cited for it have it: nothing, also once a member says that they read it there. One that is only held to that limit says
 // what it says without it.
 import assert from "node:assert/strict";
-import { sha256 } from "@civicsmith/kernel-grammar";
+import { type Id, sha256 } from "@civicsmith/kernel-grammar";
 import { createCalculation } from "@civicsmith/substrate-analysis";
 import { declareTable } from "@civicsmith/substrate-datasets";
 import { confirmLimit, declareNorm, registerLimitReader } from "@civicsmith/substrate-norms";
@@ -58,9 +58,9 @@ export const Cases = casesObject({
         } as never);
         return id;
       };
-      /** Whether a count of the table's one row, held to the limit, bears out a sentence; and the same over the limit. */
-      const bears = async (norm: string) => {
-        const told: boolean[] = [];
+      /** A count of the table's one row, held to the limit; and the same over the limit. */
+      const worked = async (norm: string) => {
+        const made: Id<"CALC">[] = [];
         for (const isOver of [false, true]) {
           const { id } = await w.done("ann", createCalculation, {
             question: "How many offices answered?",
@@ -78,15 +78,21 @@ export const Cases = casesObject({
               output: isOver ? "over" : "n",
             },
           } as never);
-          told.push(calculationTexts(Eyes.of(sightOnNone(factsOf(w), await w.as("ann"))), id) !== null);
+          made.push(id);
         }
-        return told;
+        return made;
       };
-      assert.deepEqual(await bears(await pledge(true)), [true, true]);
+      /** Whether each bears out a sentence. */
+      const bears = async (made: readonly Id<"CALC">[]) => {
+        const eyes = Eyes.of(sightOnNone(factsOf(w), await w.as("ann")));
+        return made.map((id) => calculationTexts(eyes, id) !== null);
+      };
+      assert.deepEqual(await bears(await worked(await pledge(true))), [true, true]);
       const norm = await pledge(null);
-      assert.deepEqual(await bears(norm), [true, false]);
+      const made = await worked(norm);
+      assert.deepEqual(await bears(made), [true, false]);
       // `limit_not_open`: the limit is `null` to Ann, who sees the open paper, and no reading stands.
       await w.done("ann", confirmLimit, { norm, reason: "The page gives that share." });
-      assert.deepEqual(await bears(norm), [true, false], "a letter would tell nobody whose word it is");
+      assert.deepEqual(await bears(made), [true, false], "a letter would tell nobody whose word it is");
     },
 });

@@ -37,16 +37,24 @@ const HELD: Calculation = {
 // canon:s9p9w3 — Words or a day that a member enters from a passage are held against its text, and told as the document's own only where they were found there
 // canon:8ghvb1 — Undetermined is a first-class answer
 test("a target isn't said to be met or not where its limit wasn't found in the words cited for it, or that can't be told", () => {
-  const said = (found: Pick<Calculation, "targetInText">) => {
-    const { says } = shown(calculation, ID, { read: read({ given: { ...HELD, ...found }, names: NAMES }) });
+  const said = (found: Pick<Calculation, "targetInText">, rule?: object) => {
+    const limit = rule === undefined ? {} : { limit: read({ given: HELD, more: { norm: read(rule as never) } }) };
+    const { says } = shown(calculation, ID, { read: read({ given: { ...HELD, ...found }, names: NAMES }), ...limit });
     const keys = [
       "screen.calculation.limit-not-found",
       "screen.calculation.limit-untold",
       "screen.calculation.limit-help",
+      "screen.calculation.limit-help-entered",
+      "screen.calculation.limit-member",
+      "screen.calculation.limit-member-named",
     ];
     return [codeWord("analysis", "not_met"), ...keys].map(says);
   };
-  assert.deepEqual(said({}), [1, 0, 0, 0]);
-  assert.deepEqual(said({ targetInText: false }), [0, 1, 0, 1]);
-  assert.deepEqual(said({ targetInText: null }), [0, 0, 1, 1]);
+  assert.deepEqual(said({}), [1, 0, 0, 0, 0, 0, 0]);
+  assert.deepEqual(said({ targetInText: false }), [0, 1, 0, 0, 1, 0, 0]);
+  assert.deepEqual(said({ targetInText: null }), [0, 0, 1, 1, 0, 0, 0]);
+  // Met or not, it never stands without that a member read the limit, by name once the rule was read.
+  assert.deepEqual(said({ targetInText: "member" }), [1, 0, 0, 0, 0, 1, 0]);
+  const limitReads = [{ by: "ana", withdrawn: null }];
+  assert.deepEqual(said({ targetInText: "member" }, { limitReads }), [1, 0, 0, 0, 0, 0, 1]);
 });

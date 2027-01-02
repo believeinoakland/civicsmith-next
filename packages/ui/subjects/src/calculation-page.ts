@@ -19,6 +19,7 @@ import type { Column, DrawMade, Estimate, Table, TableRow, Visit } from "@civics
 import type { Page } from "@civicsmith/substrate-entities";
 import type { MeasureAsked, MeasureColumn, MeasureKind, MeasureRead, ToldBy } from "@civicsmith/substrate-like-cases";
 import type { MoneySet } from "@civicsmith/substrate-money";
+import type { NormRead } from "@civicsmith/substrate-norm-binding";
 import {
   type AskedMemory,
   type AskedRead,
@@ -267,6 +268,8 @@ export type Reads = {
    *  behind it. */
   readonly tells?: ToldBy;
   readonly measured?: Bundle<Calculation, MeasuredRead>;
+  /** The rule whose limit a member read, where its target is held to that. */
+  readonly limit?: Bundle<Calculation, { readonly norm?: NormRead }>;
   /** By which columns the table of the form can be asked, and which acts count of what was asked. */
   readonly columns?: ColumnsRead;
   readonly counted?: WithCells<MeasureRead>;

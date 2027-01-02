@@ -134,7 +134,10 @@ type Owned = Pick<
     | "stillStanding"
     | "withdrawProceeding"
   > &
-  Pick<typeof norms, "declareNorm" | "holdPortion" | "inForceAt" | "normsIn" | "recordKnownThrough" | "versionsOf"> &
+  Pick<
+    typeof norms,
+    "confirmLimit" | "declareNorm" | "holdPortion" | "inForceAt" | "normsIn" | "recordKnownThrough" | "versionsOf"
+  > &
   Pick<
     typeof binding,
     | "acceptNormsProposal"
@@ -296,6 +299,7 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   deadlineRules: opRef("deadline_rules"),
   decideQuestion: opRef("decide_question"),
   declareBenchmark: opRef("declare_norm_benchmark"),
+  confirmLimit: opRef("confirm_norm_limit"),
   declareNorm: opRef("declare_norm"),
   declareObligation: opRef("declare_obligation"),
   declareProgression: opRef("declare_progression"),

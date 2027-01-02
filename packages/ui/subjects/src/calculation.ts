@@ -5,6 +5,7 @@ import { codeWord } from "@civicsmith/edge-words";
 import type { Calculation, CalculationPage, Workbook } from "@civicsmith/substrate-analysis";
 import type { Table } from "@civicsmith/substrate-datasets";
 import type { MoneySet } from "@civicsmith/substrate-money";
+import type { NormRead } from "@civicsmith/substrate-norm-binding";
 import {
   type Ask,
   act,
@@ -21,6 +22,7 @@ import {
   link,
   look,
   moment,
+  type Phrase,
   paragraph,
   type Reading,
   type RemovedFrom,
@@ -124,6 +126,7 @@ import {
   AT,
   after,
   atTimes,
+  type Bundle,
   bundled,
   calculationAt,
   dateShown,
@@ -145,6 +148,8 @@ import {
   tableAt,
   wentIn,
 } from "./parts.ts";
+import { askNorm } from "./standard-page.ts";
+import { limitReadIn } from "./standard-target.ts";
 
 const SOURCES: readonly SourceKey[] = ["table", "workbook", "cites", "photo", "sample", "account", "standing"];
 const ROWS = 20;
@@ -203,18 +208,29 @@ function countedApart({ results: { apart, transfersBetweenFunds } }: Calculation
   return [...all.map((one) => note(one)), transfersBetweenFunds ? note("screen.calculation.with-transfers") : null];
 }
 
+/** That a member read a target's limit, by name once its rule was read. */
+function whoRead(limit: Reading<Bundle<Calculation, { readonly norm?: NormRead }>> | undefined): Phrase {
+  const rule = limit?.is === "read" ? limit.value.more.norm : undefined;
+  const member = rule?.is === "read" ? limitReadIn(rule.value)?.by : undefined;
+  return member === undefined
+    ? "screen.calculation.limit-member"
+    : { key: "screen.calculation.limit-member-named", values: { member } };
+}
+
 /** Whether a target was met, where it binds the body measured and stood as its limit; and else only how the figure stands
  *  to it, with why. Where its limit wasn't found in the words cited for it, or that can't be told, nothing shows what the
- *  target asks, so neither is said, and what a member can do about it is. */
+ *  target asks, so neither is said, and what a member can do about it is; but where a member says that they read the limit
+ *  there, it is said as resting on that, with their name. */
 // canon:s9p9w3 — Words or a day that a member enters from a passage are held against its text, and told as the document's own only where they were found there
 // canon:7knp8b — Where it is undetermined whether a target binds the body, the result is the comparison with the reason
 // canon:5jqvyt — A comparison gives a labeled computed fact: lower, equal, higher or undetermined
-function againstTarget({ target, targetInText }: Calculation): ViewPart {
+function againstTarget({ readings }: CalculationView, { target, targetInText }: Calculation): ViewPart {
   if (target === null) return null;
   const { reading, norm, definition } = target;
+  const isOpen = targetInText === false || targetInText === null;
   return layout(
     "box",
-    targetInText !== undefined
+    isOpen
       ? undetermined(
           said(targetInText === null ? "screen.calculation.limit-untold" : "screen.calculation.limit-not-found"),
         )
@@ -235,7 +251,14 @@ function againstTarget({ target, targetInText }: Calculation): ViewPart {
           ),
     called(" · "),
     link(standardAt(norm), said("screen.calculation.the-target")),
-    targetInText === undefined ? null : layout("small", said("screen.calculation.limit-help")),
+    isOpen
+      ? layout(
+          "small",
+          said(targetInText === null ? "screen.calculation.limit-help" : "screen.calculation.limit-help-entered"),
+        )
+      : targetInText === "member"
+        ? layout("small", said(whoRead(atTimes(readings.limit))))
+        : null,
     layout("small", said(codeWord("analysis.target-reading.definition", definition))),
   );
 }
@@ -944,6 +967,9 @@ export const calculation: Screen<Reads, Memory> = {
         rests: askRests(of.id, memory),
         tells: look(OPS.whatCalculationTells, { calculation: of.id }),
         measured: askMeasured(of.id, memory.shownBy),
+        limit: bundled(look(OPS.readCalculation, { calculation: of.id }), ({ target, targetInText }) =>
+          target !== null && targetInText === "member" ? { norm: askNorm(target.norm) } : {},
+        ),
         workbook: named(look(OPS.readWorkbook, { calculation: of.id }), ({ bindings }) => ({
           documents: bindings.flatMap(({ source: from }) => ("cites" in from ? [from.cites.document] : [])),
         })),
@@ -1047,7 +1073,7 @@ export const calculation: Screen<Reads, Memory> = {
               : cameTo(is),
           is.countsUnfound === undefined ? null : note("screen.calculation.counts-unfound"),
           isMeasure(view, is) ? null : countedApart(is),
-          againstTarget(is),
+          againstTarget(view, is),
           // Its steps hold the number too, which never stands without what it leaves out.
           is.engine === "workbook" || (isMeasure(view, is) && methodTold(view) === undefined)
             ? null

@@ -41,12 +41,15 @@ import { type EventsRead, eventSaid } from "./timeline-page.ts";
 import type { Withdrawn } from "./timeline-withdrawn.ts";
 
 /** The places of the page where a passage, somebody, or another rule is chosen: one for each form. */
-export type SourceKey = "through" | "adopt" | "impose" | "relate" | "declare" | "rely" | "outside" | "portion";
+/** The passages of a target, entered with its rule. */
+export type TargetKey = "metric" | "limit" | "definition";
+export type SourceKey =
+  ("through" | "adopt" | "impose" | "relate" | "declare" | "rely" | "outside" | "portion") | TargetKey;
 export type WhomKey = "adopt" | "impose" | "benchmark" | "issuer" | "proceeding" | "rely" | "outside" | "override";
 export type LawKey = "adopt" | "impose" | "relate" | "supersedes" | "override";
 /** The rules of which a provision is chosen: each chosen on the page, and, as `own`, the one that the page is about. */
 export type PartKey = Exclude<LawKey, "supersedes"> | "own";
-export type FormKey = SourceKey | "benchmark" | "day" | "override";
+export type FormKey = Exclude<SourceKey, TargetKey> | "benchmark" | "day" | "override";
 export type Memory = {
   readonly source: Readonly<Record<SourceKey, Looking<Source>>>;
   readonly whom: Readonly<Record<WhomKey, Looking<Whom>>>;
@@ -70,6 +73,10 @@ export type Memory = {
   /** What is being entered: its kind, and whether its text is held, cited or was looked for in vain. */
   readonly kind: string;
   readonly held: string;
+  /** Of its target: whether it sets one, how its limit is set, and whether the rule says how it is measured. */
+  readonly aims: string;
+  readonly limitIs: string;
+  readonly defined: string;
   /** The proposal that is taken up by entering it; empty for none. */
   readonly proposal: string;
   /** The project whose proposals are listed; empty for those made for none, `null` until one is chosen here. */
@@ -99,6 +106,7 @@ export const BEGUN: Memory = {
     rely: NOWHERE,
     outside: NOWHERE,
     portion: NOWHERE,
+    ...{ metric: NOWHERE, limit: NOWHERE, definition: NOWHERE },
   },
   whom: {
     adopt: NOWHERE,
@@ -124,6 +132,7 @@ export const BEGUN: Memory = {
   adoptedBy: "",
   kind: "",
   held: "",
+  ...{ aims: "", limitIs: "", defined: "" },
   proposal: "",
   project: null,
   words: "",
@@ -141,7 +150,11 @@ export const BEGUN: Memory = {
 // canon:jszacq — Nothing is preselected, and no reason or justification is ever prefilled
 export const sent = (memory: Memory, form: FormKey): Partial<Memory> => ({
   made: { ...memory.made, [form]: memory.made[form] + 1 },
-  source: { ...memory.source, ...(form in memory.source && { [form]: NOWHERE }) },
+  source: {
+    ...memory.source,
+    ...(form in memory.source && { [form]: NOWHERE }),
+    ...(form === "declare" && { metric: NOWHERE, limit: NOWHERE, definition: NOWHERE }),
+  },
   whom: {
     ...memory.whom,
     ...(form in memory.whom && { [form]: NOWHERE }),
@@ -156,7 +169,7 @@ export const sent = (memory: Memory, form: FormKey): Partial<Memory> => ({
   ...(form === "adopt" && { adoptedBy: "" }),
   ...(form === "override" && { until: "" }),
   ...(form === "rely" && { turnedDecisions: {} }),
-  ...(form === "declare" && { kind: "", held: "", proposal: "" }),
+  ...(form === "declare" && { kind: "", held: "", proposal: "", aims: "", limitIs: "", defined: "" }),
 });
 
 /** What is asked of other rules that this one names: the citation of each. */

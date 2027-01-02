@@ -143,6 +143,7 @@ import {
   statusSaid,
 } from "./response-statuses.ts";
 import { otherRule } from "./standard-page.ts";
+import { limitReadIn } from "./standard-target.ts";
 import { wentDate, wentDates } from "./timeline-withdrawn.ts";
 
 /** Whose a day is that a document states: the law's or an order's, the body's own, a report's or a contract's. */
@@ -468,6 +469,15 @@ function undoneSaid(behind: Shown["undone"], ofDay: InForceTold | null): ViewPar
   ];
 }
 
+/** That how a duty stands goes by a calculation held to a limit that only a member read, and who. */
+// canon:s9p9w3 — Words or a day that a member enters from a passage are held against its text, and told as the document's own only where they were found there
+function limitSaid({ state: is, evidence }: Shown, rule: Reading<DutyAsked> | undefined): ViewPart {
+  const isBy = (met: boolean) => evidence.some(({ current, when, meets }) => current && when !== null && meets === met);
+  if (!(is === "met" && isBy(true)) && !(is === "overdue" && isBy(false))) return null;
+  const read = rule?.is === "read" && "norm" in rule.value ? limitReadIn(rule.value.norm) : undefined;
+  return read === undefined ? null : note({ key: "screen.due-date.limit-read", values: { member: read.by } });
+}
+
 /** One time a duty falls due, and how that was worked out. */
 // canon:dcj59h — The derivation shown names the source in force, the trigger date, the due date and the search level, for a met occurrence too
 function occurrence(view: DueView, one: Shown, duty: Named<Obligation>, removed: readonly RemovedFrom[]): View {
@@ -493,6 +503,7 @@ function occurrence(view: DueView, one: Shown, duty: Named<Obligation>, removed:
     endedSaid(derivation.sourceEnded),
     one.state === "overdue" && given.withdrawn === null ? noticed() : null,
     metBy(one),
+    given.withdrawn === null ? limitSaid(one, besideOf(view, NORM)) : null,
     takingMatchBack(view, given, one, windows),
     sayingWhatMet(
       {

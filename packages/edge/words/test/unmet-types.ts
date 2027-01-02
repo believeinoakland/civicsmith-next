@@ -1711,6 +1711,8 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
   },
   "substrate/analysis": {
     between_packages: ["CalculationStale", "EngineCell", "EvaluationSettings", "InputDocuments"],
+    // That a member read the limit: the page says it in a sentence of its own.
+    shape: ["Calculation", "Trial"],
     starting: ["RegistrationRefused"],
   },
   "substrate/analysis-proposals": {

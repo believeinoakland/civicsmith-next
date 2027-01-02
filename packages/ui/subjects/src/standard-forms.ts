@@ -23,6 +23,7 @@ import { OPS } from "./ops.ts";
 import { atTimes, DATE, menu, menuAtOnce, note, standardAt, zoneIn } from "./parts.ts";
 import { isKind, KINDS, LAWS, type StandardView, sent } from "./standard-page.ts";
 import { doneBy, doneTo, eventIn, lawIn, PART, partOf, sourceIn, UNTOLD, WHOLE, whomIn } from "./standard-parts.ts";
+import { enteringTarget, setsTarget } from "./standard-target.ts";
 
 export const dayField = (name: string, label: Phrase, help?: Phrase): View =>
   field({ name, label, ...(help !== undefined && { help }), takes: "day" });
@@ -397,6 +398,8 @@ function declared(
   const isDecision = kind === "court" || kind === "agency";
   const replaced = memory.law.supersedes.chosen;
   // By the entry replaced: what was said of one is never taken for another.
+  const text = proposedText ?? memory.source.declare.chosen?.passage ?? null;
+  const target = held === "text" && setsTarget(kind) ? enteringTarget(view, text?.document ?? null, replaced) : null;
   const which = replaced?.keepsText === true ? at(`which-${replaced.id}`) : null;
   const line = (name: string, label: Phrase, help?: Phrase): View =>
     field({ name: at(name), label, takes: "line", ...(help !== undefined && { help }) });
@@ -492,8 +495,11 @@ function declared(
             { value: "correction", words: said("screen.standard.which-correction") },
             { value: "later", words: said("screen.standard.which-later") },
           ]),
+      replaced === null ? null : note("screen.standard.replaces-says"),
+      target?.fields ?? null,
     ),
-    taken: ({ typed, chosen }) => {
+    taken: (given) => {
+      const { typed, chosen } = given;
       const text = (name: string): string => typed(at(name)).trim();
       const source = proposedText === undefined ? memory.source.declare.chosen : { passage: proposedText };
       const issuer = memory.whom.issuer.chosen;
@@ -521,6 +527,8 @@ function declared(
       const { chosen: proceeding } = memory.whom.proceeding;
       const answer = which === null ? null : chosen(which);
       if (which !== null && !answer) return { missing: "screen.standard.which-needed" };
+      const aim = target?.taken(given) ?? { target: null };
+      if ("missing" in aim) return aim;
       return {
         // What a proposal says of it already isn't given again: it would be the member's word against the proposal's.
         ...(proposed === null && { citation: text("citation") }),
@@ -548,7 +556,7 @@ function declared(
                 edition: text("edition"),
                 editionDate: null,
                 access: access === "unknown" ? null : access,
-                target: null,
+                target: aim.target,
               }
             : isDecision
               ? {
@@ -557,7 +565,9 @@ function declared(
                   reporters: [],
                   approves: null,
                 }
-              : null,
+              : aim.target === null
+                ? null
+                : { family: null, forceSource: null, owner: null, target: aim.target },
       };
     },
   };

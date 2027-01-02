@@ -3,7 +3,7 @@
 
 import type { DocumentTold, PassageHit, SearchAnswer } from "@civicsmith/slice-find";
 import type { CitedPassage, Entity, EntityKind, Page } from "@civicsmith/substrate-entities";
-import type { Norm } from "@civicsmith/substrate-norms";
+import type { Norm, Target } from "@civicsmith/substrate-norms";
 import { type Apart, apartIn, apartSaid, type Found } from "@civicsmith/ui-apart";
 import {
   type Ask,
@@ -277,8 +277,10 @@ export const chooseSource = (given: {
 
 // ---- a law, a standard, a policy or a decision ----
 
-/** A rule chosen; `keepsText` is whether it holds a text kept inside the team. */
-export type Law = Pick<Norm, "id" | "citation" | "kind"> & { readonly keepsText: boolean };
+/** A rule chosen; `keepsText` is whether it holds a text kept inside the team, and `target` what it sets, where it does. */
+export type Law = Pick<Norm, "id" | "citation" | "kind"> & { readonly keepsText: boolean; readonly target?: Target };
+const targetOf = ({ detail }: Norm): Target | null =>
+  typeof detail === "object" && detail !== null && "target" in detail ? (detail.target as Target | null) : null;
 export const lookForLaw = (words: string): Ask<Page<Norm>> =>
   look(OPS.normsIn, { kind: null, instrument: null, path: null, citation: words, at: null, after: null, limit: LAWS });
 const LAWS = 50;
@@ -312,7 +314,10 @@ export const chooseLaw = (given: {
         .filter(({ id, kind }) => id !== given.but && (given.kinds === null || given.kinds.includes(kind)))
         .map((is) => ({
           value: is.id,
-          is: { id: is.id, citation: is.citation, kind: is.kind, keepsText: keepsText(is) },
+          is: {
+            ...{ id: is.id, citation: is.citation, kind: is.kind, keepsText: keepsText(is) },
+            ...(targetOf(is) !== null && { target: targetOf(is) as Target }),
+          },
           words: called(is.citation),
         })),
     none: ({ next }) => note(next === null ? "screen.standard.law-none" : "screen.standard.law-none-cut"),
