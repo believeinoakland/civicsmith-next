@@ -7,6 +7,7 @@ import { type AnswerFromRecord, answerFromRecord, type RecordPaper } from "../co
 import { hasTwo } from "../src/amounts.ts";
 import { drive, inTurn, onlyJob } from "./driven.ts";
 import { HANDED, pinOf } from "./pin.ts";
+import { reply } from "./replies.ts";
 
 /** A paper of one page, each of its lines after an empty one. */
 const paper = (id: string, title: string, ...lines: readonly string[]): RecordPaper => ({
@@ -19,11 +20,11 @@ function run(question: string, papers: readonly RecordPaper[], ...replies: reado
   const { sent, first, result } = drive(made(question, papers), inTurn(...replies));
   return { sent, outcome: first[0] ?? null, result };
 }
-const reply = (answers: string, sentences: readonly string[], differ: readonly string[] = [], left = "") => ({
-  ...{ answers, sentences, differ, replaced_or_same: [], not_answered: left },
-});
 const textsOf = ({ sentences }: AnswerFromRecord) => sentences.map(({ text }) => text);
-const NOTHING_ELSE = { apart: [], notAnswered: [], counted: null, mayBeMore: false, faults: [], open: null };
+const NOTHING_ELSE = {
+  ...{ with: [], namedAtFirst: [], notAnswered: [], isOpenUntold: false },
+  ...{ counted: null, mayBeMore: false, faults: [], open: null },
+};
 
 // canon:b7szx9 — Five jobs are asked through the exchange first: a rule beside the record, another account, two editions of a text, a table, and evidence for and against a claim
 test("the eight cases, each answered in one message by sentences that the program sets", () => {
@@ -100,7 +101,7 @@ test("the eight cases, each answered in one message by sentences that the progra
       ],
       reply("some", ["P1.1", "P1.2", "P3.1"]),
       {
-        ...{ answers: "some", differ: [] },
+        ...{ answers: "some", differ: [], isOpenUntold: true },
         texts: [
           ...["Item 7: the Quill Street lot.", "The board approved its sale to Dorn Homes."],
           "The vote of 3 June on item 7 was rescinded.",
@@ -152,7 +153,7 @@ test("the eight cases, each answered in one message by sentences that the progra
   for (const [question, papers, given, came] of cases) {
     const { sent, result } = run(question, papers, given);
     assert.equal(sent.length, 1, question);
-    const { sentences: _, ...rest } = result;
+    const { sentences: _, parts: __, ...rest } = result;
     assert.deepEqual({ ...rest, texts: textsOf(result) }, { ...NOTHING_ELSE, ...came }, question);
   }
 });
@@ -197,7 +198,7 @@ P2.1 We left.
 ${asked}`,
   );
   assert.ok(
-    form.startsWith('Answer with one JSON object and nothing else, with exactly these fields:\n- "answers": "all"'),
+    form.startsWith('Answer with one JSON object and nothing else, with exactly these fields:\n- "parts": a list'),
   );
   assert.equal(sent[0]?.told, "The rules.");
 });
@@ -207,7 +208,7 @@ test("the words, the form and the rules are those that this version has", () => 
   const minutes = { ...paper("min", "Minutes", "We left."), day: "14 March 2051", isMeetingDay: true };
   assert.equal(
     pinOf(onlyJob(made("Who left?", [minutes])), new Map()),
-    "b9f84c529d7b595923f94f3ff69f6ff5fe6c4331760f8454e74187a0a4c6a294",
+    "520112f505a9f41c83b7d2c3212888c5cba3c5ae35a60835a763d2177eccd21b",
   );
 });
 
@@ -220,16 +221,15 @@ test("what the program can prove wrong goes back once, and the next answer is ta
   const wrong: readonly (readonly [given: object, told: string])[] = [
     [reply("all", ["P1.1", "P1.9"]), "You named the sentence 'P1.9', and this item has none of that number."],
     [reply("all", ["P1"]), "You named the sentence 'P1', and this item has none of that number."],
-    [reply("most", ["P1.1"]), 'You gave no "answers" that is one of "all", "some" and "none".'],
-    [reply("all", []), 'You gave "all", and no line in "sentences".'],
+    [{ ...reply("all", []), parts: [] }, 'You gave no entry in "parts".'],
     [
-      reply("none", ["P1.1"]),
-      'You gave "none" for "answers", and named lines in "sentences". The two don\'t go together.',
+      { ...reply("all", []), parts: [{ asked: "", lines: ["P1.1"] }] },
+      'You gave an entry in "parts" without "whole" as true or false.',
     ],
-    [reply("all", ["P1.1"], ["P1.2", "P2.1"]), 'You named P1.2 in "differ", and not in "sentences".'],
+    [reply("all", []), 'You gave an entry in "parts" with "whole" as true, and no line in "lines".'],
     [
       reply("all", ["P1.1", "P1.2"], ["P1.1"]),
-      `You named P1.1 alone in "differ", and it gives neither two amounts nor two days. P1.1 reads: 'The roof was mended for $500.'`,
+      `You named P1.1 alone in a group of "differ", and it gives neither two amounts nor two days. P1.1 reads: 'The roof was mended for $500.'`,
     ],
   ];
   for (const [given, told] of wrong) {
@@ -273,8 +273,8 @@ test("a paper's number beside its lines is dropped, and one line may differ from
 });
 
 test("where it isn't settled how far the sentences answer, they stand and nothing is said of that", () => {
-  const held = run("What did the roof cost?", ROOF, reply("none", ["P1.1"]));
-  assert.deepEqual([held.result.answers, textsOf(held.result)], [null, ["The roof was mended for $500."]]);
+  const held = run("What did the roof cost?", ROOF, reply("all", ["P1.1"], ["P1.1"]));
+  assert.deepEqual([held.result.answers, held.result.differ], ["all", []]);
   // Given again as it was, it isn't asked for a third time.
   assert.equal(held.sent.length, 2);
   assert.deepEqual(
@@ -322,7 +322,7 @@ test("days are counted between two days of one matter alone, where the question 
   assert.equal(counted(question, agreement, other, paper("b", "Record of contract C-7731", done)), null);
 });
 
-test("a second message shows the sentences named before, and what either named stands", () => {
+test("a second message shows the sentences named before, and where its reply is whole its lines are the answer", () => {
   const question = "What did the fence cost?";
   const first = run(
     question,
@@ -365,11 +365,12 @@ P3.2 It was paid by check.
   const bill = { paper: "bill", address: "bill/1", text: "The fence cost $900." };
   assert.deepEqual(second.result.sentences, [
     { ...low, copies: [letter, bill] },
-    high,
     { ...bill, text: "It was paid by check.", copies: [] },
+    high,
   ]);
-  const { answers, differ, notAnswered } = second.result;
-  assert.deepEqual([answers, differ, notAnswered], ["some", [[0, 1]], ["the fence", "cost?"]]);
+  // The pair that differed goes with the line of it that isn't named again.
+  const { answers, differ, namedAtFirst, notAnswered } = second.result;
+  assert.deepEqual([answers, differ, namedAtFirst, notAnswered], ["some", [], [2], ["the fence", "cost"]]);
 
   // Where nothing came to the second, the first's sentences stand, and how far they answer isn't told.
   const silent = drive(made(question, papers, first), inTurn(undefined)).result;

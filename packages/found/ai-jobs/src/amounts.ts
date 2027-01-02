@@ -1,7 +1,7 @@
 // Whether one line gives a thing in two ways that can't both be right: two different amounts, in figures or in words, or two
 // different days.
 
-import { daysIn } from "./days.ts";
+import { daysIn, hasUnreadDay } from "./days.ts";
 
 const ONES =
   "one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen".split(
@@ -78,3 +78,21 @@ export const hasTwo = (line: string): boolean =>
   new Set(daysIn(line).map(({ day }) => day)).size > 1 ||
   [MONEY, PERCENT].some((patterns) => amountsBy(patterns, line).size > 1) ||
   [...line.matchAll(TWICE)].some(({ groups: { words = "", figure = "" } = {} }) => valueOf(words) !== valueOf(figure));
+
+const IN_FIGURES_OR_WORDS = new RegExp(`\\d[\\d,]*(?:\\.\\d+)?|${WORD}`, "gi");
+const DENIES = /\b(?:not|no|never|nor|neither|without|denied|rejected|refused|failed|\w+n['’]t)\b/i;
+/** What a line gives in figures and days, whatever way it is written, or `null` where it has no amount and no day, or a day that isn't
+ *  read. Every other number counts as it stands, and so does whether the line denies something. */
+function givenIn(line: string): string | null {
+  const days = daysIn(line);
+  const amounts = [MONEY, PERCENT].map((patterns) => [...amountsBy(patterns, line)].sort((a, b) => a - b));
+  if (hasUnreadDay(line) || days.length + amounts.flat().length === 0) return null;
+  const undated = days.reduceRight((left, { from, to }) => `${left.slice(0, from)}|${left.slice(to)}`, line);
+  const rest = [...MONEY, ...PERCENT].reduce((left, pattern) => left.replace(pattern, "|"), undated);
+  const others = rest.match(IN_FIGURES_OR_WORDS)?.map((one) => one.toLowerCase()) ?? [];
+  return JSON.stringify([[...new Set(days.map(({ day }) => day))].sort(), amounts, others.sort(), DENIES.test(line)]);
+}
+/** Whether two lines are proved to give the same amounts and days, so that they can't differ by them. */
+// canon:kpwtmx — The program does all that code can do, and an AI is asked only to read, judge and word
+export const isSameInFigures = (one: string, other: string): boolean =>
+  givenIn(one) !== null && givenIn(one) === givenIn(other);
