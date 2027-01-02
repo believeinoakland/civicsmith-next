@@ -2,7 +2,7 @@
 // met it, can differ by the project that a document of these is limited to, so a reader goes by the reading of the projects they are in, and each change is kept with those readings
 // that it is told to (`Told`). Who is told is so settled as the change is recorded, and no later correction of the source
 // alters it.
-import type { Id } from "@civicsmith/kernel-grammar";
+import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { purgedBundle } from "@civicsmith/kernel-record";
 import {
@@ -45,13 +45,15 @@ type Readings = Omit<Told, "on" | "ask">;
 /** Whether more projects are named than are told apart, so that some calls go by a part of theirs. */
 export const isPastApart = ({ projects }: Pick<Told, "projects">): boolean => projects.length > APART_MAX;
 
-/** What a match names, as one key, which stands among the projects where whom it is limited to can't be told. */
-export const namedIn = ({ event, payment }: NonNullable<Rests["match"]>): string => canonical([event, payment]);
+/** What a match names, as one key, which stands among the projects where whom it is limited to can't be told; of a payment
+ *  with when it was matched, since who could read its figures by then goes by that. */
+export const namedIn = ({ event, payment, at }: NonNullable<Rests["match"]>): string =>
+  canonical(payment === null || at === undefined ? [event, payment] : [event, payment, at]);
 /** What such a key names; `null` for a project. */
 function matchIn(one: string): NonNullable<Rests["match"]> | null {
   if (!one.startsWith("[")) return null;
-  const [event, payment] = json<[never, never]>(one);
-  return { event, payment };
+  const [event, payment, at] = json<[never, never, Instant?]>(one);
+  return { event, payment, ...(at === undefined ? {} : { at }) };
 }
 
 /** A calculation of a source, as one key, which stands among the projects as a match does: whoever sees it is in it; or,

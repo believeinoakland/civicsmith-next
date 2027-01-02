@@ -2,10 +2,11 @@
 // event's id, so what was matched to the occurrence of an event is kept by the id that the event then had. Here is which
 // of it counts for a call now that the events are one, and under which key a call's own match is kept; and whether a call
 // knew an event by a paper that it had as something was matched. Another event's id stays in here: no answer, refusal or
-// record names one.
+// record names one. So too whether a call could read a money fact then.
 import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Row, sql } from "@civicsmith/kernel-store";
+import { factSeenSince } from "@civicsmith/substrate-money";
 import { occurrenceKeyOf } from "@civicsmith/substrate-obligation-forms";
 import {
   type Event,
@@ -75,6 +76,20 @@ export function wasSeen(state: ObligationsState, ctx: CallContext, event: string
   if (made === null) return true;
   const one = eventIdsSeen(state.time, ctx, event as never).find(({ id }) => id === event);
   return one !== undefined && (one.since === null || isSince(made, one.since));
+}
+
+/** Whether the call could read a money fact when something was matched by it, as `wasSeen` has it of an event: not one of a
+ *  table's row that it came to read only since; `null` where it may not see the fact. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+export function factWasSeen(
+  state: ObligationsState,
+  ctx: CallContext,
+  fact: Id<string>,
+  made: string | null,
+): boolean | null {
+  const told = factSeenSince(state.money, ctx, fact);
+  return told === null ? null : told.since === null || made === null || isSince(made, told.since);
 }
 
 /** Whether a match is of an event of which all that the call saw had been withdrawn as another, which it reads, was joined

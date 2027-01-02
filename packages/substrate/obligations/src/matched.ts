@@ -7,7 +7,7 @@ import { bundlesGaveWay } from "@civicsmith/kernel-record";
 import { type Row, sql } from "@civicsmith/kernel-store";
 import { factsWent } from "@civicsmith/substrate-money";
 import { eventIdsSeen, eventsRemoved, knownBy } from "@civicsmith/substrate-time";
-import { wasSeen } from "./event-keys.ts";
+import { factWasSeen, wasSeen } from "./event-keys.ts";
 import { json, text, textOrNull } from "./shapes.ts";
 import type { ObligationsState } from "./state.ts";
 import { USE_LINK } from "./tables.ts";
@@ -20,7 +20,8 @@ export function oneEach(notes: readonly RemovedNote[]): readonly RemovedNote[] {
 }
 
 /** What the call is told went of what a match names, given its row; nothing of an exception, which is the member's, nor of
- *  a match made before its event had a paper that the call sees, or saw, which it must not learn of. */
+ *  a match made before its event had a paper that the call sees, or saw, or before the call could read a fact it pays with,
+ *  which it must not learn of. */
 // canon:tnxf4b — The removal of cited material is never silent
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export function matchedRemoved(
@@ -32,7 +33,10 @@ export function matchedRemoved(
     return wasSeen(state, ctx, text(event), textOrNull(made_at))
       ? eventsRemoved(state.time, ctx, { event: text(event) as Id<string> }, "other")
       : [];
-  return payment === null ? [] : factsWent(state.money, ctx, { together: json<readonly Id<string>[]>(payment) });
+  if (payment === null) return [];
+  const together = json<readonly Id<string>[]>(payment);
+  const isLate = together.some((fact) => factWasSeen(state, ctx, fact, textOrNull(made_at)) === false);
+  return isLate ? [] : factsWent(state.money, ctx, { together });
 }
 
 /** What the call is told went of the events linked to a power as uses of it, by the latest act that it is told of on each,
