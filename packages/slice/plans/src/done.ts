@@ -68,7 +68,7 @@ function curesOf(eyes: Eyes, about: AboutHeld): readonly CureShown[] {
 const standing = (eyes: Eyes, cures: readonly CureShown[]): readonly CureShown[] =>
   cures.filter(({ cure, stands }) => stands && eyes.seesCure(cure));
 /** Whether a matter's breach has a cure of which the call isn't told whether it stands, since its event was withdrawn for
- *  it. That is said, for else the office would read as one that cured nothing. Of a copy, of those linked by then alone. */
+ *  it, or its papers went. That is said, for else the office would read as one that cured nothing. Of a copy, of those linked by then alone. */
 // canon:vs0tsj — Compliance is restored by a cure that a member links: a later act of the office determined compliant, or its own undoing of the act
 export const hasCureUntold = (eyes: Eyes, about: AboutHeld, by: Instant | null = null): boolean =>
   curesOf(eyes, about).some(({ cure, at }) => eyes.isCureUntold(cure) && (by === null || compareInstants(at, by) <= 0));

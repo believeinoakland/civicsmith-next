@@ -1024,9 +1024,10 @@ export type DemandKindUnlisted = "demand_kind_unlisted";
  *  may repeat it; a proposal the part was taken up from is a place of its own, to be named in the same act (`Began`).
  *  The evidence drawn into the copy goes too, and is drawn again. It answers the inbox items that still hold the same
  *  words, which `expungeItem` of `intake/inbox` expunges. A grant whose reader's name goes stays as it is, and says
- *  that the name was removed. A published edition does not change. Under a litigation hold the confidential ground
- *  waits, and the other three go on; of an AI's own words in a proposal, with why it was set aside, under any in the team:
- *  they bar the act where the caller is told them, and else stay, and nothing says so; a lawful demand only of a kind an active profile lists (`DemandKindReader`). Rung:
+ *  that the name was removed. A published edition does not change. What a litigation hold does to the confidential
+ *  ground, `slice/litigation-holds` says ("what is covered, and what is locked"), and the other three go on. Where
+ *  it keeps an AI's own words in a proposal, with why it was set aside, they bar the act if the caller is told them, and
+ *  else stay, and nothing says so. A lawful demand goes on only of a kind an active profile lists (`DemandKindReader`). Rung:
  *  terminal; it asks for the password, and can never be undone. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action

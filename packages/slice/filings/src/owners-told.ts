@@ -1,5 +1,6 @@
 // What the owners of a project are told of a letter that is approved and not sent: that it speaks of a rule whose breach was
-// since put right, or of which something tells otherwise how it stood, by what not everyone in the project sees. Whoever
+// since put right, or of which something tells otherwise how it stood, by what not everyone in the project sees; or whose cure
+// stands no more, though nothing shows that it didn't put the breach right. Whoever
 // wrote the letter may not know, and is told nothing by it. It judges nothing anew: it says to an owner what the letter's
 // page says to them (`rulesOtherwise`). Each owner has an item of their own, since two may see two papers on one rule: what one
 // marks done would else take from the other what only they know, and tell them that the first was told something. An item is

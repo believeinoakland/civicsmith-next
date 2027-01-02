@@ -173,7 +173,7 @@ class Reading {
   }
   /** The same of a determination, by each id of a calculation or a question that it or a harm of it holds anywhere, or
    *  that it, or one whose place it took, ever named, or a harm of that one. Of what it names no more nothing is said to
-   *  be withheld; nor, where its act's event was withdrawn for the call, of what else the whole record has, which would
+   *  be withheld; nor, where its act's event was withdrawn for the call, or its papers went, or the call never knew it, of what else the whole record has, which would
    *  tell who has it still. */
   // canon:rh116q — Outside the team, a group of fewer than ten people is given as "fewer than ten"
   private async beneathDetermination(id: string, harms: readonly unknown[]): Promise<void> {

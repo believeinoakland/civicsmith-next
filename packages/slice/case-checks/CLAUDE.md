@@ -65,7 +65,7 @@ What a package beneath tells a call went with a letter's old file, of what the c
 
 `nameTold` of `src/person-facts.ts` is what the case may call a document by its file's name: none in which a telephone number, a street address or an e-mail address stands, unless the name itself was public, since no look covers a name; it goes by its address, its fingerprint or no title. `originTold` there is the same of its web address, of which the site is left, and `archiveTold` of its copy in a public archive.
 
-`src/late.ts` is what a published case owes its docket: calculations, other teams' findings, and the outcomes that are over, which the second slot tells (`over`).
+`src/late.ts` is what a published case owes its docket: calculations, other teams' findings, the outcomes that are over, and each outcome and act that the record bears out, which the second slot tells (`over`).
 
 `src/confirming.ts` is the one place that says what confirms a document in the case: a timestamp over the archive that it was cut from counts only where that archive goes along, which is known once `materials.ts` has stated how the document travels; whoever reads `confirmed` for the case asks it.
 

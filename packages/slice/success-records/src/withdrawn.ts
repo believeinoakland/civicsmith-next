@@ -15,43 +15,42 @@
 // of it is (`ActToCall`), so `actIs` is asked of each such, and never `eventIs` alone.
 import { compareInstants, type Id, type Instant } from "@civicsmith/kernel-grammar";
 import { type CallContext, onceInCall } from "@civicsmith/kernel-ops";
-import { type CureLinked, consequenceOf, cureOf, curesLinked, outcomeStands } from "@civicsmith/slice-breach-effects";
+import {
+  type CureLinked,
+  consequenceOf,
+  cureOf,
+  curesLinked,
+  eventWithdrawnAt,
+  outcomeStands,
+} from "@civicsmith/slice-breach-effects";
 import type { RuleOf } from "@civicsmith/slice-case-check-forms";
 import { type DeterminationId, determinationLine, determinationSight } from "@civicsmith/slice-determinations";
-import { eventKnownAs, eventOf, eventWithdrawn, knownBy, knownByEach } from "@civicsmith/substrate-time";
+import { eventKnownAs, eventOf, eventWithdrawn, knownBy } from "@civicsmith/substrate-time";
 import { countsIn } from "./held.ts";
 import type { Subject } from "./outcomes.ts";
 import { ownSight } from "./own-acts.ts";
 import type { State } from "./state.ts";
 
 export type EventIs = "counts" | "withdrawn" | "unseen";
-/** Whether what a project reads by the id of an event is another one, which was joined into it once all that the project knew of
- *  it was withdrawn: it is told nothing then of what was kept by that id before, and something that was withdrawn for it is of
- *  the event that had the id before any joining, as the whole record tells. Not by what counts now, since a file that gave
- *  way takes an attestation from that. */
-function isOtherSince({ given: { time, whole } }: State, own: CallContext, event: string): boolean {
-  const id = event as Id<string>;
-  if (knownBy(time, own, id, null).length > 0) return false;
-  const spelled = (documents: readonly string[], at: Instant | null): string => JSON.stringify([documents, at]);
-  const its = new Set(knownByEach(time, whole(), id, null).map((one) => spelled(one.documents, one.withdrawn)));
-  return eventWithdrawn(time, own, event, true).some(({ documents, at }) => its.has(spelled(documents, at)));
-}
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export const eventIs = (state: State, project: Id<string>, event: string): EventIs =>
   onceInCall(state.given.ops, state.within, `event in ${JSON.stringify([project, event])}`, () => {
-    const { time, whole } = state.given;
+    const { time, whole, effects } = state.given;
     const own = ownSight(state, project);
+    if (eventWithdrawnAt(effects, own, event) !== null) return "withdrawn";
     const read = eventOf(time, own, event);
-    if (read.ok) return isOtherSince(state, own, event) ? "withdrawn" : "counts";
-    if (read.code === "when_stale") return "counts";
-    if (eventWithdrawn(time, own, event).length > 0) return "withdrawn";
+    if (read.ok || read.code === "when_stale") return "counts";
     // Of one that the project knew, and by no paper any more, nothing is told by what became of a paper out of its sight.
     if (knownBy(time, own, eventKnownAs(time, own, event as Id<string>), null).length > 0) return "counts";
     return eventWithdrawn(time, whole(), event, true).length > 0 ? "unseen" : "counts";
   });
-/** How the event counts that a cure goes by. */
-export const cureEventIs = (state: State, project: Id<string>, { event, later }: CureLinked): EventIs =>
-  later === null ? eventIs(state, project, event) : actIs(state, project, later);
+/** How the event counts that a cure goes by: of a document that the project is told to be the office's own still, as by who
+ *  read it there anew, that what told so first was withdrawn is nothing. */
+export const cureEventIs = (state: State, project: Id<string>, { event, later, document }: CureLinked): EventIs => {
+  if (later !== null) return actIs(state, project, later);
+  const is = eventIs(state, project, event);
+  return is === "withdrawn" && document?.isOwnStill === true ? "counts" : is;
+};
 /** How what a cure goes by was withdrawn, as the project may be told it: of a cure judged in another, which not all of this
  *  one may see, nothing. */
 export const cureIs = (state: State, project: Id<string>, one: CureLinked): EventIs => {
@@ -126,14 +125,27 @@ export function actFor(state: State, ctx: CallContext, project: Id<string>, dete
     event !== null &&
     actIs(state, project, determination) !== "counts" &&
     mayTellActWithdrawn(state, ctx, determination);
-  return isOver ? { withdrawn: withdrawnSince(state, ctx, project, event) } : "as_read";
+  return isOver ? { withdrawn: actWithdrawnAt(state, ctx, project, determination, event) } : "as_read";
+}
+/** When the event of a determination's act was withdrawn: by the event that it was made of, where the project knew that, and not
+ *  by what was withdrawn of another that this one was joined to since. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+function actWithdrawnAt(
+  state: State,
+  ctx: CallContext,
+  project: Id<string>,
+  determination: string,
+  event: string,
+): Instant | null {
+  const act = determinationSight(state.given.determinations, ownSight(state, project), determination)?.act;
+  return typeof act === "object" ? act.withdrawn : withdrawnSince(state, ctx, project, event);
 }
 /** When an event was last withdrawn, as the whole project could see it, or else the call. */
 export function withdrawnSince(state: State, ctx: CallContext, project: Id<string>, event: string): Instant | null {
-  const { time } = state.given;
-  const ofAll = eventWithdrawn(time, ownSight(state, project), event, true);
-  const all = ofAll.length > 0 ? ofAll : eventWithdrawn(time, ctx, event, true);
-  return all.reduce<Instant | null>(
+  const { time, effects } = state.given;
+  const ofAll = eventWithdrawnAt(effects, ownSight(state, project), event);
+  if (ofAll !== null) return ofAll;
+  return eventWithdrawn(time, ctx, event, true).reduce<Instant | null>(
     (last, { at }) => (last === null || compareInstants(at, last) > 0 ? at : last),
     null,
   );
@@ -151,8 +163,9 @@ export function isLaterGone(state: State, ctx: CallContext, project: Id<string>,
 export function cureWithdrawnAt(state: State, project: Id<string>, one: CureLinked): Instant | null {
   if (cureEventIs(state, project, one) !== "withdrawn") return null;
   const own = ownSight(state, project);
-  const act = one.later === null ? null : determinationSight(state.given.determinations, own, one.later)?.act;
-  return act != null && typeof act === "object" ? act.withdrawn : withdrawnSince(state, own, project, one.event);
+  return one.later === null
+    ? withdrawnSince(state, own, project, one.event)
+    : actWithdrawnAt(state, own, project, one.later, one.event);
 }
 /** How the event of a determination's act counts for a case of a project. */
 export const actIs = (state: State, project: Id<string>, determination: string): EventIs => {
@@ -172,7 +185,7 @@ export function isCureGone(state: State, project: Id<string>, one: CureLinked): 
   const { document } = one;
   const is = cureEventIs(state, project, one);
   if (document === null) return is !== "counts";
-  return is === "withdrawn" && countsIn(state, project, document.id) && !document.isOwnStill;
+  return is === "withdrawn" && countsIn(state, project, document.id);
 }
 /** Whether a cure goes by a later act of which a case of a project has nothing (`isActLost`), whatever a paper out of some
  *  owner's sight attests. */

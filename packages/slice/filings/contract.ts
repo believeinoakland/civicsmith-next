@@ -47,7 +47,8 @@
 // project's owners who may see it have a To-do (`FILINGS_ITEMS`).
 // It is the one form built in which a text says that a rule was not followed.
 //
-// Of a cure that not all the project sees nothing tells but `otherwise` of `beforeApproving`, whoever sees it, and once the
+// Of a cure that not all the project sees, or that stands no more though nothing shows that it didn't put the breach right,
+// nothing tells but `otherwise` of `beforeApproving`, whoever sees it, and once the
 // text is approved a To-do of the project's owners who see it (`FILINGS_ITEMS`).
 //
 // Rule: words that accuse. No version is approved in which the team's own words say that somebody broke or followed a
@@ -989,7 +990,7 @@ export type ApproveRefused =
  *  caller is asked about as they approve it, with the word that is in nothing it cites and their own earlier reason where
  *  that still covers it (rule: what is asked before an approval); and `otherwise`, each
  *  rule it speaks of whose standing on the act's day, or a day it gives the act, something tells otherwise, or whose breach a cure put right, that the caller may see, and not everyone in
- *  the project of the determination. It refuses nothing, is recorded nowhere, and is told by the caller's own sight to one
+ *  the project of the determination; or whose cure, which the caller sees, stands no more though nothing shows that it didn't put the breach right. It refuses nothing, is recorded nowhere, and is told by the caller's own sight to one
  *  who may approve the text and sees that project in full: to anybody else, and of what they may not see, it is empty. */
 // canon:33xz5s — Every act has four beats: choose, see what it will refuse, author the reason, get a receipt
 export const beforeApproving: Op<

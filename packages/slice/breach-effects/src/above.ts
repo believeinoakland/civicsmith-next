@@ -16,7 +16,7 @@ import {
   replacedBy,
   statementsOn,
 } from "./kept.ts";
-import { isBreach, isCleared, lineOf, normIn, readUnderIn, sameNorm, standingOf } from "./line.ts";
+import { isBreach, isCleared, lineOf, normIn, readUnderIn, sameNorm, standingOf, withdrawnAt } from "./line.ts";
 import { idOf, State } from "./state.ts";
 import { datedBy, undoneNot } from "./undoing.ts";
 import { accept, refuse } from "./values.ts";
@@ -141,6 +141,8 @@ export const curesLinked: typeof C.curesLinked = (handle, sight, determination) 
       return [{ cure, norm, portion, event, document, later: later?.determination ?? null, project }];
     });
 };
+export const eventWithdrawnAt: typeof C.eventWithdrawnAt = (handle, sight, event) =>
+  withdrawnAt(State.of(handle), sight, event);
 /** Where the office's own document shows an act undone, and where it gives its day. */
 // canon:vs0tsj — Compliance is restored by a cure that a member links: a later act of the office determined compliant, or its own undoing of the act
 export const undoingOf: typeof C.undoingOf = (handle, id) => {

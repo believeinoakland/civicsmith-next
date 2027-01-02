@@ -1135,8 +1135,8 @@ export type DemandKindUnlisted = "demand_kind_unlisted";
  *
  *  Of an AI's comparison whoever isn't told all its words removes only why they set it aside.
  *
- *  While a litigation hold covers the record or its project the confidential ground waits, and the other three go on;
- *  of an AI's comparison, while any stands in the team, since its words may rest on anything.
+ *  What a litigation hold does to the confidential ground, `slice/litigation-holds` says ("what is covered, and what
+ *  is locked"); the other three go on. For an AI's comparison the whole team's holds count.
  *  Every hold is asked before anything goes, then each record in one commit. What is gone is passed over, so the act may
  *  be repeated after a stop. Its reason can't be cut later: one that begins with a web address is `text_malformed`. It
  *  asks for the password. Rung: terminal. */
