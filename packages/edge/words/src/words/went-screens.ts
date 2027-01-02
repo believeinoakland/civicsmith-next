@@ -9,6 +9,12 @@ import type { ScreenWord } from "./outside/screens.ts";
 // canon:c8rw4e — The member corrects a wrong match going forward, with notice
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export const WENT_SCREEN_WORDS = {
+  "screen.due-date.undone-unread": {
+    en: "It could not be read just now whether anything that was recorded against the rule behind this duty was withdrawn since.",
+  },
+  "screen.due-date.undone-withdrawn": {
+    en: "Something was recorded as reversing or amending what a rule behind this duty goes by. What you could see of that was withdrawn, as recorded by mistake, so it counts for nothing here:",
+  },
   "screen.due-date.withdrawn-date": {
     en: "This date isn't there any more. Something that was recorded of the event it was counted from was withdrawn, as a mistake.",
   },

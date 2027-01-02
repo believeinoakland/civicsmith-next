@@ -215,7 +215,7 @@ export const withdrawnBehind = (
 
 /** What went of a duty's dates with events of which something was withdrawn, as far as the member could see it. */
 type WentDate = NonNullable<Occurrences["withdrawn"]>[number];
-const eventOn = ({ event, at }: WentDate): View =>
+const eventOn = ({ event, at }: Pick<WentDate, "event" | "at">): View =>
   inLine(
     link(timelineOf([event]), said("screen.explore.an-event")),
     together(said("screen.due-date.withdrawn-on"), gapless, moment(at)),
@@ -225,13 +225,17 @@ const eventOn = ({ event, at }: WentDate): View =>
 // canon:c8rw4e — The member corrects a wrong match going forward, with notice
 export const wentDate = (one: WentDate): View => together(note("screen.due-date.withdrawn-date"), eventOn(one));
 
-/** Each event from which no date of a duty is counted any more, once, whatever other ids it was known by. */
+/** Each event from which no date of a duty is counted any more, once, whatever other ids it was known by; or those that
+ *  had undone a rule behind it (`says`). */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
-export const wentDates = (all: readonly WentDate[]): View | null =>
+export const wentDates = (
+  all: readonly Pick<WentDate, "event" | "at">[],
+  says: Phrase = "screen.due-date.withdrawn-events",
+): View | null =>
   all.length === 0
     ? null
     : together(
-        note("screen.due-date.withdrawn-events"),
+        note(says),
         layout(
           "sheet",
           ...[...new Map(all.map((one) => [one.event, one])).values()].map((one) =>

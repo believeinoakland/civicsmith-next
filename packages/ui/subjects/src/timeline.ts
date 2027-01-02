@@ -36,7 +36,7 @@ import {
   placeZone,
   timelineOf,
 } from "./parts.ts";
-import { recordingOn } from "./timeline-forms.ts";
+import { askAmong, recordingOn } from "./timeline-forms.ts";
 import { datedOn, factsKey, heldKey, lanesOn, orderKey, ordersOf, wentKey } from "./timeline-lanes.ts";
 import { askLinks } from "./timeline-links.ts";
 import { flowKey, flowsOn, matterOn } from "./timeline-matter.ts";
@@ -200,6 +200,7 @@ export const timeline: Screen<Reads, Memory> = {
     const [first] = entities;
     return {
       ...(entities.length > 0 && { subjects: look(OPS.labelsOf, { ids: entities }) }),
+      ...(form === "event" && entities.length > 1 && { among: askAmong(entities, now) }),
       ...Object.fromEntries(things.map((id) => [`about-${id}`, askEventsOf(id)])),
       ...(isLined && {
         line: askLine(things, memory),
