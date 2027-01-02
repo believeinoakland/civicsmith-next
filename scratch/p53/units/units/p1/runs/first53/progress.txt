@@ -1,5 +1,2 @@
-13:24:15 slice/determinations gone-since passed
-13:25:00 slice/determinations papers-gone passed
-13:25:45 slice/determinations lost-since passed
-13:26:41 slice/breach-effects act-gone FAILED 1
-13:26:41 stopped
+13:29:21 slice/breach-effects act-gone passed
+13:29:21 ended

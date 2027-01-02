@@ -14,3 +14,8 @@
 13:21:15 slice/case-checks author-address passed
 13:21:52 slice/determinations gone-since FAILED 1
 13:21:52 stopped
+13:24:15 slice/determinations gone-since passed
+13:25:00 slice/determinations papers-gone passed
+13:25:45 slice/determinations lost-since passed
+13:26:41 slice/breach-effects act-gone FAILED 1
+13:26:41 stopped
