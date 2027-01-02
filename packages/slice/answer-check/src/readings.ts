@@ -257,6 +257,11 @@ export function joined(grounds: readonly Ground[]): Ground {
 
 /** What a document says is said by a source; what a member said is theirs. */
 const DOCUMENT = { by: "document", supposed: false, states: true, unless: [] } as const;
+/** What the team says itself in a case that it published, named by the edition: no source of a cause, which it states from others. */
+// canon:8hbfjw — The assistant never infers a cause
+const PUBLISHED = { ...DOCUMENT, states: false } as const;
+const toldBy = (document: string): typeof DOCUMENT | typeof PUBLISHED =>
+  document.startsWith("CASE-") ? PUBLISHED : DOCUMENT;
 const MEMBER = { by: "member", supposed: false, states: false, unless: [] } as const;
 
 /** Each sentence that a thing of the record gives, and its fields. */
@@ -301,7 +306,7 @@ export class Part {
   }
 
   get sources(): Source[] {
-    return eachSentence(this.words, DOCUMENT, this.sentences);
+    return eachSentence(this.words, toldBy(this.document), this.sentences);
   }
 }
 
@@ -476,7 +481,7 @@ export class Readings {
         const of = part.sentences
           .filter(({ from, to }) => from < end && to > at)
           .map((one) => ({
-            ...toldAs(DOCUMENT, one),
+            ...toldAs(toldBy(document), one),
             text: part.words.text.slice(one.from, one.to),
             at: { of: part.words, from: one.from, to: one.to },
             inside: { from: Math.max(0, at - one.from), to: Math.min(one.to, end) - one.from },

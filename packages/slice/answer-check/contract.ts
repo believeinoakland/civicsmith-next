@@ -131,7 +131,7 @@ export type AnswerSentence = {
 
 /** Why the check withheld a sentence: its quote is not, word for word, what the run read there; its figure is none that
  *  a record read gave; its rule is not one the record or a profile gave; it says something is absent and no look says
- *  so; it states a cause no source or concluded finding does; it gives a verdict, a likelihood or a rating, or says
+ *  so; it states a cause no source or concluded finding does, and what the team's own published case says is neither; it gives a verdict, a likelihood or a rating, or says
  *  that a rule was followed or broken; it states significance, or speaks for a population with no recorded draw; it
  *  says that something was done, saved, sent or asked for, since what a run did is told by the system alone
  *  (`RunShown`); it holds an address outside a quote, which has its own place (`suggests`); it is no quote, and is in
