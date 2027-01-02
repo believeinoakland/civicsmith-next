@@ -1,6 +1,6 @@
 nak7qjn3r,n39etd8ha,n2r9zd00w,n1xy9wm8w,nm1svmrq5,n2a95kbv7,n7pnp0178,nym3gzt75,n51eacvqc,nxm5d7z1r,nbn2tmtjf,ns17s3gag,nre2ge7at,n5p8w0b1d,npgaz2y28,nt9q6bh59,n8ac9xgrx,nvxzztmsy,nhac29emv,n675v3cwq,nv7hw1rr3,n8kzxc041,nw0pn2wtw,ny1y39v5v,nw8en5kxb,napz5fc8f,nf9ghac3k,n90stz729,n4w7cdn0m,n631f75tw,nkvjrn8kb,nes7g7q83,nkpez1h29
 
-# The first line is for `canon notices-done`: the 31 of the description, all to close. Each was read in the canon on 2 January 2027 with its newest part (none is newer than 1 January, 23:41 UTC) against f702af736b, and what changed since to 577d836cbc; nothing was run. Paths under packages/. "By Port" marks a part that an earlier landing met and that wasn't looked at again here.
+# The first line is for `canon notices-done`: 33, all to close, and each open on 2 January 2027: the description's 31 without nmmpxp948, which went with 1418, and the three that 1418 raised. Each was read in the canon on 2 January 2027 with its newest part (none is newer than 1 January, 23:41 UTC) against f702af736b, and what changed since to 7f91b678a7; nothing was run. Paths under packages/. "By Port" marks a part that an earlier landing met and that wasn't looked at again here.
 nak7qjn3r: slice/success-records src/once.ts heldFor, src/for-cases.ts isActUnknown, src/stating.ts isKeptOf: a case goes by the project's sight. Its first five reports by items 1393 to 1399 (by Port).
 n39etd8ha: slice/filing-facts src/rests.ts determinationFor and isActKept, src/points.ts, src/evidence.ts beneathDetermination, src/blanks.ts actDay.
 n2r9zd00w: slice/determinations src/reading.ts mayHaveTold, src/acts.ts endNotes, src/consumer.ts noteStanding, src/spelling.ts knewUntil.
@@ -9,10 +9,10 @@ nm1svmrq5: slice/docket-signing src/owed.ts othersOf, src/items.ts lateWords; sl
 n2a95kbv7: slice/success-records src/successes.ts eventKnown.
 n7pnp0178: slice/determinations src/eyes.ts seesEvent, src/comparing.ts runAsk; slice/case-checks src/seen.ts eventLost.
 nym3gzt75: slice/breach-effects src/line.ts withdrawnAt (eventWithdrawnAt); slice/success-records src/withdrawn.ts.
-nmmpxp948, nw8en5kxb: substrate/time eventLost and knownByEach (1418), asked in determinations src/spelling.ts lostBy, norm-answers src/known.ts isEventLost, breach-effects src/line.ts, case-checks src/seen.ts, counsel-packets src/eyes.ts, filing-facts src/blanks.ts; filings src/basis.ts isWithdrawnSince. Only once both 1418 and P1 are on main; 1418's close.txt closes nmmpxp948 already.
+nw8en5kxb: substrate/time eventLost and knownByEach (1418), asked in determinations src/spelling.ts lostBy, norm-answers src/known.ts isEventLost, breach-effects src/line.ts, case-checks src/seen.ts, counsel-packets src/eyes.ts, filing-facts src/blanks.ts; filings src/basis.ts isWithdrawnSince.
 nxm5d7z1r: slice/norm-answers src/before.ts, src/known.ts knewPair (`as`).
 nbn2tmtjf: slice/case-checks src/bound.ts (eventBehind). Its second part by 1399 (by Port).
-ns17s3gag: slice/norm-answers src/list.ts eventPapers, lineCounts.
+ns17s3gag: slice/norm-answers src/list.ts eventPapers, lineCounts; and since d0bb2007b1 eventDocuments without what was removed (eventRemoved, heard of in src/consumer.ts documentsHere).
 nre2ge7at: slice/filing-facts src/evidence.ts laid.
 n5p8w0b1d: slice/determinations src/determining.ts and contract.ts, "reversible". The act adds and ends nothing, which 21ce86 calls so.
 npgaz2y28: slice/case-words src/words.ts (undated, copy_taken, exact_place, place_page_alone, against.*); slice/case-document src/rules.ts readAt; ui/published src/rules.ts. Say as it is closed: in the signed text the days stay as they are held.
@@ -31,7 +31,7 @@ n631f75tw: slice/case-facts CitedOccurrence `forbidden`; slice/case-checks src/c
 nkvjrn8kb: `excused` of the same type; slice/case-checks src/ended.ts excuseOf, excusedStated, src/cited.ts derivedMark; label.excused* in the same places. Left: n2wjpvba6.
 
 # nmmpxp948 was closed with 1418 (pull request 1506); its second half is n51eacvqc.
-# Raised by 1418 and met by P1: close them with it. They are nes7g7q83, n51eacvqc and nkpez1h29, in this order, and stand in the first line now.
-- what 1418's fold of 8vc2p7 asks of slice/norm-answers ("what was laid before a norm for an event that is still another one to the caller ..., knewPair asks knownBy with `as`"): slice/norm-answers src/known.ts knewPair and knowsAll, src/leaving.ts leavingOf.
-- what 1418's owed page asks of slice/determinations (`knownByEach`): src/spelling.ts papersKnown.
-- what 1418's owed page asks of ui/matter (`UndeterminedReason`: a phase that waits for a prohibition): src/plan-seen.ts askLaying offers duties alone.
+# Raised by 1418 and met by P1, each read at 7f91b678a7:
+nes7g7q83: slice/norm-answers src/known.ts knewPair (asks knownBy with `as`) and knowsAll, src/leaving.ts leavingOf (rowsKnown).
+n51eacvqc: slice/determinations src/spelling.ts papersKnown (knownByEach), knewUntil (of each paper the first of withdrawn and removed, and of these the last) and lostBy.
+nkpez1h29: ui/matter src/plan-seen.ts askLaying offers duties alone; src/plan-laying.ts dutyChosen (isForbidden) offers neither met, met late nor overdue of a prohibition chosen before, but for the one that was chosen.

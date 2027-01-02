@@ -1,5 +1,7 @@
 # Notes to the folds for items 1402, 1405 and 1411
 
+**Brought up on 2 January 2027 to P1's folds (item 1428), which go first:** the bodies of `vkn739`, `vdyj3p` and `2scjq0` stand on P1's text; what 1399 added to `6mfsp9` is in; what P1 built is out of the `owes` (`found/jurisdictions` whole; a part of `slice/case-checks` and `slice/review-copies`), so 51 notices. The order of all folds: ../../arch47/fp1/at-landing.md. The rest of this page is as it was written.
+
 Drafted 1 January 2027 from the canon's texts of 22:40 UTC and `origin/main` at 7a3b3c765e. Nothing was folded, raised, closed or run. The whole canon was read by machine for other wordings; five entries beyond the page's 22 came of it (marked +).
 
 ## The folds, in order

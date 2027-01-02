@@ -1,14 +1,10 @@
 # Makes the folds of P1. Each place replaced has to be found once, or this stops. Run again after any entry changed:
 # put `canon show <key> --full` into now/ first. NUMBER is the ruling's.
-import json,os,glob
+import json,os
 B=os.path.dirname(os.path.abspath(__file__))+'/'; NUMBER='1428'
 def body(k):
     return '\n'.join(l[4:] if l.startswith('  | ') else '' for l in open(B+'now/'+k+'.txt').read().split('\n') if l.startswith('  |')).strip()
-def drafted(folder,k):
-    hit=[o['body'] for f in glob.glob(B+folder+'/fold-*.json') for o in json.load(open(f))['ops'] if o['op']=='edit' and o['key']==k and 'body' in o]
-    assert len(hit)==1,(k,len(hit)); return hit[0]
 on1418=body # 1418 is folded (c5r12jbnh, c2rh878wp, cpc4r7jfm): now/ has the canon's text of 2 January 2027, 13:08 UTC
-on1411=lambda k: drafted('../../arch46/f1411',k)
 SRC='docs/harvest/HARVEST-MAP.md'
 TAIL=" as built in the pull request of that item. Technical readings of sessions under Bob's delegation; none of it his words."
 def rep(t,a,b):
@@ -48,7 +44,7 @@ a=rep(body('ar00xf')," (Not built yet: nobody is told that an entry on the docke
 i=a.index("\n\nWhoever takes back or says anew a word on a paper")
 a=a[:i]+"""
 
-Where the docket's last entry on an outcome, or on an act, says otherwise than the newest edition, and the record bears the edition out again, the entry is what is untrue. Each owner who can be told so has a To-do that names it, and Docket and Project show it: they take the entry back with a reason, or add one that says so. It ends by either, by a newer edition, or once the outcome is open again. It is told only where what the whole project sees bears the edition out too; an owner who sees more reads nothing of it, since two owners could else undo each other's entries without end. Nothing on the docket changes by itself. An act that is withdrawn again after a newer edition states it is owed a word anew. (Not built yet: the same of an entry on a calculation, or on another team's work.)"""+a[i:]
+Where the docket's last entry on an outcome, or on an act, says otherwise than the newest edition, and the record bears the edition out again, the entry is what is untrue. Each owner who can be told so has a To-do that names it, and Docket and Project show it: they take the entry back with a reason, or add one that says so. It ends by either, by a newer edition, or once the record no longer bears the edition out. It is told only where what the whole project sees bears the edition out too; an owner who sees more reads nothing of it, since two owners could else undo each other's entries without end. Nothing on the docket changes by itself. An act that is withdrawn again after a newer edition states it is owed a word anew. (Not built yet: the same of an entry on a calculation, or on another team's work.)"""+a[i:]
 d=rep(body('8p0q9n'),"anything the case would have had to disclose at signing; and responses","anything the case would have had to disclose at signing; an entry that the team's record no longer bears out, until an owner has taken it back or added one that says so; and responses")
 r=body('8ja28f')+" An owner who signs the entry of a response that was listed before and taken back is told whether that entry said that it contests the edition, where this one says otherwise."
 k=body('bpbtr1')+"""
@@ -84,11 +80,11 @@ fold('fold-words.json',"which word a claim or a title is refused for, what bears
 
 # ---- how a published case reads
 o=rep(body('s4een1'),"two offices of one name read alike in public, and nothing there says so.","two offices of one name read alike in public, and nothing there says so. A case's owners are told so before they prepare it and before they sign: that the team's registry has another office of this name, and that the case gives no published number of this one. It holds nothing back. (Not built yet: no page records a published number of an office, so an owner who is told can't add one.)")
-e=rep(body('78563s'),"quoted with their location;","quoted with their location, and each one by which a rule was judged named by its page, with the exact place for a checker beneath it;")
+e=rep(body('78563s'),"quoted with their location;","quoted with their location, and each one by which a rule was judged named by its page, or in a file without pages by its cell, slide or paragraph, with the exact place for a checker beneath it where that says more;")
 u=rep(body('bas156'),"by the address that the case gives of it, and the day on which the team took it in;","by the address that the case gives of it, and when the team took it in, within a sentence by the day, by UTC, which it says;")
 u=rep(u,"\n\n**It must never show or do:**","""
 - Each day written out, within a sentence too, such as September 3, 2026; the signed text holds it as 2026-09-03, and so does the page where it names an event that a finding rests on.
-- A passage by which a rule was judged by its page, with the exact place beneath it.
+- A passage by which a rule was judged by its page, or in a file without pages by its cell, slide or paragraph, with the exact place beneath it where that says more.
 - Of a paper for which no day counts, that no day is given here as its own, and never that it has none.
 - Beside an amount in a contradiction, that it, or the figure it rests on, wasn't found in the words cited for it.
 
@@ -101,10 +97,10 @@ z=body('xpbt1b')+"""
 
 Where the law or the order behind a prohibition ended first, the case says that the act was forbidden no more. Of a duty that has no day it says that none is given, and why that may be.
 
-Where a member said that an exception held with a duty, or with a prohibition, excused it, a case that cites it says so beside it: that a member of the team says it, with the exception's words and the document it is cited from, or that no document of the case shows the exception. The day on which a duty was due stays. Where something that not everyone in the project may see tells otherwise whether it was excused, the case says that a record not shown is in conflict. A case prepared before is void once a member matches the exception, or takes that back. (Not built yet: that the match moved to another exception, or was taken back where the law had ended first, is found only once the case is judged again; and where a review copy covers a duty, since nobody has looked its document through, the reader is told that no day could be determined, or that it never fell due.)"""
+Where a member said that an exception held with a duty, or with a prohibition, excused it, a case that cites it says so beside it: that a member of the team says it, with the exception's words and the document it is cited from, or that no document of the case shows the exception. The day on which a duty was due stays. Where something that not everyone in the project may see tells otherwise whether it was excused, the case says that a record not shown is in conflict. A case prepared before is void once a member matches the exception, or takes that back. (Not built yet: that the match moved to another exception, or was taken back where the law had ended first, is found only once the case is judged again.) Where a review copy covers a duty, since nobody has looked its document through, it says nothing of its day."""
 fold('fold-case.json',"how days, places and papers read in a published case, what it says of a prohibition and of an exception, and what its owners read as they prepare it",
  {"s4een1":[],"78563s":[],"bas156":[],"1xppq4":[],"tkkqcg":[],
-  "xpbt1b":[{"package":"ui/published","asks":"Where a review copy covers a duty, don't say that no day could be determined, or that it never fell due (due-none in restsOn of src/findings.ts): the day is covered."}]},
+  "xpbt1b":[]},
  [('s4een1',o,"Two offices of one name read alike in public, and the owners weren't told as they signed.",[]),
   ('78563s',e,"A program's numbers stood in a reader's sentence.",[]),
   ('bas156',u,"A page said of a paper that it gives no day, though nobody had pointed at one, and an evening in California read as the next day.",[]),
@@ -112,12 +108,11 @@ fold('fold-case.json',"how days, places and papers read in a published case, wha
   ('tkkqcg',q,"A case said of a prohibition that an office owed it, and on what day it was due. Written on the text of item 1418.",[]),
   ('xpbt1b',z,"A case said that an office owed something, or was forbidden it, where a member had said that an exception excused it.",['qv9g37'])])
 
-# ---- e-mail addresses. fold-mail.json stands on the canon of 2 January 2027. into-1411.json is never folded: its three bodies
-# take the place of f1411's own, since P1 is folded before them.
+# ---- e-mail addresses. ../../arch46/f1411 holds these three on P1's text already, and is folded after.
 REASON="where a person's email address is looked for as something leaves the team, and that one written with signs that show nothing is found"
 NAMED="An email address at the web domain of an office or an organization that the profile of the team's place names counts as its own; of any other a member says so."
 DOCS="An email address printed in a document isn't looked for, and stays in sight in the copy that is published until a member covers it, also where the document wasn't public; the page on which a member looks through it says that it isn't looked for."
-SIGNS="One written with signs that show nothing, such as a soft hyphen, or as a web address writes it, is found in what goes out, in a document too. As a source is taken in it isn't found, and may so stand in the record."
+SIGNS="A home address or a phone number written with signs that show nothing, such as a soft hyphen, or as a web address writes it, is found in what is published, in a document too. As a source is taken in it isn't found, and may so stand in the record."
 b=body('vkn739')
 b=rep(b,"A phone number or a street address in them holds the case back","A phone number, a street address or an email address in them holds the case back")
 b=rep(b,"One written in a form that Civicsmith doesn't know isn't found.","One written in a form that Civicsmith doesn't know isn't found. "+SIGNS)
@@ -131,11 +126,4 @@ t=rep(body('2scjq0'),"That the document was public says nothing of a name that s
 t=rep(t,"so an office's is left out there too.","so an office's is left out there too. An email address in such a name isn't looked for there.")
 NOTES=("An email address went out in a case's own words, in a draft and in a docket entry with no word of it.","The case's own words gave an email address unasked.","A file's name with somebody's email address in it was given.")
 fold('fold-mail.json',REASON,{"vkn739":[],"vdyj3p":[],"2scjq0":[]},
- [('vkn739',b,NOTES[0],[]),('vdyj3p',h,NOTES[1],[]),('2scjq0',t,NOTES[2],[])])
-b=on1411('vkn739')
-b=rep(b,"The case's own words never give a home address or a phone number. In the team's own words for a docket entry one is shown to the owner who signs, and holds nothing back. An email address isn't looked for in what is published.","The case's own words never give a home address, a phone number or an email address. In the team's own words for a docket entry one is shown to the owner who signs, and holds nothing back. "+DOCS+" "+SIGNS)
-b=rep(b,"and the address of a place that is nobody's home are not personal, and may be published.","and the address of a place that is nobody's home are not personal, and may be published. "+NAMED)
-h=rep(on1411('vdyj3p'),"An email address is neither looked for nor covered.",DOCS)
-t=rep(on1411('2scjq0'),"An email address isn't looked for.)","In the file of a letter or a packet an email address in such a name isn't looked for, and is given.)")
-fold('into-1411.json',REASON,{"vkn739":[],"vdyj3p":[],"2scjq0":[]},
  [('vkn739',b,NOTES[0],[]),('vdyj3p',h,NOTES[1],[]),('2scjq0',t,NOTES[2],[])])

@@ -1,4 +1,4 @@
-docs/engineering/slices/SUMMARY.md, line numbers as on claude/br-p1-u7 577d836cbc, which changed 41 and 161 itself. Find each by its words; go from the last to the first. The line of index.txt goes into HARVEST-MAP.md in the order of its number. 1418's summary.txt touches 123, 124, 139 and 148 and goes first; its addition to 139 stands elsewhere in that line.
+docs/engineering/slices/SUMMARY.md, line numbers as on claude/br-p1-u7 7f91b678a7, which changed 41 and 161 itself. Find each by its words; go from the last to the first. The line of index.txt goes into HARVEST-MAP.md in the order of its number. 1418's summary.txt touches 123, 124, 139 and 148 and goes first; its addition to 139 stands elsewhere in that line.
 
 After 1418's summary.txt is in, in its new point "**What must not be done.**" (behind line 148):
    Old:    "A published case still says who owes it."
