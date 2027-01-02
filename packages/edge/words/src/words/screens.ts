@@ -143,7 +143,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.assistant.estimate": { en: "What it may cost" },
   "screen.assistant.finds": { en: "What exploring found for this question" },
   "screen.assistant.finds-more": { en: "There are more than these. The newest are shown." },
-  "screen.assistant.finds-none": { en: "Exploring has found nothing for this question." },
+  "screen.assistant.finds-none": { en: "Exploring has found nothing that you can see for this question." },
   "screen.assistant.finds-says": {
     en: "The assistant found these unasked. How each bears on the question is its own judgment: a hint, and no grade.",
   },
@@ -243,7 +243,7 @@ const INSIDE_SCREEN_WORDS = {
   },
   "screen.assistant.payer-hidden": { en: "paid by an account you can't see" },
   "screen.assistant.proposed": { en: "What it proposed." },
-  "screen.assistant.proposed-none": { en: "It proposed nothing." },
+  "screen.assistant.proposed-none": { en: "It made no proposal that you can see." },
   "screen.assistant.proposed-says": { en: "What becomes of each is for a member to decide." },
   "screen.assistant.read": { en: "Find what is worth citing" },
   "screen.assistant.read-means": {
@@ -3230,7 +3230,7 @@ const INSIDE_SCREEN_WORDS = {
   },
   "screen.document.limited-nobody-named": { en: "none that you can see" },
   "screen.document.limited-says": {
-    en: "Whoever has joined none of its projects can't open it here, administrators and the founder included. Where something they can see rests on it, they are told only that something is withheld.",
+    en: "Whoever has joined none of its projects can't open it here, administrators and the founder included. Where something they can see rests on it, they are told only that something is withheld. What a member wrote of it in a project's own work stays for whoever reads that work.",
     protected: true,
   },
   "screen.document.lines-after": { en: "The line after" },
@@ -3313,7 +3313,9 @@ const INSIDE_SCREEN_WORDS = {
   "screen.document.machine-read-says": {
     en: "A machine read these words from a picture of the page. Check them against the page before you rely on them.",
   },
-  "screen.document.mark-first": { en: "No passage there is marked yet. Mark one on the document's own page first." },
+  "screen.document.mark-first": {
+    en: "No passage there is marked yet, as far as you can see. Mark one on the document's own page first.",
+  },
   "screen.document.marked-says": {
     en: "Words that only one of the copies has here are marked. The earlier copy stands first.",
   },
@@ -3485,7 +3487,7 @@ const INSIDE_SCREEN_WORDS = {
     en: "because what stands at this place was not read, or could not be made out, when the passage was marked",
   },
   "screen.document.passages": { en: "Passages marked to be cited" },
-  "screen.document.passages-none": { en: "No passage of it is marked yet." },
+  "screen.document.passages-none": { en: "No passage of it is marked yet, as far as you can see." },
   "screen.document.passages-say": {
     en: "Who marked a passage, and for what, is not told. The letter is the most that a citation of it can claim.",
   },
@@ -3975,7 +3977,7 @@ const INSIDE_SCREEN_WORDS = {
   },
   "screen.contradiction.no-version-on-page": { en: "No accepted version is on this page of the list." },
   "screen.contradiction.no-words": { en: "because its words could not be given" },
-  "screen.contradiction.nobody-looked": { en: "Nobody has looked into this." },
+  "screen.contradiction.nobody-looked": { en: "Nobody has looked into this, as far as you can see." },
   "screen.contradiction.none-named": { en: "No contradiction is named in this address." },
   "screen.contradiction.not-found": {
     en: "Your project is told of no such contradiction. It may have ended, or be further down the list.",
@@ -5718,7 +5720,7 @@ const INSIDE_SCREEN_WORDS = {
     en: "None of the projects looked through so far has those words in its name. Go on to the next page.",
   },
   "screen.projects.listed-none-such": { en: "None of these projects has those words in its name." },
-  "screen.projects.listed-whole": { en: "You see all of it. Its owners decide who joins." },
+  "screen.projects.listed-whole": { en: "You can read its work. Its owners decide who joins." },
   "screen.projects.may-not-start": {
     en: "Your team's administrators choose who may start projects. If you have a problem to bring, ask one of them.",
   },
@@ -9221,7 +9223,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.standard.proposed": { en: "Proposed" },
   "screen.standard.proposed-for": { en: "Made for" },
   "screen.standard.proposed-for-none": { en: "No project" },
-  "screen.standard.proposed-none": { en: "Nothing is proposed here." },
+  "screen.standard.proposed-none": { en: "Nothing is proposed here that you can see." },
   "screen.standard.provision": { en: "provision {path}" },
   "screen.standard.provision-withdrawn": {
     en: "because the entry of this provision was withdrawn, so the record doesn't tell what the rule says under that number.",
@@ -13618,7 +13620,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.matter.take-out": { en: "Take out" },
   "screen.matter.take-out-means": { en: "Takes it out of this form. Nothing is removed from the record." },
   "screen.matter.no-passage-marked": {
-    en: "No passage of this document is marked yet. Mark one on the document's own page.",
+    en: "No passage of this document is marked yet, as far as you can see. Mark one on the document's own page.",
   },
   "screen.matter.mark-another": { en: "Open the document in another tab to mark a passage" },
   "screen.matter.mark-another-says": {
