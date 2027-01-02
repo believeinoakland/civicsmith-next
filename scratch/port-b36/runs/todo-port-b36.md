@@ -23,3 +23,5 @@
 - 15:13 ARCH: S at 92dbc158f8 good; vm8xj2 no fold. WITH THE FLOW'S PULL REQUEST: we put the new words into ai-flow.md §§4, 5, ai-answering-third.md §2 (texts: b35-flow2/pr.md), and ai-flow §5/§6 for piece 1 (b36-read-on).
 - 15:15 NOTICES LIST done: b36-below/list.md (its §5 = order of commits). S's head now 16e6402ca3 (four words of a comment in kernel/ops struck, so that T needn't touch it). FIRST: RunBearers (T's paper), types of pieces 1+4, runSeen nm7nm01eq with the flow's slice/assistant, slice/understanding nv5rba03s + nd9mchpzk before T's projects (Port's word asked). GOING: types of 1+4 and piece 1 A on claude/sm-b36-read-on.
 - 15:15 PORT: takes 16e6402ca3 into claude/br-joint (being made). OURS once the joint is on main: nv5rba03s + nd9mchpzk (slice/understanding, before T), nhwz20pm2 (citing + case-preparation, beside T). Papers for them may be drawn now.
+- 15:16 ARCH: begin nothing new, hand over at about half, BOB STARTS #37 (give him the prompt). T credentials paper: serves(run, of) in place of issue's argument, sent to Arch, unread blind.
+- 15:16 ARCH: yes to serves (b36-t/arch-answers.md, three things for the blind reader).
