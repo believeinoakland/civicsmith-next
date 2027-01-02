@@ -6,7 +6,6 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import { beginsWithAddress } from "@civicsmith/kernel-provenance";
 import {
   type Actor,
-  askHold,
   askHoldOf,
   type ExpungeGround,
   expunge,
@@ -180,7 +179,8 @@ export async function expungeRun(
   const first = judge();
   if (!first.ok) return first;
   // Rows of no bundle are asked of the whole of the project's store.
-  return askHold(state.store(project), { form: "whole" }, (hold) =>
+  const asking = { over: { form: "whole" }, ground: args.ground.ground } as const;
+  return askHoldOf(state.store(project), asking, (hold) =>
     state.transact(ctx, project, (tx) => {
       const again = judge();
       if (!again.ok) return again;
