@@ -43,6 +43,7 @@ Drawn on paper, 24 December 2026, by harvest map §6 item 528. What has been bui
 | [obligations](obligations.md) | 98.5 | `obligations` 78, `obligation-forms` 32, as built (780) |
 | [money](money.md) | 94, and 103 with the rule on figures (714) | `money` 88 (two checkers), `money-sums` 45, as built with the rule (778, 787) |
 | [norms](norms.md) | 101, with 396 | `norms` 87 (90 bound), `norm-binding` 34 (36 bound) |
+| [norms, again](norm-forms.md) | 100.0 | `norms` 79.8, `norm-forms` 22.7, as parted (1 January 2027) |
 | [analysis](analysis.md) | 105 | `datasets` 55 (56 bound), `analysis` 69 (71 bound), `patterns` 13 (14 bound), measured on the contracts |
 | [organisations](organisations.md) | 100 | `organisations` 86 (90 bound), `people` 30, `interest-checks` 17 (measured on the contracts) |
 | [organisations, again](organisation-forms.md) | 101, with 1083 | `organisations` 72, `organisation-forms` 34, as built (27 December 2026) |

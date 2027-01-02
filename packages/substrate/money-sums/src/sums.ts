@@ -341,11 +341,14 @@ function withAdjusted(
   return all;
 }
 
+/** The figures given, and those that any of their states adjusts: those among which it is asked what may be one payment. */
+export const judgedAmong = (reading: Reading, play: Iterable<Stated>): ReadonlySet<Stated> =>
+  withAdjusted(reading, play, ({ states }) => states);
+
 /** The facts of the figures given, and of those that they adjust outside of them, that may state one payment though
  *  nobody has said so. */
-export function unsaidIn(reading: Reading, play: Iterable<Stated>): readonly (readonly MoneyFactId[])[] {
-  return reading.unsaidAmong(withAdjusted(reading, play, ({ states }) => states));
-}
+export const unsaidIn = (reading: Reading, play: Iterable<Stated>): readonly (readonly MoneyFactId[])[] =>
+  reading.unsaidAmong(judgedAmong(reading, play));
 
 /** The shortest longer period suggested for the sums of one question, where of one or more of them the periods are all that
  *  stands in the way: one that holds the facts of every sum, so that accepting it leaves none out; or where none does, one

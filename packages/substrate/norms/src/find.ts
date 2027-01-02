@@ -104,7 +104,7 @@ function wholeSeen(state: NormsState, ctx: CallContext, row: Row): boolean {
   if (state.normRow(ctx, row.id) === null) return false;
   if (row.held_state === "text" && !textReadable(state, ctx, text(row.kind), json(row.detail))) return false;
   if (!restsOn(state, row).every((one) => state.sees(ctx, one.document))) return false;
-  return eventsOf(state, row).every((one) => state.seesEvent(ctx, one, madeAt(row)));
+  return eventsOf(state, row).every((one) => state.tellsBy(ctx, one, madeAt(row)));
 }
 
 /** The norms after a place that the call may see whole, in the order they were declared, one at a time, read in
@@ -124,6 +124,7 @@ function* norms(state: NormsState, ctx: CallContext, after: number): Generator<R
 /** The days a period's bound covers, unknown at both ends where it rests on an event with no date; and where it is not
  *  stated, undetermined, though none is present. */
 function boundHeld(state: NormsState, ctx: CallContext, bound: C.PeriodBound): Holding {
+  if ("withdrawn" in bound) return { holds: "days", first: null, last: null };
   if (!bound.stated) return { holds: "undetermined", present: false };
   const when = whenOf(state, ctx, bound);
   if (when === null) return { holds: "days", first: null, last: null };

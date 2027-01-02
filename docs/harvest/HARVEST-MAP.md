@@ -2285,6 +2285,7 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **1425** [Every member may read the work of a project that isn't hidden; joining is needed only to act in it](rulings/1425.md). 1 January 2027, Bob
 - **1427** [What tells who a source is stays closed to every AI, a member's own too](rulings/1427.md). 2 January 2027, Bob
 - **1429** [A concerted focus on how AI models are used, beside clearing the notices: the cheap model first, the stronger one where needed, the member asked where the situation calls for it, and what is wrong changed where it stands](rulings/1429.md). 2 January 2027, Bob
+- **1431** [Members of the team may know that there is a legal dispute, as long as nothing confidential shows](rulings/1431.md). 2 January 2027, Bob
 
 ### Leaning, not yet firm
 

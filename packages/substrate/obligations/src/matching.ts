@@ -96,7 +96,9 @@ export async function matchRun(
   return inTransaction<Match | MatchTakenBack, "nothing_matched">(state, ctx, (tx) => {
     // Asked as it is written: of two who take back at once, the second finds nothing.
     const governs = named === 0 ? governingMatch(state, ctx, of, at) : null;
-    if (governs?.match === null) return refuse("nothing_matched");
+    const back = governs?.match == null ? null : asStands(state, ctx, governs.match);
+    // One that the call is told nothing of is taken back by nobody here: another match corrects it.
+    if (governs !== null && back === null) return refuse("nothing_matched");
     const [last] = runIn(tx, sql`SELECT MAX(seq) AS seq FROM ${MATCH} WHERE obligation = ${id}`);
     const seq = last === undefined || last.seq === null ? 1 : Number(last.seq) + 1;
     must(
@@ -116,7 +118,7 @@ export async function matchRun(
       "a match",
     );
     markDue(tx);
-    if (governs !== null) return accept({ match: asStands(state, ctx, governs.match), reason, by: ctx.caller, at });
+    if (back !== null) return accept({ match: back, reason, by: ctx.caller, at });
     const made: Match = {
       occurrence: occurrenceKeyOf(id as ObligationId, trigger.kind, trigger.ref),
       version: Number(held.row.version),
@@ -127,6 +129,6 @@ export async function matchRun(
       by: ctx.caller,
       at,
     };
-    return accept(asStands(state, ctx, made));
+    return accept(asStands(state, ctx, made) ?? made);
   });
 }

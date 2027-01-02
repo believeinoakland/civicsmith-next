@@ -235,25 +235,26 @@ export const datasetsResting =
 // canon:77a2gt — A draw the viewer may not see, or with any visit's testimony or exhibit hidden, is answered as absent
 export function countedThrough(datasets: Datasets, key: string): readonly (readonly SeenThrough[])[] {
   const state = DatasetsState.of(datasets).serve();
-  const way = (focus: unknown, ids: readonly unknown[], stated: Rests = []): SeenThrough => ({
+  const way = ({ focus, made_at }: Row, ids: readonly unknown[], stated: Rests = []): SeenThrough => ({
     project: focus === null ? null : (text(focus) as Id<string>),
     ids: ids as readonly Id<string>[],
     stated: stated as SeenThrough["stated"],
+    at: text(made_at) as Instant,
   });
   const whole = (of: string): readonly SeenThrough[] => [
     ...declarationsNamed(state, of).map((row) => {
-      if (row.document !== null) return way(row.focus, [row.document]);
+      if (row.document !== null) return way(row, [row.document]);
       const { events, rests } = usesOf(state, row);
-      return way(row.focus, events, rests);
+      return way(row, events, rests);
     }),
     ...state
-      .rows(sql`SELECT focus FROM ${FROZEN_SET} WHERE key = ${of} ORDER BY seq`)
-      .map(({ focus }) => way(focus, heldList<string>(state, listOf.ids(of)))),
+      .rows(sql`SELECT focus, made_at FROM ${FROZEN_SET} WHERE key = ${of} ORDER BY seq`)
+      .map((row) => way(row, heldList<string>(state, listOf.ids(of)))),
   ];
   const [draw] = state.rows(sql`SELECT * FROM ${DRAW} WHERE key = ${key}`);
   if (draw === undefined) return [whole(key)];
   const visits = state
     .rows(sql`SELECT testimony, exhibits FROM ${VISIT} WHERE draw = ${key}`)
     .flatMap((row) => [text(row.testimony), ...json<readonly string[]>(row.exhibits)]);
-  return [whole(text(draw.frame)), [way(draw.focus, visits)]];
+  return [whole(text(draw.frame)), [way(draw, visits)]];
 }

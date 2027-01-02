@@ -6,7 +6,7 @@ import type { RemovedNote } from "@civicsmith/kernel-passages";
 import { bundlesGaveWay } from "@civicsmith/kernel-record";
 import { type Row, sql } from "@civicsmith/kernel-store";
 import { type EntityId, entityOf } from "@civicsmith/substrate-entities";
-import type { EventId } from "@civicsmith/substrate-time";
+import { type EventId, eventsMoved } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import type { AccountingPeriod, FactsGiven, Money, MoneyFactId, MoneySetId } from "../contract.ts";
 import {
@@ -176,8 +176,8 @@ export function concernsWithdrawn(
 }
 
 /** A digest of the last thing done of each kind that a pattern over facts may turn on: a fact recorded, withdrawn, tied
- *  to an event or gone with what it was read from, an act on a fact in a set, and what was said of facts; with the periods held
- *  undetermined, as they are read now. */
+ *  to an event or gone with what it was read from, an act on a fact in a set, and what was said of facts; with the periods
+ *  held undetermined, as they are read now, and what tells that an event moved, by which two facts are told apart. */
 // canon:3xddsj — Periodic work runs on the one scheduler alarm, and what it marks is idempotent
 export function moneyMoved(money: Money, whole: () => CallContext): string {
   const state = MoneyState.of(money).serve();
@@ -187,7 +187,7 @@ export function moneyMoved(money: Money, whole: () => CallContext): string {
   const at = [last?.recorded, last?.withdrawn, last?.acted, last?.said, last?.tied].map((one) =>
     one == null ? null : Number(one),
   );
-  return sha256(canonicalJson([...at, periodsNow(state, whole)] as unknown as JsonValue));
+  return sha256(canonicalJson([...at, periodsNow(state, whole), eventsMoved(state.time)] as unknown as JsonValue));
 }
 
 // canon:zz9akh — No hypothesis appears in a money fact, or in a check or detector

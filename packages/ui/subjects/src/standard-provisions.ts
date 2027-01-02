@@ -197,7 +197,9 @@ const overrideRow = (
     beneath: [
       "event" in until
         ? together(said("screen.standard.until-event-is"), gapless, eventNamed(names, until.event))
-        : said("screen.standard.until-version-is"),
+        : "revision" in until
+          ? said("screen.standard.until-version-is")
+          : null,
       passageNamed(names, placed(cites, placeUndetermined)),
       recordedBy(author, at),
       written(reason),

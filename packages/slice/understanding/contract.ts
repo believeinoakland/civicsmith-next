@@ -1247,7 +1247,8 @@ export const registerNoticedSource: (
  *  `version`, the `denominator` and the `false_alarms`. What is overdue says its source alone as how it was derived;
  *  and in its summary the `act` owed, in the member's words, `who` owes it and the `day` (`YYYY-MM-DD`) that its newest
  *  overdue occurrence was due, by the version it was worked out by: `overdue_named`, or `overdue_named_times` with the
- *  `count` of several. Where the call can't read one of the three, or no one day is known, and of a prohibition, whose act nobody owes, it says its source alone. */
+ *  `count` of several. Where the call can't read one of the three, or no one day is known, it says its source alone. Nothing is
+ *  told of a prohibition here, whose act nobody owes (`overdueNow` of `substrate/obligations`). */
 export type NoticedCode =
   | "money_detector"
   | "interest_check"

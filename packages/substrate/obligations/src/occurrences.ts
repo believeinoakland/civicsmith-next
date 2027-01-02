@@ -60,7 +60,7 @@ import type {
 import { dueInTextOf } from "./behind.ts";
 import { type Came, evidenceAsOf, matchCame } from "./came.ts";
 import { heldAgainst, type Lies, liesOf } from "./condition-read.ts";
-import { allIdsOf, asStands, matchRows, type Occurring, rowsFor, wasSeen } from "./event-keys.ts";
+import { allIdsOf, asStands, isLost, matchRows, type Occurring, rowsFor, wasSeen } from "./event-keys.ts";
 import { type Days as Band, type ForceReader, forceReader } from "./force.ts";
 import { fieldsOf, type Held } from "./held.ts";
 import { matchesRemoved, oneEach } from "./matched.ts";
@@ -206,10 +206,27 @@ function expandedIn({ from, to, today = to }: Days): readonly (readonly [string,
   return out;
 }
 
-/** Whether anything is ever owed under the obligation: under a power nothing is, whatever sets it off, so it gives no
- *  instance by any door. */
+/** Whether the obligation gives instances: under a power nothing is owed, whatever sets it off, so it gives none by any
+ *  door. A prohibition gives them, though nobody owes one: what set it off is told, and never that it is met or late. */
 // canon:a1s848 — Power
 export const isOwed = ({ modality }: Pick<ObligationFields, "modality">): boolean => modality !== "power";
+
+/** Whether it is a duty, which alone falls due: what may not be done is owed on no day. */
+export const isDuty = ({ modality }: Pick<ObligationFields, "modality">): boolean => modality === "duty";
+
+/** Whether it says what must not be done, which nothing meets. */
+export const isProhibition = ({ modality }: Pick<ObligationFields, "modality">): boolean => modality === "prohibition";
+
+/** How an instance of a prohibition stands, by no day, match or calculation: nothing shows whether it was kept. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+const KEPT_UNTOLD = {
+  state: "undetermined",
+  reason: "kept_untold",
+  match: null,
+  evidence: null,
+  dated: [],
+  isMetUnfound: false,
+} as const;
 
 /** What an obligation's trigger gives over some days: its instances, the sources that could not answer, and what each
  *  event's rests on beside its date. */
@@ -594,19 +611,23 @@ type Named = Pick<Match, "event" | "payment"> & { readonly at?: string };
 export function matchDate(state: ObligationsState, ctx: CallContext, match: Named, by = ctx): DatedRead {
   if (match.event === null) return paymentDate(state, ctx, match.payment ?? [], by);
   const event = eventOf(state.time, ctx, match.event);
-  if (event.ok) return datedOn(state, ctx, event.value);
+  if (event.ok) {
+    const isJoined = event.value.aliases.some((one) => one.startsWith("EVT-"));
+    return isJoined && isLost(state, ctx, match) ? WITHDRAWN : datedOn(state, ctx, event.value);
+  }
   return isWithdrawn(state, ctx, match.event) ? WITHDRAWN : UNDATED;
 }
 
 /** Whether the call may see what a match names: its event, by a paper that it had when the match was made, or every money
- *  fact it pays with. An event of which what the call saw was withdrawn counts, so that the match stands until a member
- *  puts it right. */
+ *  fact it pays with. An event of which what the call saw was withdrawn counts, also once another was joined into it
+ *  (`isLost`), so that the match stands until a member puts it right. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export function matchSeen(state: ObligationsState, ctx: CallContext, match: Named): boolean {
   if (match.event !== null)
     return (
-      (eventOf(state.time, ctx, match.event).ok || isWithdrawn(state, ctx, match.event)) &&
-      wasSeen(state, ctx, match.event, match.at ?? null)
+      ((eventOf(state.time, ctx, match.event).ok || isWithdrawn(state, ctx, match.event)) &&
+        wasSeen(state, ctx, match.event, match.at ?? null)) ||
+      isLost(state, ctx, match)
     );
   if (match.payment !== null) return match.payment.every((fact) => factOf(state.money, ctx, fact).ok);
   return true;
@@ -702,9 +723,25 @@ export function evidenceFor(
   return { evidence: inTurn.map(([, one]) => one), removed, read, unread };
 }
 
+/** A calculation as an occurrence answers it. An event that it goes by of which all that the call saw was withdrawn is left
+ *  out once another was joined into it: its id is that other's to the call since (`isLost`), which wasn't withdrawn. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+function evidenceTold(
+  state: ObligationsState,
+  ctx: CallContext,
+  { stalings: _, withheld: __, withdrawn = [], ...one }: Measured,
+): Occurrence["evidence"][number] {
+  const told = withdrawn.filter((event) => !eventOf(state.time, ctx, event).ok);
+  return told.length === 0 ? one : { ...one, withdrawn: told };
+}
+
 /** Whether a calculation would say that the duty's own rule was met, but for an event of which what the call saw was
  *  withdrawn. */
-export const isByWithdrawn = ({ withdrawn = [] }: MeasuredEvidence): boolean => withdrawn.length > 0;
+const isByWithdrawn = ({ withdrawn = [] }: MeasuredEvidence): boolean => withdrawn.length > 0;
+
+/** Whether a calculation may say of a duty that it was met, or that this can't be told. */
+export const mayDecide = ({ current, when, meets }: MeasuredEvidence): boolean =>
+  current && when !== null && meets !== false;
 
 /** The measured evidence that counts, where no match governs: of what is current and dated, the first by which the duty's
  *  own rule is met; else the first that would say so but for an event that was withdrawn, since a figure that was never
@@ -713,13 +750,13 @@ export const isByWithdrawn = ({ withdrawn = [] }: MeasuredEvidence): boolean => 
 // canon:kqg8pf — A measured occurrence may cite a calculation as its evidence
 // canon:8ghvb1 — Undetermined is a first-class answer
 export function countedOf<E extends MeasuredEvidence>(evidence: readonly E[]): E | undefined {
-  const told = evidence.filter((one) => one.current && one.when !== null && one.meets !== false);
+  const told = evidence.filter(mayDecide);
   return told.find((one) => one.meets === true) ?? told.find(isByWithdrawn) ?? told[0];
 }
 
 /** The rule by which alone a calculation meets the duty: that of its source, where it is a law or an order, for the body
  *  that owes it. */
-const ruleOf = ({ source, obligor }: ObligationFields): EvidenceAsk["rule"] =>
+export const ruleOf = ({ source, obligor }: ObligationFields): EvidenceAsk["rule"] =>
   source.kind === "norm" || source.kind === "court" ? { norm: source.norm, path: source.path, body: obligor } : null;
 
 /** The days of which one sets an occurrence off, for whether its source was in force then: its trigger's or, where the due
@@ -809,7 +846,7 @@ export type Standing = {
  *  was before it was due. Nor is it called late where what was recorded was withdrawn of an event that says when it was
  *  met, or by which a calculation would say that it was, or, where its source isn't surely in force, of one behind that:
  *  that too can't be told (`event_withdrawn`); nor by a payment with an amount that wasn't found in its passage
- *  (`paid_amount_not_found`). */
+ *  (`paid_amount_not_found`). One of a prohibition is never pending, met, met late or overdue (`KEPT_UNTOLD`). */
 // canon:xpbt1b — What would fall due after its source ended is no longer owed
 // canon:0f52ww — Occurrences are derived on read, from the obligation's trigger, its source in force and the events that meet it
 // canon:8ghvb1 — Undetermined is a first-class answer
@@ -948,7 +985,9 @@ export function deriveOccurrence(
   const isSourceWithdrawn = (reader: SourceForce): boolean =>
     [days, dueOn].some((on) => on !== null && reader.withdrawn(on));
   // canon:gswtca — An obligation may state limits for an amount, and then only an event within them sets it running
-  const by = (reader: SourceForce, lies: Lies | null, { state: stands, ...met }: ReturnType<typeof datesBy>) => {
+  const by = (reader: SourceForce, lies: Lies | null, byDates: ReturnType<typeof datesBy>) => {
+    const isUntoldKept = isProhibition(fields) && byDates.state !== "discharged";
+    const { state: stands, ...met } = isUntoldKept ? { ...byDates, ...KEPT_UNTOLD } : byDates;
     const { read: inForce, holds: held } = reader(days ?? { earliest: today, latest: today });
     const holds = days === null ? "yes" : held;
     const none = lies?.lies === "outside" ? "outside" : holds === "no" ? "source" : null;
@@ -979,6 +1018,7 @@ export function deriveOccurrence(
   const comesTo: OccurrenceState = none !== null || sourceEnded !== null ? "discharged" : stands;
   const { isMet } = dates;
   const { match, takenBack, read: matches } = dates.governing;
+  const back = takenBack === null ? null : asStands(state, ctx, takenBack.match);
   const dueAt = dueValue(due);
   const derivation: Derivation = {
     sourceInForce: inForce,
@@ -1005,9 +1045,9 @@ export function deriveOccurrence(
       reason: comesTo === "undetermined" ? reason : null,
       met: comesTo === "met" || comesTo === "met_late" ? dates.met : null,
       match: match === null ? null : asStands(state, ctx, match),
-      ...(takenBack === null ? {} : { matchTakenBack: { ...takenBack, match: asStands(state, ctx, takenBack.match) } }),
+      ...(takenBack === null || back === null ? {} : { matchTakenBack: { ...takenBack, match: back } }),
       // canon:m3nb22 — A count is a disclosure
-      evidence: evidence.map(({ stalings: _, ...one }) => one),
+      evidence: evidence.flatMap((one) => (one.withheld === true ? [] : [evidenceTold(state, ctx, one)])),
       derivation,
     },
     none,

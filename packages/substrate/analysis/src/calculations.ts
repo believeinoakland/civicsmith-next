@@ -909,7 +909,9 @@ export function calculationRemovedRun(state: AnalysisState, ctx: CallContext, id
 /** The source obligations' `registerOccurrenceEvidence` is filled with: the accepted calculations naming the
  *  occurrence as what they measure, by its key, or by that of an event joined since into the one that sets it off, for
  *  whoever knew that; that the call may see whole, each with the date its terms state it measures; and what
- *  the call is told went of the others, which is all that is asked for of every occurrence of an obligation. */
+ *  the call is told went of the others, which is all that is asked for of every occurrence of an obligation. One that is
+ *  withheld only since the call lost an event that a table of it has as a row (`countedLost`) is told as `withheld`, and
+ *  says no more whether the duty was met: nobody is late for that. */
 // canon:kqg8pf — A measured occurrence may cite a calculation as its evidence
 // canon:wh3v52 — A calculation with any input the viewer may not see is withheld whole, answered as an absent one
 // canon:tnxf4b — The removal of cited material is never silent
@@ -917,12 +919,14 @@ export function occurrenceEvidence(state: AnalysisState): OccurrenceEvidence {
   return (ctx, ask): Outcome<EvidenceRead, ForeignCode> => {
     state.serve();
     const keys = ask.occurrence === null ? null : keysOf(state, ctx, ask);
+    const event = ask.occurrence === null ? undefined : (ask.trigger.ref as Id<string>);
     const named = (key: string | null, by: Id<string> | null): readonly Row[] =>
       state
         .rows(
           sql`SELECT DISTINCT c.* FROM ${CALC_EVIDENCE} e JOIN ${CALCULATION} c ON c.id = e.calculation WHERE (${key} IS NULL OR e.occurrence = ${key}) AND e.obligation = ${ask.obligation} AND c.accepted_by IS NOT NULL ORDER BY c.seq`,
         )
-        .filter((row) => by === null || knownBy(state.time, ctx, by, text(row.made_at) as Instant).length > 0);
+        // By the event that the duty waits on for the call: what measured another before the two were joined is none of it.
+        .filter((row) => by === null || knownBy(state.time, ctx, by, text(row.made_at) as Instant, event).length > 0);
     // One may be named under two of the keys.
     const rows = [
       ...new Map(
@@ -934,24 +938,28 @@ export function occurrenceEvidence(state: AnalysisState): OccurrenceEvidence {
     ].sort((a, b) => Number(a.seq) - Number(b.seq));
     const evidence: MeasuredEvidence[] = [];
     for (const { id } of ask.occurrence === null ? [] : rows) {
-      const row = calculationRow(state, ctx, text(id));
+      const whole = calculationRow(state, ctx, text(id));
+      const row = whole ?? calculationRow(state, ctx, text(id), undefined, true);
       if (row === null || ask.occurrence === null) continue;
+      const isWithheld = whole === null;
       const judged = meetsRule(row, ask.rule);
       // By a figure that its source doesn't have, nobody is told to have met the duty, nor to be overdue beside it.
       const meets = judged !== null && countsUnfound(state, ctx, text(row.id)) ? null : judged;
       // One by which the rule wasn't met leaves the duty as without it, and a doubt about the rule takes nothing from that.
-      const stale = staleBy(state, ctx, text(row.id));
+      const stale = staleBy(state, ctx, text(row.id), isWithheld);
       // That its figures read otherwise since an event was withdrawn is such a doubt: nobody is late for that.
       const isDoubted =
         meets !== false && stale.length > 0 && stale.every(({ by }) => by === "limit" || by === "withdrawn");
       const isCurrent = isDoubted || stale.length === 0;
       // Nor does the pass have to come first where the portion that it was measured against was withdrawn, or an event that
       // it rests on.
-      const restsOn = meets === true ? restsOnWithdrawn(state, ctx, text(row.id)) : [];
+      const mayMeet = meets === true || (isWithheld && meets === null);
+      const restsOn = mayMeet ? restsOnWithdrawn(state, ctx, text(row.id)) : [];
       const isBehind =
-        meets === true && (restsOn.length > 0 || withdrawnBy(state, ctx, json<Threshold>(row.threshold)).length > 0);
+        meets === true &&
+        (isWithheld || restsOn.length > 0 || withdrawnBy(state, ctx, json<Threshold>(row.threshold)).length > 0);
       const withdrawn =
-        meets === true && isCurrent ? [...new Set([...restsOn, ...stale.flatMap(({ events }) => events)])].sort() : [];
+        mayMeet && isCurrent ? [...new Set([...restsOn, ...stale.flatMap(({ events }) => events)])].sort() : [];
       evidence.push({
         calculation: text(row.id) as Id<string>,
         when: json<Terms>(row.terms).measuresOn,
@@ -960,6 +968,7 @@ export function occurrenceEvidence(state: AnalysisState): OccurrenceEvidence {
         // Also of one that is stale: whom that isn't told goes by this, as duties' changes are recorded (`stalings`).
         meets: isDoubted || isBehind ? null : meets,
         ...(withdrawn.length === 0 ? {} : { withdrawn }),
+        ...(isWithheld ? { withheld: true } : {}),
         ...stalingsTold(state, ctx, text(row.id), isBehind ? null : meets),
       });
     }
@@ -1053,7 +1062,7 @@ function byWithdrawn(state: AnalysisState, ctx: CallContext, calculation: string
  *  the marked one as an input is asked by the marked one. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 // canon:r2pxqg — When an input changes, the calculation is marked stale and those registered are told once; nothing recomputes by itself
-function marksRead(state: AnalysisState, ctx: CallContext): (by: Cause["by"]) => MarkedBy | null {
+function marksRead(state: AnalysisState, ctx: CallContext, isWithheld = false): (by: Cause["by"]) => MarkedBy | null {
   const known = new Map<string, MarkedBy | null>();
   const kind = (input: string): MarkedBy => (input === THRESHOLD_NAME ? "limit" : "figures");
   return (by) => {
@@ -1062,7 +1071,8 @@ function marksRead(state: AnalysisState, ctx: CallContext): (by: Cause["by"]) =>
     // One of before whom it concerns was kept: `causeSeen` has just read the figures for it.
     if (mark === undefined) return "figures";
     const [marked, asMarked] = [text(mark.calculation), kind(text(mark.input))];
-    if (isOfAll(ctx)) return asMarked;
+    // Nor can whoever a table of it is withheld from read its figures.
+    if (isOfAll(ctx) || isWithheld) return asMarked;
     const held = known.get(marked);
     if (held !== undefined) return held;
     const [row] = state.rows(sql`SELECT * FROM ${CALCULATION} WHERE id = ${marked} AND gone IS NULL`);
@@ -1080,8 +1090,8 @@ function marksRead(state: AnalysisState, ctx: CallContext): (by: Cause["by"]) =>
  *  rule was met. */
 // canon:kqg8pf — A measured occurrence may cite a calculation as its evidence
 // canon:8ghvb1 — Undetermined is a first-class answer
-function staleBy(state: AnalysisState, ctx: CallContext, calculation: string): readonly StaleBy[] {
-  const readNow = marksRead(state, ctx);
+function staleBy(state: AnalysisState, ctx: CallContext, calculation: string, isWithheld: boolean): readonly StaleBy[] {
+  const readNow = marksRead(state, ctx, isWithheld);
   return stalingsOf(state, calculation).flatMap(({ by, lapsed }): StaleBy | readonly [] => {
     const is = lapsed === null && (by === null || causeSeen(state, ctx, by)) ? readNow(by) : null;
     if (is === null) return [];

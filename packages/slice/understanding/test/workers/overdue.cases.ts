@@ -80,15 +80,10 @@ export const Cases = casesObject({
   },
 
   // canon:7x50zn — Members see "obligation" for a duty or a prohibition, and "power" for what an office may do
-  "of a prohibition past its date nobody is said to owe what it forbids": async (state, env) => {
+  "of a prohibition past its date nothing is told, since nobody owes what it forbids": async (state, env) => {
     const w = world(state, env);
     await owed(w, { modality: "prohibition" });
-    const [item] = await items(w, "dee");
-    assert.equal(item?.summary.code, "overdue_obligation");
-    assert.deepEqual(
-      item?.instances.map(({ title }) => title),
-      [null],
-    );
+    assert.deepEqual(await items(w, "dee"), []);
   },
 
   // canon:2bsz3c — No answer names material the member may not see, and the bell counts the member's open items

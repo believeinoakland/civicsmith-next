@@ -1,6 +1,6 @@
 // The core's state, which its handle is: what it was given at startup, the layers' registrations, the names
-// `kernel/dimension` gave the relationship kinds, what stands beside norms, and what tells of documents' texts. It holds
-// nothing read from storage, so nothing outlives a request; registration closes at `openNorms`, the slots at the first call served.
+// `kernel/dimension` gave the relationship kinds, what stands beside norms, and what tells of documents' texts and of a target's
+// limit. It holds nothing read from storage, so nothing outlives a request; registration closes at `openNorms`, the slots at the first call served.
 import type { DateTime } from "@civicsmith/found-civil-time";
 import type { RelationshipKindName } from "@civicsmith/kernel-dimension";
 import { type Id, type Instant, instantAt, type Outcome } from "@civicsmith/kernel-grammar";
@@ -14,6 +14,7 @@ import {
   type EventId,
   eventDateHeld,
   eventKnownAs,
+  eventLost,
   eventOf,
   eventWithdrawn,
   keptAt,
@@ -64,6 +65,7 @@ export class NormsState {
   opened = false;
   beside: C.BesideNorms | null = null;
   texts: C.TextsRead | null = null;
+  limits: C.LimitReader | null = null;
   /** The operation by which a norm's bundle is written without what an expunged document said, once registered. */
   operation: MechanicalOperation | null = null;
   #served = false;
@@ -188,6 +190,20 @@ export class NormsState {
     if (read.ok && !read.value.aliases.some((one) => one.startsWith("EVT-"))) return true;
     if (!read.ok && eventWithdrawn(time, ctx, event).length === 0) return false;
     return knownBy(time, ctx, event as Id<string>, at).length > 0;
+  }
+
+  /** Whether all that the call saw of an event, by which a row made at that instant goes, had been withdrawn as another,
+   *  which it reads, was joined into it (`eventLost`). `seesEvent` answers no of it, since its id is that other's to the
+   *  call: what goes by it stays, and can't be told, with no day and no event named. */
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  isLost(ctx: Asker, event: string, at: Instant): boolean {
+    return ctx !== NO_SIGHT && eventLost(this.given.time, ctx, event as Id<string>, at) === "withdrawn";
+  }
+
+  /** Whether what goes by an event is told to the call: one that it sees, or lost. */
+  tellsBy(ctx: Asker, event: string, at: Instant): boolean {
+    return this.seesEvent(ctx, event, at) || this.isLost(ctx, event, at);
   }
 
   /** The id by which an event that the call is told of is answered to it, and by which what it writes names one: the one
