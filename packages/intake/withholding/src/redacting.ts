@@ -89,9 +89,13 @@ const candidatesOf = (state: State, document: string): readonly Candidate[] =>
 const isNamedByFormat = ({ place }: C.Removal): boolean =>
   place.at !== "metadata" || HIDDEN_FIELDS.includes(place.field);
 
-/** A place that stands flagged is not flagged twice, and one that a member dealt with is not brought up again by a
- *  machine. One that an AI flagged stops its own run alone while it is open, since not everybody who covers the document is
- *  told of it (`flaggedTold`): else what a member or another run found would be shown to none of those. */
+/** A place as it is flagged for one kind of detail. */
+const ofKind = (one: C.FlaggedPlace): string => canonicalJson([one.class, placeOf(one)]);
+
+/** A place that stands flagged is not flagged twice, and one that a member covered is not brought up again by a machine.
+ *  One that a member passed over is not brought up again for that kind, and may be for another, which that member may not
+ *  have been told of. One that an AI flagged stops its own run alone while it is open, since not everybody who covers the
+ *  document is told of it (`flaggedTold`): else what a member or another run found would be shown to none of those. */
 // canon:jxjkb9 — A machine may flag candidates for redaction; carrying it out and approving it are a member's acts
 export async function flagRun(
   state: State,
@@ -111,12 +115,15 @@ export async function flagRun(
       return refuse("words_malformed");
     const held = candidatesOf(state, document);
     const isStanding = ({ state: stands, row }: Candidate): boolean =>
-      stands === "open" ? row.by_assistant === 0 || row.by_actor === ctx.caller : isMachine && stands !== LOOKED_AT;
+      stands === "open" ? row.by_assistant === 0 || row.by_actor === ctx.caller : isMachine && stands === "taken";
     const stands = new Set(held.filter(isStanding).map((one) => placeOf(one.removal)));
+    const passed = new Set(
+      held.flatMap(({ state: was, removal }) => (isMachine && was === "passed" ? [ofKind(removal)] : [])),
+    );
     const last = held.at(-1)?.candidate ?? 0;
     const added = removals.filter((one) => {
-      const isNew = !stands.has(placeOf(one));
-      stands.add(placeOf(one));
+      const isNew = !stands.has(placeOf(one)) && !passed.has(ofKind(one));
+      if (isNew) stands.add(placeOf(one));
       return isNew;
     });
     added.forEach((removal, at) => {
@@ -134,7 +141,8 @@ const notInUse = (seen: Seen) =>
     ...(seen.heldFrom === null ? {} : { heldFor: seen.heldFrom }),
   });
 
-/** Ends what stands flagged in a document and is meant, one that the member isn't told of too. */
+/** Ends what stands flagged in a document and is meant, one that the member isn't told of too. What was passed over and is
+ *  covered after all counts as covered, so that no machine brings that place up for another kind. */
 function end(
   state: State,
   tx: Transaction,
@@ -147,7 +155,7 @@ function end(
     if (isMeant(removal))
       runIn(
         tx,
-        sql`UPDATE ${CANDIDATE} SET state = ${as}, ended_by = ${ctx.caller}, ended_at = ${state.instant()} WHERE document = ${document} AND candidate = ${candidate} AND state = 'open'`,
+        sql`UPDATE ${CANDIDATE} SET state = ${as}, ended_by = ${ctx.caller}, ended_at = ${state.instant()} WHERE document = ${document} AND candidate = ${candidate} AND (state = 'open' OR (state = 'passed' AND ${as} = 'taken'))`,
       );
 }
 
@@ -163,7 +171,6 @@ export async function passOverRun(
     if (!isSeen(state, ctx, document)) return refuse("document_unknown");
     const passed = flaggedTold(state, ctx, document).filter((one) => candidates.includes(one.candidate));
     // A flag there of a kind that the member wasn't shown may be for what they can't know of: it stands for who can.
-    const ofKind = (one: C.FlaggedPlace): string => JSON.stringify([one.class, placeOf(one)]);
     const shown = new Set(passed.map(({ removal }) => ofKind(removal)));
     end(state, tx, ctx, document, (removal) => shown.has(ofKind(removal)), "passed");
     lookedAt(state, tx, ctx, document, new Set(passed.map(({ removal }) => placeOf(removal))));

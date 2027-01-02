@@ -3,7 +3,15 @@
 // member deals with it. What runs had read, and were over, is a stand-in's to say here.
 import assert from "node:assert/strict";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { flagForRedaction, limitedDocuments, passOverCandidates, type Removal, redactionsOf } from "../../contract.ts";
+import {
+  flagForRedaction,
+  limitedDocuments,
+  passOverCandidates,
+  type Removal,
+  redactDocument,
+  redactionsOf,
+} from "../../contract.ts";
+import { NAME, nameIn, redactorOf } from "./redactor.ts";
 import { actor, TIPS, type Who, world } from "./world.ts";
 
 const on = (page: number, reason: string, kind: Removal["class"] = "other"): Removal => ({
@@ -108,6 +116,44 @@ export const Cases = casesObject({
       assert.equal(await passOver(3, 4), 2);
       assert.deepEqual([await told("ann"), await told("bo")], [hers, []]);
       assert.equal(w.keeps("candidate"), 6);
+    },
+
+  // canon:jxjkb9 — A machine may flag candidates for redaction; carrying it out and approving it are a member's acts
+  "a place passed over for one kind is flagged by a later run for another, once for each, and by none once it is covered":
+    async (state, env) => {
+      const w = await world(state, env, { redactor: redactorOf().redactor });
+      const words = `The plan is by ${NAME}.`;
+      const document = await w.bring("ann", words);
+      w.reads.seen =
+        ({ caller }) =>
+        ({ by }) =>
+          caller === actor("ann") || by !== actor("assistant");
+      w.reads.overSeen = () => () => true;
+      const flag = async (who: Who, ...removals: readonly Removal[]) =>
+        (await w.done(who, flagForRedaction, { document, removals })).flagged;
+      const told = async (who: Who) =>
+        (await w.done(who, redactionsOf, { document })).candidates.map(({ candidate, class: kind }) => [
+          candidate,
+          kind,
+        ]);
+      const passOver = async (who: Who, candidate: number) =>
+        (await w.done(who, passOverCandidates, { document, candidates: [candidate] })).passed;
+      const name = nameIn(words);
+      const contact: Removal = { ...name, class: "contact" };
+      const source: Removal = { ...name, class: "confidential_source" };
+
+      assert.equal(await flag("another_run", contact), 1);
+      assert.equal(await passOver("bo", 1), 1);
+      // The kind that bo turned down stays away, and doesn't keep the other of the same flagging from being kept.
+      assert.equal(await flag("assistant", contact, source), 1);
+      assert.deepEqual([await told("ann"), await told("bo")], [[[2, "confidential_source"]], [[2, null]]]);
+      assert.equal(await passOver("ann", 2), 1);
+      assert.equal(await flag("another_run", source, contact), 0);
+      assert.deepEqual([await told("ann"), await told("bo")], [[], []]);
+
+      const copy = { made: "here", stays: [] } as const;
+      await w.done("ann", redactDocument, { document, removals: [contact], copy });
+      assert.equal(await flag("another_run", name), 0);
     },
 
   // canon:jxjkb9 — A machine may flag candidates for redaction; carrying it out and approving it are a member's acts
