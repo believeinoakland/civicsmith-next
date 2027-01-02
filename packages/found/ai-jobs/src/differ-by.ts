@@ -14,18 +14,32 @@ type By = AnswerFromRecord["differBy"][number];
  *  be taken for something else, as a heading that says "in thousands". */
 export type Titled = { readonly text: string; readonly titles: readonly string[]; readonly needs: readonly string[] };
 
-/** An amount or a day that is only near, of another currency, or in words that aren't read whole, as "half a million dollars". */
+/** An amount or a day that is only near, of another currency, or in words that aren't read whole, as "half a million dollars" and "$2
+ *  hundred thousand". */
 const UNSURE =
-  /\p{L}\$|[€£¥]|\b(?:about|approx\w*|around|nearly|almost|roughly|circa|some|several|few|couple|dozens?|half|halves|thirds?|point|hundreds|thousands|millions|billions|trillions?|canadian)\b|\bquarters? (?:of )?(?:an? )?(?:million|billion)/iu;
-/** What stands behind an amount that goes on: "$4.5M", "$900-950", "$5 mil". */
-const GOES_ON = /^(?:[\p{L}\p{N}]|[-–—]\S|\/(?!\p{L})|[.,]\d| ?(?:k|m|mm|b|bn|mil|mill|thou|tn?)\b)/iu;
+  /\p{L}\$|\bca\.? ?\$|[€£¥~≈±]|\b(?:about|close to|shy of|rounded|odd|multi|cad|aud|nzd|australian|mexican|approx\w*|around|nearly|almost|roughly|circa|some|several|few|couple|dozens?|half|halves|thirds?|point|hundreds|thousands|millions|billions|trillions?|canadian)\b|\bquarters? (?:of )?(?:an? )?(?:million|billion)|\d (?:hundred\b|(?:thousand|million|billion),? (?:and )?(?:\d|\p{L}+[ -](?:hundred|thousand)\b))/iu;
+/** What stands behind an amount that goes on: "$4.5M", "$900-950", "$5 mil", "$4 1/2 million". */
+const GOES_ON =
+  /^(?:[\p{L}\p{N}+]| (?:and )?\d+\/\d+(?![\d/])|[-–—]\S|\/(?!\p{L})|[.,]\d| ?(?:k|m|mm|b|bn|mil|mill|thou|tn?)\b)/iu;
 /** The amounts of a line, `null` where one may be read wrongly. */
 function amountsOf(line: string): readonly Money[] | null {
   const all = moneyAt(line);
   return UNSURE.test(line) || all.some(({ isPlain, to }) => !isPlain || GOES_ON.test(line.slice(to))) ? null : all;
 }
-/** Whether two amounts are two and not one that is rounded: "$1.2 million" may be $1,198,500. */
-const areTwo = (one: Money, other: Money): boolean => Math.abs(one.of - other.of) >= Math.max(one.step, other.step);
+/** Whether two amounts may be one that is rounded: "$1.2 million" or "$1,200,000" may be $1,198,500. Nobody rounds to a single digit. */
+const isNear = (one: Money, other: Money): boolean =>
+  Math.abs(one.of - other.of) < Math.max(one.step, other.step) ||
+  [2, 3, 4, 5, 6, 7, 8].some(
+    (digits) => Number(one.of.toPrecision(digits)) === other.of || Number(other.of.toPrecision(digits)) === one.of,
+  );
+/** Whether two amounts are two, also where one of them may stand under a heading such as "in thousands" that nobody named: $950 may then
+ *  be $950,000. */
+const areTwo = (one: Money, other: Money): boolean => {
+  const times = (given: Money, by: number): Money => ({ ...given, of: given.of * by, step: given.step * by });
+  if (isNear(one, other)) return false;
+  if (one.of === 0 || other.of === 0) return true;
+  return ![1_000, 1_000_000].some((by) => isNear(times(one, by), other) || isNear(one, times(other, by)));
+};
 /** The days of a line, each also as it reads day first where it is written with slashes. */
 const daysOf = (line: string) =>
   daysIn(line).map(({ day, from, to }) => {
@@ -39,7 +53,7 @@ const areTwoDays = (one: Day, other: Day): boolean =>
 /** Words by which an amount or a day may be of another thing than that of a line without them: a bound, a doubt, a stage, a part, a
  *  change, and what was done on a day. Found by how they begin. */
 const SIGNS =
-  /\?|n['’]t\b|\b(?:not|no|never|if|unless|would|could|may|might|should|will|least|most|up to|over|under|above|below|more|less|exceed|max|min|between|before|after|until|since|through|within|due|deadline|budget|estimat|propos|recommend|request|plan|draft|bid|offer|quot|award|approv|authori|paid|pay|invoic|bill|charg|owe|spen|total|sum|part|share|deposit|retain|balance|remain|rest|increas|decreas|reduc|add|extra|chang|amend|correct|rais|replac|first|second|last|next|former|previous|original|new|final|begin|began|start|end|open|clos|complet|finish|sign|execut|expir|fil|receiv|sent|send|mail|deliver|adopt|pass|meet|met|hear|held|vot|effective|issu|fine|fee|tax|grant|loan|interest)\p{L}*|\b(?:by|from|to) (?=<\d{4}-)/giu;
+  /\?|n['’]t\b|\b(?:not|no|never|if|unless|would|could|may|might|should|will|least|most|up to|over|under|above|below|more|less|exceed|max|min|between|before|after|until|since|through|within|due|deadline|budget|estimat|propos|recommend|request|plan|draft|bid|offer|quot|award|approv|authori|paid|pay|invoic|bill|charg|owe|spen|total|sum|part|share|deposit|retain|balance|remain|rest|increas|decreas|reduc|add|extra|chang|amend|correct|rais|replac|first|second|last|next|follow|current|earlier|later|former|previous|original|interim|preliminar|tentativ|expect|anticipat|schedul|net|gross|new|final|begin|began|start|end|open|clos|complet|finish|sign|execut|expir|fil|receiv|sent|send|mail|deliver|adopt|pass|meet|met|hear|held|vot|effective|issu|fine|fee|tax|grant|loan|interest)\p{L}*|\b(?:by|from|to) (?=<\d{4}-)/giu;
 /** What an amount is for each of: a time, or any other unit. */
 const TIMES = /\b(hour|day|week|month|quarter|year|annum|annual|dai)(?:s|ly)?\b/giu;
 const UNITS =
@@ -113,10 +127,16 @@ function twoBy(one: Given | null, other: Given | null): By {
   const isOne = [one, other].every(({ onDays }) => onDays !== "" && !onDays.includes("\n"));
   return isOne && one.days.every((a) => other.days.every((b) => areTwoDays(a, b))) ? "day" : null;
 }
-/** By what one sentence is proved to give two things: two amounts, or two days. */
+/** An amount with another one in brackets behind it, which are both for whatever the one is for. */
+const SAID_TWICE = /<\$(\d+)> ?\(<\$(?!\1>)\d+>\)/u;
+/** By what one sentence is proved to give two things: two amounts, or two days. Of a table's row, and of amounts in a line that says
+ *  what one is for each of, nobody reckons here whether they are for one thing: $75 a month may be $900 a year. */
 function twiceBy({ text }: Titled): By {
   const line = inLine(text);
-  const amounts = amountsOf(line) ?? [];
+  if (IS_ROW.test(text)) return null;
+  const marked = markedIn(line) ?? line;
+  const isOfOneUnit = SAID_TWICE.test(marked) || (marked.search(TIMES) === -1 && marked.search(UNITS) === -1);
+  const amounts = isOfOneUnit ? (amountsOf(line) ?? []) : [];
   if (amounts.some((a) => amounts.some((b) => areTwo(a, b)))) return "amount";
   const days = daysOf(line);
   return !hasUnreadDay(line) && days.some((a) => days.some((b) => areTwoDays(a, b))) ? "day" : null;

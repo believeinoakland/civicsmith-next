@@ -31,7 +31,9 @@ test("two amounts of one kind for one unit are proved, and so are two days", () 
     ["day", "The work ended on 3 May 2051.", "The work ended on June 5, 2051."],
     // One alone gives two itself.
     ["amount", "The City pays nine hundred dollars ($950)."],
+    ["amount", "The rent is nine hundred dollars ($950) a month."],
     ["day", "The work ended on 3 May 2051, or on 5 May 2051."],
+    ["amount", "The fence cost $0.", "The fence cost $950."],
   ];
   for (const [by, ...lines] of proved) assert.deepEqual(differing(...lines).differBy, [by], lines.join(" / "));
 });
@@ -39,6 +41,12 @@ test("two amounts of one kind for one unit are proved, and so are two days", () 
 test("what may be of two things, or one amount that is written or rounded otherwise, stays the AI's word", () => {
   const word: readonly (readonly string[])[] = [
     ["The fence cost $1.2 million.", "The fence cost $1,198,500."],
+    ["The fence cost $1,200,000.", "The fence cost $1,198,500."],
+    // The one may stand under "in thousands", which the AI didn't name.
+    ["The fence cost $950.", "The fence cost $950,000."],
+    ["The fence cost $4 1/2 million.", "The fence cost $5,500,000."],
+    ["The fence cost ~$900.", "The fence cost $950."],
+    ["The fence cost $2 hundred thousand.", "The fence cost $3 hundred thousand."],
     ["The fence cost $500,000.", "The fence cost half a million dollars."],
     ["The fence cost $4.5M.", "The fence cost $4,500,000."],
     ["The rent is $75 a month.", "The rent is $900 a year."],
@@ -78,6 +86,9 @@ test("one line that is said to give a thing in two ways stands as the AI's word 
     "The fence cost $900.",
     "It is the clerk's task, and the mayor's.",
     "It cost $5 million dollars.",
+    "The rent is $75 a month, or $900 a year.",
+    "It cost $2 hundred thousand dollars ($200,000).",
+    "Fence | $900 | $950",
   ]) {
     const { differ, differBy } = differing(line);
     assert.deepEqual([differ, differBy], [[[0]], [null]], line);

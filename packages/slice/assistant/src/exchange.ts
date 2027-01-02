@@ -535,7 +535,7 @@ function resultOf(state: State, ctx: CallContext, run: AtWork, kept: Exchange, b
   };
   const judges: Judges = (sentences) => checked(sentences).why;
   const papers = [...(kept.first?.papers ?? []), ...kept.papers];
-  const { sentences, notes, placesOf, standing, isAll } = asShown(came.sentences, papers, judges);
+  const { sentences, notes, differing, standing, isAll } = asShown(came.sentences, papers, judges);
   const isAnswered = isAll && (came.answers === "all" || came.answers === "some");
   // What was named at first alone tells nothing of the contract that the answer is on.
   const answering = came.sentences.filter((_, at) => !came.namedAtFirst.includes(at));
@@ -557,9 +557,7 @@ function resultOf(state: State, ctx: CallContext, run: AtWork, kept: Exchange, b
       answers: isAll ? came.answers : null,
       notAnswered: came.notAnswered,
       isOpenUntold: came.isOpenUntold,
-      // One that is left of two that differ would tell of the other.
-      differ: isAll ? came.differ.map((set) => set.flatMap(placesOf)) : [],
-      differBy: isAll ? came.differBy : [],
+      ...differing(came),
       ...standing(came),
       notes,
       counted: isAll ? came.counted : null,
