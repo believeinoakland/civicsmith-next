@@ -555,7 +555,7 @@ function timesOf({ readings }: DueView): Reading<{
   /** The acts whose amount lies outside the limits that the duty states. */
   readonly outside: readonly (EventOutside & WithLabels)[];
   /** What was recorded of days that turned out to set off nothing. */
-  readonly notOwed: Occurrences["notOwed"];
+  readonly notOwed: readonly (Occurrences["notOwed"][number] & WithLabels)[];
   /** What went of what sets, moves or meets any of them. */
   readonly removed: readonly RemovedFrom[];
   /** Those that went with an event of which something was withdrawn. */
@@ -582,7 +582,7 @@ function timesOf({ readings }: DueView): Reading<{
     value: {
       all: once([...labeled(({ occurrences }) => occurrences), ...labeled(({ undated }) => undated)]),
       outside: once(labeled(({ outside }) => outside)),
-      notOwed: once(both.flatMap((one) => one.notOwed)),
+      notOwed: once(labeled(({ notOwed }) => notOwed)),
       removed: both.flatMap((one) => one.removed),
       withdrawn: once(both.flatMap((one) => one.withdrawn ?? [])),
       untold:
@@ -638,7 +638,7 @@ function ofDuty(view: DueView, id: string, key: string | null): ViewPart {
           : left.length > 0
             ? outsideOn(left)
             : none.length > 0
-              ? notOwedTold(none)
+              ? together(notOwedTold(none), undoneSaid(none[0]?.undone, null))
               : went !== undefined
                 ? wentDate(went)
                 : // One withdrawn before its day has none, and the page says above that it was.

@@ -31,11 +31,16 @@ const WORK = yes({
 test("a question concluded since it was asked in the project can be drawn on and says so, and a list that was cut says that", () => {
   const concluded = { question: "INQ-2", words: "Since when?", state: "concluded", origin: { from: "member" }, at: AT };
   const DRAWN = { question: "INQ-2", words: "Since when?", state: "open" };
-  const shown = (next: string | null, drawnOn: readonly object[], position = "joined") => {
+  const shown = (
+    next: string | null,
+    drawnOn: readonly object[],
+    position = "joined",
+    drawnNext: string | null = null,
+  ) => {
     const { acts, says } = drawn(project, {
       subject: PROJECT,
       readings: {
-        ...{ standing: standing(position), work: WORK, drawn: yes(page(drawnOn)) },
+        ...{ standing: standing(position), work: WORK, drawn: yes(page(drawnOn, drawnNext)) },
         askedHere: yes(page([concluded], next)),
       },
     });
@@ -44,14 +49,17 @@ test("a question concluded since it was asked in the project can be drawn on and
       says(codeWord("inquiry", "concluded")),
       acts.includes("draw_on_question"),
       says("screen.project.asked-here-more"),
+      says("screen.project.asked-here-drawn"),
     ];
   };
-  assert.deepEqual(shown(null, []), [true, true, true, false]);
-  assert.deepEqual(shown(null, [DRAWN]), [false, false, false, false]);
+  assert.deepEqual(shown(null, []), [true, true, true, false, false]);
+  assert.deepEqual(shown(null, [DRAWN]), [false, false, false, false, false]);
   // Nothing of what was read is left to show, and more was asked.
-  assert.deepEqual(shown("INQ-2", [DRAWN]), [false, false, false, true]);
+  assert.deepEqual(shown("INQ-2", [DRAWN]), [false, false, false, true, false]);
   // Whoever hasn't joined an open project reads it, and can't draw on it.
-  assert.deepEqual(shown(null, [], "uninvited"), [true, true, false, false]);
+  assert.deepEqual(shown(null, [], "uninvited"), [true, true, false, false, false]);
+  // More is drawn on than was read, so one listed may be too.
+  assert.deepEqual(shown(null, [], "joined", "STANCE-9"), [true, true, true, false, true]);
 });
 
 // canon:b2hfhj — There is one entity per person across every role and every source

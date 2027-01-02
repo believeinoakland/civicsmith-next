@@ -32,14 +32,14 @@ const IN_FORCE = { answer: "in_force", reason: { knownThrough: "NRF-1" }, versio
 const day = (value: string, precision = "day") => ({ value, precision, zone: "America/Los_Angeles" });
 
 // canon:43wr4h — How this date was worked out
-test("the rule behind a time is asked of the day that sets it off, of the first and last where it may be several, and of today where there is none", () => {
-  const asked = (when: object | null, due: object, source: string = "norm") => {
+test("the rule behind a time is asked of the day that sets it off, of the first and last where it may be several, and of today where there is none, where nothing was owed too", () => {
+  const asked = (when: object | null, due: object, source = "norm", isOwed = true) => {
     const args = { obligation: "DUT-1", asOf: "2026-12-30T12:01:00Z", from: null, to: null };
     const force = source === "norm" ? { source, answer: IN_FORCE } : { source, heldAs: source };
     const one = { key: "OCC-1", trigger: { when }, due, match: null, derivation: { sourceInForce: force } };
-    const duty = inTurn(askTimes(args, "OCC-1"), { ...NONE, occurrences: [one] }).find(
-      ({ request }) => request.op === "read_obligation",
-    );
+    const off = { key: one.key, trigger: one.trigger, match: null, sourceInForce: force };
+    const times = isOwed ? { ...NONE, occurrences: [one] } : { ...NONE, notOwed: [off] };
+    const duty = inTurn(askTimes(args, "OCC-1"), times).find(({ request }) => request.op === "read_obligation");
     return inTurn(duty, { fields: { source: LAW } }).map(({ request }) => [request.op, request.args]);
   };
   const on = (...dates: readonly string[]) =>
@@ -54,10 +54,17 @@ test("the rule behind a time is asked of the day that sets it off, of the first 
   assert.deepEqual(asked(trigger, either("2026-03-07", "2026-03-09")), on("2026-03-07", "2026-03-09"));
   // A month's last day, as the calendar has it.
   assert.deepEqual(asked(day("2026-02", "edtf"), later), on("2026-02-01", "2026-02-28"));
+  // With no end known, the last day that there is, and with no day readable that alone.
+  const open = day("2026-03-10/..", "edtf");
+  assert.deepEqual(asked(open, { undetermined: "rule_unknown" }), on("2026-03-10", "9999-12-31"));
+  assert.deepEqual(asked(open, later), on("2026-03-10", "2026-03-31"));
+  assert.deepEqual(asked(day("../2026-03-10", "edtf"), later), on("2026-03-10"));
+  assert.deepEqual(asked(day("no day", "edtf"), { undetermined: "rule_unknown" }), on("9999-12-31"));
   // As of the read, as the answer that the op then gives.
   assert.deepEqual(asked(null, later), on("2026-12-30"));
   // Practice holds no such answer.
   assert.deepEqual(asked(trigger, later, "practice"), []);
+  assert.deepEqual(asked(trigger, later, "norm", false), on("2026-03-10"));
 });
 
 // canon:c8rw4e — The member corrects a wrong match going forward, with notice
@@ -107,6 +114,20 @@ test("one time of a duty tells once of each event against a rule behind it that 
   assert.deepEqual(told(yes([refused])), [0, 0, 1]);
   assert.deepEqual(told(yes([yes(force("EVT-2")), { is: "unreached" }])), [1, 1, 1]);
   assert.deepEqual(told(null), [0, 0, 0]);
+  // Of a day on which nothing was owed.
+  const off = { ...one, sourceInForce: one.derivation.sourceInForce };
+  const draw = (view: Parameters<typeof dueDate.draw>[0]) =>
+    dueDate.draw({ ...view, address: { ...view.address, within: "OCC-1" } });
+  const { says } = shown({ memory: dueDate.memory, draw }, "DUT-1", {
+    facts: yes({ items: [], next: null, removed: [], read: { sources: 1, refused: [] } }),
+    duty: yes({ given, names: NAMES }),
+    beside: yes({ given, more: { ahead: yes({ ahead: NONE }) } }),
+    occurrences: yes({ ...NONE, notOwed: [off], undone: each(force("EVT-2")) }),
+  });
+  assert.deepEqual(
+    ["not-owed", "undone-withdrawn", "withdrawn-on"].map((key) => says(`screen.due-date.${key}`)),
+    [1, 1, 1],
+  );
 });
 
 // ---- two of one name ----

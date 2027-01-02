@@ -4396,6 +4396,13 @@ test("a table of acts says what it is of and what it leaves out before any act, 
   // It is made anew by the same asking, for the same project.
   const again = { powers: ["DUT-1"], office: "ENT-2", from: "2025-01-01", to: null, classBy: null, focus: "PROJ-1" };
   assert.deepEqual(act(OPS.freezeUses)?.args({}), again);
+  // And for none by whoever hasn't joined that one, which is said.
+  const outside = actsPage({}, {}, { projects: yes([]) });
+  assert.deepEqual(outside.act(OPS.freezeUses)?.args({}), { ...again, focus: null });
+  assert.deepEqual(
+    [keys, outside.keys].map((all) => all.includes("screen.calculation.acts-again-not-joined")),
+    [false, true],
+  );
   const { of: _, powers: __, unlinked: ___, office: ____, ...days } = USES;
   const duty = { frozen: { ...days, of: "occurrences", obligation: "DUT-9", outside: 0 } };
   const listed = drawn(calculation, { readings: { tables: yes({ given: page(actsTable(duty)), more: {} }) } }).keys;

@@ -137,24 +137,21 @@ export type Times = Occurrences & {
 /** The days on which a time's rule is asked what counts no more: the one that sets it off, as `Occurrence` has it, its
  *  trigger's or its due day where that comes first; the first and the last where it may be any of several, since what
  *  reversed a vote bears on every day from its own; and the day of the read where the trigger has none, as of which the
- *  answer shown stands then too. An end that is open or unknown is no day. */
+ *  answer shown stands then too. Where it may be any later day, or isn't known, the last day that there is, as the answer
+ *  shown is asked of then; no first day is asked of where none is known. */
 // canon:84kats — An imprecise date is held as a band, graded, and never guessed
 export function setOffOn(
-  { trigger: { when }, due }: Pick<Occurrence, "trigger" | "due">,
+  { trigger: { when }, due }: Pick<Occurrence, "trigger"> & Partial<Pick<Occurrence, "due">>,
   asOf: string,
 ): readonly string[] {
   if (when === null) return [asOf.slice(0, 10)];
-  const dates = !("due" in due) ? [] : "candidates" in due.due ? due.due.candidates : [due.due];
-  const on = daysOf(when.value);
-  const by = dates.flatMap(({ value }) => {
-    const days = daysOf(value);
-    return days === null ? [] : [days];
-  });
-  if (on === null || by.length < dates.length) return [];
+  const dates = due === undefined || !("due" in due) ? [] : "candidates" in due.due ? due.due.candidates : [due.due];
+  const spanOf = (value: string) => daysOf(value) ?? (["", "9999"] as const);
+  const [on, by] = [spanOf(when.value), dates.map(({ value }) => spanOf(value))];
   const [first = ""] = [on, ...by].map(([from]) => from).sort();
   const dueBy = by.map(([, to]) => to).sort();
   const [last = ""] = [on[1], ...dueBy.slice(-1)].sort();
-  return [...new Set([first, realDay(last)])].filter((day) => day !== "" && day !== "9999");
+  return [...new Set([first, last === "9999" ? "9999-12-31" : realDay(last)])].filter((day) => day !== "");
 }
 /** What the rule behind a time answers of each of those days, with what counts no more: nothing else tells that of a duty.
  *  None where it rests on no rule. */
@@ -190,7 +187,11 @@ export const askTimes = (
       const ids = amounts(times);
       const all = [...times.occurrences, ...times.undated];
       const one = all.find(({ key }) => key === shown);
-      const days = one !== undefined && "answer" in one.derivation.sourceInForce ? setOffOn(one, args.asOf) : [];
+      // Of one that set nothing off too, since a later event may count no more by which the rule would have stood.
+      const off = times.notOwed.find(({ key }) => key === shown);
+      const force = one?.derivation.sourceInForce ?? off?.sourceInForce;
+      const set = one ?? off;
+      const days = set !== undefined && force !== undefined && "answer" in force ? setOffOn(set, args.asOf) : [];
       const event = one?.match?.event ?? one?.matchTakenBack?.match.event ?? null;
       return {
         ...(ids.length > 0 && {
