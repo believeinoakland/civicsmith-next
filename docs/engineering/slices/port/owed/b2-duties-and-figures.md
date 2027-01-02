@@ -4,14 +4,12 @@ Landing B2 (item 1429).
 
 ## Owes
 
-- `ui/subjects`, `edge/words`: the page of a proceeding doesn't offer "a kind that isn't listed" yet (`ngrrada4w`, 2-15).
 - `app/plane`: what the looks of the parts `check` and `ask` tell an AI stand just under the three quarters of the room that are to hold them (74.6 and 73.5 hundredths; 77 before this landing), so a look added to either has to take its room from another.
 - `substrate/obligations`: two readers of a recorded change whom a tie or "these are one figure", made before one of them could read a table, alone tells apart (`n47rpg6gh`, 1 to 3).
 
 ## Must act
 
-- `substrate/judgments` `KIND_NOT_LISTED`, `ProceedingFacet`, `ProceedingKindUnknown` -> `ui/subjects`: the form of a proceeding offers it as one entry more, also where the places list no kinds, keeps it in a correction, and the page says it in words; until then no screen records it.
-- `substrate/judgments` `KIND_NOT_LISTED` -> `edge/words`: with that page, the words of the entry, and the second sentence of `proceeding_kind_unknown`, which is untrue before the page offers the choice.
+- `substrate/judgments` `KIND_NOT_LISTED`, `ProceedingFacet`, `ProceedingKindUnknown` -> none: `ui/subjects` offers, keeps and tells it, here, with its words in `edge/words` and the second sentence of `proceeding_kind_unknown`.
 - `kernel/provenance` `recordReceipt` -> none: its comment alone (`nbazc03t2`, `nms45spe3`).
 - `substrate/money` `AdoptedBinding` -> none: `at` is since when the call could read the table's rows, where it was when the binding was adopted. `substrate/datasets` gives it, here; nobody read it before.
 - `substrate/money` `factSeenSince` -> none: new. `substrate/obligations` asks it, here.

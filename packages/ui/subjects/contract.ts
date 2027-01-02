@@ -46,7 +46,7 @@ export const timeline: AnyScreen = defineScreen(timelineImpl);
  *  duty falls due, and `/app/due-date/<obligation>` lists each; `/app/due-date`, or `/app/due-date/<event>` with the
  *  event it is counted from, works one out as the member asks, and records nothing. A member says there which event
  *  met a duty, of which it says who said so, when and why, and withdraws a duty; whether it was in time is worked out,
- *  and nobody is asked. It lists the holidays, hours and zones that a live due date is counted on and somebody has to
+ *  and nobody is asked. Of a duty that an event sets off they make a table there of the acts of the days they name. It lists the holidays, hours and zones that a live due date is counted on and somebody has to
  *  confirm. Of one time it tells each event against a rule behind the duty that counts no more, all that the reader could see
  *  of it having been withdrawn. It opens what a view names as an `obligation`. */
 // canon:43wr4h — How this date was worked out
@@ -64,7 +64,8 @@ export const dueDate: AnyScreen = defineScreen(dueDateImpl);
 export const power: AnyScreen = defineScreen(powerImpl);
 
 /** A court case or another proceeding, at `/app/proceeding/<id>`, the id being that of an entity of the kind
- *  `proceeding`: its court, number and neutral label, which are entered there where they aren't yet; its parties by role;
+ *  `proceeding`: its court, number, kind and neutral label, which are entered there where they aren't yet, a kind that the
+ *  team's places don't list as just that; its parties by role;
  *  the registers followed for it; its dates beside what the team did; its decisions; and what these, or a report,
  *  require of whom by when. `/app/proceeding` lists every one entered, and enters another. */
 // canon:ss9p66 — Proceeding
@@ -105,7 +106,9 @@ export const standard: AnyScreen = defineScreen(standardImpl);
  *  is or changed, or to set aside, and at the foot what was set aside, for them to take up all the same. It opens what a
  *  view names as a `calculation`. The page of a table of what an office did says what it is of and what it leaves out and
  *  offers no sample of its acts, and there the member compares its acts; a comparison shows which acts count and which don't, and why,
- *  before what it came to. What is worked out from a trail, a comparison or another calculation of a project is made in that
+ *  before what it came to. That of a table of the acts that one duty covers says how the duty stood to each, as its maker
+ *  could see it at the minute that it names, offers to make it again as of now, and has no comparison; of a prohibition's it
+ *  says only what it is. What is worked out from a trail, a comparison or another calculation of a project is made in that
  *  project by whoever has joined it, and in none by anybody else; and who will read a calculation is said before it is made. */
 // canon:x6e7zq — Calculation
 export const calculation: AnyScreen = defineScreen(calculationImpl);

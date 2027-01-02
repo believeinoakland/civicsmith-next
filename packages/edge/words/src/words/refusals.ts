@@ -3399,7 +3399,7 @@ export const REFUSALS = {
   proceeding_held: ["This proceeding has already been entered.", "Correct what is there."],
   proceeding_kind_unknown: [
     "The places your team works in name no such kind of proceeding, or they disagree on it.",
-    "Choose one from the list.",
+    "Choose one from the list, or say that it is of no kind that your places list.",
   ],
   treatment_path_refused: [
     "The part of the earlier decision is needed when it was changed, and only then.",

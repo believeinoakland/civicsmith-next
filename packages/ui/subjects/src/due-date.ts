@@ -2,6 +2,7 @@
 // a member works out here, from a rule of their places, a day that a document states, an event it comes before or their own.
 
 import { codeWord } from "@civicsmith/edge-words";
+import type { ProjectStanding } from "@civicsmith/kernel-authority";
 import type { SearchAnswer } from "@civicsmith/slice-find";
 import type { DueAsk, DueProposed } from "@civicsmith/substrate-calendar";
 import type { CitedPassage, Page } from "@civicsmith/substrate-entities";
@@ -49,6 +50,7 @@ import {
   written,
 } from "@civicsmith/ui-shell";
 import { chooseSource, type Looking, lookForSource, NOWHERE, type Source } from "./choosing.ts";
+import { NO_TABLING, type TablingMemory, tablingActs } from "./due-acts.ts";
 import { type FactsRead, toConfirm } from "./due-facts.ts";
 import {
   askLimits,
@@ -152,7 +154,8 @@ type Sets = "rule" | Stated | "dependency" | "window";
 type Quoted = { readonly status: string; readonly whole: string; readonly number: number };
 type Memory = Quoting &
   LimitsMemory &
-  MeetingMemory & {
+  MeetingMemory &
+  TablingMemory & {
     /** Whether the form for quoting what an office reported of the duty stands open. */
     readonly isQuoting: boolean;
     /** The quotation last taken back, whose act stays drawn with its receipt. */
@@ -194,6 +197,8 @@ type Reads = PlacesRead &
     /** What happened among which is what met the duty, while a member says so. */
     readonly happened?: Named<Page<Event>>;
     readonly source?: SearchAnswer;
+    /** The member's projects, while a table of a duty's acts is asked for. */
+    readonly projects?: readonly ProjectStanding[];
     /** What is read for quoting an office's answer; the statuses for the row of one taken back too. */
     readonly statuses?: StatusesRead;
     readonly reported?: SearchAnswer;
@@ -248,7 +253,7 @@ function dayStated({ due, trigger }: Obligation["fields"]): string | null {
   return date === null ? null : (/^\d{4}-\d{2}-\d{2}(?=T|$)/.exec(date.value)?.[0] ?? null);
 }
 /** No form open: one stands open at a time, so opening any closes the others. */
-const ALL_SHUT = { ...NONE_QUOTED, ...NO_LIMITS, ...NO_MEETING, isQuoting: false } as const;
+const ALL_SHUT = { ...NONE_QUOTED, ...NO_LIMITS, ...NO_MEETING, ...NO_TABLING, isQuoting: false } as const;
 /** How far ahead a duty's times are looked for. The day of one that falls due on a day it names is found however far. */
 const YEARS = 2;
 /** The days in which the times still to come are looked for: those of the date that starts it, where one does. */
@@ -490,7 +495,10 @@ function occurrence(view: DueView, one: Shown, duty: Named<Obligation>, removed:
     metBy(one),
     takingMatchBack(view, given, one, windows),
     sayingWhatMet(
-      { ...view, remember: (some) => view.remember({ ...NONE_QUOTED, ...NO_LIMITS, isQuoting: false, ...some }) },
+      {
+        ...view,
+        remember: (some) => view.remember({ ...NONE_QUOTED, ...NO_LIMITS, ...NO_TABLING, isQuoting: false, ...some }),
+      },
       duty,
       one,
       windows,
@@ -1021,6 +1029,8 @@ export const dueDate: Screen<Reads, Memory> = {
     numbers: {},
     ...NO_LIMITS,
     ...NO_MEETING,
+    ...NO_TABLING,
+    tabled: 0,
     metMade: 0,
     again: 0,
     limitMade: 0,
@@ -1047,6 +1057,7 @@ export const dueDate: Screen<Reads, Memory> = {
       ...(asked !== null && { worked: look(OPS.proposeDeadline, { ask: asked }) }),
       ...(source.words !== "" && source.chosen === null && { source: lookForSource(source.words) }),
       ...askLimits(memory),
+      ...(memory.isTabling && { projects: look(OPS.ownProjects, {}) }),
       facts: look(OPS.factsDue, { after: null, limit: FACTS }),
     };
   },
@@ -1093,7 +1104,8 @@ export const dueDate: Screen<Reads, Memory> = {
                     // One form stands open at a time, so opening this one closes the other.
                     {
                       ...view,
-                      remember: (some) => view.remember({ ...NONE_QUOTED, isQuoting: false, ...NO_MEETING, ...some }),
+                      remember: (some) =>
+                        view.remember({ ...NONE_QUOTED, isQuoting: false, ...NO_MEETING, ...NO_TABLING, ...some }),
                     },
                     held.given,
                     (limit) => limitOf(view, limit),
@@ -1104,7 +1116,15 @@ export const dueDate: Screen<Reads, Memory> = {
                     note("screen.due-date.power"),
                     layout("links", link(powerAt(subject), withIcon("standard", said("screen.due-date.to-power")))),
                   )
-                : together(standsBy(), ofDuty(view, subject, within)),
+                : together(
+                    standsBy(),
+                    ofDuty(view, subject, within),
+                    held === null || within !== null
+                      ? null
+                      : tablingActs(view, held.given, (isTabling) =>
+                          view.remember({ ...ALL_SHUT, isTabling, tabled: view.memory.tabled + 1 }),
+                        ),
+                  ),
               held !== null
                 ? isPower
                   ? null

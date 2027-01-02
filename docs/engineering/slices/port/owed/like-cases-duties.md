@@ -19,7 +19,7 @@ Drawn by Port B #14, 29 December 2026, on units 5a and 5b as built (`claude/sm-b
 1. **What met it, and withdrawing** (`n6fm377m1`; `ui/subjects`, `edge/words`). Built, item 1242.
 2. **A rule's own number of days** (`nzsa10zvv`; `found/civil-time`, `substrate/calendar`, `substrate/obligation-forms`, `substrate/obligations`), taking back a match (`matchOccurrence`, `n2j97jjcy`), and what a duty still asks once it is withdrawn, which 3 needs. Built, item 1248.
 3. **Entering a duty,** on the page of an office or a body, with the list of what it owes. Built, item 1253. Unit 9b counts by such a duty.
-4. **The reason given, the table of a duty's acts, its measures.** After 5c, whose gate they need.
+4. **The reason given, the table of a duty's acts, its measures.** After 5c, whose gate they need. Built: the table, made from the duty's page and read on Calculation, with the reason given beneath each act where one is held. Left (`nk11dd1v5`): saying what an office's reason was, what makes two acts alike and those that ended otherwise, a class, and for how many acts a match is held and for how many none (`af60xm`).
 
 ## Rules of these pages
 
