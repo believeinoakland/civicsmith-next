@@ -584,8 +584,15 @@ export type AnswerFromRecord = Part & {
   }[];
   /** Of sentences that answer, those without which they would be taken for something else, the one that they changed among them. One
    *  of `needs` may answer itself, and is then in `parts` too. Of a first answer stands a heading on its line's page, as long as the line
-   *  answers, and all that a line needed which stands again only since it differs. */
-  readonly with: readonly { readonly lines: readonly number[]; readonly needs: readonly number[] }[];
+   *  answers, and all that a line needed which stands again only since it differs.
+   *  `replaced`: those of `needs` that, as the AI says, one of `lines` replaces wholly; it says nothing of when. None of them answers a
+   *  part. It falls where the program sees that it can't be so: by the papers' days, by words that only propose, or since the same words
+   *  stand in another paper too where nobody said so. */
+  readonly with: readonly {
+    readonly lines: readonly number[];
+    readonly needs: readonly number[];
+    readonly replaced: readonly number[];
+  }[];
   /** Groups of sentences in `parts` that give one thing differently: of those in one at least two can't both be right, and not each
    *  need differ from each other. One alone in its group gives a thing in two ways itself. None holds two that the program proved to
    *  say the same, in whatever way their figures and days are written: then the others stand by twos. That they differ is the AI's word. */
@@ -595,6 +602,13 @@ export type AnswerFromRecord = Part & {
    *  month, or one figure for two times. `null` where that isn't proved, also where a word, a name or a number may make the two of
    *  different things. It says that there are two, and never that only one can be right. */
   readonly differBy: readonly ("amount" | "day" | null)[];
+  /** Sentences that answer one part and give two amounts of money between them, one each, for the same unit, where the AI doesn't say
+   *  that they differ: those that give the one, and those that give the other. It says that there are two, and never that they clash:
+   *  both may be right. Each such pair stands once. */
+  readonly twoAmounts: readonly (readonly [readonly number[], readonly number[]])[];
+  /** Where sentences that answer one part stand under two or three numbers of contracts or cases, and no question names one: for each
+   *  number those that have it, or else whose papers' titles do. Empty otherwise. One that has none of them, or several, is in none. */
+  readonly heads: readonly { readonly number: string; readonly lines: readonly number[] }[];
   /** Sentences of the answer `before` that a whole second reply doesn't name again and that differ from none that it names, and so are no
    *  part of the answer: the AI named them before it had seen the other pages. They are in none of the lists above. */
   readonly namedAtFirst: readonly number[];
@@ -605,8 +619,14 @@ export type AnswerFromRecord = Part & {
   /** The days from one day to another, counted by the program: only where the question asks for a length of time, or whether something
    *  was in time, late, due or within a term, and is answered, whole or in part, nothing differs, the sentences have exactly these two
    *  days, and none stands under the number of another contract or case. With "some" it says nothing of what is left open, which may
-   *  be this count or another thing. */
-  readonly counted: { readonly from: string; readonly to: string; readonly days: number } | null;
+   *  be this count or another thing. None is made where one of `replaced` gives a day that no sentence that answers gives. `at`: the places of
+   *  the sentences that give the first of the two days, and of those that give the second. */
+  readonly counted: {
+    readonly from: string;
+    readonly to: string;
+    readonly days: number;
+    readonly at: readonly [readonly number[], readonly number[]];
+  } | null;
   /** Whether the question asks for what no number of pages settles, as "which", "every" and "the latest" do. */
   readonly mayBeMore: boolean;
 };

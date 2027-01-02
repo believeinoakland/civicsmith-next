@@ -105,7 +105,8 @@ function countedOf(
   ].sort();
   if (from === undefined || to === undefined || others.length > 0) return null;
   if (sentences.some(({ line }) => hasUnreadDay(line))) return null;
-  return areOfOne(sentences) ? { from, to, days: (Date.parse(to) - Date.parse(from)) / 86_400_000 } : null;
+  const at = [[], []] as const;
+  return areOfOne(sentences) ? { from, to, days: (Date.parse(to) - Date.parse(from)) / 86_400_000, at } : null;
 }
 /** The groups of sentences that differ, each once, and none that stands whole in a longer one; but of one sentence that differs from
  *  itself that is told, whatever else it differs from. */
@@ -391,8 +392,9 @@ export function answerFromRecord(
       parts: both.parts.map((one) => ({ ...one, lines: placesOf(one.lines) })),
       with: both.with.flatMap(({ lines: some, needs }) => {
         const [own, theirs] = [placesOf(some), placesOf(needs.filter((need) => !some.includes(need)))];
-        return own.length === 0 || theirs.length === 0 ? [] : [{ lines: own, needs: theirs }];
+        return own.length === 0 || theirs.length === 0 ? [] : [{ lines: own, needs: theirs, replaced: [] }];
       }),
+      ...{ twoAmounts: [], heads: [] },
       namedAtFirst: atFirst.map((_, n) => of.length + n),
       notAnswered: answers === "some" ? [...new Set(open.flatMap(({ asked }) => asked?.split(" ... ") ?? []))] : [],
       isOpenUntold: answers === "some" && open.some(({ asked }) => asked === null),

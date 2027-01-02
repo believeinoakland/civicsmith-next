@@ -189,7 +189,16 @@ export type SuggestedWhy = "composed" | "in_confidence" | "varied_spent";
  *    folded, with their number told. `first`: the places of sentences that an AI named before it had seen all the
  *    pages, and not again after it: they are no part of the answer, stand in `differ` and `with` nowhere, and are shown last, folded.
  *    An answer that an older release kept has neither.
- *  - `counted`: days that the program counted between two that the sentences give. `mayBeMore`: the question asks for
+ *  - `replaced`: sentences that, as the AI says, another here replaces wholly: each at `at`, which stands in `needs` of the first of
+ *    `by`. With one place in `by` that one replaces it, with several at least one of them does, and nobody knows which. It is the AI's
+ *    word, says nothing of when, and is never shown without all of `by`. One may stand here twice, each time with other sentences.
+ *  - `parts`: what the question asks for, as an AI told it apart: the question's words, `null` where they aren't known; the places of
+ *    the sentences that answer it; and whether the AI calls it whole. Missing where `answers` is `null`, and in an older answer.
+ *  - `twoAmounts`: two lists of places for each: the sentences that give the one amount, and those that give the other, for one part.
+ *    No clash is said. `heads`: the numbers of contracts or cases under which the sentences stand apart, each with its places. Where
+ *    there are any there are two or three, and a sentence that stands under none, or under several, is in none.
+ *  - `counted`: days that the program counted between two that the sentences give. `at`: the places of those that give the first day,
+ *    and of those that give the second. `mayBeMore`: the question asks for
  *    what no number of pages settles, as "which" and "the latest" do.
  *  - `days`: of the papers of these sentences, each with the one day that the record gives for it, as the AI was told it, by
  *    the kind of date that gives it: a meeting's is none of the paper's own. Of one that isn't among them nothing says why.
@@ -216,13 +225,26 @@ export type AnswerSearched = {
   readonly differBy?: readonly ("amount" | "day" | null)[];
   readonly with?: readonly { readonly at: number; readonly needs: readonly number[] }[];
   readonly first?: readonly number[];
+  readonly replaced?: readonly { readonly at: number; readonly by: readonly number[] }[];
+  readonly parts?: readonly {
+    readonly asked: string | null;
+    readonly lines: readonly number[];
+    readonly isWhole: boolean;
+  }[];
+  readonly twoAmounts?: readonly (readonly [readonly number[], readonly number[]])[];
+  readonly heads?: readonly { readonly number: string; readonly at: readonly number[] }[];
   readonly isOpenUntold?: boolean;
   readonly notes: readonly (
     | { readonly at: number; readonly why: "asks" | "table_row" | "around" }
     | { readonly at: number; readonly why: "with_next"; readonly ends: number }
     | { readonly at: number; readonly why: "next_shown"; readonly next: number }
   )[];
-  readonly counted: { readonly from: string; readonly to: string; readonly days: number } | null;
+  readonly counted: {
+    readonly from: string;
+    readonly to: string;
+    readonly days: number;
+    readonly at?: readonly [readonly number[], readonly number[]];
+  } | null;
   readonly mayBeMore: boolean;
   readonly days: readonly { readonly document: Id<string>; readonly kind: DatedFactKind; readonly day: string }[];
   readonly withoutDay: number | null;
@@ -244,6 +266,12 @@ export type AnswerSearched = {
     readonly isAllSearchable: boolean;
   };
 };
+/** What is left of it for whoever may see no more all that the run read, since each number would tell of the rest: of the sentences
+ *  that are left, at their places among these, the notes, which is to be read with which, which another here replaces, and which were
+ *  named at first alone. A sentence said to be replaced goes with any of those that may have replaced it, unless another entry for it is
+ *  whole; and what stood only beneath sentences that went goes with them, so that nothing passes for an answer that was none. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export type SearchedLeft = { readonly withheld: true } & Pick<AnswerSearched, "notes" | "with" | "first" | "replaced">;
 
 /** What a run came to, after the check. A sentence that failed it is left out, never reworded, and `withheld` says why,
  *  once for each. An answer with none left says that it could not be established. The one question back, and the words
@@ -259,10 +287,9 @@ export type AnswerSearched = {
  *    Civicsmith itself states, as each reads then, to a reader who may see it.
  *    `searched` stands only where the sentences are the papers' own, whole, named by an AI that wrote none: by it
  *    `resultWithout` knows that nothing but where they stand is to be judged. Each rests on every paper and page that has its
- *    words, and stands as long as one of these may be read; the others aren't named. `withheld` is what is left of it for whoever
- *    may see no more all that the run read, since each number would tell of the rest: the notes alone, of the sentences that
- *    are left, at their places among these. Each is made of its own sentence's pages, is true of each, and tells of nothing else: one whose next
- *    line went has `around` in place of `next_shown`.
+ *    words, and stands as long as one of these may be read; the others aren't named. `SearchedLeft` is what is left of it for whoever
+ *    may see no more all that the run read. Each note is made of its own sentence's pages, is true of each, and tells of nothing else: one
+ *    whose next line went has `around` in place of `next_shown`.
  *  - `draft`: for a field, in one framing or more, with the mark to keep beside the words when a member saves them.
  *  - `note`: beside a document, on a question.
  *  - `interview`: the next question to ask, in the AI's words, `null` where they were withheld, and it is then asked in
@@ -287,7 +314,7 @@ export type RunResult = {
       readonly offers: readonly { readonly act: OpName; readonly on: ItemRef | null }[];
       readonly legal: boolean;
       readonly determinations: readonly Id<string>[];
-      readonly searched?: AnswerSearched | { readonly withheld: true; readonly notes: AnswerSearched["notes"] };
+      readonly searched?: AnswerSearched | SearchedLeft;
     }
   | {
       readonly is: "draft";

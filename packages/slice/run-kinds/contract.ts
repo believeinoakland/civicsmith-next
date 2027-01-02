@@ -229,7 +229,8 @@ export type RunOver = RunContext;
  *  many are.
  *
  *  `quotes`: the papers' words that an answer of the assistant's rested on, each with its document. They only say where to look: a run
- *  that is asked as a job searches them anew, and no AI is told of one that it doesn't find there. */
+ *  that is asked as a job searches them anew, and no AI is told of one that it doesn't find there. An empty list says that the papers were
+ *  asked and that no sentence of theirs stands as its answer. */
 // canon:7z23py — Transcripts are internal notes, never in the record
 // canon:hjk254 — The assistant never reads material under a keep-away limit
 // canon:4d7cme — A run names its context: a question, a project, or the team's record alone

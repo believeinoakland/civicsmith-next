@@ -121,7 +121,7 @@ const ofNow = (came: AnswerFromRecord): AnswerFromRecord =>
     ? {
         ...came,
         parts: [{ asked: null, lines: [...came.sentences.keys()], isWhole: came.answers === "all" }],
-        ...{ with: [], namedAtFirst: [], isOpenUntold: false },
+        ...{ with: [], twoAmounts: [], heads: [], namedAtFirst: [], isOpenUntold: false },
       }
     : came;
 /** The question to the papers of a run, made anew from what it keeps, which is the same each time. */

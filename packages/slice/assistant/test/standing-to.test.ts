@@ -27,7 +27,7 @@ const answeredBy = (...lines: readonly number[]) => [{ asked: null, lines, isWho
 test("one named at first that may change what another says is read with that one, and one that stands twice has its heading twice", () => {
   const { notes, standing } = asShown([at("a", SOLD), at("c", LEASED), at("a", BACK)], PAPERS, judges);
   assert.deepEqual(notes, [{ at: 0, why: "next_shown", next: 2 }]);
-  const beneath = [{ lines: [0], needs: [1] }];
+  const beneath = [{ lines: [0], needs: [1], replaced: [] }];
   assert.deepEqual(standing({ parts: answeredBy(0), with: beneath, namedAtFirst: [2] }), {
     ...{ with: [{ at: 0, needs: [1, 2] }], first: [] },
   });
