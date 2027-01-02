@@ -16,7 +16,17 @@ import { saidBefore, type Turn } from "../../packages/ui/ai/src/conversation.ts"
 import type { Way } from "./draw.ts";
 
 export type File = { readonly title: string; readonly bytes: Uint8Array };
-export type Put = { readonly question: string; readonly n: number; readonly told: string; readonly asked: string };
+export type Put = { readonly question: string; readonly n: number; readonly told: string; readonly asked: string } & {
+  /** The effort that the product states in the AI's settings, `null` where it states none, and the most tokens that it lets be written. */
+  readonly effort: string | null;
+  readonly room: number;
+};
+/** Where a list of AIs states an effort, in the fields that `withLessEffort` of `fleet/agent` knows. */
+function effortIn(settings: unknown): string | null {
+  const { output_config, reasoning, reasoning_effort } = (settings ?? {}) as { readonly [name: string]: unknown };
+  const within = [output_config, reasoning].map((one) => (one as { readonly effort?: unknown } | null | undefined)?.effort);
+  return ([...within, reasoning_effort].find((one) => typeof one === "string") as string | undefined) ?? null;
+}
 export type Said = {
   readonly text: string;
   readonly cut: boolean;
@@ -124,18 +134,14 @@ export class Cases extends DurableObject<Env> {
     const wentWith = (went: Omit<Went, "way">, way: Way = "exchange") => ({ run: String(run), went: { ...went, way } });
     let did: Parameters<typeof desk.next>[1] = null;
     let calls = 0;
-    let askedOf: string | null = null;
     for (;;) {
       const order = await desk.next(held(run), did);
       if ("halt" in order) break;
       const { step, told, asked, tools, answer, soFar, part: _part, name: _name, ai, ...more } = order;
-      // A reply that was cut may be asked for in another way, as with more room or a lower effort. This sender asks in one way alone: so
-      // it stops there, where the trial would else ask otherwise than the product.
-      askedOf ??= JSON.stringify(ai);
-      const others = [...Object.keys(more), ...(askedOf === JSON.stringify(ai) ? [] : ["ai"])];
-      if (others.length > 0) {
+      // Else the trial would ask otherwise than the product.
+      if (Object.keys(more).length > 0) {
         await w.done("ann", stopRun, { run });
-        const stopped = `the product asks in a way that this sender doesn't know: ${others.join(", ")}`;
+        const stopped = `the product asks in a way that this sender doesn't know: ${Object.keys(more).join(", ")}`;
         return wentWith({ calls, stopped, end: null, shown: null });
       }
       if (typeof asked !== "string" || tools.length > 0 || answer !== null || soFar.length > 0) {
@@ -145,9 +151,10 @@ export class Cases extends DurableObject<Env> {
       const n = calls + 1;
       const name = `${id}-${n}`;
       const sends = new TextEncoder().encode(told + asked).length;
-      if ("halt" in (await desk.leave(held(run), { id: name, step, sends }))) break;
+      const leave = await desk.leave(held(run), { id: name, step, sends });
+      if ("halt" in leave) break;
       calls = n;
-      const put: Put = { question: id, n, told, asked };
+      const put: Put = { question: id, n, told, asked, effort: effortIn(ai.adapter.settings), room: leave.mostWritten };
       const came = await this.env.SENDER.fetch("http://sender/", { method: "POST", body: JSON.stringify(put) });
       if (!came.ok) {
         // Else it stays open, and a member may have only so many open at once. Begun again it is another run, with the same replies.
@@ -155,7 +162,9 @@ export class Cases extends DurableObject<Env> {
         return wentWith({ calls: n - 1, stopped: await came.text(), end: null, shown: null });
       }
       const said = (await came.json()) as Said;
-      if ("halt" in (await desk.told(held(run), step, call(name, { input: said.input, output: said.output })))) break;
+      const callTold = call(name, { input: said.input, output: said.output });
+      const ended = said.cut ? "cut_short" : "answered";
+      if ("halt" in (await desk.told(held(run), step, { ...callTold, ended }))) break;
       did = { step, answer: said.text, cut: said.cut };
     }
     const { end, work } = kept(run);

@@ -111,7 +111,12 @@ function shownIn(result: RunResult | null, lines: ReadonlySet<string>): Shown | 
   const isFirst = new Set(first);
   // By their places in the result, and then those of the answer alone.
   const placed = pieces.map(([one = ""]) => one);
-  const named = placed.filter((_, at) => !isFirst.has(at));
+  // In the order of the screen (`asRead` of `ui/ai`): each that answers, with those behind it that stand beneath it.
+  const isNeeded = new Set(needing.flatMap((one) => one.needs));
+  const answering = [...placed.keys()].filter((at) => !isNeeded.has(at) && !isFirst.has(at));
+  const needsOf = (at: number): readonly number[] => needing.flatMap((one) => (one.at === at ? one.needs : []));
+  const order = [...new Set([...answering.flatMap((at) => [at, ...needsOf(at)]), ...isNeeded])].filter((at) => !isFirst.has(at));
+  const named = order.map((at) => placed[at] ?? "");
   const linesAt = (places: readonly number[]): readonly string[] => places.map((at) => placed[at] ?? "");
   return {
     answer: {

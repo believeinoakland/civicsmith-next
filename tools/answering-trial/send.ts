@@ -186,11 +186,11 @@ let inRow = 0;
 async function replyTo(put: Put): Promise<Said | string> {
   if (put.question.endsWith(FORMER)) return fromSet(put);
   const name = `${put.question}-${put.n}`;
-  const key = sha(JSON.stringify([put.told, put.asked]));
+  const key = sha(JSON.stringify([put.told, put.asked, put.effort, put.room]));
   const before = ledger.get(name);
   if (before !== undefined && before.key !== key && before.sent > 0) {
     writeFileSync(join(kept, `${name}.now`), JSON.stringify(put, null, 1));
-    return "its message reads otherwise than the one that was asked";
+    return "its message, or the way it is to be asked, is another than the one that was asked";
   }
   if (before?.said) return before.said;
   if (before !== undefined && before.sent > 0 && !given.includes("--retry"))
@@ -300,7 +300,11 @@ async function over(name: string, papers: readonly Paper[]): Promise<Assistant> 
 // ---- the trial ----
 
 type Result = { readonly id: string; readonly kind: string; readonly form: string; readonly record: string } & Went &
-  Scored;
+  Scored & {
+    /** Each of its messages, with the effort that the product stated for it and its room, whether its reply was cut, and what Claude Code
+     *  took otherwise. */
+    readonly asking: readonly (Pick<Call, "n" | "effort" | "room"> & { readonly isCut: boolean; readonly otherwise: readonly string[] })[];
+  };
 const results: Result[] = [];
 async function asks({ id, asks, before, way }: Question, { stub, papers }: Assistant): Promise<void> {
   const went = await stub.answers(id, asks, before?.asks ?? null).catch(
@@ -314,14 +318,13 @@ async function asks({ id, asks, before, way }: Question, { stub, papers }: Assis
 }
 function judges(of: string, { went, papers }: Pick<Over, "went" | "papers">): void {
   const { id, kind, form, record, key, way } = questions.find((one) => one.id === of) as Question;
-  const messages = [...ledger.values()]
-    .filter((one) => one.question === id)
-    .sort((one, other) => one.n - other.n)
-    .map(({ asked, said }) => ({ asked, reply: said?.text ?? null }));
+  const calls = [...ledger.values()].filter((one) => one.question === id).sort((one, other) => one.n - other.n);
+  const messages = calls.map(({ asked, said }) => ({ asked, reply: said?.text ?? null }));
+  const asking = calls.map(({ n, effort, room, said, otherwise = [] }) => ({ n, effort, room, isCut: said?.cut === true, otherwise }));
   const paperOf = (document: string): string | null => papers[document] ?? null;
   const score =
     scoredByWay(way ?? "exchange", went.way) ?? scored(keyOf({ kind, key }), messages, went.shown as RunResult | null, paperOf);
-  results.push({ id, kind, form, record, ...went, ...score });
+  results.push({ id, kind, form, record, ...went, ...score, asking });
 }
 for (const { id, way } of questions) {
   const over = overAlready(id);
@@ -380,13 +383,17 @@ const besideIn = (of: Beside | null): readonly string[] =>
         ...(of.firstNeeded === null || of.firstNeeded.at === 1 ? [] : [`the first needed line is number ${of.firstNeeded.at} of ${of.firstNeeded.of}`]),
       ];
 const foldedIn = ({ last }: Pick<Scored, "last">): number => last.answer?.namedAtFirst?.length ?? 0;
-for (const { id, form, record, stopped, first, last, filler, apart, causes, isHanded, way, shown, beside } of results) {
+for (const { id, form, record, stopped, first, last, filler, apart, causes, isHanded, way, shown, beside, asking } of results) {
   const notes = [
     stopped ?? `first ${faultsOf(first)}; shown ${faultsOf(last)}`,
     ...causes.flatMap(({ fault, by }) => (stopped === null ? [`${fault} by the ${by.replace("_", " ")}`] : [])),
     ...(filler.length > 0 ? [`the product added ${filler.length} idle line(s), a lapse`] : []),
     ...(isHanded ? [] : ["a needed line was in no message"]),
     ...(apart.length > 0 ? [`${apart.length} line(s) set apart behind a named one`] : []),
+    ...asking.flatMap(({ n, effort, room, isCut, otherwise }) => [
+      ...(isCut ? [`reply ${n} was CUT, asked with the effort ${effort ?? `${EFFORT}, as none is stated`} and room for ${room} tokens`] : []),
+      ...otherwise.map((one) => `message ${n}: ${one}`),
+    ]),
     ...(foldedIn({ last }) > 0 ? [`${foldedIn({ last })} line(s) folded as named at first`] : []),
     ...(last.isWrongFoldedAlone ? ["the wrong line stands folded alone"] : []),
     ...besideIn(beside.last).map((one) => `beside the mark: ${one}`),
@@ -409,6 +416,8 @@ console.log(
 console.log(
   `beside the marks, of the answers shown: a part said to be open that a needed line answers ${many(({ beside }) => (beside.last?.openButAnswered.length ?? 0) > 0)}; the first needed line stands first ${many(({ beside }) => beside.last?.firstNeeded?.at === 1)}, further down ${many(({ beside }) => (beside.last?.firstNeeded?.at ?? 0) > 1)}; lines folded as named at first ${many((one) => foldedIn(one) > 0)}`,
 );
+const cutsIn = ({ asking }: Result): number => asking.filter(({ isCut }) => isCut).length;
+console.log(`replies cut ${results.reduce((sum, one) => sum + cutsIn(one), 0)}, in ${results.filter((one) => cutsIn(one) > 0).length} questions`);
 console.log(`${results.length - wentOver.length} not over; ${callsMade()} calls made in all; ${join(folder, "results.json")}`);
 if (servedBy.length > 0) console.log(`served by ${servedBy.join(", ")}; thrown out ${thrownOut.length}`);
 if (ended !== null) console.log(`ENDED EARLY: ${ended}`);

@@ -3,6 +3,7 @@
 //   pnpm once tools/answering-trial/scoring.test.ts
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { readCame, waysOf } from "./claude-code.ts";
 import type { Key } from "./draw.ts";
 import { type Answer, besideOf, isRight, judged } from "./judge.ts";
 import { repliedIn, scored } from "./scored.ts";
@@ -179,4 +180,18 @@ test("a reader is asked of a proposal under its item's own heading alone, and of
   assert.doesNotMatch(why(["Work done", "The board recommends a new door.", line]), /may be only proposed/);
   assert.match(why([line], "Rope 12\nChain 30"), /2 rows/);
   assert.doesNotMatch(why([line], "Rope of the crew\nChain 30"), /rows/);
+});
+
+test("a reply that was cut is told as cut, also where Claude Code hands over no word of it", () => {
+  const model = "claude-made-up-1";
+  const end = { type: "result", is_error: false, result: "{}", num_turns: 1, modelUsage: { [model]: {} } };
+  const one = { type: "assistant", message: { id: "a", model, stop_reason: null, content: [{ type: "text", text: "{" }] } };
+  const cameOf = (...events: readonly object[]) => readCame(model, events.map((event) => JSON.stringify(event)).join("\n")).said;
+  assert.equal(cameOf(one, { ...end, stop_reason: "end_turn" })?.cut, false);
+  for (const stop_reason of ["max_tokens", "model_context_window_exceeded", "server_timeout"])
+    assert.deepEqual([cameOf(one, { ...end, stop_reason })?.cut, cameOf(one, { ...end, stop_reason })?.text], [true, "{"]);
+  const says = "API Error: Claude's response exceeded the 16000 output token maximum.";
+  const inThinking = cameOf({ ...end, is_error: true, result: says });
+  assert.deepEqual([inThinking?.cut, inThinking?.text], [true, ""]);
+  assert.deepEqual([null, "low", "minimal"].map((effort) => waysOf({ effort, room: 1 }).effort), ["medium", "low", "low"]);
 });

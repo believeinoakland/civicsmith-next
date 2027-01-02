@@ -217,8 +217,8 @@ export function judged(key: Key, answer: Answer): Verdict {
 export type Beside = {
   /** Parts said to be open that a needed line answers, in the words that the answer has for each; not one that the key has as missing. */
   readonly openButAnswered: readonly string[];
-  /** The place of the first needed line, counted from 1 over all lines of the answer as they are listed, and how many there are; `null`
-   *  where none stands there. On the screen a line that another needs stands beneath it, and not at its own place. */
+  /** The place of the first needed line, counted from 1 over all lines of the answer, and how many there are; `null` where none stands
+   *  there. Of an answer shown they stand as on the screen, each with those beneath it that are to be read with it. */
   readonly firstNeeded: { readonly at: number; readonly of: number } | null;
 };
 export function besideOf(key: Key, { sentences, parts = [], howFar }: Answer): Beside {
