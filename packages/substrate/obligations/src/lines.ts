@@ -120,8 +120,8 @@ function areSure(
   return true;
 }
 
-/** What dates the events that bound the lines above the office that the call sees and doesn't find it by, but where the
- *  line's own documents give the day: whoever sees such a line and not its day may find a calendar by it. None from as far
+/** Of each line above the office that the call sees and doesn't find it by, the documents without each of which nobody sees
+ *  it, and what dates the events that bound it, but where those documents give the day: whoever sees such a line and not its day may find a calendar by it. None from as far
  *  up as the office that it does find, or further, since the nearest one's calendar counts, but where it isn't known
  *  whether every line up to that holds (`areSure`). */
 export function linesPassed(
@@ -130,15 +130,16 @@ export function linesPassed(
   fields: ObligationFields,
   trigger: OccurrenceTrigger,
   found: readonly LineBy[],
-): readonly DatedBy[] {
+): readonly { readonly documents: readonly string[]; readonly dated: readonly DatedBy[] }[] {
   const office = officeCounted(fields);
   if (office === null) return [];
   const isNear = found.length > 0 && areSure(state, ctx, office, found, trigger);
   const above = linesAbove(state, ctx, ctx, isNear ? found.length : undefined);
   const passed = above(office).filter(({ line }) => !found.some((one) => one.line === line));
-  return passed.flatMap(({ line, dated }) => {
-    const own = lineSeenBy(state.organisations, line as Id<string>)?.documents ?? [];
-    return dated.filter((one) => isWithdrawn(state, ctx, one.event) || !isDayIn(state, ctx, one, own));
+  return passed.map(({ line, dated }) => {
+    const documents = lineSeenBy(state.organisations, line as Id<string>)?.documents ?? [];
+    const isUntold = (one: DatedBy) => isWithdrawn(state, ctx, one.event) || !isDayIn(state, ctx, one, documents);
+    return { documents, dated: dated.filter(isUntold) };
   });
 }
 

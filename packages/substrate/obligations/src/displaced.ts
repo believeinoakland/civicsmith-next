@@ -10,7 +10,7 @@ import {
   bodiesAbove,
   factEvents,
 } from "@civicsmith/substrate-norm-binding";
-import { type InForceAnswer, type InForceAsk, inForce, type NormId } from "@civicsmith/substrate-norms";
+import { type InForceAnswer, type InForceAsk, inForce, type NormId, type Relation } from "@civicsmith/substrate-norms";
 import { lineSeenBy } from "@civicsmith/substrate-organisations";
 import type { ObligationFields } from "../contract.ts";
 import { oneEach } from "./matched.ts";
@@ -79,8 +79,9 @@ export function answerFor(
   return removed.length === 0 ? found : { ...found, removed };
 }
 
-/** An event by the id that something kept it by, and when that was recorded, `null` where that isn't kept. */
-export type KeptEvent = { readonly event: string; readonly at: Instant | null };
+/** An event that something goes by, and when that was recorded, `null` where that isn't kept: by the id that it was kept by;
+ *  or, of what a norm, a relation or an override names (`of`), by the id that the call knows it by. */
+export type KeptEvent = { readonly event: string; readonly at: Instant | null; readonly of?: NormId | Relation["id"] };
 
 /** What it turns on, as the call sees it, whether a norm binds whoever owes, on any day: the documents of the facts, of
  *  the lines and of what says that a vote was taken back; the events; the norms that lead to it, itself first, and the laws that impose one or by which one was

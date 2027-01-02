@@ -182,13 +182,23 @@ export type ForceRests = {
 export const withSight = (ctx: CallContext, projects: "all" | readonly string[]): CallContext =>
   ({ ...ctx, sight: { projects, skeleton: [], administers: false } }) as unknown as CallContext;
 
+/** Something that an answer passed over, as another version of a rule or an amendment of a part, whose day whoever sees it must
+ *  see, or they read a doubt where the rest read the answer: `seeing`, ids without each of which nobody sees it, so that whoever
+ *  lacks one reads the same; and what tells its day. */
+export type Passed = {
+  readonly seeing: readonly string[];
+  readonly documents: readonly string[];
+  readonly norms: readonly string[];
+  readonly events: readonly DatedBy[];
+  readonly portions: readonly PortionAt[];
+};
+
 /** What an in-force answer of a norm on the days turns on, as the call sees it: the documents that say it, those that date
  *  an event it goes by among them; the norms, and what else it names, by their ids; and the events. Of several days it
  *  turns on each answer that the norm gives over them (`daysAsked`), whichever of these is told. Where it is said, or
- *  isn't, that the source had ended, `withEnd` adds all that this is told by (`endReader`). An answer that passes over
- *  another version of the instrument, or something done to the source, since it was of another day turns on what dates
- *  that, since whoever sees the one and not its day reads a doubt; and on no more of it, since whoever doesn't see it reads
- *  the same. An override that wasn't over counts though the source was in force, since it was then put aside for whoever
+ *  isn't, that the source had ended, `withEnd` adds all that this is told by (`endReader`). What an answer passes over,
+ *  another version of the instrument or something done to the source, since it was of another day, is told apart
+ *  (`passed`), and whatever decides for everybody. An override that wasn't over counts though the source was in force, since it was then put aside for whoever
  *  owes, and with it all by which it is told whether its norm binds them (`bindingBehind`). Of one that was over, what
  *  ended it counts: whoever doesn't see that reads the source as displaced still. Of each event behind one of these that
  *  was joined to another, a paper counts too by which the call knew it as that one was recorded: whoever knew it by none
@@ -210,18 +220,27 @@ export function forceBehind(
   readonly withdrawn: readonly string[];
   /** The portions it was asked of: whoever isn't told of one asks of the whole, or is told nothing (`portionsIn`). */
   readonly portions: readonly PortionAt[];
+  readonly passed: readonly Passed[];
 } {
   const documents: string[] = [];
   const beside: string[] = [];
   const events = new Set<string>();
   const kept = new Map<string, KeptEvent>();
   /** An event as a norm, an act, an override, a fact or a line was recorded that goes by it. */
-  const keep = (event: string, at: Instant | null): void => {
-    kept.set(`${event} ${at}`, { event, at });
+  const keep = (event: string, at: Instant | null, of?: KeptEvent["of"]): void => {
+    kept.set(`${event} ${at} ${of}`, { event, at, ...(of !== undefined && { of }) });
   };
-  const take = (event: string, at: Instant): void => {
+  const take = (event: string, at: Instant, of: NormId | Relation["id"]): void => {
     events.add(event);
-    keep(event, at);
+    keep(event, at, of);
+  };
+  type Open = Pick<Passed, "seeing" | "documents" | "norms" | "portions"> & {
+    readonly events: readonly string[];
+    readonly kept: readonly KeptEvent[];
+  };
+  const open: Open[] = [];
+  const passOver = (seeing: readonly string[], by: Partial<Open>): void => {
+    open.push({ documents: [], norms: [], portions: [], events: [], kept: [], ...by, seeing });
   };
   const lost = new Set<string>();
   /** What a norm, a relation or an override goes by that was lost to the call (`isLost`), by the id that it was kept by. */
@@ -229,7 +248,7 @@ export function forceBehind(
     for (const one of normEvents(state.norms, [of])) if (isLost(state, ctx, one)) lost.add(one.event);
   };
   const listed = state.listedBy(ctx);
-  if (!("answer" in read)) return { documents, norms: beside, events: [], withdrawn: [], portions: [] };
+  if (!("answer" in read)) return { documents, norms: beside, events: [], withdrawn: [], portions: [], passed: [] };
   const portions: PortionAt[] = [];
   const dates = daysAsked(days, () => turnsFor(state, ctx, source, obligor));
   const reads =
@@ -260,22 +279,23 @@ export function forceBehind(
   const takePortion = (norm: NormId, path: PortionPath | null): void => {
     portionsBy.set(norm, [...(portionsBy.get(norm) ?? []), path]);
   };
-  /** What says when a version began: its stated bound, and the two captures that it rests on, which may shut out a day that
-   *  the bound doesn't. */
-  const startOf = ({ id, period: { start }, basis, at }: Norm): readonly string[] => {
-    const captures = basis !== null && "captures" in basis ? basis.captures.map((one) => one.document) : [];
-    if (!start.stated && start.withdrawn === true) takeLost(id);
-    if (!start.stated) return captures;
-    if (!("event" in start)) return [start.cites.document, ...captures];
-    take(start.event, at);
-    return captures;
-  };
-  const endOf = ({ id, period: { end }, at }: Norm): readonly string[] => {
-    if (!end.stated && end.withdrawn === true) takeLost(id);
-    if (!end.stated) return [];
-    if (!("event" in end)) return [end.cites.document];
-    take(end.event, at);
-    return [];
+  /** What gives a norm's bounds: documents, the two captures that it starts between, which may shut out a day that the bound
+   *  doesn't, and events as the norm was declared. One that was lost to the call is told of whatever is passed over. */
+  const boundsOf = ({ id, period, basis, at }: Norm, which: readonly ("start" | "end")[]) => {
+    const its = {
+      documents: [] as string[],
+      kept: [] as { readonly event: string; readonly at: Instant; readonly of: NormId }[],
+    };
+    for (const one of which) {
+      if (one === "start" && basis !== null && "captures" in basis)
+        its.documents.push(...basis.captures.map(({ document }) => document));
+      const bound = period[one];
+      if (!bound.stated) {
+        if (bound.withdrawn === true) takeLost(id);
+      } else if ("event" in bound) its.kept.push({ event: bound.event, at, of: id });
+      else its.documents.push(bound.cites.document);
+    }
+    return its;
   };
   const actsAt = (id: NormId): readonly Relation[] => {
     const relations = relationsAt(state.norms, ctx, id, "temporal");
@@ -285,23 +305,29 @@ export function forceBehind(
     documents.push(cites.document);
     beside.push(from.norm);
     if (effective === null) takeLost(id);
-    else if ("event" in effective) take(effective.event, at);
+    else if ("event" in effective) take(effective.event, at, id);
   };
   /** The event of something that is passed over, but where the documents that tell of that thing give its day, since
-   *  whoever sees them reads it. */
-  const takeDay = (id: string, by: readonly string[]): void => {
+   *  whoever sees them reads it. Where nothing says who sees the thing (`seeing`), everybody must see the event. */
+  const takeDay = (id: string, by: readonly string[], seeing: readonly string[]): void => {
     const event = eventOf(state.time, ctx, id);
-    if (event.ok && !isDayIn(state, ctx, datedBy(event.value), by)) events.add(id);
+    if (!event.ok || isDayIn(state, ctx, datedBy(event.value), by)) return;
+    if (seeing.length === 0) events.add(id);
+    else passOver(seeing, { events: [id] });
   };
-  const takeDayOf = ({ cites, effective }: Relation): void => {
-    if (effective !== null && "event" in effective) takeDay(effective.event, [cites.document]);
+  /** The same of an act; of one on a version that is itself passed over, for whoever sees that version too. */
+  const takeDayOf = ({ from, cites, effective }: Relation, version: readonly NormId[] = []): void => {
+    if (effective !== null && "event" in effective)
+      takeDay(effective.event, [cites.document], [from.norm, cites.document, ...version]);
   };
   /** What says when a norm was in force, by its bounds and by the relations on it that count, or whose day does. */
   const takeNorm = (id: NormId, counts: (relation: Relation, norm: Norm) => boolean | "day"): void => {
     beside.push(id);
     const norm = normOf(state.norms, ctx, id);
     if (!norm.ok) return;
-    documents.push(...startOf(norm.value), ...endOf(norm.value));
+    const its = boundsOf(norm.value, ["start", "end"]);
+    documents.push(...its.documents);
+    for (const { event, at } of its.kept) take(event, at, id);
     for (const relation of actsAt(id)) {
       const how = counts(relation, norm.value);
       if (how === true) takeAct(relation);
@@ -315,8 +341,8 @@ export function forceBehind(
     if (!norm.ok) return;
     const { period, basis, at } = norm.value;
     for (const bound of withEnding ? [period.start, period.end] : [period.start])
-      if (bound.stated && "event" in bound) keep(bound.event, at);
-    if (basis !== null && "enactment" in basis && "event" in basis.enactment) keep(basis.enactment.event, at);
+      if (bound.stated && "event" in bound) keep(bound.event, at, id);
+    if (basis !== null && "enactment" in basis && "event" in basis.enactment) keep(basis.enactment.event, at, id);
   };
   /** What took back a vote that enacted a norm, or that ended it or an override of it, where the answer turns on that, and
    *  its day where it is passed over; and always the next version that such a vote enacted, without which it would turn on
@@ -327,8 +353,8 @@ export function forceBehind(
     const undone = takenBack(state.norms, ctx, id);
     if (isTurning && undone.length > 0) {
       keepVotes(id, true);
-      for (const { from, effective, at } of actsAt(id)) {
-        if (effective !== null && "event" in effective) keep(effective.event, at);
+      for (const { id: act, from, effective, at } of actsAt(id)) {
+        if (effective !== null && "event" in effective) keep(effective.event, at, act);
         keepVotes(from.norm);
       }
     }
@@ -343,7 +369,7 @@ export function forceBehind(
       const later = isOnlyFrom ? normOf(state.norms, ctx, next) : null;
       if (later?.ok === true && later.value.period.start.stated) {
         const { start } = later.value.period;
-        if ("event" in start) take(start.event, later.value.at);
+        if ("event" in start) take(start.event, later.value.at, later.value.id);
         else documents.push(start.cites.document);
       }
       if (one.isCanceled === true) {
@@ -354,27 +380,19 @@ export function forceBehind(
       if (isTurning) {
         documents.push(...one.documents);
         events.add(one.event);
-      } else if (isUntold) takeDay(one.event, one.documents);
+      } else if (isUntold) takeDay(one.event, one.documents, one.documents);
     }
   };
   const { renumbers, recodifies } = roleKinds(state.norms);
   /** Whether an act moves a norm, or a part of it: an end that may have come with a move is none. */
   const isMove = ({ kind }: Relation): boolean => kind === renumbers || kind === recodifies;
-  /** The documents that say something of a norm, but of one that is limited itself those that whoever sees it sees anyway. */
-  const takeBeside = ({ id }: Norm, named: readonly string[]): void => {
-    const own = limitedTo(state.time, id);
-    const isSeenWith = (document: string): boolean => {
-      const limits = limitedTo(state.time, document as Id<string>);
-      const isWithin = (limit: readonly string[]) => own.some((one) => one.every((project) => limit.includes(project)));
-      return limits.length > 0 && limits.every(isWithin);
-    };
-    documents.push(...named.filter((one) => !isSeenWith(one)));
-  };
+  const takeBeside = (norm: Norm, which: readonly ("start" | "end")[]): void =>
+    passOver([norm.id], boundsOf(norm, which));
   /** What shuts a version of the instrument out on the days: its start, its end, or what was done to it; and one whose text
    *  isn't held, that which holds it. */
   const takeShutOut = (norm: Norm): void => {
     if (norm.held.state !== "text") {
-      if (norm.supersededBy !== null) beside.push(norm.supersededBy);
+      if (norm.supersededBy !== null) passOver([norm.id], { norms: [norm.supersededBy] });
       return;
     }
     for (const date of dates) {
@@ -387,13 +405,19 @@ export function forceBehind(
       const by = actsAt(norm.id).find(({ id }) => id === reason.boundBy);
       if (reason.excludedBy === "end") {
         takeUndoing(norm.id, false);
-        for (const one of actsAt(norm.id)) if (isMove(one) && actsOn(one, norm, source.path)) takeDayOf(one);
+        for (const one of actsAt(norm.id)) if (isMove(one) && actsOn(one, norm, source.path)) takeDayOf(one, [norm.id]);
       }
-      if (by === undefined) takeBeside(norm, (reason.excludedBy === "start" ? startOf : endOf)(norm));
-      else {
-        takeAct(by);
-        if (by.to.path !== null && source.path !== null) portions.push({ norm: norm.id, path: source.path });
+      if (by === undefined) {
+        takeBeside(norm, [reason.excludedBy]);
+        continue;
       }
+      const { id, cites, from, to, effective, at } = by;
+      if (effective === null) takeLost(id);
+      passOver([norm.id], {
+        ...{ documents: [cites.document], norms: [from.norm] },
+        kept: effective !== null && "event" in effective ? [{ event: effective.event, at, of: id }] : [],
+        portions: to.path !== null && source.path !== null ? [{ norm: norm.id, path: source.path }] : [],
+      });
     }
   };
   // What was done to a version whose end nothing states may be what tells that it stood till then; to a part alone of one
@@ -427,14 +451,13 @@ export function forceBehind(
           if (revised === null) events.add(one.by);
           else leading.add(one.by as NormId);
         // That a revision is later than what it revises is told by when both began.
-        if (revised?.ok && ended.length > 0) takeBeside(revised.value, startOf(revised.value));
+        if (revised?.ok && ended.length > 0) takeBeside(revised.value, ["start"]);
         if (isOver && !isDisplaced) continue;
         if (!isOver) displacing.add(by.norm);
         // Whoever sees another version of what displaces it, and not that this is no later one, reads a doubt.
         for (const one of revised === null || isOver ? [] : ends) {
           const revision = normOf(state.norms, ctx, one.by as NormId);
-          if (isDisplaced && revision.ok)
-            takeBeside(revision.value, [...startOf(revision.value), ...endOf(revision.value)]);
+          if (isDisplaced && revision.ok) takeBeside(revision.value, ["start", "end"]);
         }
         takeUndoing(by.norm, true);
         documents.push(override.cites.document);
@@ -443,7 +466,7 @@ export function forceBehind(
         if ("withdrawn" in override.until) takeLost(override.id);
         if (!("event" in override.until)) continue;
         if (isOver) events.add(override.until.event);
-        else take(override.until.event, override.at);
+        else take(override.until.event, override.at, override.id);
       }
     }
   }
@@ -473,7 +496,7 @@ export function forceBehind(
         leading.add(override.by.norm);
         takePortion(override.by.norm, override.by.path);
         for (const { by: end } of ends)
-          if ("event" in override.until) take(end, override.at);
+          if ("event" in override.until) take(end, override.at, override.id);
           else leading.add(end as NormId);
       }
     }
@@ -490,24 +513,69 @@ export function forceBehind(
   }
   const named = idsIn(answers);
   const withdrawn = named.filter((id) => id.startsWith("EVT-") && !events.has(id) && isWithdrawn(state, ctx, id));
-  const dated = [...events].sort().flatMap((id) => {
-    const event = eventOf(state.time, ctx, id);
-    if (!event.ok && isWithdrawn(state, ctx, id)) withdrawn.push(id);
-    return event.ok ? [datedBy(event.value)] : [];
-  });
-  for (const { event, governing, putOffBy } of dated)
-    for (const one of [governing, putOffBy]) if (one !== null) documents.push(...attestedIn(state, ctx, event, one));
-  // Of several ways to know an event one is enough, and none is added where one is named already.
+  /** What dates the events, their papers put among those given, and of each that something was kept by a paper by which the
+   *  call knew it then. Of several ways to know one a single way is enough, and none is added where one is named already. */
   // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
-  for (const { event, at } of kept.values())
-    for (const ways of waysKnown(state, ctx, event, at))
-      if (!ways.some((way) => way.every((one) => documents.includes(one)))) documents.push(...(ways[0] ?? []));
+  const keptBy = (of: NormId | Relation["id"]) => normEvents(state.norms, [of]).map(({ event }) => event);
+  const settle = (
+    ids: Iterable<string>,
+    known: Iterable<KeptEvent>,
+    into: string[],
+    named: readonly string[] = [],
+  ): readonly DatedBy[] => {
+    const dated = [...new Set(ids)].sort().flatMap((id) => {
+      const event = eventOf(state.time, ctx, id);
+      if (!event.ok && isWithdrawn(state, ctx, id)) withdrawn.push(id);
+      return event.ok ? [datedBy(event.value)] : [];
+    });
+    for (const { event, governing, putOffBy } of dated)
+      for (const one of [governing, putOffBy]) if (one !== null) into.push(...attestedIn(state, ctx, event, one));
+    const has = (one: string): boolean => into.includes(one) || named.includes(one);
+    for (const { event, at, of } of known)
+      for (const ways of waysKnown(state, ctx, event, at, of === undefined ? [] : keptBy(of)))
+        if (!ways.some((way) => way.every(has))) into.push(...(ways[0] ?? []));
+    return dated;
+  };
+  const dated = settle(events, kept.values(), documents);
+  const allNorms = [...new Set([...beside, ...named])].sort();
+  const isNamed = new Set<string>([...documents, ...allNorms, ...dated.map(({ event }) => event)]);
+  const without = (ids: readonly string[]) => [...new Set(ids)].filter((one) => !isNamed.has(one)).sort();
+  const passed = open.flatMap((one): Passed[] => {
+    const own = [...one.documents];
+    const its = settle([...one.events, ...one.kept.map(({ event }) => event)], one.kept, own, documents);
+    const left = {
+      ...{
+        documents: without(own),
+        norms: without(one.norms),
+        portions: one.portions.filter((at) => !portions.some((by) => canonical(by) === canonical(at))),
+      },
+      events: its.filter(({ event }) => !isNamed.has(event)),
+    };
+    const isLeft = Object.values(left).some((part) => part.length > 0);
+    return isLeft ? [{ seeing: [...new Set(one.seeing)].sort(), ...left }] : [];
+  });
   return {
     documents: [...new Set(documents)].sort(),
-    norms: [...new Set([...beside, ...named])].sort(),
+    norms: allNorms,
     events: dated,
     withdrawn: [...new Set([...withdrawn, ...lost])].sort(),
     portions,
+    passed: [...new Map(passed.map((one) => [canonical(one), one])).values()],
+  };
+}
+
+/** The same with all that was passed over named outright, for whoever gives those who can't see it their own answer. */
+export function withPassed(behind: ReturnType<typeof forceBehind>): ReturnType<typeof forceBehind> {
+  const { passed } = behind;
+  const all = (own: readonly string[], of: (one: Passed) => readonly string[]) =>
+    [...new Set([...own, ...passed.flatMap(of)])].sort();
+  const events = [...behind.events, ...passed.flatMap((one) => one.events)];
+  return {
+    ...behind,
+    documents: all(behind.documents, (one) => one.documents),
+    norms: all(behind.norms, (one) => one.norms),
+    events: [...new Map(events.map((one) => [one.event, one])).values()],
+    portions: [...behind.portions, ...passed.flatMap((one) => one.portions)],
   };
 }
 

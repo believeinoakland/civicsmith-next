@@ -30,6 +30,7 @@ import { clauseKey } from "./behind.ts";
 import { obligorBinding } from "./fields.ts";
 import { forceReader } from "./force.ts";
 import { fieldsOf, goneNow, type Held, seenHeld } from "./held.ts";
+import { keySeenRead } from "./keys-seen.ts";
 import { oneEach } from "./matched.ts";
 import { dutiesEndedRead, dutyEndedRead, occurrenceAtRun, startedByRun } from "./occurrence-at.ts";
 import { allMet, occurrencesRun } from "./occurrence-reads.ts";
@@ -219,6 +220,9 @@ export const obligationRests: typeof C.obligationRests = (obligations, ctx, id) 
 
 export const standsOn: typeof C.standsOn = (obligations, ctx, ask) =>
   standsOnRead(ObligationsState.of(obligations).serve(), ctx, ask);
+
+export const keySeen: typeof C.keySeen = (obligations, ctx, key) =>
+  keySeenRead(ObligationsState.of(obligations).serve(), ctx, key);
 
 export const ruleStands: typeof C.ruleStands = (obligations, ctx, ask) =>
   ruleStandsRead(ObligationsState.of(obligations).serve(), ctx, ask);
