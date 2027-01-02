@@ -7,7 +7,7 @@ def body(k):
 def drafted(folder,k):
     hit=[o['body'] for f in glob.glob(B+folder+'/fold-*.json') for o in json.load(open(f))['ops'] if o['op']=='edit' and o['key']==k and 'body' in o]
     assert len(hit)==1,(k,len(hit)); return hit[0]
-on1418=lambda k: drafted('../f1418',k)
+on1418=body # 1418 is folded (c5r12jbnh, c2rh878wp, cpc4r7jfm): now/ has the canon's text of 2 January 2027, 13:08 UTC
 on1411=lambda k: drafted('../../arch46/f1411',k)
 SRC='docs/harvest/HARVEST-MAP.md'
 TAIL=" as built in the pull request of that item. Technical readings of sessions under Bob's delegation; none of it his words."

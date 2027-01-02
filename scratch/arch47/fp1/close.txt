@@ -1,4 +1,4 @@
-nak7qjn3r,n39etd8ha,n2r9zd00w,n1xy9wm8w,nm1svmrq5,n2a95kbv7,n7pnp0178,nym3gzt75,nmmpxp948,nxm5d7z1r,nbn2tmtjf,ns17s3gag,nre2ge7at,n5p8w0b1d,npgaz2y28,nt9q6bh59,n8ac9xgrx,nvxzztmsy,nhac29emv,n675v3cwq,nv7hw1rr3,n8kzxc041,nw0pn2wtw,ny1y39v5v,nw8en5kxb,napz5fc8f,nf9ghac3k,n90stz729,n4w7cdn0m,n631f75tw,nkvjrn8kb
+nak7qjn3r,n39etd8ha,n2r9zd00w,n1xy9wm8w,nm1svmrq5,n2a95kbv7,n7pnp0178,nym3gzt75,n51eacvqc,nxm5d7z1r,nbn2tmtjf,ns17s3gag,nre2ge7at,n5p8w0b1d,npgaz2y28,nt9q6bh59,n8ac9xgrx,nvxzztmsy,nhac29emv,n675v3cwq,nv7hw1rr3,n8kzxc041,nw0pn2wtw,ny1y39v5v,nw8en5kxb,napz5fc8f,nf9ghac3k,n90stz729,n4w7cdn0m,n631f75tw,nkvjrn8kb,nes7g7q83,nkpez1h29
 
 # The first line is for `canon notices-done`: the 31 of the description, all to close. Each was read in the canon on 2 January 2027 with its newest part (none is newer than 1 January, 23:41 UTC) against f702af736b, and what changed since to 577d836cbc; nothing was run. Paths under packages/. "By Port" marks a part that an earlier landing met and that wasn't looked at again here.
 nak7qjn3r: slice/success-records src/once.ts heldFor, src/for-cases.ts isActUnknown, src/stating.ts isKeptOf: a case goes by the project's sight. Its first five reports by items 1393 to 1399 (by Port).
@@ -30,7 +30,8 @@ napz5fc8f, nf9ghac3k, n90stz729, n4w7cdn0m: comments of slice/contradiction, cas
 n631f75tw: slice/case-facts CitedOccurrence `forbidden`; slice/case-checks src/cited.ts occurrenceStated, setOffSaid; slice/case-words label.forbidden*; slice/case-document src/content.ts restsOn, dueWords; ui/published src/findings.ts; ui/case src/imported-reasons.ts, src/review-file.ts.
 nkvjrn8kb: `excused` of the same type; slice/case-checks src/ended.ts excuseOf, excusedStated, src/cited.ts derivedMark; label.excused* in the same places. Left: n2wjpvba6.
 
-# Raised by 1418 and met by P1: close them with it.
-- what 1418's fold of 8vc2p7 asks of slice/norm-answers ("what was laid before a norm for an event that is still another one to the caller ..., knewPair asks knownBy with `as`"): slice/norm-answers src/known.ts knewPair and knowsAll, src/leaving.ts leavingOf. Or leave that sentence out of 1418's `owes`, if it isn't folded yet.
+# nmmpxp948 was closed with 1418 (pull request 1506); its second half is n51eacvqc.
+# Raised by 1418 and met by P1: close them with it. They are nes7g7q83, n51eacvqc and nkpez1h29, in this order, and stand in the first line now.
+- what 1418's fold of 8vc2p7 asks of slice/norm-answers ("what was laid before a norm for an event that is still another one to the caller ..., knewPair asks knownBy with `as`"): slice/norm-answers src/known.ts knewPair and knowsAll, src/leaving.ts leavingOf.
 - what 1418's owed page asks of slice/determinations (`knownByEach`): src/spelling.ts papersKnown.
 - what 1418's owed page asks of ui/matter (`UndeterminedReason`: a phase that waits for a prohibition): src/plan-seen.ts askLaying offers duties alone.
