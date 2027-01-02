@@ -23,3 +23,5 @@
 - S = ITEM 1434 (Arch holds 43f1b0c2e1 against the code). Flow pieces 2+3: begin with 'This held before', two amounts without a mark, picks on the device; how two AIs' lines come together is settled with piece 4.
 - AI FLOW redrawn: owed/ai-flow.md on claude/arch48-flow2 (item 1433): pieces 4a, 4b, 4c. 1426's head: claude/arch48-ai; into S only once on main.
 - ARCH: PDF = item 1435, docket = item 1436 (arch-answers.md in each folder; both agreed). Raised: docketOwes, acceptedWork. NEXT: PDF unit A's builder when its blind reader is back.
+- 14:40 FLOW 2 paper ready (b35-flow2/), for-arch sent; BLIND READER going. Fault of 1426 found: without.ts drops with/first where something is withheld (an old figure stands plain); Arch to say whether in 1426 or piece 2.
+- 14:50 Both blind readings back: PDF unit A BUILDER going (claude/sm-b35-pages; with intake/text costsWords); then a reader, who runs 4 suites once; lands alone. Six further notices listed in b35-pdf/paper-read.md, to raise after A. DOCKET ready to build after P2 (paper-read.md governs: no edition in keys; three sights). Four: PDF builder, flow2 blind, flow3 drawer + 1 free.
