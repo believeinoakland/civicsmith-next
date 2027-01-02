@@ -1,6 +1,6 @@
 nv8yn4h1j,nn53yvfg3,nd1payden,nw5v4k0g4,nmmpxp948,nd472nkfm,nqpvcpgcg,n47q82fds,nz1gv0k33,nrkkjfmbe,nwwkcj1y7,nqabjj78k,nt210x3x5,nh4hxj49x,nbgpdm772
 
-# The first line is for `canon notices-done`: the 15 of Port's ids.txt, all to close. Each was read with its newest part (1 January 2027, 23:50 UTC) against c2ed6d424, and nbgpdm772 against f7d9384b97 (2 January, 01:00 UTC); nothing was run. Paths under packages/.
+# The first line is for `canon notices-done`: the 15 of Port's ids.txt, all to close. Each was read with its newest part (1 January 2027, 23:50 UTC) against c2ed6d424, and nbgpdm772 against f7d9384b97 (2 January, 01:00 UTC); all fifteen were looked at again in the viewer after the head 7007eb29aa, and none has a newer part; nothing was run. Paths under packages/.
 nv8yn4h1j: app/plane src/event-names.ts byKnownIds, at both callers (src/door.ts, src/compose.ts); aliases without it (substrate/time src/ids-seen.ts asTold). Files, an export and a team's copy name the id that stands still.
 nn53yvfg3: substrate/office-acts src/reading.ts statementKnownBy; substrate/datasets src/acts-table.ts waysOf. A table frozen before this isn't frozen anew.
 nd1payden: substrate/time src/apart.ts; eventWithdrawn, eventOf by standingTo. Met as asked where the event withdrawn is the one joined in. Where it is the one kept, its id reads as the other, by ruling 10, and what went by it stays undetermined (eventLost, rulings 44 to 50).
@@ -12,10 +12,11 @@ nrkkjfmbe: substrate/contracts MoneyWaitsOn inText, beneath; substrate/money-sum
 nwwkcj1y7: substrate/money-sums's states had both already; its comments and what the assistant is told say it now.
 nqabjj78k: moneyMoved takes eventsMoved in (substrate/money src/together.ts), so detectors run anew. An objective's amount isn't told at once: slice/projects follows factsChangedAfter, and meets it by its daily look (its contract.ts says "an event merged"). Close it with that word.
 nt210x3x5: substrate/money-sums src/detector-run.ts HeldRests, src/detector-results.ts seenOf. Words kept inside the team: nc9fkgwnq.
-nbgpdm772: substrate/obligations src/occurrences.ts KEPT_UNTOLD and isDuty, with overdue-now.ts, transitions.ts, occurrence-at.ts; slice/understanding. It asked for no state; "undetermined" with its reason is told instead, by ruling 49, and every reader was walked. Its rest: n631f75tw, ui/matter by the owed page, and the owes of `tkkqcg`.
+nbgpdm772: substrate/obligations src/occurrences.ts KEPT_UNTOLD, isDuty and isProhibition, with neighbours.ts metBy, removed.ts, model-uses.ts, overdue-now.ts, transitions.ts, occurrence-at.ts; slice/understanding. It asked for no state; "undetermined" with its reason is told instead, by ruling 49, and every reader was walked. The page: ui/subjects src/due-date.ts isOfProhibition, src/due-met.ts isHeldAgainst, isToCome. Its rest: n631f75tw, and ui/matter by the owed page (sm-b32-norms.md).
 nh4hxj49x: app/plane src/assisting.ts WORK_TAKEN.
 
 # NOT closed, and named so in the description: nkxdyawpv, nqc1my2ee, nkzcjq4c2, nvfsxd2z9, nc33tqa2x, ntp0jstd3, ngmcxzp3d (second half).
-# Also open: n631f75tw (a published case says that a prohibition is owed and due).
+# NEWER, met here by half: nw8en5kxb (substrate/time eventKnownAs, 1 January, 23:40 UTC; also the second part of nmmpxp948). It asks for the one answer that `eventLost` gives (src/ids-seen.ts lostOf). Who was to ask it, slice/determinations and slice/case-checks, do so in P1, and ../fp1/close.txt has it: so it closes with item 1428, not here.
+# Also open: n631f75tw (a published case says that a prohibition is owed and due; P1 meets the day).
 # The notice on `eventLost` (lost-rests.md) was raised nowhere, so there is none to close.
 # Look before closing whether any has a newer part.
