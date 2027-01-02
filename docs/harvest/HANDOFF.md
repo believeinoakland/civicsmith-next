@@ -1,6 +1,6 @@
 # Civicsmith re-architecture: handoff
 
-> **Work is paused since 2 January, 02:43 UTC.** Bob, in chat to Arch #47: "We're at 98%. So don't start any new work, but let the work already run to completion - or at least until I tell you that we're at 99%." So no list and no worker is begun until he opens the work again, or the weekly usage has reset and he starts the next session. What stood before:
+> **Work is paused since 2 January, 02:43 UTC.** Bob, in chat to Arch #47: "We're at 98%. So don't start any new work, but let the work already run to completion - or at least until I tell you that we're at 99%." Bob starts Port #53 himself, and with that the work is open again. What stood before:
 >
 > **Work is open.** Bob, 1 January 2027, about 21:35 UTC, typed in chat to Arch #46 (item [1417](rulings/1417.md)): "I think that we're going to have enough tokens to last until the reset tomorrow. So return to the Porting sessions opening new items and working through the set of notices. But given the impact a change to a provider has on it's users, does it make sense to focus first on fixing flaws in lower level modules then those higher up to reduce the number of times a module is worked on?" The session answered yes.
 >
@@ -39,7 +39,7 @@ The order is Arch's: [`notices-order.md`](../engineering/slices/port/owed/notice
 
 ### 1. P1, item 1428, the case from the picture up, with the e-mail half of item 1409: claude/br-p1-u7 c3cf519394
 
-**Wholly read, by Arch's reader too; its one list has begun, and one new file failed.** It holds `main` as of 02:24 UTC and all of 1418, which is pull request 1506, in `ci` with auto-merge on. **Nothing more is merged into it before its list has ended.** P1 goes before item 1426.
+**Wholly read, by Arch's reader too; its one list has begun, and one new file failed.** It holds `main` as of 02:24 UTC and all of 1418, which is on `main` since (pull request 1506). **Nothing more is merged into it before its list has ended.** P1 goes before item 1426.
 
 | Part of the list | Where | State at 02:50 UTC |
 |---|---|---|
@@ -52,23 +52,23 @@ The order is Arch's: [`notices-order.md`](../engineering/slices/port/owed/notice
 
 **The failure, first of all.** `test/named-by-papers.test.ts` (`test/workers/named-by-papers.cases.ts`) of `slice/norm-answers`, at c3cf519394, the case "a rule binds still by the paper that is left of the vote behind it, whether or not another project's attests it too": AssertionError "by the minutes alone", actual `'not_known'`, expected `'yes'`. **Its cause is found by reading alone, before anything runs again.** Arch's question: is it 1418's 7007eb29aa, by which what goes by a lost event stays undetermined, meeting a case of P1 written before it, or a true flaw? If `src` changes, look which of the passed suites rest on it, and say so to Arch. Then the 53 files, then the suites.
 
-What passed is in the shared record and isn't run again, whoever goes on and on whatever machine. `runs/todo-p52.md` and Arch say how the running parts ended. **Then:** the 35 suites left; `canon package-keys --check --since origin/main`; `canon merged --dry-run`; the pull request with `units/p1/body.md` (its "Runs" is the lander's), once 1418 is on `main`; `merge26.sh`; a line to Arch. `folds.md` and `closes.md` (31 notices) are ready.
+What passed is in the shared record and isn't run again, whoever goes on and on whatever machine. `runs/todo-p52.md` and Arch say how the running parts ended. **Then:** the 35 suites left; `canon package-keys --check --since origin/main`; `canon merged --dry-run`; the pull request with `units/p1/body.md` (its "Runs" is the lander's), `merge26.sh`; a line to Arch. `folds.md` and `closes.md` (31 notices) are ready.
 
 - **The shared record answers 429 when it is written too fast.** Look in each total how many passes didn't reach it, and tell Arch: `ci` runs those again.
 - **The lockfile changes:** P1 doesn't land while anybody's list runs.
 - **Open on purpose:** `ne7rw81b2`, which nobody has built; `ng976mh7s`, since on the way in whatever `contactFinder` finds is destroyed, against items 1402 and 1411: it goes with landing 2 of [`contact-details.md`](../engineering/slices/port/owed/contact-details.md), after P2. `n9kwmdb60`, a PDF's descriptions, is in no landing by Arch's word.
 
-### 2. P2, item 1430, letters, lawyers and holds: claude/br-p2-joint f69fd1a81a
+### 2. P2, item 1430, letters, lawyers and holds: claude/br-p2-joint 5f4c1462a4
 
 **Every unit is built, read and joined,** with P1's 977ebaacb9 and the last mends (claude/br-p2-m) in it. **No test of it has run.** What three readings of the last day found weighed: a name asked for wrongly by a screen (mended), and one person with two accounts who could take locked copies out unseen (now every member is told, and each may stop it once).
 
-**The last reading** is of three commits that only their writer had read, 28a4dc2e4d, 661efd2b5e and efa53b2f57: begun at 02:28 UTC, `units/p2/read-m-2.md` if it ended. If that page isn't there, the reading is to be done again, with a look at **every name by which P2's screens ask for an op or a read,** since no type check holds them.
+**The last reading has ended** (`units/p2/read-m-2.md`): nothing of weight 1 or 2, and every name by which a screen asks for an op is right. Its own mend, **eb10d5168a** (`kernel/members`, `slice/held-copies`, `app/plane`: who counts as somebody who would notice), is read by nobody else yet. `main` is in, documents alone.
 
 Decided by Arch, as sessions' readings that Bob may overturn: nobody but its member is told of a member's own file; who wasn't a member just before a thing went isn't told of it; whoever counts as another witness has 30 days' standing; a table of figures by race may be let out by a named member's word, and a small count in a packet is told to the owners who see it. **No real team takes a lawyer's file out before landing S is in.**
 
 **By hand still owed:** the download through `app/plane`, Windows, a real Mac, other browsers than Chromium, a phone, a screen reader (`units/p2/byhand.md` has what was tried). 
 
-**In this order:** the last reading; the settled head to Arch. After P1 is on `main`: `main` in, once (where `SUMMARY.md` line 136 conflicts, the joint's line holds); the types; what is due (44 suites over P1's, by reading); `units/p2/first.txt`, each file once; **one list.** The papers are in `units/p2/`: `body.md`, `folds.md`, `closes.md`, and on the branch `port/owed/p2-letters-holds.md`. The lockfile changes.
+**In this order:** a reader for eb10d5168a; the settled head to Arch. After P1 is on `main`: `main` in, once (where `SUMMARY.md` line 136 conflicts, the joint's line holds); the types; what is due (44 suites over P1's, by reading); `units/p2/first.txt`, each file once; **one list.** The papers are in `units/p2/`: `body.md`, `folds.md`, `closes.md`, and on the branch `port/owed/p2-letters-holds.md`. The lockfile changes.
 
 **Never tried by hand:** the download through `app/plane`, Windows, a Mac, Safari, Firefox, Edge, a phone, a screen reader. The lawyer's page works in Chromium on Linux, with 200 MB too (`units/p2/byhand.md`).
 
