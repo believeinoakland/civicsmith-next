@@ -126,7 +126,6 @@ import {
   contributeReader as contributeReaderImpl,
   coverReader as coverReaderImpl,
   custodyReader as custodyReaderImpl,
-  departureWithinReader as departureWithinReaderImpl,
   founderReader as founderReaderImpl,
   lastDepartureReader as lastDepartureReaderImpl,
   memberContributesReader as memberContributesReaderImpl,
@@ -479,16 +478,6 @@ export type AdministratorSinceReader = (member: Actor) => Instant | null;
 /** Takes this package's hold, and returns the reader of since when somebody administers the team. */
 // canon:xr00fe — A later administrator needs the endorsement of every existing one
 export const administratorSinceReader: (root: MembersRoot) => AdministratorSinceReader = administratorSinceReaderImpl;
-
-/** Answers when a member was first deactivated from one instant on and before another, whoever it was and whether or not
- *  they are back, or `null` where none was. It asks no caller and names nobody: whoever gives members a time to object
- *  in tells by it that one of them was put out meanwhile. */
-// canon:szpcqh — A member is never deleted
-export type DepartureWithinReader = (from: Instant, until: Instant) => Instant | null;
-
-/** Takes this package's hold, and returns the reader of whether anybody was deactivated within a stretch of time. */
-// canon:szpcqh — A member is never deleted
-export const departureWithinReader: (root: MembersRoot) => DepartureWithinReader = departureWithinReaderImpl;
 
 // ---- what pauses when a member is deactivated ----
 

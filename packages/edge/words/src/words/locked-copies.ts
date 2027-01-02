@@ -28,7 +28,7 @@ export const LOCKED_COPIES_ACTS = {
 export const LOCKED_COPIES_WARNED_ACTS = {
   agree_to_locked_copies: [
     "Agree that they are taken out",
-    "Every locked copy made since the day the hold was placed goes into one locked file for a lawyer. Nobody chooses among them, and some may have nothing to do with the dispute. The file may leave out a source's own records. But a source whom somebody only named in their own words, as in a note, isn't found, and may be named in the file. Whoever asked can download it 24 hours from now, for 7 days. Until they have, it can still be stopped. If a member is deactivated within those 24 hours, it ends, and has to be asked for again. Every administrator and whoever placed the hold are told. Every member of your team is told too, unless at least two people who are administrators now had been so for 30 days when it was asked for, and one of them is neither you nor whoever asked. If one of them stops being an administrator before the 7 days are over, this is looked at again. Members are told that a file for a lawyer is being made and when it can be downloaded, but not by whom, why or for which dispute, and each of them can stop it one time. They are told that an administrator agreed: if your team has no other administrator, they can tell that it was you.",
+    "Every locked copy made since the day the hold was placed goes into one locked file for a lawyer. Nobody chooses among them, and some may have nothing to do with the dispute. The file may leave out a source's own records. But a source whom somebody only named in their own words, as in a note, isn't found, and may be named in the file. Whoever asked can download it 24 hours from now, for 7 days. Until they have, it can still be stopped. Every administrator and whoever placed the hold are told. Every member of your team is told too, unless at least two people had been administrators for 30 days when it was asked for and have been since, one of them neither you nor whoever asked. Members are told that an administrator agreed to a file for a lawyer and when it can be downloaded, but not who asked or agreed, why, or for which dispute, and each of them can stop it one time. If your team has no other administrator, they can tell that it was you who agreed.",
   ],
   make_my_lawyers_file: [
     "Make my own file for the lawyer",
@@ -58,7 +58,7 @@ export const LOCKED_COPIES_REFUSALS = {
     "Go back to the list of those under way.",
   ],
   taking_over: [
-    "This was stopped, or it can't go on: its time ran out, a member was deactivated in the 24 hours before it could be downloaded, or something it needs isn't so now.",
+    "This was stopped, or it can't go on: its time ran out, or something it needs isn't so now.",
     "If a lawyer still needs the copies, they can be asked for again, and an administrator then has to agree again.",
   ],
   your_own_asking: ["You asked for these yourself, and this takes two members.", "Another administrator has to agree."],
@@ -118,8 +118,6 @@ export const LOCKED_COPIES_ITEMS = {
       copies_downloaded:
         "{by} downloaded locked copies of a litigation hold, for a lawyer. If that isn't right, you can stop any further download, but not call back this one.",
       copies_stopped: "{by} stopped the taking out of a litigation hold's locked copies for a lawyer.",
-      copies_ended:
-        "The locked file for a lawyer that was to be downloaded from {from} to {until} can't be downloaded. A member was deactivated in the 24 hours before that, and those are there so that everybody who is told can stop it. If a lawyer still needs the file, it has to be asked for again, and an administrator has to agree again.",
       copies_for_team:
         "Somebody asked for a locked file for a lawyer, for a legal dispute, and an administrator agreed. It can't be downloaded before {from} or after {until}, nor once it is stopped. If you didn't expect this, talk about it in your team. Each member can stop it one time.",
       copies_for_team_stopped:

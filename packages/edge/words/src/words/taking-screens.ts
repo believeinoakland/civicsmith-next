@@ -142,7 +142,7 @@ export const TAKING_SCREEN_WORDS = {
     protected: true,
   },
   "screen.hold.take-told": {
-    en: "Whoever asked, whoever placed the hold and every administrator are told at each step, and each of them can stop it. Once it is agreed to, every member is told too, unless at least two people who are administrators now had been so for 30 days when it was asked for, and one of them is neither whoever asked nor whoever agreed. If one of them stops being an administrator before the file's time is over, this is looked at again. Members are told that a file for a lawyer is being made and when it can be downloaded, but not by whom, why or for which dispute, and each of them can stop it one time. They are told that an administrator agreed: if your team has only one, they can tell who that was.",
+    en: "Whoever asked, whoever placed the hold and every administrator are told at each step, and each of them can stop it. Once it is agreed to, every member is told too, unless at least two people had been administrators for 30 days when it was asked for and have been since, one of them neither whoever asked nor whoever agreed. Members are told that an administrator agreed to a file for a lawyer and when it can be downloaded, but not who asked or agreed, why, or for which dispute, and each of them can stop it one time. If your team has only one administrator, they can tell who agreed.",
     protected: true,
   },
   "screen.hold.take-unfinished": {
@@ -150,7 +150,7 @@ export const TAKING_SCREEN_WORDS = {
   },
   "screen.hold.take-until": { en: "It can be downloaded until" },
   "screen.hold.take-wait": {
-    en: "Once an administrator has agreed, the file can be downloaded 24 hours later, so that there is time to stop it. It can then be downloaded for 7 days. If a member is deactivated within those 24 hours, it ends, and has to be asked for again.",
+    en: "Once an administrator has agreed, the file can be downloaded 24 hours later, so that there is time to stop it. It can then be downloaded for 7 days.",
   },
   "screen.hold.take-who-asks": {
     en: "Whoever placed the hold asks. If they can't, a member who was told what the dispute is about does. If none of these can, another member who may see the hold does.",

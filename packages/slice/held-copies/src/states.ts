@@ -7,7 +7,7 @@
 // | `open` | and `agreed` | from 24 hours on, for 7 days; its lock is held | `stopped`; time |
 // | `suspended` | as one of the three above | who asked is no active member or doesn't see the hold (`Facts`), or who agreed is no active administrator | `stopped`; time; either of them being so again |
 // | `stopped` | `stopped` among them | nothing | nothing |
-// | `over` | any other; or as `agreed` or `open`, where a member was deactivated in those 24 hours (`endedAt`) | | nothing |
+// | `over` | any other | | |
 //
 // The first four are besides the newest of their hold, which isn't released. `downloaded` changes nothing.
 import { type Instant, instantAt, type Sha256Hex } from "@civicsmith/kernel-grammar";
@@ -95,24 +95,13 @@ export type Facts = { readonly askerSeesIt: boolean; readonly isReleased: boolea
 
 const later = (at: Instant, by: number): number => Date.parse(at) + by;
 type Standing = { readonly stands: C.TakingStands; readonly until: Instant | null };
-/** From when to when a taking can be downloaded, by when it was agreed to. */
-export const spanOf = ({ at }: C.DoneBy): { readonly from: Instant; readonly until: Instant } => ({
-  from: instantAt(later(at, WAITS), "millisecond"),
-  until: instantAt(later(at, WAITS + OPEN_FOR), "millisecond"),
-});
-/** When a taking ended since somebody was deactivated in the 24 hours in which it could be stopped before any download;
- *  `null` where nobody was, or it was stopped. It is asked of whoever was: only of one who was told it would show whoever
- *  deactivated them who placed the hold. It stays so, back or not, as what was recorded does. */
-// canon:y830vm — An administrator's powers beyond membership, and nothing else
-export const endedAt = ({ given }: State, { agreed, stopped }: Held): Instant | null =>
-  agreed === null || stopped !== null ? null : given.departureWithin(agreed.at, spanOf(agreed).from);
-/** How a taking stands by its rows, the clock, and whether a member was deactivated while it waited. */
-export function standsByTime(state: State, held: Held): Standing {
+/** How a taking stands by its rows and the clock alone. */
+export function standsByTime({ given }: State, held: Held): Standing {
   const { asked, agreed, stopped } = held;
   const OVER = { stands: "over", until: null } as const;
   if (stopped !== null) return { stands: "stopped", until: null };
-  if (!held.isNewest || (agreed !== null && held.lock === null) || endedAt(state, held) !== null) return OVER;
-  const now = state.given.clock.now();
+  if (!held.isNewest || (agreed !== null && held.lock === null)) return OVER;
+  const now = given.clock.now();
   const while_ = (stands: C.TakingStands, until: number) =>
     now < until ? { stands, until: instantAt(until, "millisecond") } : null;
   const opens = agreed === null ? null : later(agreed.at, WAITS);

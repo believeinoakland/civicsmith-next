@@ -1,8 +1,8 @@
 // The readers the composition root gives other packages: who keeps custody, whether the caller is the founder or holds
 // contribute, whether a member is active or contributes, every active member, a member's cover, when they joined, whether
-// they were one at an instant, since when they administer, when they last left, and whether anybody did within a time.
+// they were one at an instant, since when they administer, and when they last left.
 // Each is read from the record at every call.
-import { type Instant, instantAt } from "@civicsmith/kernel-grammar";
+import type { Instant } from "@civicsmith/kernel-grammar";
 import { type Actor, sql } from "@civicsmith/kernel-store";
 import type {
   ActiveMemberReader,
@@ -12,7 +12,6 @@ import type {
   Cover,
   CoverReader,
   CustodyReader,
-  DepartureWithinReader,
   FounderReader,
   LastDepartureReader,
   MemberContributesReader,
@@ -123,18 +122,5 @@ export function administratorSinceReader(root: MembersRoot): AdministratorSinceR
         AND event IN ('claimed', 'administrator_added')`,
     );
     return (began?.at ?? null) as Instant | null;
-  };
-}
-
-// canon:szpcqh — A member is never deleted
-export function departureWithinReader(root: MembersRoot): DepartureWithinReader {
-  const auth = Members.of(root);
-  // As the events are written, so that their texts can be compared.
-  const written = (at: Instant) => instantAt(Date.parse(at), "millisecond");
-  return (from, until) => {
-    const first = auth.one(
-      sql`SELECT min(at) AS at FROM ${MEMBER_EVENTS} WHERE event = 'deactivated' AND at >= ${written(from)} AND at < ${written(until)}`,
-    );
-    return (first?.at ?? null) as Instant | null;
   };
 }

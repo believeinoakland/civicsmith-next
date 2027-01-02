@@ -1,13 +1,13 @@
 // What every member is told of a taking where nobody else would be, and the one stop that each of them has: the contract's
 // rule "when every member is told". Nothing here answers which taking it is, whose acts it came by, or for which hold.
-import type { Instant } from "@civicsmith/kernel-grammar";
+import { type Instant, instantAt } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import type { ArgsOf } from "./declare.ts";
 import { hasPart } from "./sight.ts";
 import { deed, type State, sessionRefused } from "./state.ts";
-import { endedAt, type Held, isTeamTold, mayStop, spanOf, standsByTime, takingsHeld } from "./states.ts";
+import { type Held, isTeamTold, mayStop, OPEN_FOR, standsByTime, takingsHeld, WAITS } from "./states.ts";
 import { DEED } from "./tables.ts";
 import { accept, refuse } from "./values.ts";
 
@@ -17,8 +17,6 @@ export type Told = {
   readonly held: Held;
   readonly agreedAt: Instant;
   readonly stoppedAt: Instant | null;
-  /** When it ended since a member was deactivated (`endedAt`). */
-  readonly endedAt: Instant | null;
   readonly file: C.ToldFile;
 };
 
@@ -40,18 +38,18 @@ export function toldTo(state: State, ctx: CallContext): readonly Told[] {
     if (agreed === null || made === undefined || hasPart(ctx, held)) return [];
     const { stands } = standsByTime(state, held);
     const isOn = mayStop(stands);
-    const { from, until } = spanOf(agreed);
-    const ended = endedAt(state, held);
-    // One that ended as a member was deactivated is told of for as long as it could have been downloaded.
-    const isInTime = isOn || (ended !== null && state.given.clock.now() < Date.parse(until));
-    if (!deeds.some(({ forTeam }) => forTeam) && !(isInTime && isTeamTold(state, held, agreed.by))) return [];
+    if (!deeds.some(({ forTeam }) => forTeam) && !(isOn && isTeamTold(state, held, agreed.by))) return [];
+    const opens = Date.parse(agreed.at) + WAITS;
     // Whoever joined once its time was over isn't told of it.
-    if (Date.parse(since) >= Date.parse(until)) return [];
+    if (Date.parse(since) >= opens + OPEN_FOR) return [];
     const file = {
-      ...{ file: made.act, from, until, stands },
+      file: made.act,
+      from: instantAt(opens, "millisecond"),
+      until: instantAt(opens + OPEN_FOR, "millisecond"),
+      stands,
       may: { stop: isOn && !hasStoppedOne(state, ctx, held) },
     };
-    return [{ held, agreedAt: agreed.at, stoppedAt: stopped?.at ?? null, endedAt: ended, file }];
+    return [{ held, agreedAt: agreed.at, stoppedAt: stopped?.at ?? null, file }];
   });
 }
 

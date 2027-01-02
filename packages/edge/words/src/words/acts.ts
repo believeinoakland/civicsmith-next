@@ -260,7 +260,7 @@ export const ACTS = {
   ],
   deactivate_member: [
     "Deactivate this member",
-    "They can no longer sign in, and what runs under their name pauses. What they did stays in the record. If a file for a lawyer is in the 24 hours before it can be downloaded, it ends, and has to be asked for again. This is said whether or not there is one.",
+    "They can no longer sign in, and what runs under their name pauses. What they did stays in the record.",
   ],
   deactivate_project: ["Stand the project down", "The project is closed. An owner can reopen it."],
   declare_kinds_of_work: [

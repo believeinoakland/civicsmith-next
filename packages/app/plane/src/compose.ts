@@ -188,7 +188,6 @@ import {
   contributeReader,
   coverReader,
   custodyReader,
-  departureWithinReader,
   installClaim,
   lastDepartureReader,
   MEMBERS_PACKAGE,
@@ -2779,7 +2778,6 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       memberSince: memberSinceReader(members),
       memberThen: memberThenReader(members),
       administratorSince: administratorSinceReader(members),
-      departureWithin: departureWithinReader(members),
     }),
   );
   const dates = kept(

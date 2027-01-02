@@ -20,7 +20,7 @@ import {
 import { mayStopOwn, type OwnDid, ownOf, ownStands } from "./own.ts";
 import { factsOf, hasPart, holdSeen, ownFacts, projectOf } from "./sight.ts";
 import type { State } from "./state.ts";
-import { type Did, endedAt, type Held, mayStop, spanOf, standsNow, takingsHeld } from "./states.ts";
+import { type Did, type Held, mayStop, standsNow, takingsHeld } from "./states.ts";
 import { toldTo } from "./team-told.ts";
 import { accept, must } from "./values.ts";
 
@@ -47,7 +47,6 @@ const TOLD = must(
       "copies_agreed",
       "copies_downloaded",
       "copies_stopped",
-      "copies_ended",
       "copies_for_team",
       "copies_for_team_stopped",
     ],
@@ -129,13 +128,8 @@ const SAYS: Readonly<Record<Did, C.CopiesToldCode>> = {
   downloaded: "copies_downloaded",
   stopped: "copies_stopped",
 };
-/** From which day to which a file can be downloaded, or could have been. */
-const daysOf = (state: State, { from, until }: Pick<C.ToldFile, "from" | "until">) => ({
-  from: dayOf(state, from),
-  until: dayOf(state, until),
-});
 /** A step is told to all who have a part, the one whose act it was among them: an act made in somebody's name is so seen by
- *  them. And so is that one ended since a member was deactivated while it waited, but not who. */
+ *  them. */
 async function told(state: State, ctx: CallContext): Promise<readonly Raised[]> {
   const mine = takingsHeld(state).filter((held) => hasPart(ctx, held));
   const all = await Promise.all(
@@ -144,11 +138,12 @@ async function told(state: State, ctx: CallContext): Promise<readonly Raised[]> 
   const steps = all.flatMap(({ held, on }) => {
     const look = { op: openTakings, on: null } as const;
     const members = [...new Set<Actor>([held.placedBy, held.asked.by])].sort();
-    const raised = (key: string, said: Item<C.CopiesToldCode>["summary"], at: Instant): Raised => {
+    return held.deeds.map(({ act, did, by, at }): Raised => {
+      const said = { code: SAYS[did], values: { by } } as const;
       const item: Item<C.CopiesToldCode> = {
         ...about(state, ctx, held),
         kind: TOLD,
-        key,
+        key: act,
         summary: said,
         detail: said,
         door: [on ? { op: stopLockedCopies, on: null } : look],
@@ -158,31 +153,21 @@ async function told(state: State, ctx: CallContext): Promise<readonly Raised[]> 
         addressed: [{ to: "administrators" }, ...members.map((member) => ({ to: "member", member }) as const)],
       };
       return { at, item };
-    };
-    const ended = endedAt(state, held);
-    return [
-      ...held.deeds.map(({ act, did, by, at }) => raised(act, { code: SAYS[did], values: { by } }, at)),
-      ...(ended === null || held.agreed === null
-        ? []
-        : [
-            raised(`${held.taking}.ended`, { code: "copies_ended", values: daysOf(state, spanOf(held.agreed)) }, ended),
-          ]),
-    ];
+    });
   });
   return [...steps, ...toTeam(state, ctx)];
 }
 
 /** To every other member, where nobody would be told but who asked and who agreed: that a file for a lawyer is being made,
- *  and when it can be downloaded; and that it was stopped, or ended since a member was deactivated. By whom, why and for
- *  which dispute isn't said, nor how often it was downloaded, and that to who may see the hold too; what it is about has an
- *  id that names no taking. */
+ *  and when it can be downloaded; and that it was stopped. By whom, why and for which dispute isn't said, nor how often it
+ *  was downloaded, and that to who may see the hold too; what it is about has an id that names no taking. */
 // canon:yw3b6b — A hidden project answers as an id that names nothing
 function toTeam(state: State, ctx: CallContext): readonly Raised[] {
-  return toldTo(state, ctx).flatMap(({ file: { file, from, until, may }, agreedAt, stoppedAt, endedAt: ended }) => {
+  return toldTo(state, ctx).flatMap(({ file: { file, from, until, may }, agreedAt, stoppedAt }) => {
     const thing = { kind: "lawyers_file", id: file } as const;
     const look = { op: toldFiles, on: null } as const;
     const raised = (key: string, code: C.CopiesToldCode, at: Instant): Raised => {
-      const said = { code, values: daysOf(state, { from, until }) } as const;
+      const said = { code, values: { from: dayOf(state, from), until: dayOf(state, until) } } as const;
       const item: Item<C.CopiesToldCode> = {
         ...{ kind: TOLD, key, subject: { ...thing, title: null }, instances: [], case: null },
         ...{ basis: { rests: [thing], derivation: null }, summary: said, detail: said },
@@ -194,7 +179,6 @@ function toTeam(state: State, ctx: CallContext): readonly Raised[] {
     return [
       raised(`${file}.team`, "copies_for_team", agreedAt),
       ...(stoppedAt === null ? [] : [raised(`${file}.team-stopped`, "copies_for_team_stopped", stoppedAt)]),
-      ...(ended === null ? [] : [raised(`${file}.team-ended`, "copies_ended", ended)]),
     ];
   });
 }

@@ -33,16 +33,16 @@ The rules a change must keep are in the head of the contract, by name: who sees 
 
 **One place answers each fact.**
 
-| Fact                                             | Answered by                                                                                                                                                                                       |
-| ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| How a taking stands, and until when              | `standsNow` (`src/states.ts`), off its rows and the clock; that it ended since a member was deactivated in its 24 hours, `endedAt` there; what else lies outside them, `factsOf` (`src/sight.ts`) |
-| Who sees a taking, and who has a part in it      | `takingFor`, `hasPart` (`src/sight.ts`)                                                                                                                                                           |
-| Whether every member is told of a taking         | `isTeamTold` (`src/states.ts`), kept with each act from the agreement on (`for_team`); to whom, and who may stop it, `toldTo` (`src/team-told.ts`)                                                |
-| Who may ask                                      | `askRefused` (`src/acts.ts`)                                                                                                                                                                      |
-| What goes in, and what is counted as staying out | `copiesOf` (`src/goes-in.ts`), row by row; which tables that never leave are read, `src/reads.ts`                                                                                                 |
-| In which part a thing is                         | `placed` (`src/giving.ts`)                                                                                                                                                                        |
-| What a member may have of what stayed out        | `rowFor` (`src/for-member.ts`), by the table `TELLS`: which columns of which tables, and who sees the row                                                                                         |
-| How a member's own file stands                   | `ownStands` (`src/own.ts`)                                                                                                                                                                        |
+| Fact                                             | Answered by                                                                                                                                        |
+| ------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| How a taking stands, and until when              | `standsNow` (`src/states.ts`), off its rows and the clock; what lies outside them, `factsOf` (`src/sight.ts`)                                      |
+| Who sees a taking, and who has a part in it      | `takingFor`, `hasPart` (`src/sight.ts`)                                                                                                            |
+| Whether every member is told of a taking         | `isTeamTold` (`src/states.ts`), kept with each act from the agreement on (`for_team`); to whom, and who may stop it, `toldTo` (`src/team-told.ts`) |
+| Who may ask                                      | `askRefused` (`src/acts.ts`)                                                                                                                       |
+| What goes in, and what is counted as staying out | `copiesOf` (`src/goes-in.ts`), row by row; which tables that never leave are read, `src/reads.ts`                                                  |
+| In which part a thing is                         | `placed` (`src/giving.ts`)                                                                                                                         |
+| What a member may have of what stayed out        | `rowFor` (`src/for-member.ts`), by the table `TELLS`: which columns of which tables, and who sees the row                                          |
+| How a member's own file stands                   | `ownStands` (`src/own.ts`)                                                                                                                         |
 
 **A download** goes through everything twice: once to know how many parts there are, then to make the one asked for. Both cut by the same sizes, each asked for once. Its row is written between the two, before the first byte. While it goes on the taking is looked at before each entry and each piece of a file, so that a stop breaks it off; before the last entry, without which a file opens to nothing, the asker's sight and the making are asked anew. Nothing says what an earlier download held: `about.making` tells the lawyer whether two parts are of the same copies.
 

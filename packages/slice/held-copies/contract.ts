@@ -21,7 +21,7 @@
 // on. To any other call a taking, and the hold, are as what never was, in every answer and refusal alike. No AI is told of
 // one.
 //
-// | Who | Is told at the asking, the agreement, a stop, each download, and where it ends as a member is deactivated | Reads it | May stop it |
+// | Who | Is told at the asking, the agreement, a stop and each download | Reads it | May stop it |
 // |---|---|---|---|
 // | whoever placed the hold | yes | yes | yes |
 // | every administrator, seeing the hold or not | yes, and a To-do to agree, unless they asked | yes | yes |
@@ -40,8 +40,8 @@
 
 // Rule: when every member is told. Two accounts may be one person's. So where, of those who are told of each step, nobody who
 // counts is left but who asked and who agreed, every other active member is told that a file for a lawyer is being made,
-// from which day to which it can be downloaded, and, if so, that it was stopped or has ended (`copies_for_team`,
-// `copies_for_team_stopped`, `copies_ended`).
+// from which day to which it can be downloaded, and, if it was, that it was stopped (`copies_for_team`,
+// `copies_for_team_stopped`).
 //
 // Only administrators count, each who is one now and was one 30 days before the asking, without a break since. Whoever
 // placed the hold is told of each step and doesn't count by that: an administrator can make a link by which whoever has it
@@ -54,15 +54,18 @@
 // It is asked from the agreement on, at each look until the 7 days are over, and not at the asking: who agrees isn't known by
 // then, nor when the file can be downloaded, and nothing can be for a day after. So whoever joins or is made an administrator
 // shortly before the asking, or after it, doesn't keep it from the others; and as the last of those counted goes, every
-// member is told from then on, with what is left of the time. It is never so no more: the 30 days of one who went and is made
-// an administrator again begin anew. Once that time is over, it is told on where it was so at the agreement, a download or
-// a stop, and else no longer. Whoever joined once the time was over isn't told.
+// member is told from then on, with what is left of the time. Once it is so it stays so for that time, as the 30 days of one
+// who is made an administrator again begin anew. A file that reads `over` or `stopped` is told on only where it was so at the
+// agreement, a download or the stop. Whoever joined once the time was over isn't told.
 //
 // It doesn't say who asked or agreed, why, or for which dispute, to one who may see the hold either. But it says that an
 // administrator agreed: where one member alone administers, everybody can tell that it was they; and in a team of few, by
 // who is left, who asked. Nor does it say that the file was downloaded: how many parts were would tell how much is locked.
-// That it is told at all shows one who knows this rule that
-// nobody else of long standing administers the team; whoever administers can be read in the members' list. Who has a part reads the steps themselves, and isn't told this beside.
+// That it is told at all shows one who knows this rule that nobody else of long standing administers the team; whoever
+// administers can be read in the members' list. Who has a part reads the steps themselves, and isn't told this beside.
+//
+// What it doesn't keep from happening: whoever is behind both acts can also deactivate plain members, or keep them out by a
+// link for a new password, before the file can be downloaded. Nothing here looks for that.
 //
 // Each who is told can stop it (`stopToldFile`), by an id that names no taking, and reads nothing more of it by that. One
 // member does so once for a hold, counting any stop of theirs of a taking of it, whatever part they had in that: else one
@@ -83,14 +86,7 @@
 // | `open` | by itself | `over`, 7 days later. Meanwhile the one who asked can download the file, each part as often as they want |
 // | `suspended` | any of the three above, while who asked is no active member or sees the hold no more, or who agreed is no active administrator | that is so no more; else `over`, when its time above ends, which runs on meanwhile |
 // | `stopped` | `stopLockedCopies`, in any of the four above | for good |
-// | `over` | the times above; a member was deactivated in the 24 hours after the agreement; the hold was released; another was asked for of the same hold since; this is a copy put back, and it was agreed to before that | for good |
-//
-// The 24 hours are there so that whoever is told can stop it, and whoever is behind both acts could put them out meanwhile.
-// So where anybody at all is deactivated in them, the taking ends, though they are back before it is looked at, and has to be
-// asked for anew. It is asked of no more than that somebody was, whether or not they were told of the taking: else whoever
-// deactivates one could tell by it who placed the hold. Everybody who is told of its steps is told of this one, and that a
-// member was deactivated, but not who (`copies_ended`). It keeps nobody from deactivating the others before the agreement,
-// nor from keeping one out by a link for a new password.
+// | `over` | the times above; the hold was released; another was asked for of the same hold since; this is a copy put back, and it was agreed to before that | for good |
 //
 // Nothing goes on while it is `suspended`, but it can be stopped, so that none is open again before whoever is told of it
 // could have stopped it. Who sees the hold is asked of whoever asked: one released after they saw it no more reads
@@ -161,9 +157,8 @@
 // no answer, item or count shows them that there was such a thing.
 //
 // A row in which the id of a source, an item or a document stands that the member may not see is in no file of theirs, and
-// where what
-// went no longer shows who could see it, it is nobody's. Neither the file nor an answer says that there was such a one, nor
-// how much: its last entry has no counts.
+// where what went no longer shows who could see it, it is nobody's. Neither the file nor an answer says that there was such
+// a one, nor how much: its last entry has no counts.
 //
 // Every member may so know that there is a legal dispute, for which a file was made, and nothing confidential of it. To one
 // who can't see the hold nothing here tells which dispute it is or what it is about; who placed the hold, when or why; who
@@ -198,7 +193,6 @@ import type {
   AdministratorSinceReader,
   CustodyReader,
   DemandKindUnlisted,
-  DepartureWithinReader,
   MemberSinceReader,
   MemberThenReader,
 } from "@civicsmith/kernel-members";
@@ -293,9 +287,8 @@ export type HeldFiles = {
  *  document and what a member may see of a source; `linked`, what people offers so, by which it is told who reads a link;
  *  the files; `holdFor`, a hold as a member would see it in a session of their own, or `null`; `asMember`, the context of
  *  a member who is away, by which it is asked what they may see and nothing else, `null` for one who isn't admitted; who
- *  administers and who is active, since when each member is one and administers, who was one just before something went,
- *  and whether anybody was deactivated within a stretch of time; the kinds of lawful demand that the team's jurisdiction
- *  lists; the zone the team is in, `null` where none is
+ *  administers and who is active, since when each member is one and administers, and who was one just before something
+ *  went; the kinds of lawful demand that the team's jurisdiction lists; the zone the team is in, `null` where none is
  *  stated, and days are then those of UTC; the clock and the randomness. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 export type HeldCopiesStart = {
@@ -318,7 +311,6 @@ export type HeldCopiesStart = {
   readonly memberSince: MemberSinceReader;
   readonly memberThen: MemberThenReader;
   readonly administratorSince: AdministratorSinceReader;
-  readonly departureWithin: DepartureWithinReader;
   readonly demandKinds: DemandKindReader;
   readonly zone: () => string | null;
   readonly clock: Clock;
@@ -497,9 +489,8 @@ export const expungeFromTaking: Op<
 // ---- a file that every member is told of ----
 
 /** A file for a lawyer as every member is told of it (rule: when every member is told): its id, which names no taking; from
- *  when to when it can be downloaded at the most; how it stands by its time, its stops, whether a member was deactivated in
- *  its 24 hours and whether another was asked for since, never `asked` or `suspended`; and whether the caller may stop it:
- *  not, while it is `agreed` or `open`, where
+ *  when to when it can be downloaded at the most; how it stands by its time, its stops and whether another was asked for
+ *  since, never `asked` or `suspended`; and whether the caller may stop it: not, while it is `agreed` or `open`, where
  *  they stopped one for the same hold before. */
 // canon:yw3b6b — A hidden project answers as an id that names nothing
 export type ToldFile = {
@@ -745,14 +736,12 @@ export const gaveWhole: (
 export type CopiesWantedCode = "copies_wanted";
 /** What a Status says: that the copies were asked for, agreed to, downloaded, or stopped, with the value `by`, whose act it
  *  was. And to every other member, where the rule on that has it: that a file is being made, and that it was stopped, with
- *  the values `from` and `until`, the days from which and to which it can be downloaded. And to all whom it told of a taking,
- *  with the same values, that it ended since a member was deactivated in its 24 hours (rule: how a taking stands). */
+ *  the values `from` and `until`, the days from which and to which it can be downloaded. */
 export type CopiesToldCode =
   | "copies_asked"
   | "copies_agreed"
   | "copies_downloaded"
   | "copies_stopped"
-  | "copies_ended"
   | "copies_for_team"
   | "copies_for_team_stopped";
 
@@ -764,8 +753,7 @@ export type OwnFileToldCode = "own_file_offered" | "own_file_made" | "own_file_d
 /** The kinds of item this package puts before members, for the composition root to bind to the catalog.
  *
  *  A To-do to the administrators, but not to whoever asked, while a taking is `asked`. And a Status for each asking,
- *  agreement, download and stop, and where one ended as a member was deactivated, to whoever placed the hold, every
- *  administrator and whoever asked, the one whose act it
+ *  agreement, download and stop, to whoever placed the hold, every administrator and whoever asked, the one whose act it
  *  was too, so that an act made in somebody's name is seen by them. Each has the taking as its subject, leads to stopping
  *  it while it can be stopped, and stands under the hold's project only where the reader may see the hold and name the
  *  project: to any other it says only that it is for a legal dispute.

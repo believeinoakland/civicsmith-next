@@ -182,14 +182,6 @@ export const began = (w: World, name: string, at: number): void =>
 const sinceOf = (w: World, name: string): Instant =>
   new Date(BEGAN.get(w)?.get(name) ?? Date.UTC(2000, 0, 1)).toISOString() as Instant;
 
-/** When members were deactivated. */
-const LEFT = new WeakMap<World, number[]>();
-/** Deactivates a member now. */
-export function left(w: World, name: string): void {
-  w.here.members.set(name, member({ active: false }));
-  LEFT.set(w, [...(LEFT.get(w) ?? []), w.clock.now()]);
-}
-
 export const heldCopiesOf = starter("slice-held-copies", (w) => {
   const own = w.holds(HELD_COPIES_PACKAGE);
   const holds = holdsOf(w);
@@ -224,10 +216,6 @@ export const heldCopiesOf = starter("slice-held-copies", (w) => {
       memberSince: (name) => (w.here.members.has(name) ? sinceOf(w, name) : null),
       memberThen: (name, at) => w.here.members.has(name) && Date.parse(sinceOf(w, name)) < Date.parse(at),
       administratorSince: (name) => (w.here.members.get(name)?.administers ? sinceOf(w, name) : null),
-      departureWithin: (from, until) => {
-        const first = (LEFT.get(w) ?? []).find((at) => at >= Date.parse(from) && at < Date.parse(until));
-        return first === undefined ? null : (new Date(first).toISOString() as Instant);
-      },
       demandKinds: w.demandKinds,
       zone: () => "America/Halifax",
       clock: w.clock,
