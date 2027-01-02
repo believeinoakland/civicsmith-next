@@ -18,7 +18,7 @@ import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import type { CitedPassage } from "@civicsmith/substrate-entities";
 import { mentionGone } from "./connections.ts";
 import { isGivenAll } from "./kept.ts";
-import { seesProject } from "./placed.ts";
+import { seesProject, telling } from "./placed.ts";
 import { placedAt, type TiesState, text } from "./state.ts";
 import { CHOICE, CONNECTION, EXPUNGED, PLACEMENT, THEME } from "./tables.ts";
 
@@ -136,9 +136,10 @@ export function membersRemoved(state: TiesState, ctx: CallContext, theme: string
   const letters = gaveWayIn(state, ctx);
   if (letters === null) return [];
   const rows = state.rows(
-    sql`SELECT document, standing, project, placed_at, proposed_at FROM ${PLACEMENT} WHERE theme = ${theme} AND document IN (SELECT value FROM json_each(${letters})) AND (standing = 'member' OR ended = 'rejected' OR aside IS NOT NULL)`,
+    sql`SELECT * FROM ${PLACEMENT} WHERE theme = ${theme} AND document IN (SELECT value FROM json_each(${letters})) AND (standing = 'member' OR ended = 'rejected' OR aside IS NOT NULL)`,
   );
-  const rests = rows.map(placementRead);
+  const tells = telling(state, ctx);
+  const rests = rows.filter((row) => tells(row) !== null).map(placementRead);
   return removedNotes(keeps(state), ctx, membersNoted(theme), { holds: "several", rests, about: "other" });
 }
 
