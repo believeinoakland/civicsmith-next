@@ -31,3 +31,7 @@
 - 15:08 da03793df0 read by me, clean: unit 1 + trails settled. STARTED B2's JOINT claude/br-b2-joint (from 43eefc049d; papers body/folds/closes in units/b2). 4 RUN: joint, judge-2, pages' reader, headings' reader. LATER: headingsOf, unit 10, unit 3's page, page that joins events (substrate/time split first).
 - 15:12 ARCH: read_norm yes; null LIMIT -> undetermined for page, tool, duty (met and missed); figure null keeps its mark, counts for no finding (1256). Given to judge-2. Arch read 9840a19fbf, clean. determinations runs there at 104cb4ee3a.
 - 15:14 P2's folds ready: claude/arch48-p2-drafts c9c7e6fc18. Notice nascd1dx1 (question at the removal, EVERY removal); Bob's question qq6079fxn.
+- 15:20 B2 PAGES READ, mend 2ba51801ae; second reader STARTED (read-pages-2.md). 4 RUN: joint, judge-2, pages-2, headings.
+- 15:26 headings READ BLIND (headings-read.md governs); nke4mfxxc must land with it, n2mks89sz stays. STARTED builder claude/br-b2-headings. ARCH asked whether an owner's yes is wanted for 'Anybody can get it' (taken: approver's word).
+- 15:30 ARCH on nke4mfxxc: approver's word enough, if the place is a held document or a web address, the approver didn't write the letter, and the word is for that one exhibit unchanged. Given to the builder.
+- 15:31 exception: where nobody else may approve, the writer may give that word; history says so. Given to the builder.
