@@ -53,6 +53,11 @@ export const Cases = casesObject({
         [true, false, true],
       );
       assert.equal(seen(w.ctx.ann, ONE.calculation), false, "an id is no key");
+      // As where a calculation over a table that rests on the key is held against the duty too.
+      const evidence = w.fakes.evidence;
+      w.fakes.evidence = (ctx) => (seen(ctx, key) ? [] : evidence(ctx, ""));
+      assert.deepEqual([seen(w.ctx.ann, key), seen(w.ctx.bo, key)], [true, false]);
+      w.fakes.evidence = evidence;
       assert.deepEqual(await read(duty, w.ctx.bo), { state: "met", isOn: true, beside: [] });
       assert.deepEqual((await read(ban, w.ctx.ann)).beside, []);
       isToAll = true;
