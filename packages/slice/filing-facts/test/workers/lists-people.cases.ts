@@ -47,7 +47,13 @@ export const Cases = casesObject({
     async (state, env) => {
       const w = world(state, env);
       const sight = sightOnNone(factsOf(w), await w.as("ann"));
-      const read = async (values: readonly string[] | null) => columnRead(sight, column("Race", values));
+      const read = async (values: readonly string[] | null) => {
+        const race = column("Race", values);
+        const told = await columnRead(sight, { marked: false, columns: [race], declared: [race] }, race);
+        // A column alone holds no figures.
+        assert.equal(told?.figures ?? false, false);
+        return told && { first: told.first, named: told.named };
+      };
       const contests = ["Mayor", "Treasurer", "Measure Z", "Governor", "City Council, District 2", "Sheriff"];
       assert.deepEqual(await read(contests), { first: contests.slice(0, 5), named: false });
       assert.deepEqual(await read(["1", "W", "34"]), { first: ["1", "W", "34"], named: false });

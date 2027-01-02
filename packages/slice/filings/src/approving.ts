@@ -146,8 +146,8 @@ function judge(eyes: Eyes, of: VersionOf, asked: Checked, columns: ColumnsRead):
   // canon:wg6dga — Outside the team, a person's race, ethnicity, sex, age or the like in a comparison is given only anonymized, as aggregated figures, or both, but for a person whom a case names with a reason
   const lists = listsIn(asking, documents, columns);
   if (lists === null) return null;
-  // One of which the approver may say that it lists nobody is asked about, as what is in `details`.
-  const certain = lists.flatMap(({ told }) => (told.maySayNobody ? [] : [told.document]));
+  // One of which the approver may say that it is none is asked about, as what is in `details`.
+  const certain = lists.flatMap(({ told }) => (told.maySay === null ? [told.document] : []));
   if (certain.length > 0)
     refusals.push({ code: "exhibit_lists_people", sentences: [], blanks: [], documents: certain });
   // canon:v0sc9r — The member resolves each sentence pointed out; one that says whether a rule was followed, accuses a person or an office, or gives itself out as Civicsmith's is refused until it is rewritten

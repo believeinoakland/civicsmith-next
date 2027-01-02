@@ -93,6 +93,7 @@ export const COUNSEL_PACKETS_PACKAGE: PackageDeclaration<MeaningScope> = Object.
       "kernel-record",
       "kernel-scheduler",
       "kernel-work",
+      "kernel-notice",
       "slice-question-reading",
       "substrate-time",
     ].map(nameOf),

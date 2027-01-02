@@ -11,7 +11,13 @@ import { normsOf } from "@civicsmith/world/substrate-policies";
 import { timeOf } from "@civicsmith/world/substrate-time";
 import { determinationsOf, stancesOf } from "@civicsmith/world-actions";
 import { DRAFTS_FORGETTERS } from "@civicsmith/world-drafts";
-import { COUNSEL_PACKETS_PACKAGE, COUNSEL_PACKETS_TYPES, packetsResting, startCounselPackets } from "../../contract.ts";
+import {
+  COUNSEL_PACKETS_ITEMS,
+  COUNSEL_PACKETS_PACKAGE,
+  COUNSEL_PACKETS_TYPES,
+  packetsResting,
+  startCounselPackets,
+} from "../../contract.ts";
 import { actionsOf, factsOf, filingsOf, holdsOf } from "./family.ts";
 import { workOf } from "./runs.ts";
 
@@ -21,6 +27,7 @@ export const packetsOf = starter("slice-counsel-packets", (w) => {
     startCounselPackets({
       ...{ store: own.store, ops: own.ops, record: own.record(COUNSEL_PACKETS_TYPES), work: workOf(w) },
       scheduler: own.scheduler,
+      items: own.items(COUNSEL_PACKETS_ITEMS),
       facts: factsOf(w),
       ...{ filings: filingsOf(w), actions: actionsOf(w), holds: holdsOf(w), determinations: determinationsOf(w) },
       ...{ stances: stancesOf(w), inquiries: inquiriesOf(w), reading: questionReadingOf(w) },
