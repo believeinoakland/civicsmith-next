@@ -568,8 +568,8 @@ export const outcomeStands: (
 } | null = above.outcomeStands;
 
 /** Takes the handle and a cure, and returns, of an act undone, the piece of the office's document that shows it, the
- *  passage of that document that gives its day, and the day as it is written there; with the event by which that document
- *  was told to be the office's own as it was linked. `null` for none such, for a later act, and where the day can't be told now. It says nothing of whether the cure stands (`outcomeStands`). It answers at once.
+ *  passage of that document that gives its day, and the day as it is written there. `null` for none such, for a later act,
+ *  and where the day can't be told now. It says nothing of whether the cure stands (`outcomeStands`). It answers at once.
  *  Internal: it applies no sight. */
 // canon:vs0tsj — Compliance is restored by a cure that a member links: a later act of the office determined compliant, or its own undoing of the act
 export const undoingOf: (
@@ -579,8 +579,13 @@ export const undoingOf: (
   readonly shows: PieceNamed;
   readonly dated: DatedFact["passage"];
   readonly on: string;
-  readonly shownIn: EventId;
 } | null = above.undoingOf;
+/** Takes the handle, a sight and a cure, and returns at once whether the days that the sight sees say that the document by
+ *  which the act was undone is older than the act, so that it can't have undone it: `false` where they don't tell, where
+ *  that came after, and for a later act. Internal: it is for no caller, and goes by the sight for that alone. */
+// canon:25jh66 — Comparison is three-valued: before, after or undetermined
+export const isUndoingBefore: (effects: BreachEffects, sight: CallContext, cure: DeterminationActId) => boolean =
+  above.isUndoingBefore;
 
 /** A cure that a member linked and nobody ended: the norm that was broken; the event that it goes by, that of the later act,
  *  or the one by which the document that shows the act undone was told to be the office's own as it was linked; and that
