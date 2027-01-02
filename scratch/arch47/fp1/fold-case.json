@@ -1,11 +1,12 @@
 {
- "reason": "Harvest map §6 item 1428: how days, places and papers read in a published case, and what its owners read as they prepare it, as built in the pull request of that item. Technical readings of sessions under Bob's delegation; none of it his words.",
+ "reason": "Harvest map §6 item 1428: how days, places and papers read in a published case, what it says of an event matched to a prohibition, and what its owners read as they prepare it, as built in the pull request of that item. Technical readings of sessions under Bob's delegation; none of it his words.",
  "source": "docs/harvest/HARVEST-MAP.md §6 item 1428",
  "owes": {
   "s4een1": [],
   "78563s": [],
   "bas156": [],
-  "1xppq4": []
+  "1xppq4": [],
+  "tkkqcg": []
  },
  "ops": [
   {
@@ -53,6 +54,18 @@
   {
    "op": "source",
    "key": "1xppq4",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 1428"
+  },
+  {
+   "op": "edit",
+   "key": "tkkqcg",
+   "body": "Where an occurrence stands. It is one of: met, met late, overdue, pending, discharged, undetermined. An occurrence that is no longer owed because its source ended is discharged, and says so.\n\nNobody owes, on any day, what a prohibition forbids. So of one it is told only what set it off, with its day, and it is undetermined, since Civicsmith doesn't say whether it was kept; or discharged, where nothing is asked any more. It is never pending, met, met late or overdue, whatever a member matched to it or a calculation says; nothing is noticed of it as overdue, and no plan is told that it was kept. Of an event that a member matched to one, a published case says that the member set it beside the prohibition, which doesn't show whether it was kept. A change recorded before as met or overdue stays in the record, with the undetermined one recorded after it, and a table frozen before keeps its rows. (Not built yet: a page still lists its day as one on which it falls due; a calculation held against its own rule isn't shown beside it where that says whether the rule was met; where a member matched an event to it, Explore connections still says that it was met by that event; the assistant isn't told what the reason means; a phase of a plan can still be made to wait until it is met or overdue, which never comes; and a published case says of it who owes it and when it is due.)",
+   "note": "A case that cites such a match said that the event met the prohibition, though nothing shows whether it was kept. Written on the text of item 1418. (item 1428)"
+  },
+  {
+   "op": "source",
+   "key": "tkkqcg",
    "document": "docs/harvest/HARVEST-MAP.md",
    "locator": "§6 item 1428"
   }

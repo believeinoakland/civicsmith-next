@@ -96,12 +96,14 @@ u=rep(u,"\n\n**It must never show or do:**","""
 w=rep(body('1xppq4'),"- What is marked as fact and what as opinion, in every part a member writes.","""- To an owner alone: what keeps a rule out, with the way to the paper, the rule or the act where it is seen to; and that the office judged has another of its name.
 - What may be cited, each by what it is of: a calculation by its question, a search by its words, or that it has none here, and why.
 - What is marked as fact and what as opinion, in every part a member writes.""")
-fold('fold-case.json',"how days, places and papers read in a published case, and what its owners read as they prepare it",
- {"s4een1":[],"78563s":[],"bas156":[],"1xppq4":[]},
+q=rep(on1418('tkkqcg'),"and no plan is told that it was kept.","and no plan is told that it was kept. Of an event that a member matched to one, a published case says that the member set it beside the prohibition, which doesn't show whether it was kept.")
+fold('fold-case.json',"how days, places and papers read in a published case, what it says of an event matched to a prohibition, and what its owners read as they prepare it",
+ {"s4een1":[],"78563s":[],"bas156":[],"1xppq4":[],"tkkqcg":[]},
  [('s4een1',o,"Two offices of one name read alike in public, and the owners weren't told as they signed.",[]),
   ('78563s',e,"A program's numbers stood in a reader's sentence.",[]),
   ('bas156',u,"A page said of a paper that it gives no day, though nobody had pointed at one, and an evening in California read as the next day.",[]),
-  ('1xppq4',w,"Two searches or calculations couldn't be told apart as one was picked.",[])])
+  ('1xppq4',w,"Two searches or calculations couldn't be told apart as one was picked.",[]),
+  ('tkkqcg',q,"A case that cites such a match said that the event met the prohibition, though nothing shows whether it was kept. Written on the text of item 1418.",[])])
 
 # ---- e-mail addresses. fold-mail.json stands on the canon of 2 January 2027. into-1411.json is never folded: its three bodies
 # take the place of f1411's own, since P1 is folded before them.
