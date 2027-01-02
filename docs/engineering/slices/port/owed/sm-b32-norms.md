@@ -11,7 +11,10 @@ Item 1418, by [`norm-forms.md`](../../splits/norm-forms.md).
 - `substrate/norms` `normEvents` -> `substrate/analysis`, `substrate/obligations`: new. Of the ids it gives, those that `eventKnownAs` answers as the event the call reads are asked of `knownBy`, in place of every id told as that one (`nqc1my2ee`).
 - `substrate/organisations` `expunge` -> none: its comment alone, brought up to what the code does (`nd472nkfm`).
 - `substrate/people` `expungeOfPerson` -> none: its comment alone (`nqpvcpgcg`).
-- `substrate/obligation-forms` `Occurrence` -> none: its comment alone (`n47q82fds`).
+- `substrate/obligation-forms` `Occurrence` -> none: its comment alone (`n47q82fds`, `nbgpdm772`).
+- `substrate/obligation-forms` `UndeterminedReason` -> `ui/matter`: `kept_untold` is new. A time that a prohibition gives never reads pending, met, met late or overdue now, but undetermined with this reason, or discharged. Where a phase of a plan is made to wait on one, "met", "met late" and "overdue" never come, so they are not to be offered of a prohibition (`nbgpdm772`).
+- `substrate/obligations` `everyDutyMet`, `liveDeadlines`, `overdueNoticed` -> none: their comments alone. A prohibition is never met, is no live deadline and is never noticed as overdue.
+- `slice/understanding` `NoticedCode` -> none: its comment alone. Nothing is told of a prohibition as overdue.
 - `substrate/norms` `inForceAt` -> none: it answers `InForceTold`, whose `undone` is new and may be missing. `slice/bias` and `ui/subjects` ask it, and go on as they did.
 - `substrate/norms` `InForceTold`, `InForceUndone`, `undoneOn` -> `substrate/obligations`, `ui/subjects`: new. A duty's `sourceInForce` and its page hand on an in-force answer that doesn't say which later vote counts no more; they ask `undoneOn` beside it (`nz1gv0k33`).
 - `substrate/norms` `inForce` -> none: its comment alone.
