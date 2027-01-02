@@ -84,7 +84,7 @@ test("a page has a share of what its paper's title and its other pages tell, and
 });
 
 // canon:kpwtmx — The program does all that code can do, and an AI is asked only to read, judge and word
-test("a page that is sent out again isn't read twice, and editions that differ in one amount or one number all are", async () => {
+test("a page that is sent out again isn't read twice, and editions that differ in one amount, number, name or sentence all are", async () => {
   const page = (top: string, name: string, middle: string) => {
     const lines = Array.from(
       { length: 40 },
@@ -99,20 +99,17 @@ test("a page that is sent out again isn't read twice, and editions that differ i
     old: page("The rules", "rules", "The fee is $40."),
     new: page("The rules", "rules", "The fee is $45."),
     last: page("The rules", "rules", "It is due in 45 days."),
+    bly: page("The rules", "rules", "Payment goes to Bly."),
+    osk: page("The rules", "rules", "Payment goes to Osk."),
+    draft: page("DRAFT", "rules", "Payment goes to Osk."),
+    struck: page("The rules", "rules", ""),
   };
   const all = Object.keys(papers).map((document) => at(document, 0));
   const { got, pages } = await first(papers, all);
-  assert.deepEqual(Object.keys(pages), ["may", "old", "new", "last"]);
+  assert.deepEqual(Object.keys(pages), ["may", "old", "new", "last", "bly", "osk", "draft", "struck"]);
   assert.deepEqual(
     got.found.map(({ isRead, isCopy }) => [isRead, isCopy]),
-    [
-      [true, false],
-      [false, true],
-      [false, true],
-      [true, false],
-      [true, false],
-      [true, false],
-    ],
+    [[true, false], [false, true], [false, true], ...Array.from({ length: 7 }, () => [true, false])],
   );
 });
 
