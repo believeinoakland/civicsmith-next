@@ -1,0 +1,14 @@
+packages/intake/text
+packages/substrate/entities
+packages/slice/guides
+packages/slice/content
+packages/slice/public-read
+packages/slice/question-reading
+packages/slice/register-list
+packages/slice/registers
+packages/slice/answer-check
+packages/slice/run-kinds
+packages/slice/run-web
+packages/edge/words
+packages/ui/ai
+packages/app/plane

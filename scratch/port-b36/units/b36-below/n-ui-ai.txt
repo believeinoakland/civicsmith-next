@@ -1,0 +1,150 @@
+nbb07ee9z  requirement  a77h97  AI providers  (open)
+  change cb52cj6jg: Harvest map §6 item 1122 (Bob, 28 December 2026, in the viewer, on qxf1any7b: "This should be a setting available for administrators to control. The default should be that pages with tables should be AI scanned as described above."): scanned pages that seem to hold a table are read by the team's AIs too, by default, and an administrator can turn that off.
+    body before:
+      Administrators set up the team's AI. How things stand, the accounts in use in order with their status, health and listing, the catalog folded and grouped by provider then plan and type, budgets and alerts, the seven privacy and origin checks Civicsmith suggests and any the team has written, none required until chosen, what members may use, and every change with who, when and at which level.
+      
+      **Acts:** Connect a plan; Test an AI that isn't listed; Read results other teams sent; Move an account up or down; Switch an account on or off; Remove an account; Set a budget or an alert; Choose the checks the whole team requires; Write a check of the team's own; Say whether an AI meets it; Choose what members may use.
+    body now:
+      Administrators set up the team's AI. How things stand, the accounts in use in order with their status, health and listing, the catalog folded and grouped by provider then plan and type, budgets and alerts, the seven privacy and origin checks Civicsmith suggests and any the team has written, none required until chosen, what members may use, whether scanned pages that seem to hold a table are read by AIs too (on unless turned off), and every change with who, when and at which level.
+      
+      **Acts:** Connect a plan; Test an AI that isn't listed; Read results other teams sent; Move an account up or down; Switch an account on or off; Remove an account; Set a budget or an alert; Choose the checks the whole team requires; Write a check of the team's own; Say whether an AI meets it; Choose what members may use; Say whether scanned tables are read by AIs too.
+  cited at: packages/ui/ai/CLAUDE.md (package), packages/ui/ai/contract.ts ((file)), packages/ui/ai/src/able.ts (reaching), packages/ui/ai/src/accounts.ts (accountRow), packages/ui/ai/src/attention.ts ((file)), packages/ui/ai/src/attention.ts ((file)), packages/ui/ai/src/changes.ts (changesPart), packages/ui/ai/src/lasting.ts (keyStorePart), packages/ui/ai/src/listed.ts (aiOf), packages/ui/ai/src/listed.ts (planShown), packages/ui/ai/src/listed.ts (catalogShown), packages/ui/ai/src/listed.ts ((file)), packages/ui/ai/src/providers.ts ((file)), packages/ui/ai/test/ai.test.ts (an administrator orders, switches, sets and removes the team's accounts; a member reads them with no act), packages/ui/ai/test/ai.test.ts (how an account stands is said with what to do about it), packages/ui/ai/test/ai.test.ts (what waits has its own act or way, and what is of an account that isn't the team's leads elsewhere), packages/ui/ai/test/ai.test.ts (two forms saved at the same moment both begin anew), packages/ui/ai/test/ai.test.ts (an administrator sets what binds the team's AI and sees its use and changes; a member reads the rest with no act), packages/ui/ai/test/lasting.test.ts (an administrator sees how the key stands, replaces it and takes it away; a member sees none of it)
+
+nqn23z0zv  requirement  jyarfw  The assistant panel  (open)
+  change c2dew6x5v: Harvest map §6 item 1125 (Bob, 28 December 2026, his own words in the viewer): an AI may propose that a rule was broken, as a proposed interpretation of the facts, with all the evidence for and against, and a member must explicitly agree. It governs as the later over items 990 to 995 where they conflict, and only there. How it is read is the session's. Whether an agreed proposal may leave the team is open (q0z6b04kq).
+  change ctsdcmajh: Harvest map §6 item 1179 (Bob, 29 December 2026, typed in chat to Arch #30): "We should record what we've learned about speech to text capabilities, but not plan on adding that to the product at this point." How far it reaches is the session's reading, for him to overturn.
+    body before:
+      Docked beside the screen it serves; runs on whichever account serves the member, the team's key or the member's own, and says which.
+      
+      **Acts:** Ask the assistant to work on this; Ask; Suggest; Stop the run.
+      
+      **It must show:**
+      - What it understood, before anything is created.
+      - For each wizard step, the surface that owns the step, why it is needed and how it serves the request.
+      - Refusals of rules in the system's words; checks against the member's objective marked advisory.
+      - Where an answer bears on an act already set beside a rule, what Civicsmith states of it, as it reads when it is shown, apart from the assistant's words.
+      - 'The assistant did this, at <member>'s request'.
+      - A running indicator to teammates, not the reasoning; one running-session surface for all AI features.
+      - That the capability is unavailable, when no credential resolves; never silently degraded.
+      - A voice transcription for correction before it becomes anything.
+      - A panel docked beside the surface it serves: at the side on wide screens, at the bottom on narrow ones; the member may switch edges, and the choice is remembered.
+      - Expandable by a draggable divider and an 'expand' control, always leaving some of the surface visible; it shrinks back by itself when a wizard step needs the member to act; one click restores the default.
+      - A wizard step highlights the real control; the member performs every act on the real surface.
+      
+      **It must never show or do:**
+      - Never commit directly; never a shortcut past pre-flight, reason or receipt.
+      - Never write the member's reason; show the reasoning, never the sentence.
+      - Never choose the question or set project defaults silently.
+      - Never appear to conclude, accept, attest or grade by assertion.
+      - Never say whether a rule was followed: the evidence decides that, and Civicsmith states it.
+      - Never float over the work; never fill in or press a control for the member.
+    body now:
+      Docked beside the screen it serves; runs on whichever account serves the member, the team's key or the member's own, and says which.
+      
+      **Acts:** Ask the assistant to work on this; Ask; Suggest; Stop the run.
+      
+      **It must show:**
+      - What it understood, before anything is created.
+      - For each wizard step, the surface that owns the step, why it is needed and how it serves the request.
+      - Refusals of rules in the system's words; checks against the member's objective marked advisory.
+      - Where an answer bears on an act already set beside a rule, what Civicsmith states of it, as it reads when it is shown, apart from the assistant's words.
+      - 'The assistant did this, at <member>'s request'.
+      - A running indicator to teammates, not the reasoning; one running-session surface for all AI features.
+      - That the capability is unavailable, when no credential resolves; never silently degraded.
+      - A panel docked beside the surface it serves: at the side on wide screens, at the bottom on narrow ones; the member may switch edges, and the choice is remembered.
+      - Expandable by a draggable divider and an 'expand' control, always leaving some of the surface visible; it shrinks back by itself when a wizard step needs the member to act; one click restores the default.
+      - A wizard step highlights the real control; the member performs every act on the real surface.
+      
+      **It must never show or do:**
+      - Never commit directly; never a shortcut past pre-flight, reason or receipt.
+      - Never write the member's reason; show the reasoning, never the sentence.
+      - Never choose the question or set project defaults silently.
+      - Never appear to conclude, accept, attest or grade by assertion.
+      - Never say whether a rule was followed, except as an AI's proposal, marked as one, with all the evidence for and against and a member's agreement still to be asked. The evidence decides it, and Civicsmith states it.
+      - Never float over the work; never fill in or press a control for the member.
+  cited at: packages/ui/ai/CLAUDE.md (package), packages/ui/ai/contract.ts ((file)), packages/ui/ai/src/asking.ts (quoteShown), packages/ui/ai/src/conversation.ts ((file)), packages/ui/ai/src/conversation.ts (restsShown), packages/ui/ai/src/conversation.ts ((file)), packages/ui/ai/src/panel.ts (servedBy), packages/ui/ai/src/panel.ts (draw), packages/ui/ai/src/stated.ts (statedShown), packages/ui/ai/test/ai.test.ts (an answer shows what each sentence rests on and at whose request it was made, and judging it is offered), packages/ui/ai/test/ai.test.ts (a kept answer of a standing question's reading is no work that goes on, and the newest stands first), packages/ui/ai/test/ai.test.ts (under an answer stands what Civicsmith states of an act, whole, and nothing where nothing is)
+
+ndv3ngsqk  flaw  assistant  (open)
+  from: report by vm:28973 2026-12-31T16:20:47.004Z; report by vm:2426 2027-01-01T05:10:33.520Z; report by vm:2530 2027-01-01T05:10:34.501Z; report by vm:2555 2027-01-01T05:10:35.136Z; report by vm:2567 2027-01-01T05:10:35.598Z; report by vm:2579 2027-01-01T05:10:36.055Z; report by vm:2591 2027-01-01T05:10:36.527Z; report by vm:19948 2027-01-01T23:15:21.794Z
+      In the conversation with the assistant, the words over what it proposed aren't true of several kinds. Read in the code on 31 December 2026 (3905f7837d); nothing was run.
+      
+      The words: "Each waits where it is kept, until a member takes it up there or not." (`screen.assistant.proposed-says` in packages/edge/words/src/words/screens.ts, drawn by `madeShown` in packages/ui/ai/src/conversation.ts over everything that a run proposed). The contract says the same: "what was proposed, with the way to where it is held". No screen calls the act that takes these up, and none shows them while they are open; once set aside, the project's list shows them and leads nowhere:
+      
+      - a figure read from a document (`fact` of `proposeToMoney`): `acceptMoneyProposal` is pressed on Money trail alone, for a figure's inclusion in a trail;
+      - what a document says of one time that a duty fell due (`proposeToOfficeActs` with an `obligation` and an `occurrence`): the page Power asks for the acts of a power alone, and the page of a duty asks for none;
+      - dates, events, who took part and how two events are linked (`proposeToTime`): `acceptTimeProposal`;
+      - duties and powers read in a source (`proposeToObligations`): `acceptObligationsProposal`;
+      - people, lines between offices, and that two records are one (`proposeToOrganisations`): `acceptOrganisationsProposal`;
+      - following something (`proposeFollow`): `acceptFollow`;
+      - a standing request, a sweep, or a document to watch (`proposeStanding`): `acceptStanding`;
+      - what is proposed for a followed register (`proposeForRegisters`): `acceptForRegisters`;
+      - a guide (`proposeGuide`): `acceptGuideProposal`.
+      
+      What it does: a member is sent to look for something that no page shows, and what the assistant found for them stays undone without anybody being told. `b386fv`, under "Not built yet", speaks only of what was set aside, so it doesn't cover these.
+      
+      To mend: either a page for each kind that shows the open ones with their acts, or words that say of these kinds that no page takes them up yet. What the assistant says or is told waits for the design of the exchange (items 1306 to 1312).
+      
+      On ui/ai `assistant`, kind flaw. Second internal walk, story 6, 1 January 2027, on main c8aa3b89c5; held against claude/sm-b24-joint too.
+      
+      **6-4. Weight 3.** "Show where it looked" answers "Nothing here" of every run, right beneath "Searches and reads: 6. Pages read: 3." And before a run begins it was said "Each search it makes in what your team holds is kept in your team's log of searches." So where nothing was found a member can't learn what was looked for, or where.
+      Way: The assistant > ask anything > What it searched, and where it looked > Show where it looked. Five runs.
+      Should: where nothing is held it "says where it looked, and offers what would find it" (ej0xnp).
+      Cause: app/plane src/tools.ts:381 keeps a run's searches by words out of the log on purpose, "since the log keeps none of a run's words" (hrs4jx, d7c9f2), and `runLog` answers the log alone. So the words are wrong, not the log.
+      To do: the sentence of edge/words screens.ts:238 (`screen.assistant.searches-kept`) says what is so; the button says "Its searches by words aren't kept. It looked in ..." with what the run was over and how far it reached, which the run does know; and no button where there is nothing to show.
+      
+      On ui/ai `assistant`, kind flaw. Second internal walk, story 6, 1 January 2027, on main c8aa3b89c5; held against claude/sm-b24-joint too.
+      
+      **6-7. Weight 3.** The link beneath a sentence of the assistant's opens the document at its head. The passage is neither shown nor marked there. In a PDF of many pages a member can't find it, and the quote's place stands nowhere.
+      Way: The assistant > "What did the board approve for the contract with Dray and Sons?" > the link beneath the quoted sentence. Twice.
+      Should: it leads to the passage (tbyxyz).
+      Cause: src/conversation.ts:482, `restsShown`, makes a `thing` of the document alone, though what the sentence rests on has the place and the document's page takes one (`/app/document/:subject/:within`).
+      
+      On ui/ai `assistant`, kind flaw. Second internal walk, story 6, 1 January 2027, on main c8aa3b89c5; held against claude/sm-b24-joint too.
+      
+      **6-8. Weight 3.** "Find what is worth citing" ends with "Propose to cite | something your team holds, something your team holds, something your team holds | 3", none of them a link, under "Each waits where it is kept, until a member takes it up there or not". The document's page beside it goes on saying "No passage of it is marked yet." until it is opened anew. Then the three stand there as machine work, with no way to set one aside.
+      Way: a document > The assistant > Find what is worth citing > Start.
+      Should: each by its place and words, with its link; the page's list made anew; each can be taken or set aside (w4erjg).
+      Cause: src/conversation.ts, `madeShown`, names each by `named()`, which knows no passage and falls back to `screen.assistant.a-thing`. That a marked passage can't be set aside is the page's (ui/document src/cited.ts): weigh it there. Near ndv3ngsqk, which doesn't list this kind; claude/sm-b24-joint doesn't mend it.
+      
+      On ui/ai `assistant`, kind flaw. Second internal walk, story 6, 1 January 2027, on main c8aa3b89c5; held against claude/sm-b24-joint too.
+      
+      **6-10. Weight 3; whoever believes it stops asking.** After a run has ended the panel goes on saying above its answer "No account can do what you ask here now. | Refused. What is left within the account's limit is taken by work already under way. Try again once that work has ended." Nothing is under way, and the next question goes through. The day's figure ("$0.37 of your $1.00 today") is gone with it. It goes only when the page is opened anew.
+      Way: an account with a limit, one's own or lent to a project > The assistant > ask > wait for the answer. Four times, two members.
+      Should: read again as the run ends (6er8fv, qg3bg3).
+      Cause: src/panel.ts:147 asks `myAi` once (`look`), while `runs` beneath it is read again as it goes (`refreshed`).
+      
+      On ui/ai `assistant`, kind flaw. Second internal walk, story 6, 1 January 2027, on main c8aa3b89c5; held against claude/sm-b24-joint too.
+      
+      **6-15. Weight 4.** As a page is opened anew with the panel beside it, it first says of a question asked a minute ago "What you asked isn't kept here any more. | It isn't known yet whether this device keeps what it answered", and then shows both. Three times, two members.
+      Should: nothing said of it until the device's own store was read.
+      Cause: the words of edge/words screens.ts:69 (`screen.assistant.asked-gone`) stand while that reading still waits.
+      
+      On ui/ai `assistant`, kind flaw. Second internal walk, story 6, 1 January 2027, on main c8aa3b89c5; held against claude/sm-b24-joint too.
+      
+      **6-18. Weight 4.** On a phone, as an answer comes, the panel stands at its foot (what it searched, what it cost), and the answer is above, out of sight, in half a screen. Seen once; the walk's own press of Start may have scrolled it there, as a thumb would.
+      Should: the beginning of the new answer in view.
+      
+      Weight 2. Read in the code of main, not run.
+      
+      Where the job that answers from the record finds no page at all, no job is made (found/ai-jobs src/from-record.ts) and the exchange takes `answers: null` (slice/assistant src/exchange.ts, `prepares` and `looksFurther`). The member then reads "How far this answers what you asked wasn't settled.", beside "Pages read: 0". Nothing untrue is said, yet nobody is told plainly that the search found nothing.
+      
+      Should: the member reads what was searched for, and that nothing was found in what was searched; never that there is nothing. What could not be searched is told beside it, as now.
+      
+      Nobody meets it until the job is offered.
+
+nq3ftmqwz  flaw  testAi  (open)
+  from: report by vm:2627 2027-01-01T05:10:37.916Z
+      On ui/ai `testAi`, kind flaw. Second internal walk, story 6, 1 January 2027, on main c8aa3b89c5; held against claude/sm-b24-joint too.
+      
+      **6-13. Weight 4.** The cost of a test reads "about $1.178044–$21.774226", six places behind the point of a figure said to be about. In the same box "Does its address ask for a key?" is asked though the AI was saved as one that takes none, which "can't be changed later".
+      Way: Test an AI that isn't listed > two parts > the cost.
+      Cause: src/parts.ts:268, `FINEST` is 12 for every amount, and an estimate needs two places, or two that count where it is below a cent; src/testing.ts:182 asks the key question exactly where the AI takes none.
+
+ngmd09t0a  flaw  yourAi  (open)
+  from: report by vm:2645 2027-01-01T05:10:38.377Z
+      On ui/ai `yourAi`, kind flaw. Second internal walk, story 6, 1 January 2027, on main c8aa3b89c5; held against claude/sm-b24-joint too.
+      
+      **6-14, 6-16, 6-17. Weight 4, words on one's own AI.**
+      At "97% · near the limit" ($0.974212 of $1.00) the page's head says "A limit was reached."; what is so is that no further run fits in what is left (edge/words codes/slice-ai-use.ts:65).
+      To the member who stopped their own work the panel says "Its member stopped it" (codes/slice-assistant.ts:73). Should: "You stopped it".
+      Of an account that nobody but its owner uses it is asked "Whose use counts: all members together | each member by themselves" (screens.ts:10391). Should: asked of a team's or a project's account, or a loan, alone.

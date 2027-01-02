@@ -51,6 +51,6 @@
 - **slice/question-reading** (1x), 8 less
   - old: what a question's evidence is worth, one answer for how well the documents are established, one for how well they connect, one for people's own accounts, never joined.
   - new: what a question's evidence is worth: how well the documents are established, how well they connect, and people's own accounts, each by itself and never joined.
-- **slice/content** (1x), 15 less
+- **slice/content** (1x), 7 less
   - old: readInPart says that more stands at the place than was read, or may, so that what the words leave out is not known;
-  - new: readInPart says that more stands there than was read, or may: what the words leave out is not known;
+  - new: readInPart says that more stands at the place than was read, or may: what the words leave out is not known; (read-11: "there" could be read as "outside it", just before)

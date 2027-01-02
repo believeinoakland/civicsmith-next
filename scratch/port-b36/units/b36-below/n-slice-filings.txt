@@ -1,0 +1,73 @@
+n3qy51qfs  flaw  beforeApproving  (open)
+  from: report by vm:21475 2027-01-01T14:59:34.009Z
+      On slice/filings `beforeApproving`, kind flaw.
+      
+      **Third walk, B-5. Weight 3.** Seen by Ann, a letter of eleven sentences: 15.6 seconds until its sentences stand there, 23.5 until "Approve it" does, with "Still loading" meanwhile; 34 to keep a version. The machine bore two copies and other work; once, with nothing else asked, the letter stood after 5.8. So part of it is the one store.
+      Cause, by reading, not measured: opening the page checks every sentence against all that it cites twice over. `readOutgoing` asks `sentencesShown` (src/outgoing.ts:393), and `beforeApproving` asks it again whole (`checkedNow`, src/approving.ts:46), only to learn which are contradicted and which can't be checked; the approval does so a third time. Each time the texts of the documents cited are read anew (`holdsOf`, slice/filing-facts src/evidence.ts).
+      Should: what was checked for a version by the same basis and the same call is used once more, as `judge` compares it already (`basis`, `version`). The like: nm2620ms1, a case's draft composed twice at each save. How much it gains isn't known; a measurement is Bob's to allow.
+      
+      Found by walking on 1 January 2027, third walk, Walker B, on b6804f9ba9; the cause was read on claude/br-joint-1396-c 383b49c7c4, where it stands, and in no test.
+
+nvmz6sak3  flaw  Approval  (open)
+  from: report by vm:21495 2027-01-01T14:59:35.017Z; report by Arch #47 2027-01-02T01:14:15.623Z
+      On slice/filings `Approval`, kind flaw.
+      
+      **Third walk, B-7. Weight 2: words given in confidence go out after their document was removed for good, and accuse somebody in the team's own name.** Seen once. Gil removed a complaint for good, "It was given in confidence". Ann's approved letter quotes it, typed in and citing the received paper: “The Harbour Master broke the law, and Tobias Fenn lied to the Selectboard.” It stands on in the letter and in "The file to send", "Approved, not recorded as sent". Beneath the sentence the page now says "No version with these words can be approved". Ann's queue: "You approved a letter, and nobody has recorded sending it. Send it and record that, or take your approval back." Nothing says to Ann that the paper went, nor to Gil that its words stand on elsewhere.
+      What is decided:
+      - That a passage which Civicsmith filled in goes with its document: `xr88q9`. That entry speaks of no other.
+      - That what a member typed stays, "though it says the same": the contract's head, "a document's passage in a text", a session's. `5qbxm3` (item 1394) says more broadly that "a passage of it in a letter, sent or not" goes the way of the document.
+      - Nothing decides that the approved file stays on offer, or that the writer is sent to send it.
+      Cause:
+      1. A sentence that cites an entry goes by whether the entry stands and its own words are gone (`ofCite`, src/basis.ts:161: `[stands, expunged]`). That the document the entry holds was removed isn't in it. So `basisMoved` is `false`, and the To-do stays `approved_unsent` in place of `approved_basis_moved`.
+      2. Whether the words accuse is judged as a version is approved and as its page is read, and never of a file approved already: `fileShown` (src/outgoing.ts) withholds one for a statement that fell (`notCurrent`), and for no sentence.
+      Should: the going of a cited entry's document moves the basis, told as far as the call may know it went; a file not sent yet, of which a sentence accuses now that its quotation stands on nothing, isn't given any more, with the cause and the way (take the sentence out, approve anew), as one whose statement fell; and the writer's To-do says so. Whoever removes a document is told that words typed from it may stand on in letters that they may see, as `1kgn89` has it of short passages.
+      For Arch to settle: whether the typed quotation itself goes too. By `5qbxm3` it would; by the contract it doesn't.
+      
+      Found by walking on 1 January 2027, third walk, Walker B, on b6804f9ba9; the cause was read on claude/br-joint-1396-c 383b49c7c4, where it stands, and in no test.
+      
+      On slice/filings `Approval`, to nvmz6sak3, which stays open. Read on main d7a096b356 (item 1399), not run.
+      
+      Met: a quotation that stands between marks in a document that its sentence cites goes with that document, from every version and from the approved file; a letter not sent that lost one counts as approved by nobody, and its file isn't offered; whoever removes the document reads first which letters that they can see hold words of it, and always that there may be one that they can't see.
+      
+      Left:
+      - A letter that only cites the removed document, and quotes nothing of it, doesn't read as moved, and its file stays on offer: `ofCite` (src/basis.ts) has of an entry only whether it stands and its own words are gone.
+      - The writer has no To-do that the approval counts no more once a quotation went (src/standing.ts `isApprovalGood`, src/items.ts). They learn it on the letter's page alone.
+
+ng6mjddhk  flaw  exhibitsFor  (open)
+  from: report by vm:6016 2027-01-01T16:27:27.838Z
+      A list that isn't known to have been public, with a column of people's race, ethnicity or the like, can go out whole as an exhibit of a letter. Nothing in slice/filings or slice/filing-facts asks of an exhibit whether it is such a list. By item 973 such facts leave the team only anonymized or as figures, so sending the list's rows breaks it. Weighty: to be mended before any real team's papers are in (Arch #45, 1 January 2027).
+      
+      Found while item 1399 was built, which stops a small count from such a list in a letter's own sentences and leaves the exhibit as it is. What to do: an exhibit that is such a list stops the letter's approval as the count does, with the way on: a list that was public, or the figures in its place. `declared` of substrate/like-cases, new with 1399, tells which columns of a declared table go by people.
+
+n375y2e31  flaw  OutgoingShown  (open)
+  from: report by Arch #47 2027-01-02T01:14:13.102Z
+      On slice/filings `OutgoingShown` (`passageElsewhere`), kind flaw. Weight 3. Found by reading on main d7a096b356 (item 1399), not run. Two places where a short quotation (under 16 letters) in a letter already sent is told to nobody:
+      
+      1. **Taken from another letter of the team's own.** Letter B, sent, quotes a few words of letter A, and A had those words from a document D. D is then removed for good. The words stay in B, which is right, but no page names B's copy as one that may hold some of them. Cause: `withQuotations` (src/quoted.ts) keeps the quotation as A's alone; `whoseWords` (src/as-sent.ts), which would tell that they are D's, is asked for what the record fills (src/from-record.ts) and as a sending is recorded (`followSending`), not for what is typed. `quotingStill` (src/as-sent.ts) then asks whether A was expunged, and it wasn't.
+         Should: the quotation is kept as D's too, as a filled passage is.
+      2. **Gone without a mark.** D is removed before the sending of a letter that quotes a few words of it is recorded, so those words are emptied from the version. The sending is recorded afterward, with a scan. Another passage then goes from that scan, and the letter's approved words take the scan's place. Where the short quotation stood there is nothing: `wentFrom` answers `null` for every short one, and `wordsLeft` (src/as-sent.ts) leaves out a passage whose words are gone, with no note.
+         Should: the note that a passage was removed stands there, with the day, as `xr88q9` has it of any other.
+
+nv5agv80e  flaw  calledOutside  (open)
+  from: report by Port #52, P2 A reader 2027-01-02T01:42:11.963Z
+      **Weight 4. By reading on claude/br-p2-a (640bc20c4a), not run.**
+      
+      The file of an approved letter calls each document by what `calledOutside` answers, but for those in `unnamed` of the approval, which comes by another op, `readOutgoing`. The page asks both again together, every 45 seconds, so they mostly fit. Where a document is renamed between the two answers, or one of them fails to come while the other does, they don't: a name that the approver took out can stand in the file once `unnamed` no longer has the document, or a new name with an address in it that nobody was asked about. It lasts until both are read again.
+      
+      Cause: what a document is called, and whether the file may call it so, are two answers. `namedIn` and `fileText` in ui/action src/outgoing.ts can't tell that they are of two moments.
+      
+      Should: one answer gives both, such as `readOutgoing` giving with an approval's file what each of its documents is called there. The contract of slice/filings has some 700 bytes left.
+
+nke4mfxxc  flaw  approveText  (open)
+  from: report by vm:21083 2027-01-02T13:46:07.926Z
+      On slice/filings `approveText`, kind flaw.
+      
+      **Weight 2. By reading on claude/br-p2-joint (43eefc049d, landing P2), not run; not on main yet.** It bites once `tableColumns` of slice/filing-facts is filled (`headingsOf` of substrate/datasets, landing B2).
+      
+      A member has a list of people by race that the police released on a records request. It came by e-mail, so the record doesn't know it as public (`wasPublic` of slice/renditions goes by what the team's copy fetched without signing in). A letter whose action or sentences rest on a finding from it is refused as `exhibit_lists_people`. Where a value beneath the heading names a race and the table isn't plainly figures, `maySay` is `null`, and nothing the member can say lets it go. They can only give up what rests on the list, or the letter. The same holds for a list that anybody can open elsewhere.
+      
+      By the canon that list was public: `6mfsp9`, "it was released on a records request", and there the member who prepares a case may say where anybody can get it. `wg6dga` doesn't cover a document that was public. Item 1207, Bob: "If the original document included personalized information about people was public then there's no justification for hiding that information in a published case." The refusal's own words say "Use a list that was public". A marked photo has a way already (`publicAt` of `markPhoto`); a table in a letter has none. Items 1402, 1405 and 1411 are about addresses, phone numbers and e-mail addresses, and change nothing here.
+      
+      Should: a third word of `ListSaid`, `public`, "Anybody can get it", which an approver may say of every such exhibit but a marked photo, beside `nobody` or `figures` where one of these is offered; where anybody can get it, a web address or an office that gives it to whoever asks, is said in `why`, which is needed; nothing is preselected and Civicsmith checks nothing. It is kept with the approval, asked at each, and shown as the other two are. Such an exhibit then stands in `lists`, and no more in `refusedFor`. For a marked photo the refusal names the photo's own way.
+      Places: src/lists.ts (`sayable`, `nobodySaid`), src/approving.ts (`certain`), ui/action src/text-asked.ts, edge/words (`exhibit_lists_people`, `screen.send.lists-say`, which says "Only if the document is no list of people can it go along"), and `wg6dga` in the canon.
+      Not meant: `sentence_small_count`, which goes by the record alone and has its way on, "fewer than ten".

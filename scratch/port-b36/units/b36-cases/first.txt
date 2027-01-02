@@ -1,0 +1,2 @@
+packages/app/plane/test/tools.test.ts
+packages/ui/ai/test/case-named.test.ts

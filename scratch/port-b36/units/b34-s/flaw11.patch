@@ -1,0 +1,176 @@
+diff --git a/packages/intake/withholding/contract.ts b/packages/intake/withholding/contract.ts
+index 28ee1073e4..3900dcdef0 100644
+--- a/packages/intake/withholding/contract.ts
++++ b/packages/intake/withholding/contract.ts
+@@ -943,8 +943,8 @@ export const redactionsOf: Op<
+ > = redactionsOfImpl;
+ 
+ /** Takes a flagged document and candidates a member looked at and will not redact, 1 to 1,000, and passes them over,
+- *  whoever flagged the same places too for the same class. A flag there of a class that the member wasn't shown stands
+- *  for whoever is told of it, and they are told of it next: with its class where they may be, and else by its place alone.
++ *  whoever flagged the same places too for the same class, where the member is told of that. A flag there of another class
++ *  stands and is told next, and so does one that is kept from them, of whatever class, told by its place alone.
+  *  Of a place told alone passing over ends no flag: it isn't told them so again for the classes kept from them there.
+  *  `passed` counts those that the member is told of. Admitted to a session of a member who holds contribute. */
+ // canon:jxjkb9 — A machine may flag candidates for redaction; carrying it out and approving it are a member's acts
+diff --git a/packages/intake/withholding/src/redacting.ts b/packages/intake/withholding/src/redacting.ts
+index 9ff08cfd32..9450f49c24 100644
+--- a/packages/intake/withholding/src/redacting.ts
++++ b/packages/intake/withholding/src/redacting.ts
+@@ -141,21 +141,21 @@ const notInUse = (seen: Seen) =>
+     ...(seen.heldFrom === null ? {} : { heldFor: seen.heldFrom }),
+   });
+ 
+-/** Ends what stands flagged in a document and is meant, one that the member isn't told of too. What was passed over and is
+- *  covered after all counts as covered, so that no machine brings that place up for another kind. */
++/** Ends what stands flagged in a document and is meant. What was passed over and is covered after all counts as covered,
++ *  so that no machine brings that place up for another kind. */
+ function end(
+   state: State,
+   tx: Transaction,
+   ctx: CallContext,
+   document: string,
+-  isMeant: (removal: C.Removal) => boolean,
++  isMeant: (one: Candidate) => boolean,
+   as: "passed" | "taken",
+ ): void {
+-  for (const { candidate, removal } of candidatesOf(state, document))
+-    if (isMeant(removal))
++  for (const one of candidatesOf(state, document))
++    if (isMeant(one))
+       runIn(
+         tx,
+-        sql`UPDATE ${CANDIDATE} SET state = ${as}, ended_by = ${ctx.caller}, ended_at = ${state.instant()} WHERE document = ${document} AND candidate = ${candidate} AND (state = 'open' OR (state = 'passed' AND ${as} = 'taken'))`,
++        sql`UPDATE ${CANDIDATE} SET state = ${as}, ended_by = ${ctx.caller}, ended_at = ${state.instant()} WHERE document = ${document} AND candidate = ${one.candidate} AND (state = 'open' OR (state = 'passed' AND ${as} = 'taken'))`,
+       );
+ }
+ 
+@@ -170,9 +170,11 @@ export async function passOverRun(
+     if (refused !== null) return refuse(refused);
+     if (!isSeen(state, ctx, document)) return refuse("document_unknown");
+     const passed = flaggedTold(state, ctx, document).filter((one) => candidates.includes(one.candidate));
+-    // A flag there of a kind that the member wasn't shown may be for what they can't know of: it stands for who can.
++    // A flag there that is kept from the member stands for who can be told of it, one of the same kind too: the place comes
++    // next whatever its kind is, for else whoever flags it as one kind after another and passes that over would find it out.
+     const shown = new Set(passed.map(({ removal }) => ofKind(removal)));
+-    end(state, tx, ctx, document, (removal) => shown.has(ofKind(removal)), "passed");
++    const whole = new Set(wholeTold(state, ctx, candidatesOf(state, document)).map(({ candidate }) => candidate));
++    end(state, tx, ctx, document, (one) => whole.has(one.candidate) && shown.has(ofKind(one.removal)), "passed");
+     // Only who was shown the place alone looked at what is kept from them: after a kind they were shown, the place comes next.
+     const lines = passed.filter(({ removal }) => removal.class === null);
+     lookedAt(state, tx, ctx, document, new Set(lines.map(({ removal }) => placeOf(removal))));
+@@ -208,21 +210,26 @@ const madeBy = (row: Row) => ({
+  *  looked at it. */
+ // canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
+ function flaggedTold(state: State, ctx: CallContext, document: string): readonly Flagged[] {
+-  const told = proposalsTold(state.given.work, ctx, FLAG_FREE_WORDS);
+   const alone = placesAlone(state, ctx);
+   const held = candidatesOf(state, document);
+-  const whole = held.flatMap(({ state: stands, removal, candidate, row }): Flagged[] => {
+-    const one = stands === "open" ? told(madeBy(row), { proposal: removal as unknown as JsonValue }) : null;
+-    return one === null
+-      ? []
+-      : [{ candidate, byAssistant: row.by_assistant === 1, removal: one.proposal as unknown as C.Removal }];
+-  });
++  const whole = wholeTold(state, ctx, held);
+   const looked = lookedBy(ctx, held);
+   const kept = held.flatMap((one) => (looked.has(ofKind(one.removal)) ? [] : (alone(one) ?? [])));
+   const places = new Map<string, Flagged>();
+   for (const one of [...whole, ...kept]) if (!places.has(placeOf(one.removal))) places.set(placeOf(one.removal), one);
+   return [...places.values()].sort((a, b) => a.candidate - b.candidate);
+ }
++/** The open flags that are there for the call, each with its kind, of several on one place too. */
++// canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
++function wholeTold(state: State, ctx: CallContext, held: readonly Candidate[]): readonly Flagged[] {
++  const told = proposalsTold(state.given.work, ctx, FLAG_FREE_WORDS);
++  return held.flatMap(({ state: stands, removal, candidate, row }): Flagged[] => {
++    const one = stands === "open" ? told(madeBy(row), { proposal: removal as unknown as JsonValue }) : null;
++    return one === null
++      ? []
++      : [{ candidate, byAssistant: row.by_assistant === 1, removal: one.proposal as unknown as C.Removal }];
++  });
++}
+ /** The places at which the caller looked so, each with the kind of a flag that was kept from them there. */
+ const lookedBy = (ctx: CallContext, held: readonly Candidate[]): ReadonlySet<string> =>
+   new Set(
+@@ -446,7 +453,7 @@ export async function redactRun(state: State, ctx: CallContext, sent: Redacting)
+     );
+     // What a member covers is covered whatever it was flagged for.
+     const places = new Set(args.removals.map(placeOf));
+-    end(state, tx, ctx, args.document, (removal) => places.has(placeOf(removal)), "taken");
++    end(state, tx, ctx, args.document, ({ removal }) => places.has(placeOf(removal)), "taken");
+     return accept(redactionHeld(state, ctx, redaction));
+   });
+   if (done.ok) await armCapture(given.capturing);
+diff --git a/packages/intake/withholding/src/state.ts b/packages/intake/withholding/src/state.ts
+index b5151ca352..dfd9df031c 100644
+--- a/packages/intake/withholding/src/state.ts
++++ b/packages/intake/withholding/src/state.ts
+@@ -34,7 +34,8 @@
+ //                                       nor, by a machine, at one that a member took, or passed over for that kind
+ //      open               -> taken      `redactDocument` removes that very place
+ //      passed             -> taken      the same
+-//      open               -> passed     `passOverCandidates`, of each kind that the member was shown at that place
++//      open               -> passed     `passOverCandidates`, of each kind that the member was shown at that place, where
++//                                       they are told of the flag
+ //      none               -> looked_at  the same, of a place told alone, once for each kind of the flags there that are kept
+ //                                       from the member: it says that they looked, to them alone, and stops nobody
+ //      any                -> the same   a machine's reason goes (`forgetFlagWords`), and the place stays
+diff --git a/packages/intake/withholding/test/workers/fenced.cases.ts b/packages/intake/withholding/test/workers/fenced.cases.ts
+index c9dcbaf769..83f914eb7d 100644
+--- a/packages/intake/withholding/test/workers/fenced.cases.ts
++++ b/packages/intake/withholding/test/workers/fenced.cases.ts
+@@ -65,9 +65,9 @@ export const Cases = casesObject({
+       assert.equal(await flag("bo", on(1, "A name.")), 0);
+       assert.equal(await flag("assistant", on(1, "")), 0);
+ 
+-      // What a member did with a place is done with each flag on it, and no machine brings it up again.
++      // What a member passes over ends where they are told of it, and no machine brings it up again.
+       assert.equal(await passOver("bo", 3), 1);
+-      assert.deepEqual([await told("ann"), await told("bo")], [both.slice(1), [[4, "A name."]]]);
++      assert.deepEqual([await told("ann"), await told("bo")], [both, [[4, "A name."]]]);
+       assert.equal(await flag("assistant", on(0, "")), 0);
+     },
+ 
+@@ -195,29 +195,34 @@ export const Cases = casesObject({
+       assert.deepEqual([await told("ann"), await told("bo")], [[[1, "confidential_source"]], [[2, "contact"]]]);
+       assert.equal(await passOver(2), 1);
+       assert.deepEqual(await told("bo"), [[1, null]]);
++      // Flagging it himself as the very kind that is kept from him, and passing that over, doesn't tell him that it is.
++      assert.equal(await flag("bo", on(0, "A guess.", "confidential_source")), 1);
++      assert.deepEqual(await told("bo"), [[3, "confidential_source"]]);
++      assert.equal(await passOver(3), 1);
++      assert.deepEqual([await told("ann"), await told("bo")], [[[1, "confidential_source"]], [[1, null]]]);
+       assert.equal(await passOver(1), 1);
+       assert.deepEqual(await told("bo"), []);
+       // His next is numbered after the last flag, though it is kept that he looked.
+       assert.equal(await flag("bo", on(1, "A name.", "identity")), 1);
+-      assert.deepEqual(await told("bo"), [[3, "identity"]]);
++      assert.deepEqual(await told("bo"), [[4, "identity"]]);
+       // His own at that place is told and passed over as any other, and leaves what he isn't told of.
+       assert.equal(await flag("bo", on(0, "Her number.", "contact")), 1);
+       assert.deepEqual(await told("bo"), [
+-        [3, "identity"],
+-        [4, "contact"],
++        [4, "identity"],
++        [5, "contact"],
+       ]);
+-      assert.equal(await passOver(4), 1);
++      assert.equal(await passOver(5), 1);
+       assert.deepEqual(
+         [await told("ann"), await told("bo")],
+         [
+           [
+             [1, "confidential_source"],
+-            [3, "identity"],
++            [4, "identity"],
+           ],
+-          [[3, "identity"]],
++          [[4, "identity"]],
+         ],
+       );
+-      assert.equal(w.keeps("candidate"), 5);
++      assert.equal(w.keeps("candidate"), 6);
+     },
+ 
+   "that a member looked at a place alone is no reason that opening the document would tell": async (state, env) => {

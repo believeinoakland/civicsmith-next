@@ -27,7 +27,7 @@ Branch claude/sm-b34-cases. Lands with the AI flow, on S and claude/arch48-ai.
 - "At most 3,000 characters, whole lines only" can't both hold, since the text of a case has no bound of its own: ruling 5.
 
 ## The room of the looks, counted from their texts and not measured
-`ask` at 27 calls has 44,444 characters a call. 634 + 732 = 1,366 more is 3.1 hundredths: from 70 to 73. `case_account` and `extract` change one op for another, 266 characters: 0.4 and 0.5, so at most 74. `check` is as it was, 74. All are under 75, and the comment at `LOOKS_OF` says so.
+`ask` at 27 calls has 44,444 characters a call. 634 + 732 = 1,366 more is 3.1 hundredths: from 70 to 73. `case_account` and `extract` change one op for another, 266 characters: 0.4 and 0.5, so at most 74. `check` is as it was, 74. All are under 75, and the comment at `LOOKS_OF` says so. Since then texts of seven packages that several looks tell were made shorter (shorter.md; no fact and no warning went). Joined with B2, whose own looks grew, asking stands at about 76 hundredths, a little over the three quarters, which Arch accepted; the comment in the joint says that.
 
 ## For the folds (item 1408)
 - `c93069`: the sentence named in pr-1.md is now true of a plain question as well. What the code does NOT do: no mark on a single published case. Still owing: none.

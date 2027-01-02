@@ -1,0 +1,98 @@
+ncsyx5jcb  requirement  7tkt9r  That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to  (open)
+  change crxxj14h8: Harvest map §6 item 1095 (Bob, 27 December 2026, on qfyvrj1mv, qvbxdr79y and q0yjp3ex9, typed in chat): some cases claim no broken rule; where a case cites a rule and can state no outcome, it gives the reason; the owner is warned first, and may take the rule out. With it, findings 7 and 8 of docs/engineering/slices/port/owed/duality-canon.md.
+  change cs14rvw4q: Harvest map §6 item 1107 (Bob, 27 December 2026, "option 2" on qkq4hb6d3), folded as c80t6n0wa: in a letter or a filing Civicsmith's statement needs a case that states it. The entry on where the statement may stand says so in the same words. With item 1095, by which a case states it only if its owners choose.
+  change c22jzr636: Harvest map §6 item 1114 (Bob, 28 December 2026, 01:31 UTC, in the canon viewer, on qgd915vf8, "As recommended."): what a case, a letter, a count, a cure and recognition say of an outcome that speaks of a part of a rule. With it, a sentence of item 1095 that stood against his answer on qk0wcfwf2 goes.
+  change cehy99szx: Harvest map §6 item 1127 (Bob, 29 December 2026, his own words in the viewer, on q0z6b04kq): the evidence for and against a determination, proposed or agreed to by a member, is evidence of Civicsmith's record and of the project the case is published from; Civicsmith is whole without an Assistant, and an AI only helps. How it is read, that an agreed one may leave the team and that a member may draw one up by hand, is the session's, for him to overturn. An escalation isn't settled by it.
+  change c9vhetyp2: Harvest map §6 item 1318 (Bob, 31 December 2026, 16:51:35 UTC, in the canon viewer, on qv5na3bvp: "As recommended."): a letter says nothing of a record not shown that tells otherwise how a rule stood, and only the approving member who may see it is warned.
+    title before:
+      That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination
+    title now:
+      That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to
+    body before:
+      A letter, a filing, a case or a counsel packet says that a norm was not followed only in Civicsmith's own statement of what the evidence shows, taken whole from a live noncompliant determination and marked as Civicsmith's. Around it stand facts and what is asked for. It is so for an urgent letter too. A case may say it too in Civicsmith's own count of how often a policy was followed, made of the outcomes it states.
+    body now:
+      A letter, a filing, a case or a counsel packet says that a norm was not followed in one of two forms only:
+      
+      - **Civicsmith's own statement** of what the evidence shows, taken whole from a live noncompliant determination and marked as Civicsmith's. The part of the norm it speaks of, and what wasn't looked at, are in it and never cut from it.
+      - **A proposed determination that a member has agreed to,** where the fixed steps can't tell whether the norm was followed. It stands whole, with all the evidence for and against it, marked as a proposed reading that a member agreed to and never as Civicsmith's statement.
+      
+      Around either stand facts and what is asked for. In a letter or a filing either stands only where a case states it, of the same act, the same norm and the same part of it. An urgent letter waits for that too, and until then gives the facts and what is asked for. Whether a case says it at all is its owners' choice. A case may say it too in Civicsmith's own count of how often a policy was followed, made of the outcomes it states.
+      
+      In a letter, a filing or a packet the statement that a norm was not followed says beside it what put that right, by the team's word: that the office undid the act, as a document of its own shows, with its day where the record has it; or Civicsmith's whole statement of the later act. It says so of every cure that stands, that the whole project which looked into the act may see, and that may be told outside the team. It still says that the norm was not followed. Where such cures stand and none may be told outside, the statement isn't given, and the member is told which document is in the way. Nor is it given while the event behind a cure is withdrawn as recorded by mistake and no other stands: the page says so, and that a member can bring the event back or end the link. One that may not be told outside is left out beside one that may, and nothing says so.
+      
+      A cure that not everybody in that project may see changes nothing of what is said, refused or listed. So it is with a later act whose event not all of them knew before it was joined to another. Where the statement says of no cure, a member who may see such a one is told of it before they approve the letter or take the packet out, and it stops nothing. A letter already sent stays as it was.
+      
+      Where a record that only some members may see tells otherwise how the rule stood, a letter or a filing doesn't say so. Before a member approves it, they are warned if they may see that record themselves, and they decide whether the statement stays. A member who may not see it isn't told that there is one.
+      
+      Once a letter or a filing is approved, each owner of its project who may see what it leaves unsaid so, a cure or such a record, has a To-do of their own to look at it before it goes. It lasts until the text is sent or is no longer approved, its action ends, or that owner marks it done, which ends no other owner's. It holds nothing back, and whoever wrote the text isn't told of it, unless they are such an owner. An owner who asks them to wait lets them see that there is a reason.
+      
+      Where such a statement in an approved letter that wasn't sent no longer stands, its file is offered to nobody. To a member who can't see what it fell by, the page says that the file isn't shown because of something that they can't see, and no more. So they can tell that there is such a thing; otherwise the letter could say that a rule was broken where the record no longer shows it. The owners of its project who see what it fell by have a To-do; where none of them does, nobody is told.
+  cited at: packages/slice/action-dates/contract.ts ((file)), packages/slice/action-dates/src/before.ts (beforeStartingRun), packages/slice/action-dates/src/outward.ts (tellsOfBreach), packages/slice/action-dates/test/workers/readers.cases.ts (Cases.what only asked for evidence is an act once it carries that a rule was not followed)
+
+n6avepr8k  requirement  w98yh3  That a rule was broken or followed may be proposed, by an AI or a member, with all the evidence for and against, and it counts for nothing until a member agrees  (open)
+  change c2dew6x5v: Harvest map §6 item 1125 (Bob, 28 December 2026, his own words in the viewer): an AI may propose that a rule was broken, as a proposed interpretation of the facts, with all the evidence for and against, and a member must explicitly agree. It governs as the later over items 990 to 995 where they conflict, and only there. How it is read is the session's. Whether an agreed proposal may leave the team is open (q0z6b04kq).
+  change cehy99szx: Harvest map §6 item 1127 (Bob, 29 December 2026, his own words in the viewer, on q0z6b04kq): the evidence for and against a determination, proposed or agreed to by a member, is evidence of Civicsmith's record and of the project the case is published from; Civicsmith is whole without an Assistant, and an AI only helps. How it is read, that an agreed one may leave the team and that a member may draw one up by hand, is the session's, for him to overturn. An escalation isn't settled by it.
+  new entry:
+    title:
+      That a rule was broken or followed may be proposed, by an AI or a member, with all the evidence for and against, and it counts for nothing until a member agrees
+    kind:
+      rule
+    standing:
+      settled
+    status:
+      current
+    body:
+      It may be proposed that a named government act broke a named rule, or that it followed it. The rule may be a law, a policy, a court decision, a standard, a convention or the like. This is a proposed determination: a proposed interpretation of the facts, marked as that wherever it is shown.
+      
+      - **Who proposes:** an AI, or a member by hand, in the same form and on the same terms. Nothing here needs an AI. A member's proposal is no claim of their own that somebody broke a rule.
+      - **What it shows:** every piece of evidence in the project's record that was found for it and against it, each cited, with the two sides equally prominent. Where none was found against it, that is said.
+      - **Who agrees:** a member, by an explicit act of their own on that one proposal as it stands, recorded with their handle. It is never agreed to by default, in bulk, by silence or by a machine credential, and no AI agrees to its own proposal or to another AI's. The member may turn it down instead.
+      - **What it counts for:** nothing, until a member agrees. What carries it then is the evidence and the member's agreement, not who drew it up. It is never the determination that Civicsmith states by fixed steps. Where those steps show whether the act followed the rule, or that the rule asked nothing of it, that outcome stands.
+      - **Where it may stand once agreed to:** in the team's record, and in a published case, a letter or another action, with all the evidence for and against it. A reader is always shown that it is a proposed reading that a member agreed to, that it is no outcome of the fixed steps, and, where an AI helped, that one did.
+      - **What it never says:** anything of motive, cause, guilt or a person's character.
+      
+      Two teams may so publish opposite proposed determinations on the same act, each marked as an interpretation.
+  cited at: (nowhere in this package)
+
+nhha4ejby  requirement  edrpre  Who does what in Action: the member, the assistant and the system  (open)
+  change c2dew6x5v: Harvest map §6 item 1125 (Bob, 28 December 2026, his own words in the viewer): an AI may propose that a rule was broken, as a proposed interpretation of the facts, with all the evidence for and against, and a member must explicitly agree. It governs as the later over items 990 to 995 where they conflict, and only there. How it is read is the session's. Whether an agreed proposal may leave the team is open (q0z6b04kq).
+  change cehy99szx: Harvest map §6 item 1127 (Bob, 29 December 2026, his own words in the viewer, on q0z6b04kq): the evidence for and against a determination, proposed or agreed to by a member, is evidence of Civicsmith's record and of the project the case is published from; Civicsmith is whole without an Assistant, and an AI only helps. How it is read, that an agreed one may leave the team and that a member may draw one up by hand, is the session's, for him to overturn. An escalation isn't settled by it.
+    body before:
+      **A member** declares a norm; names the act and the norms of a determination, and says which passage answers each question; assesses consequences and success; chooses and declines options; judges checkpoints; states clock entries; asks for reminders; resolves each sentence pointed out; approves; sends and records the sending; opens an escalation or declines to escalate; attaches a breach action; evaluates a response; advances, declines, suspends, resumes, stops, reopens or ends an escalation; links a cure; places and releases a hold; resolves an action; closes a plan.
+      
+      **The assistant, where enabled,** prepares the comparison; proposes options, clock entries, governing laws, a risk tier, template wording and a reply's layout; drafts filings, communications and the account of an infraction. Every one is a labeled proposal.
+      
+      **The system** states what the evidence shows of an act, norm by norm; computes dates and consequences from the record; points out assertion and policy sentences; checks every sentence against the record; proposes the next stage when a trigger is met; marks overdue entries and changed options; re-examines the plan on a response; assembles "where it stands" and the closing summary; refuses a member's own words that a rule was broken; holds back a statement of fact the record contradicts.
+    body now:
+      **A member** declares a norm; names the act and the norms of a determination, and says which passage answers each question; may draw up by hand a proposal that a rule was broken or followed; agrees to such a proposal, an AI's or a member's, or turns it down; assesses consequences and success; chooses and declines options; judges checkpoints; states clock entries; asks for reminders; resolves each sentence pointed out; approves; sends and records the sending; opens an escalation or declines to escalate; attaches a breach action; evaluates a response; advances, declines, suspends, resumes, stops, reopens or ends an escalation; links a cure; places and releases a hold; resolves an action; closes a plan.
+      
+      **The assistant, where enabled,** prepares the comparison; proposes that an act broke or followed a rule, with all the evidence for and against; proposes options, clock entries, governing laws, a risk tier, template wording and a reply's layout; drafts filings, communications and the account of an infraction. Every one is a labeled proposal.
+      
+      **The system** states what the evidence shows of an act, norm by norm; computes dates and consequences from the record; points out assertion and policy sentences; checks every sentence against the record; proposes the next stage when a trigger is met; marks overdue entries and changed options; re-examines the plan on a response; assembles "where it stands" and the closing summary; refuses a member's own words that a rule was broken; holds back a statement of fact the record contradicts.
+  cited at: packages/slice/action-dates/contract.ts (ActionProposal), packages/slice/action-dates/contract.ts ((file))
+
+nstdvekpm  requirement  xnw2z7  That an office kept to a law's words and not to its spirit may be suggested, as a proposed reading that a member agreed to, and never as a breach  (open)
+  change cq048r35g: Harvest map §6 item 1158 (Bob, 29 December 2026, in chat, on qn1ryajyy): a case may describe a law's ambiguity and suggest that an office isn't following its spirit, which is technically not breaking the rule. The form, the limits and what a list does with such words are the session's readings, for him to overturn.
+  change cvrk78w81: Harvest map §6 item 1387 (1 January 2027, sessions, under Bob's delegation of technical questions, items 208 and 243; none of it his words), as built in the pull request of claude/br-case-holds: what a case says of its papers and whose word it rests on. It carries out Bob's items 1099, 1158, 1300 and 1348.
+  new entry:
+    title:
+      That an office kept to a law's words and not to its spirit may be suggested, as a proposed reading that a member agreed to, and never as a breach
+    kind:
+      rule
+    standing:
+      settled
+    status:
+      current
+    why:
+      An office can keep to a rule and still take advantage of what it leaves open.
+    body:
+      Where a norm's words are left open, a case may suggest that an office kept to what can be checked and yet went against what the norm is for: that it isn't following the spirit of the law. This is a proposed reading of its own kind, beside "broken" and "followed", and is never called a breach.
+      
+      - **Its form** is that of a proposed determination: an AI or a member draws it up, with all the evidence for and against it, equally prominent. It counts for nothing until a member agrees by an explicit act. Wherever it is shown it is marked as a proposed reading that a member agreed to. It is never Civicsmith's own statement, nor a sentence of a member's own.
+      - **What it measures against** is what the norm is for, shown by a passage: the norm's own statement of its purpose, or what those who made it put on record. Neither a member nor an AI presumes it. Where no passage shows it, the case describes what is open and suggests nothing of the spirit.
+      - **Where it may stand:** beside the outcome "followed" of the part that can be checked, with what wasn't looked at, or beside "no measure". Never where the norm asked nothing of the act.
+      - **What it never says:** anything of motive, guilt or a person's character. What the office gained and what the people bore are shown by evidence.
+      - **In a letter or a filing** it stands only where a case states it, of the same act and the same norm.
+      
+      By itself it makes no finding one against an office. Two teams may publish opposite readings of the same norm's spirit, each marked as an interpretation. (Not built yet.)
+  cited at: (nowhere in this package)

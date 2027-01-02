@@ -1,0 +1,5 @@
+branch claude/sm-b36-flow
+types commit 2d79e52977
+notice closed by it: nxkz54ejr
+canon entry to fold: b7szx9
+items: 1433 (AI flow), 1434 (S)
