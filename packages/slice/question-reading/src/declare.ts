@@ -166,7 +166,7 @@ export const whatIf: typeof C.whatIf = look("what_if", PARSE.whatIf, {
 });
 const afterAsked = shapes.orNull(shapes.text("The position the last page gave; null for the first page."));
 const subjectAsked = shapes.either("Something a question is about.", [
-  shapes.record("Somebody or something in the registry.", { entity: shapes.text("Its id.") }),
+  shapes.record("An entity.", { entity: shapes.text("Its id.") }),
   shapes.record("A document.", { document: shapes.text("Its id.") }),
 ]);
 export const drawingsOf: typeof C.drawingsOf = look("drawings_of", PARSE.drawingsOf, {

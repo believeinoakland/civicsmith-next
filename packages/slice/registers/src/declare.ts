@@ -131,8 +131,8 @@ const look = <A, T extends JsonValue, K extends string>(
     }),
     `the op ${name}`,
   );
-const position = shapes.orNull(shapes.text("The position the page before answered as `next`, or null for the first."));
-const howMany = shapes.whole("How many to answer at most.", { least: 1, most: 200 });
+const position = shapes.orNull(shapes.text("`next` of the page before; null for the first."));
+const howMany = shapes.whole("The most to answer.", { least: 1, most: 200 });
 
 export const filesOfRegister: typeof C.filesOfRegister = look(
   "files_of_register",
