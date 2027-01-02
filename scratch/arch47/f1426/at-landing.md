@@ -3,7 +3,7 @@ Drafted against 4eef89922b, on the drafts for 116820915 (scratch/arch46/f1426). 
 
 **Before its ci**
 1. The description has the mends of open.md. Nothing is left to decide before the suites.
-2. Main, with 1418 in it, is taken in once 1418 has landed. Then types, and due.mjs anew against main. On 1418's head 7007eb29aa 15 are due, in this order: fleet/agent, found/ai-jobs, intake/interpretation, slice/answer-check, slice/assistant, edge/words, ui/ai, ui/find, ui/intake, ui/projects; ui/question, app/plane, ui/document, ui/case; and in ci alone fleet/ai-tester.
+2. Main, with 1418 in it, is taken in once 1418 has landed. Then types, and due.mjs anew against main. Done on 2 January 2027 on claude/arch48-ai: 16 are due (17 tasks), as in due.txt, first.txt and groups.txt here; due.mjs doesn't see ui/interface, whose test counts the code of every ui package. Before, on 1418's head 7007eb29aa, it told 15: fleet/agent, found/ai-jobs, intake/interpretation, slice/answer-check, slice/assistant, edge/words, ui/ai, ui/find, ui/intake, ui/projects; ui/question, app/plane, ui/document, ui/case; and in ci alone fleet/ai-tester.
 3. Nothing is folded before ci. **No title changes,** so `package-keys` isn't run for the folds.
 
 **After the merge, one call at a time**

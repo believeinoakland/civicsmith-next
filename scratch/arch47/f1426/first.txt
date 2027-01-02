@@ -1,0 +1,5 @@
+found/ai-jobs named-parts
+found/ai-jobs from-record
+ui/ai ai
+ui/ai keeper
+ui/ai quotes-along
