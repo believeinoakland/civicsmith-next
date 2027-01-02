@@ -26,6 +26,7 @@ As of 2 January 2027, 14:20 UTC, by **Arch #48**, for **Arch #49**, on the same 
 | **1435, 1436** | PDF pages; the docket | Port B: 1435 is being built, 1436 drawn | Fold `jnzxdh` with 1435 (text in `b35-pdf/paper-read.md`); three folds with 1436 |
 | **The joint** (1441) | 1426, P2, B2, S, item 1421's cases (`claude/sm-b34-cases`), and `nascd1dx1` and `nvcdx4787` if they are settled | Port #54 makes it once P1 is on `main`; two readers; then the list over three machines, with the runner of 1442 | All their folds, after it |
 | **L** | The lower contracts still to change, before any other job on a slice or screen (1442): `time`, `entities`, `obligations`, `analysis`, `money-sums`; the table of every low notice is `scratch/arch49/low-notices.md` on `claude/arch49-scratch` | Port draws it on paper now | |
+| **The gate** (1444) | `claude/arch49-gate`, `tools/canon` and `ci`: no merge leaves an open notice without a recorded reason on a package it changes | Being built by a worker of Arch | Read, land, redeploy the Worker, record the reasons |
 | **The runner** (1442) | `claude/arch49-reach`, `tools/build-cache`: only the tests that a change reaches | Being built by a worker of Arch | Read, land, fold `6arkxn` |
 
 **The trial with Opus is done** ([1432](rulings/1432.md)): 77 of 78 right, none misleading. Run and reading are in the store (digests there).
