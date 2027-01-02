@@ -1,0 +1,1 @@
+- Shape of the answer: commit b7bf79de77 (contracts only: AnswerFromRecord of found/ai-jobs, AnswerSearched of slice/answer-check).

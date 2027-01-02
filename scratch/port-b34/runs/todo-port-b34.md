@@ -25,3 +25,6 @@
 - 00:53 S PART 1 BUILT 566406a461 (types 233 ok; to be read with 2 and 3). ANSWERS builder going (claude/sm-b34-answers). Four: 1418 reader, S2, S3, answers. Then: readers of S1-3; B2 unit 1 and cases; S part 5.
 - 00:51 ARCH #47: §2 SETTLED, built to the letter (claude/arch47's head); answers builder told: shape for §1+§2 first; if full, a second builder takes §2. Tell Arch the shape's commit.
 - 00:58 1418 SOUND, head a63b639e89 (read-4.md). To raise after the closing: rule-since-joining, recorded-met-withdrawn too. Looking which suites 1399 can't touch, to run them now.
+- 01:05 1418: main in f7d9384b97, all clean. Shape of the answer b7bf79de77 told to Arch. free-of.mjs: suites that 1399 can't touch -> /tmp/claude-0/s/182330049520/scratchpad/p19/b32-joint/free.txt
+- 01:07 1418: 46 of 75 suites have the SAME hash with 1399 in (59 tasks, dry run): run now. f1,f2 here (list.sh), f3,f4 offered to Arch; later.all (29) after 1399. S PART 2 BUILT 8be174633f. Going: S3, answers, reader of S1+2 (sm-b34-own), S part 5 (claude/sm-b34-fence). Part 4 next.
+- 00:59 (real clock) LIST STOPPED before any suite ran: Arch's reader holds f7d9384b97 against the description; WAIT for its result (by ~01:15), then f1,f2 here, f3,f4 Arch's.
