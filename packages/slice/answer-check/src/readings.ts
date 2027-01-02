@@ -17,7 +17,7 @@ import {
 } from "./form.ts";
 import { LISTS } from "./lists/index.ts";
 import { type Beside, type Source, Sources } from "./sources.ts";
-import { placeIn } from "./standing.ts";
+import { placeIn, placeOfLines } from "./standing.ts";
 
 /** What words may be borne out by: texts, each in the one form and in small letters, and the words and the figures of
  *  them and of what the record gave. */
@@ -42,6 +42,8 @@ export type Rested = {
   readonly context: Ground;
   readonly drawn: boolean;
   readonly looks: readonly { readonly level: string; readonly found: boolean }[];
+  /** Whether a quote is a line that the program cut, and reads on into the next one as one figure. */
+  readonly isParted: boolean;
 };
 
 /** Every text in a value, and every number as text. It goes by a list and not by calls, so that no depth stops it. */
@@ -444,7 +446,11 @@ export class Readings {
   #ground: Ground | null = null;
   #unfound: readonly (readonly string[])[] | null = null;
 
-  constructor(read: readonly ReadInRun[], asked: readonly string[]) {
+  /** Whether each quote was cut out of its page by the program itself. */
+  readonly #isCutByProgram: boolean;
+
+  constructor(read: readonly ReadInRun[], asked: readonly string[], isCutByProgram = false) {
+    this.#isCutByProgram = isCutByProgram;
     this.all = read.map((one) => new Reading(one));
     const said = asked.map(formed);
     this.asked = groundOf(said.map(wholeOf), []);
@@ -464,13 +470,19 @@ export class Readings {
     return this.#unfound;
   }
 
-  /** The sentences that a quote is taken from, where it stands in its document, or `null` where it doesn't. */
-  quoted(document: string, address: string, quote: string): { readonly at: Stretch; readonly of: Source[] } | null {
+  /** The sentences that a quote is taken from, where it stands in its document, or `null` where it doesn't. `isParted`: only as a line
+   *  of its own, which reads on into the next as one figure. */
+  quoted(
+    document: string,
+    address: string,
+    quote: string,
+  ): { readonly at: Stretch; readonly of: Source[]; readonly isParted: boolean } | null {
     const sought = formed(quote).text.trim();
     for (const { parts } of this.all) {
       for (const part of parts) {
         if (part.document !== document || part.address !== address) continue;
-        const at = placeIn(sought, part.words.text);
+        const standing = placeIn(sought, part.words.text);
+        const at = standing ?? (this.#isCutByProgram ? placeOfLines(sought, part.words) : null);
         if (at === null) continue;
         const end = at + sought.length;
         const of = part.sentences
@@ -481,7 +493,7 @@ export class Readings {
             at: { of: part.words, from: one.from, to: one.to },
             inside: { from: Math.max(0, at - one.from), to: Math.min(one.to, end) - one.from },
           }));
-        return { at: { of: part.words, from: at, to: end }, of };
+        return { at: { of: part.words, from: at, to: end }, of, isParted: standing === null };
       }
     }
     return null;
@@ -533,10 +545,12 @@ export class Readings {
     const places: Stretch[] = [];
     const things: HeldThing[] = [];
     const looks: { readonly level: string; readonly found: boolean }[] = [];
+    let isParted = false;
     for (const rest of rests) {
       if (rest.on === "words") {
         const found = this.quoted(rest.document, rest.address, rest.quote);
         if (found === null) return { ok: false, missing: rest };
+        isParted ||= found.isParted;
         const words = asWritten(found.at.of, found.at.from, found.at.to);
         kept.push({ ...rest, quote: words });
         quotes.push(formed(words));
@@ -572,6 +586,7 @@ export class Readings {
         sources: [...(around.length > 0 ? [new Sources(around)] : []), ...things.map((thing) => thing.sources)],
         drawn: things.some((thing) => thing.drawn),
         looks,
+        isParted,
       },
     };
   }

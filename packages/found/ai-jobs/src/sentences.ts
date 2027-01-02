@@ -50,6 +50,22 @@ const OPENS =
 /** Such a word at a line's beginning, in small letters, goes on with what the line before says, or takes it back. */
 const CARRIES =
   /^\s*(?:unless|if|except|provided|but|and|or|nor|not|only|until|before|after|without|when|where|that|which|who)(?![\p{L}\p{N}])/u;
+/** A number at a line's end, in figures or in words, with what stands before it there; and what may begin the next line as the rest of
+ *  that amount: its scale, a share or a currency, which hardly begin anything else, or a unit, which a heading may begin with too. */
+const ENDS_IN_NUMBER =
+  /(?:^|[\s(])(?:(?:\p{Sc} ?)?\d[\d,]*(?:\.\d+)?|(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|(?:thir|four|fif|six|seven|eigh|nine)teen|(?:twen|thir|for|fif|six|seven|eigh|nine)ty(?:-(?:one|two|three|four|five|six|seven|eight|nine))?|hundred|thousand|million|billion))\)?$/iu;
+const SCALE = /^\s*(?:hundred|thousand|million|billion|trillion|per ?cent|dollars?|cents?)(?![\p{L}\p{N}])/iu;
+const UNIT =
+  /^\s*(?:(?:business|working|calendar|court|school) )?(?:days?|weeks?|months?|years?|hours?|minutes?|miles?|feet|square feet|acres?|tons?|pounds?|gallons?)(?![\p{L}\p{N}])/iu;
+/** Whether an amount breaks off at a line's end and goes on in the next. Before a unit the number has to be led up to, as in "within
+ *  30", or to stand in brackets behind itself, as in "thirty (30)": "Item 12" and a heading "Hours" are no twelve hours. */
+function goesOnInAmount(before: string, words: string): boolean {
+  const number = ENDS_IN_NUMBER.exec(before);
+  if (number === null) return false;
+  if (SCALE.test(words)) return true;
+  const ahead = before.slice(0, number.index).trimEnd();
+  return UNIT.test(words) && !/\p{Sc}/u.test(number[0]) && (LEADS.test(ahead) || number[0].endsWith(")"));
+}
 /** Between two cells stands a tab or a bar, with spaces before it where a column is filled up. The mark of an item or a section is
  *  no cell. */
 const GAP = /\S[^\S\t]*(?:\t| \| )\s*\S/u;
@@ -89,6 +105,7 @@ function linesIn(text: string): readonly number[] {
     // An item that goes on with its lead's own sentence: "only after", "i. the contract is signed and", "ii. ...".
     const runsOn = /^\s*\S+\s+\p{Ll}/u.test(words) && !/(?:[.!?:;]|[;,] (?:and|or))$/.test(before);
     const isHeading = before.length < filled && NEW.test(words) && !/^\s*\(/.test(words) && !/[,\-–(]$/.test(before);
+    if (words.trim() !== "" && !isRow(n + 1) && goesOnInAmount(before, words)) return [];
     const goesOn = before.endsWith(",") || LEADS.test(before) || OPENS.test(before) || CARRIES.test(words);
     const isApart = !goesOn && (isRow(n + 1) || (isRow(n) && NEW.test(words) && !/^\s*\(/.test(words)));
     return words.trim() === "" || before === "" || (ITEM.test(words) && !runsOn) || isHeading || isApart ? [from] : [];

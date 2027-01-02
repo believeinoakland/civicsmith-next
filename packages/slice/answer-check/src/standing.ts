@@ -18,9 +18,14 @@ function partsFigure(text: string, at: number): boolean {
   );
 }
 
+/** Whether a line of a text ends at a place of its one form. */
+const endsLine = (of: Formed, at: number): boolean =>
+  of.text[at] === " " && /[\n\r\f\u2028\u2029]/u.test(asWritten(of, at, at + 1));
+
 /** Whether a stretch begins and ends where words and figures do: it cuts no word, takes no part of a figure for the
- *  whole ("12" of "12,500", of "-12" or of "12 percent"), and so says what the text says there. */
-function whole(text: string, from: number, to: number): boolean {
+ *  whole ("12" of "12,500", of "-12" or of "12 percent"), and so says what the text says there. `mayPart` says of a place, where
+ *  there is one, that what reads as one figure across it is two all the same. */
+function whole(text: string, from: number, to: number, mayPart = (_: number): boolean => false): boolean {
   const first = text[from] ?? "";
   const last = text[to - 1] ?? "";
   const before = text[from - 1] ?? "";
@@ -33,7 +38,7 @@ function whole(text: string, from: number, to: number): boolean {
     if (/\p{Sc}/u.test(before)) return false;
   }
   if (DIGIT.test(last) && /[.,]/.test(after) && DIGIT.test(text[to + 1] ?? "")) return false;
-  return !partsFigure(text, from) && !partsFigure(text, to);
+  return (!partsFigure(text, from) || mayPart(from - 1)) && (!partsFigure(text, to) || mayPart(to));
 }
 
 /** Takes a text in the one form and a text it is looked for in, and returns the first place where it stands whole, as
@@ -49,5 +54,14 @@ export function placeIn(sought: string, text: string, after = 0): number | null 
   for (let at = text.indexOf(sought, after); at !== -1; at = text.indexOf(sought, at + 1)) {
     if (whole(text, at, at + sought.length)) return at;
   }
+  return null;
+}
+
+/** The same in a formed text, of a stretch that the program cut out of it by its own lines: where a line ends in a figure and the
+ *  next begins with what would be its scale or its unit, as "$500" before a heading "Hours", the two are no one figure. */
+export function placeOfLines(sought: string, of: Formed): number | null {
+  if (!WORD.test(sought)) return null;
+  for (let at = of.text.indexOf(sought); at !== -1; at = of.text.indexOf(sought, at + 1))
+    if (whole(of.text, at, at + sought.length, (place) => endsLine(of, place))) return at;
   return null;
 }
