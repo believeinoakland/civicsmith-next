@@ -40,3 +40,5 @@
 - ARCH #49 draws 4a, 4b, 4c (scratch/arch49/flow4/, claude/arch49-scratch); piece 1's rest still needs Port B's paper: for #36.
 - PDF UNIT A READ, SOUND 564feb72c6 (find.test.ts of redaction not due by the record; traced by two readers); PR 1517, bg.sh.
 - 16:25 S's MENDS built 531c4d79a6; READER going (read-9.md); then head to Arch #49. Raised: slice/assistant runSeen (looks by reads; T).
+- PR 1517 (1435, unit A) MERGED. TO RAISE once Arch has closed ndv66jegx, nvdt7bzcp: b35-pdf/raise-formats-pdf.md (found/formats-pdf), raise-reading.md (found/reading), raise-pdf-worker.md (fleet/pdf-worker).
+- S's MENDS READ, SOUND: head b778199c2b (read-9.md; read by me). Sent to ARCH #49 with one point for it: a hidden flag of another kind, flagged AFTER a pass-over, is refused (flagRun isStanding).
