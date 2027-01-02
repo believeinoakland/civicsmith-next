@@ -20,6 +20,8 @@ import {
   column,
   day,
   entity,
+  expungeDocument,
+  fireOnce,
   later,
   looked,
   occurrenceOf,
@@ -94,7 +96,8 @@ export const Cases = casesObject({
 
       // Frozen once more, it rests on a calculation over a table of project A's too, of whose document Bo is told nothing.
       const ports = "office\r\nPorts\r\n";
-      const hidden = value(await table(w, ports, [column("office")], { capture: capture(w, ports, true) }));
+      const address = capture(w, ports, true);
+      const hidden = value(await table(w, ports, [column("office")], { capture: address }));
       await counted(hidden.written.key);
       assert.equal(await frozen(null), key);
       assert.deepEqual(behind(), before);
@@ -108,5 +111,16 @@ export const Cases = casesObject({
         [first, second].map((id) => how(id)),
         ["apart", "goes"],
       );
+
+      // Once that document is expunged, the calculation over it is gone, and what is behind the other is told still, to whoever
+      // sees the whole record too.
+      await expungeDocument(w, w.fakes.captures.get(address)?.document as string, { ground: "unlawful_to_hold" });
+      later(w, 1);
+      await fireOnce(w);
+      assert.deepEqual(behind(), before);
+      const [all = assert.fail("it has one input")] = value(
+        gradeFactsOf(w.analysis, w.ctx.scheduler, second),
+      ).restsOn();
+      assert.deepEqual([all.whole, all.documents.includes(letter as never)], [false, true]);
     },
 });

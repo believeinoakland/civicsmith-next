@@ -274,11 +274,14 @@ class Behind {
       .documents;
   }
 
+  /** What a calculation was computed over. Of one that went nothing is held, though a frozen table of acts may have been
+   *  stated by it besides: it is told as an obligation that is answered no more is. */
+  // canon:2fvj3r — Expunging
   #calculation(id: string): Told {
     if (this.#names !== null) return this.#name(id);
     return this.#known.of(id, () => {
       const [row] = this.#state.rows(sql`SELECT * FROM ${CALCULATION} WHERE id = ${id}`);
-      if (row === undefined) return UNTOLD;
+      if (row === undefined || row.gone !== null) return UNSEEN;
       const inputs = this.inputs(row);
       return together(inputs.map((one) => ({ documents: one.documents, why: one.whole ? null : one.why })));
     });
