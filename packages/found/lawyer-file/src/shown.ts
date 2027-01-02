@@ -154,8 +154,10 @@ function aboutIt(say: Say, about: LawyersAbout): readonly (Piece | null)[] {
   ];
 }
 
-/** A file that a copy names: to be saved, and whether it is damaged, or why it isn't here. */
-function fileOf(say: Say, { files, damaged, end }: Opened, save: Save, digest: string, name: string): Drawn {
+/** A file that a copy names: to be saved, and whether it is damaged, or why it isn't here. Its name is shown as it is
+ *  saved, without what isn't seen and could hide how it ends. */
+function fileOf(say: Say, { files, damaged, end }: Opened, save: Save, digest: string, named: string): Drawn {
+  const name = named.replace(/[\p{C}\p{Z}]+/gu, " ");
   const pieces = files.get(digest);
   const other = end.elsewhere.find((one) => one.digest === digest);
   const told = pieces

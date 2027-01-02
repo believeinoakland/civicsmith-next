@@ -5,7 +5,8 @@ import type { LawyersPageWords } from "@civicsmith/found-lawyer-file";
 
 export const LAWYERS_PAGE = {
   title: "A locked file for a lawyer",
-  reading: "Reading the file.",
+  reading:
+    "Reading the file. A large one can take a while. If nothing else ever comes, the file was damaged or changed, or this browser can't show it: ask the team for it again, or open it in another browser.",
   no_script: "This page needs its own script to open the file. Allow scripts for it, or open it in another browser.",
   what: "A team that works with Civicsmith made this file. It opens here, on this device, with the passphrase that somebody of the team gives you in another way.",
   nothing_sent: "This page works without the internet, and sends nothing anywhere.",
@@ -37,7 +38,7 @@ export const LAWYERS_PAGE = {
   open: "Open the file",
   opening: "Opening the file. A large one can take some minutes.",
   "fails.passphrase":
-    "The file doesn't open with this passphrase. Type it exactly as you were given it, with its capitals, its digits and whatever stands between them. If it is the right one, the file was damaged or changed: ask the team for it again.",
+    "The file doesn't open with this passphrase. Type it exactly as you were given it, hyphens and all: a capital isn't the same as its small letter, and a blank isn't the same as a hyphen. If it is the right one, the file was damaged or changed: ask the team for it again.",
   "fails.not_whole":
     "This file isn't whole, so nothing in it is shown. It may have been cut short as it was saved or sent, or somebody changed it, or this device has too little memory for it. Ask the team for it again, or open it on another device.",
   "part.of": "This is part {part} of {parts}. Each part is a file of its own.",
