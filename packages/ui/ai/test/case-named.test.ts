@@ -2,7 +2,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { codeWord } from "@civicsmith/edge-words";
-import { publishedNamed } from "../src/beside.ts";
+import { keysIn, together } from "@civicsmith/ui-shell";
+import { askNames, namesOf, publishedNamed, publishedStands } from "../src/beside.ts";
 import { keysOf } from "./drawn.ts";
 import { answered } from "./given.ts";
 
@@ -35,4 +36,26 @@ test("each leads to the page of its own, and no other id does", () => {
   assert.ok(leads(CASE, CASE));
   for (const id of ["INFO-1", `${CASE}/docket/1`, `${CASE}/editions/0`, `${CASE}"`])
     assert.equal(publishedNamed(id), null);
+});
+
+// canon:66req8 — The withdrawn edition stays readable under a stamp linked to the notice
+test("beneath it stands what became of the edition since, asked anew, and nothing where it stands", () => {
+  assert.equal(askNames([EDITION]).length, 1);
+  assert.equal(askNames([CASE]).length, 0);
+  const shown = (standing: { newest: number | null; withdrawn: boolean }): readonly string[] =>
+    keysIn(
+      together(
+        ...publishedStands(
+          EDITION,
+          namesOf([{ is: "read", value: { published: EDITION, standing: { ...standing, stamps: [] } } }]),
+        ),
+      ),
+    );
+  assert.deepEqual(shown({ newest: null, withdrawn: false }), []);
+  assert.deepEqual(shown({ newest: 3, withdrawn: true }), [
+    codeWord("public-docket", "withdrawn"),
+    "screen.published.superseded",
+    "screen.published.edition",
+  ]);
+  assert.deepEqual(publishedStands(EDITION, {}), []);
 });

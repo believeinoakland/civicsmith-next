@@ -44,7 +44,7 @@ type Owned = Pick<typeof authority, "ownProjects" | "projectStanding"> &
   Pick<typeof binding, "readNorm"> &
   Pick<typeof time, "readEvent"> &
   Pick<typeof litigationHolds, "litigationHolds"> &
-  Pick<typeof publicRead, "listCases"> &
+  Pick<typeof publicRead, "listCases" | "readCaseWords"> &
   Pick<typeof stepsOf, "steps"> &
   Pick<
     typeof accounts,
@@ -164,6 +164,7 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   projectStanding: opRef("project_standing"),
   quoteRun: opRef("quote_run"),
   rankAccounts: opRef("rank_ai_accounts"),
+  readCaseWords: opRef("read_case_words"),
   readDetermination: opRef("read_determination"),
   readEntity: opRef("read_entity"),
   readEvent: opRef("read_event"),

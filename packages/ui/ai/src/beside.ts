@@ -3,6 +3,7 @@
 
 import { codeWord } from "@civicsmith/edge-words";
 import type { HeldDocument } from "@civicsmith/intake-review";
+import type { Id } from "@civicsmith/kernel-grammar";
 import type { Event } from "@civicsmith/substrate-time";
 import {
   type Address,
@@ -16,12 +17,13 @@ import {
   said,
   taken,
   thing,
+  together,
   type View,
   written,
 } from "@civicsmith/ui-shell";
 import type { Over } from "./keeper.ts";
-import { OPS } from "./ops.ts";
-import { type Known, projectNamed } from "./parts.ts";
+import { type Answer, OPS } from "./ops.ts";
+import { type Known, line, projectNamed } from "./parts.ts";
 
 // ---- things by their ids ----
 
@@ -54,12 +56,13 @@ const UNOPENED: Readonly<Record<string, Phrase>> = {
   DETR: "screen.assistant.a-determination",
 };
 
-/** What was read for the name of a document, a question, a rule or an event. */
+/** What was read for the name of a document, a question, a rule or an event, and of how an edition of a published case stands. */
 export type Named =
   | { readonly document: HeldDocument }
   | { readonly question: string; readonly words: string }
   | { readonly rule: string; readonly citation: string }
-  | { readonly event: string; readonly kind: Event["kind"] };
+  | { readonly event: string; readonly kind: Event["kind"] }
+  | { readonly published: string; readonly standing: Answer<"readCaseWords">["standing"] };
 /** What is known of the things named in the panel, by their ids. */
 export type Names = Readonly<Record<string, Named>>;
 /** Asks for the names of these things, of those that have one to ask for. */
@@ -72,6 +75,14 @@ export const askNames = (ids: readonly string[]): readonly Ask<Named>[] =>
       return [taken(look(OPS.readQuestion, { question: id }), ({ words }): Named => ({ question: id, words }))];
     if (kind === "norm")
       return [taken(look(OPS.readNorm, { norm: id }), ({ norm }): Named => ({ rule: id, citation: norm.citation }))];
+    const [, at, edition] = PUBLISHED.exec(id) ?? [];
+    if (at !== undefined && edition !== undefined)
+      return [
+        taken(
+          look(OPS.readCaseWords, { case: at as Id<"CASE">, edition: Number(edition), from: null }),
+          ({ standing }): Named => ({ published: id, standing }),
+        ),
+      ];
     return id.startsWith("EVT-")
       ? [taken(look(OPS.readEvent, { event: id }), (event): Named => ({ event: id, kind: event.kind }))]
       : [];
@@ -83,7 +94,9 @@ const idOf = (one: Named): string =>
       ? one.question
       : "rule" in one
         ? one.rule
-        : one.event;
+        : "event" in one
+          ? one.event
+          : one.published;
 export const namesOf = (read: readonly Reading<Named>[]): Names =>
   Object.fromEntries(read.flatMap((one) => (one.is === "read" ? [[idOf(one.value), one.value]] : [])));
 /** What a document is called: the name it came with, else its address, else how one not captured is described; `null`
@@ -107,11 +120,13 @@ export function named(id: string, names: Names, known: Known, words?: View): Vie
   const address = held !== undefined && "document" in held ? held.document.address : null;
   return thing({ kind, id, name, card: [name, ...(address === null ? [] : [identifier(address)])] });
 }
+/** A published case by its id, and its edition where one is named. */
+const PUBLISHED = /^(CASE-[\w-]+)(?:\/editions\/([1-9]\d*))?$/;
 /** A published case by the edition that was read, or by itself where none is named, which leads to its public page: an
  *  address fixed for good by `slice/public-read`'s `publicPath`. `null` for an id of anything else. */
 // canon:t5sg25 — A citation names an edition, and is never silently redirected
 export function publishedNamed(id: string): View | null {
-  const [at, edition] = /^CASE-[\w-]+(?:\/editions\/([1-9]\d*))?$/.exec(id) ?? [];
+  const [at, , edition] = PUBLISHED.exec(id) ?? [];
   if (at === undefined) return null;
   const words: Phrase =
     edition === undefined
@@ -119,9 +134,37 @@ export function publishedNamed(id: string): View | null {
       : { key: "screen.assistant.published-edition", values: { edition: Number(edition) } };
   return link(`/public/cases/${at}`, said(words));
 }
+/** What became of that edition, as it stands now and not as it stood when it was read: that it was withdrawn, that a document was
+ *  taken from it, and the newer one; nothing where it stands, or where that isn't known. */
+// canon:66req8 — The withdrawn edition stays readable under a stamp linked to the notice
+// canon:t5sg25 — A citation names an edition, and is never silently redirected
+export function publishedStands(id: string, names: Names): readonly View[] {
+  const held = names[id];
+  if (held === undefined || !("published" in held)) return [];
+  const { withdrawn, stamps, newest } = held.standing;
+  const [, at] = PUBLISHED.exec(id) ?? [];
+  return [
+    ...(withdrawn ? [said(codeWord("public-docket", "withdrawn"))] : []),
+    ...(stamps.some(({ is }) => is === "document_deleted")
+      ? [said(codeWord("public-docket", "document_deleted"))]
+      : []),
+    ...(newest === null
+      ? []
+      : [
+          together(
+            said("screen.published.superseded"),
+            called(" "),
+            link(
+              `/public/cases/${at}/editions/${newest}`,
+              said({ key: "screen.published.edition", values: { edition: newest } }),
+            ),
+          ),
+        ]),
+  ];
+}
 function unopened(id: string, names: Names): View {
   const published = publishedNamed(id);
-  if (published !== null) return published;
+  if (published !== null) return line(published, ...publishedStands(id, names));
   const held = names[id];
   if (held !== undefined && "event" in held) return said(codeWord("time", held.kind));
   return said(UNOPENED[id.split("-")[0] ?? ""] ?? "screen.assistant.a-thing");
