@@ -5,3 +5,5 @@
 - B3's mends READ by coordinator, sound (head 15e3ba15f). Waits for 1418, then due.mjs; landing.md still has Arch's lesser differences 6-10 (arch-open.md): next reader. Four going: prohibition, judge reader, lost-rests, S's drawer.
 - judge READ (judge-read.md governs; 4 parts; unit 9 goes out, Arch asked; part 4 = slice/understanding leak).
 - PROHIBITION BUILT into 1418 dbbfc6d7de (ruling 49; raised n631f75tw on case-facts). READER of 1418 going (joins lost-rests himself when it is back). B2 judge part 4 builder going: claude/sm-b34-noticed. Next slots: B2 unit 1 / judge part 1 after the reader; blind paper-2; B's blind reader of S.
+- lost-rests BUILT dc9d4565f2; the 1418 reader merges and reads it. B2 UNIT 1 builder going: claude/sm-b34-figure (joint + lost-rests).
+- S DRAWN (b34-s/paper.md 170 lines, for-arch.md 6 questions; S1 limits + S2 fence). Blind reader going; for-arch sent to Arch.
