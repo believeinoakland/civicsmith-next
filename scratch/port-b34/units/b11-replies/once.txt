@@ -1,0 +1,53 @@
+(node:8962) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/sm-b11-replies
+> node --no-warnings tools/build-cache/src/cli.ts once packages/app/plane/test/program.test.ts
+
+▶ program.cases.ts
+  ✔ every package starts, every table that travels is read, every one that leaves locked is locked and every one made from others is made again (5001.853278ms)
+{"event":"started","build":"cases","milliseconds":3761}
+NOSENTRY SQLite alarm handler canceled with requestScheduledAlarm.; scheduledTime = 1798568432.939s; localAlarmState.orDefault(kj::UNIX_EPOCH) = 1798569600s; actorId = 4319e7678ebcd1693ea8c62d7b6fa4b5f6a9ae2cc3cb64bba47cace22ac0e3c9
+  ✔ a request is held to its form, its size and its own site before any package is asked (4158.80918ms)
+{"event":"started","build":"cases","milliseconds":3501}
+{"event":"started","build":"cases","milliseconds":3287}
+  ✔ while a copy is written every call of the package that puts it back is answered, and no other (28561.601551ms)
+  ✔ another team's edition is given to a frame and to a member alone, and a page written here is styled and runs nothing (3334.814993ms)
+  ✔ each request with no credential, or one that is none, is counted once at every address of the program's own (3780.161472ms)
+{"event":"started","build":"cases","milliseconds":3305}
+  ✔ a document's task reaches a member's feed under the questions that rest on it (4188.820306ms)
+{"event":"started","build":"cases","milliseconds":3673}
+  ✔ a passage goes from a letter that the team sent once its own document is expunged (5804.38178ms)
+{"event":"started","build":"cases","milliseconds":3660}
+  ✔ with no AI connected, work asked for stands in the queue of the member who asked, who does it by hand and marks it done (4319.277445ms)
+{"event":"started","build":"cases","milliseconds":4014}
+  ✔ a question is marked and flagged, and a change of its words is told to the member who marked it alone (4267.861546ms)
+{"event":"started","build":"cases","milliseconds":3848}
+  ✔ a name read in limited material, but that of a government, tells its holder alone of a discoverable project's question, and of no hidden one (6574.455533ms)
+{"event":"started","build":"cases","milliseconds":3910}
+  ✔ a register that a member names at the federal commission's site is under the federal limit, whatever the team's profiles state (3996.686735ms)
+  ✔ a published file is given with the cases of which something later may be missing, and without the header where none is (18.955677ms)
+{"event":"not_started","build":"cases","code":"app/plane: refused at start: source_key_malformed","error":"Error","at":["    at kept14 (file:///home/user/sm-b11-replies/packages/app/plane/script.js:445712:9)","    at compose4 (file:///home/user/sm-b11-replies/packages/app/plane/script.js:448990:3)","    at async file:///home/user/sm-b11-replies/packages/app/plane/script.js:451538:26","    at async started2 (file:///home/user/sm-b11-replies/packages/app/plane/script.js:451767:3)","    at async a program missing what it needs to start says so to every request, and changes nothing (file:///home/user/sm-b11-replies/packages/app/plane/script.js:452558:41)","    at async Cases.run (file:///home/user/sm-b11-replies/packages/app/plane/script.js:154830:9)"]}
+{"event":"not_started","build":"cases","code":"app/plane: refused at start: seal_key_missing","error":"Error","at":["    at kept14 (file:///home/user/sm-b11-replies/packages/app/plane/script.js:445712:9)","    at compose4 (file:///home/user/sm-b11-replies/packages/app/plane/script.js:448962:75)","    at file:///home/user/sm-b11-replies/packages/app/plane/script.js:451538:32","    at Object.blockConcurrencyWhile (file:///home/user/sm-b11-replies/packages/app/plane/script.js:451762:19)","    at #start (file:///home/user/sm-b11-replies/packages/app/plane/script.js:451535:36)","    at new Store (file:///home/user/sm-b11-replies/packages/app/plane/script.js:451531:21)","    at started2 (file:///home/user/sm-b11-replies/packages/app/plane/script.js:451766:17)","    at a program missing what it needs to start says so to every request, and changes nothing (file:///home/user/sm-b11-replies/packages/app/plane/script.js:452566:27)"]}
+{"event":"not_started","build":"cases","code":"app/plane: refused at start: seal_key_missing","error":"Error","at":["    at kept14 (file:///home/user/sm-b11-replies/packages/app/plane/script.js:445712:9)","    at compose4 (file:///home/user/sm-b11-replies/packages/app/plane/script.js:448962:75)","    at file:///home/user/sm-b11-replies/packages/app/plane/script.js:451538:32","    at Object.blockConcurrencyWhile (file:///home/user/sm-b11-replies/packages/app/plane/script.js:451762:19)","    at #start (file:///home/user/sm-b11-replies/packages/app/plane/script.js:451535:36)","    at new Store (file:///home/user/sm-b11-replies/packages/app/plane/script.js:451531:21)","    at started2 (file:///home/user/sm-b11-replies/packages/app/plane/script.js:451766:17)","    at a program missing what it needs to start says so to every request, and changes nothing (file:///home/user/sm-b11-replies/packages/app/plane/script.js:452566:27)"]}
+{"event":"not_started","build":"cases","code":"app/plane: refused at start: seal_key_missing","error":"Error","at":["    at kept14 (file:///home/user/sm-b11-replies/packages/app/plane/script.js:445712:9)","    at compose4 (file:///home/user/sm-b11-replies/packages/app/plane/script.js:448962:75)","    at file:///home/user/sm-b11-replies/packages/app/plane/script.js:451538:32","    at Object.blockConcurrencyWhile (file:///home/user/sm-b11-replies/packages/app/plane/script.js:451762:19)","    at #start (file:///home/user/sm-b11-replies/packages/app/plane/script.js:451535:36)","    at new Store (file:///home/user/sm-b11-replies/packages/app/plane/script.js:451531:21)","    at started2 (file:///home/user/sm-b11-replies/packages/app/plane/script.js:451766:17)","    at a program missing what it needs to start says so to every request, and changes nothing (file:///home/user/sm-b11-replies/packages/app/plane/script.js:452566:27)"]}
+  ✔ a program missing what it needs to start says so to every request, and changes nothing (3743.900663ms)
+{"event":"not_started","build":"cases","code":null,"error":"Error","at":["    at Proxy.<anonymous> (file:///home/user/sm-b11-replies/packages/app/plane/script.js:452576:75)","    at bindKernel (file:///home/user/sm-b11-replies/packages/app/plane/script.js:445730:19)","    at compose4 (file:///home/user/sm-b11-replies/packages/app/plane/script.js:448965:24)","    at file:///home/user/sm-b11-replies/packages/app/plane/script.js:451538:32","    at Object.blockConcurrencyWhile (file:///home/user/sm-b11-replies/packages/app/plane/script.js:451762:19)","    at #start (file:///home/user/sm-b11-replies/packages/app/plane/script.js:451535:36)","    at new Store (file:///home/user/sm-b11-replies/packages/app/plane/script.js:451531:21)","    at started2 (file:///home/user/sm-b11-replies/packages/app/plane/script.js:451766:17)"]}
+{"event":"started","build":"cases","milliseconds":3654}
+  ✔ a start that failed for a reason that passed is tried again, and an alarm that comes meanwhile is not taken as run (14226.75112ms)
+{"event":"started","build":"cases","milliseconds":3857}
+{"event":"request_failed","path":"/api/ask","error":"Error","at":["    at Object.pull (file:///home/user/sm-b11-replies/packages/app/plane/script.js:452614:65)","    at the alarm is healed after every request, one that failed and one that came just before the last healing among them (file:///home/user/sm-b11-replies/packages/app/plane/script.js:452614:19)","    at async Cases.run (file:///home/user/sm-b11-replies/packages/app/plane/script.js:154830:9)"]}
+  ✔ the alarm is healed after every request, one that failed and one that came just before the last healing among them (20531.609483ms)
+{"event":"started","build":"cases","milliseconds":3630}
+  ✔ the assistant's worker is answered at the entrypoint of its own, and nobody at the team's address (3642.173062ms)
+  ✔ the entry gives the object what the platform says of a caller and never what the caller says, and pages to the interface (11.189961ms)
+✔ program.cases.ts (121156.106873ms)
+ℹ tests 18
+ℹ suites 0
+ℹ pass 18
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 121577.167992
+ran and passed: packages/app/plane/test/program.test.ts

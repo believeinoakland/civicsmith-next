@@ -1,0 +1,29 @@
+fleet/agent nextStep  changed  ← slice/assistant (changed here)
+fleet/agent StepOrder  changed, its comment alone  ← slice/assistant (changed here)
+found/ai-jobs JobName  changed  ← (no other package)
+slice/answer-check AnswerSentence  changed, its comment alone  ← (no other package)
+slice/answer-check ReadInRun  changed  ← slice/assistant (changed here), slice/run-kinds (changed here)
+slice/answer-check resultWithout  changed, its comment alone  ← slice/assistant (changed here)
+slice/answer-check RunResult  changed  ← slice/assistant (changed here)
+slice/assistant assistantRoute  changed, its comment alone  ← edge/words (changed here), ui/ai (changed here), ui/case, ui/projects, ui/question, app/plane (changed here)
+slice/assistant AssistantRunState  removed  ← edge/words (changed here), ui/ai (changed here), ui/case, ui/projects, ui/question, app/plane (changed here)
+slice/assistant AssistantStart  changed  ← edge/words (changed here), ui/ai (changed here), ui/case, ui/projects, ui/question, app/plane (changed here)
+slice/assistant RunConditions  removed  ← edge/words (changed here), ui/ai (changed here), ui/case, ui/projects, ui/question
+slice/assistant RunEnd  removed  ← edge/words (changed here), ui/ai (changed here), ui/case, ui/projects, ui/question
+slice/assistant RunEndedCode  removed  ← edge/words (changed here), ui/ai (changed here), ui/case, ui/projects, ui/question
+slice/assistant RunStanding  removed  ← edge/words (changed here), ui/ai (changed here), ui/case, ui/projects, ui/question
+slice/assistant RunStepName  removed  ← edge/words (changed here), ui/ai (changed here), ui/case, ui/projects, ui/question
+slice/assistant RunWait  removed  ← edge/words (changed here), ui/ai (changed here), ui/case, ui/projects, ui/question
+slice/assistant RunWaitsCode  removed  ← edge/words (changed here), ui/ai (changed here), ui/case, ui/projects, ui/question
+slice/assistant StoppedBy  removed  ← edge/words (changed here), ui/ai (changed here), ui/case, ui/projects, ui/question
+slice/find ReadAsk  changed  ← edge/words (changed here), ui/action, ui/case, ui/document, ui/find, ui/home, ui/matter, ui/projects, ui/question, ui/settings, ui/subjects, slice/standing
+slice/find SearchAnswer  changed, its comment alone  ← edge/words (changed here), ui/action, ui/case, ui/document, ui/find, ui/home, ui/matter, ui/projects, ui/question, ui/settings, ui/subjects, slice/standing
+slice/find SearchAsk  changed  ← edge/words (changed here), ui/action, ui/case, ui/document, ui/find, ui/home, ui/matter, ui/projects, ui/question, ui/settings, ui/subjects
+ui/feed AskedRun  changed, its comment alone  ← ui/action, ui/home, ui/projects, ui/question, app/plane (changed here)
+ui/feed AskedRunSays  changed  ← ui/action, ui/home, ui/projects, ui/question
+
+The merge would raise no contract notice.
+
+real	0m19.579s
+user	0m15.632s
+sys	0m7.083s

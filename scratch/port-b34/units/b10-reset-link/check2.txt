@@ -1,0 +1,62 @@
+(node:26054) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ check /home/user/sm-b10-reset-link
+> node --no-warnings tools/build-cache/src/cli.ts check packages/tool/team-copy packages/kernel/members packages/edge/words packages/ui/entry packages/ui/settings packages/app/plane
+
+--- @civicsmith/app-plane#test
+✖ failing tests:
+
+test at ../../../tools/workers-test/suite.ts:124:17
+✖ a request is held to its form, its size and its own site before any package is asked (12879.70923ms)
+  Error [AssertionError]: the token and the invitation
+      at test/workers/program.cases.ts:245:12
+      at ../../../tools/workers-test/cases.ts:36:9 {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    operator: 'deepStrictEqual',
+    diff: 'simple',
+    durableObjectId: '6cb4d2ef9a165367db13bf6826a3c82c7c1d06819193d40426ca04f55ea7ac1a',
+    remote: true,
+    [cause]: undefined
+  }
+ ELIFECYCLE  Test failed. See above for more details.
+
+--- @civicsmith/edge-words#test
+✖ failing tests:
+
+test at test/bound.test.ts:205:1
+✖ every type and every op's answer that writes codes has words for them, or is listed with why nobody meets it (7201.862666ms)
+  AssertionError [ERR_ASSERTION]: listed in test/read.ts or test/unmet-types.ts, and bound without it or gone
+  + actual - expected
+  
+  + [
+  +   'kernel/credentials AlreadyEntered'
+  + ]
+  - []
+  
+      at TestContext.<anonymous> (file:///home/user/sm-b10-reset-link/packages/edge/words/test/bound.test.ts:219:10)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1047:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+      at Test.postRun (node:internal/test_runner/test:1173:19)
+      at Test.run (node:internal/test_runner/test:1101:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:744:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: [ 'kernel/credentials AlreadyEntered' ],
+    expected: [],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+ ELIFECYCLE  Test failed. See above for more details.
+
+FAILED: 206 tasks in 2.2 minutes
+  174 had passed before (0 from the shared cache, 174 from this machine's)
+  32 ran, 2 failed
+  failed: @civicsmith/app-plane#test
+  failed: @civicsmith/edge-words#test
+  slowest: @civicsmith/app-plane#test 131 s, @civicsmith/edge-words#test 33 s, @civicsmith/tool-team-copy#test 20 s, @civicsmith/kernel-members#test 16 s, @civicsmith/app-plane#test:names 15 s
+  29 new passes kept for everyone, by Cloudflare's API
+  the whole output: .turbo/check-1798518639462.log
+ ELIFECYCLE  Command failed with exit code 1.

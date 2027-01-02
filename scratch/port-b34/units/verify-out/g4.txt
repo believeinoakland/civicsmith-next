@@ -1,0 +1,281 @@
+app/plane/src/screens.ts:70:  queue: true,
+app/plane/src/asked.ts:88:  /** Whether it stays with whoever asked, whatever it concerns: a search of the public registers, and what rests on a
+app/plane/src/asked.ts:92:   *  with whoever asked. */
+app/plane/src/asked.ts:189:// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+app/plane/src/asked.ts:244:    // hidden project's members see yet needs that project, so where none is named it stays with whoever asked.
+app/plane/src/asked.ts:422:// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+app/plane/src/asked.ts:454:// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+app/plane/src/asked.ts:483:/** The projects a request concerns, or `null` where it stays with whoever asked. It looks up no title and judges nothing
+app/plane/src/asked.ts:485:// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+app/plane/src/tools.ts:443:          // Of a reading, only whoever asked is told which request it answers.
+app/plane/src/tools.ts:511: *  second. What a document says is read out of it only for a member who asked for that. */
+app/plane/src/compose.ts:3158:  // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+app/plane/src/compose.ts:3160:  kept(registerRoute(bound.work, memberRoute(feed)));
+app/plane/src/asked-runs.ts:42:// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+app/plane/src/assisting.ts:159:// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+app/plane/src/assisting.ts:379:    const asker = found.value.askedBy;
+app/plane/src/assisting.ts:383:        return asker === owner.member ? [{ account, for: { member: owner.member }, project: null, asker }] : [];
+app/plane/src/assisting.ts:386:        ? [{ account, for: { team: true, switchedOnBy: setBy }, project, asker }]
+intake/interpretation/src/states.ts:210:/** The things whose states are asked: a document's, or of no document; `mine` is whether the asker's data is settled. */
+intake/interpretation/src/turns.ts:43:  sql`SELECT k.part AS n, k.kind, k.document, k.stands, k.tries, k.taken_until, p.place, CASE k.stands WHEN 'done' THEN (SELECT min(s.at) FROM ${PART_REASON} s WHERE s.part = k.part AND s.dates_given = 0) ELSE k.since END AS since, (SELECT r.by_actor FROM ${PART
+intake/interpretation/src/turns.ts:45: *  member's as a part is that of whoever asked for it. `n` tells it from any other of its sort. */
+intake/interpretation/src/turns.ts:52:  readonly asker: string | null;
+intake/interpretation/src/turns.ts:64:  asker: orNull(row.asker),
+intake/interpretation/src/turns.ts:77:      sql`SELECT s.n, s.stated, s.by_actor AS asker, o.document, o.since, o.tries, o.taken_until FROM ${STATED_OWED} o JOIN ${STATED} s ON s.stated = o.stated WHERE o.parked = 0`,
+intake/interpretation/src/turns.ts:105:  const whose = ({ asker, of, n }: Waiting): string => (asker === null ? `${of} ${n}` : `member ${asker}`);
+intake/interpretation/src/proposals.ts:68:// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+intake/interpretation/src/proposals.ts:83:  // Kept before anybody has the request, so that what answers it is told to whoever asked though this program ends here.
+intake/interpretation/CLAUDE.md:17:// canon:s4czbj — A re-read writes a new chain, marks content on the old chain stale without moving it, and records who asked, when and under which engine
+intake/interpretation/contract.ts:621: *  To any other nothing of it is given, not who asked nor when. */
+intake/interpretation/contract.ts:639: *  asked for it. Who, and for what, is told by a visible reason alone. A part a member only opened, and one interpreted
+intake/interpretation/contract.ts:641: *  opening, so where `dates` is among the kinds somebody cited the part or asked for it, and that much is told. This
+intake/interpretation/contract.ts:659:// canon:s4czbj — A re-read writes a new chain, marks content on the old chain stale without moving it, and records who asked, when and under which engine
+intake/interpretation/contract.ts:781:/** The part is not interpreted in this copy: nobody has opened it, cited it or asked for it since the copy was made or
+intake/interpretation/contract.ts:949: *  the members' route (`kernel/work`): it stands with whoever asked until another takes it, who does it or hands it to
+intake/interpretation/contract.ts:952:// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+intake/interpretation/contract.ts:1344: *  The context is that of the member who asked, or who stands behind a
+kernel/work/src/kernel.ts:29:type MemberRouteOffered = Extract<Route, { readonly route: "member" }>;
+kernel/work/src/kernel.ts:39:  #member: MemberRouteOffered | null = null;
+kernel/work/src/kernel.ts:116:  // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+kernel/work/src/kernel.ts:145:  // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+kernel/work/src/kernel.ts:224:  // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+kernel/work/src/kernel.ts:271:// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+kernel/work/CLAUDE.md:19:A package declares each kind of work it asks for (`declareWorkKind<Q, P>`: its name, its own propose op that receives `Proposed` results and answers `ProposalHeld`, and whether accepting vouches). The composition root holds the work kernel (`createWork`), binds each asking p
+kernel/work/contract.ts:220:// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+kernel/work/contract.ts:221:export type MemberRoute = "member";
+kernel/work/contract.ts:225:// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+kernel/work/contract.ts:229:export type RouteKind = MemberRoute | AssistantRoute;
+kernel/work/contract.ts:253:// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+kernel/work/contract.ts:267:      readonly route: MemberRoute;
+kernel/work/contract.ts:300:// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+slice/assistant/src/starting.ts:31:/** What a run is opened with: what was judged of it, who asked, and under what name it is found again. */
+slice/assistant/src/choosing.ts:103:    asker: explorer.asker,
+slice/assistant/src/handed.ts:3:// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+slice/assistant/src/moves.ts:230:  // One that its member alone sees is no work made under a lens for others.
+slice/assistant/src/items.ts:175:// canon:n6g1rj — A find goes once to each joined member of every project drawing on the question, in the queue and never by email
+slice/assistant/src/tools.ts:38:// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+slice/assistant/src/using.ts:260:    // What a run asked for it waits for, though the stretch that asked is over.
+slice/assistant/CLAUDE.md:27:// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+slice/assistant/contract.ts:3:// passes this package, a conversation's too, whoever asked for it, but for those by which an AI is itself tested. It is
+slice/assistant/contract.ts:378:  readonly asker: Actor | null;
+slice/assistant/contract.ts:1311:// canon:n6g1rj — A find goes once to each joined member of every project drawing on the question, in the queue and never by email
+slice/assistant/contract.ts:1413:// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+slice/assistant/contract.ts:1443:// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+slice/bias/src/policy.ts:112:// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+slice/bias/contract.ts:1659:// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+slice/citing/src/tables.ts:27: *  run, and the project that was over; `held_to` is 1 where that project alone sees it; who sent it, and whether that was
+slice/citing/src/legs.ts:239:        // It cites nothing new, so it is asked for its letters alone, and what became of the thing is no bar.
+slice/citing/src/suggested.ts:45:  /** The project its run was over, and whether that alone sees it. */
+slice/citing/src/items.ts:36:/** Whom a notice is told to: who cited the leg, or took it up; where they have left, the question's asker; and where
+slice/citing/contract.ts:800:// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+slice/citing/contract.ts:805:// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+slice/citing/contract.ts:1285: *  one was, with its asker, who is whoever the division makes so where nobody had asked it (`QuestionListed` of
+slice/citing/contract.ts:1406: *  question's asker; and where the asker has too, every member who sees the question. While the passage stands, nothing
+slice/contradiction-acts/src/judging.ts:105:// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+slice/contradiction-acts/src/recommendations.ts:82:// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+slice/contradiction-acts/contract.ts:431:// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+slice/contradiction-acts/contract.ts:442:// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+slice/contradiction-acts/contract.ts:560:// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+slice/contradiction-acts/contract.ts:596:// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+slice/contradiction-acts/contract.ts:618:// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+slice/counsel-packets/contract.ts:603:// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+slice/counsel-packets/contract.ts:608:// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+slice/docket-inbox/src/suggestions.ts:91:// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+slice/docket-inbox/contract.ts:581:// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+slice/docket-inbox/contract.ts:586:// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+slice/following/src/proposals.ts:93:// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+slice/following/contract.ts:778:// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+slice/following/contract.ts:1045:// canon:13278s — A Status item is recorded, shown in place, or actionable, and only an actionable one reaches the queue
+slice/following/contract.ts:1056:// canon:13278s — A Status item is recorded, shown in place, or actionable, and only an actionable one reaches the queue
+slice/plan-replies/contract.ts:226: *  asked for it, by its action and its entry, or `null`. Whoever does the work reads that reply first, whether or not
+slice/plan-replies/contract.ts:229:// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+slice/plan-replies/contract.ts:239:// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+slice/plan-replies/contract.ts:487:// canon:13278s — A Status item is recorded, shown in place, or actionable, and only an actionable one reaches the queue
+slice/plan-replies/contract.ts:544:// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+slice/register-imports/src/alerting.ts:160:const queue = (state: State, service: C.AlertServiceName): readonly { alert: AlertHeld; due: Instant }[] =>
+slice/register-imports/src/alerting.ts:176:    const [next] = queue(state, service);
+slice/register-imports/src/alerting.ts:278:  const isDue = () => queue(state, service).find(({ due }) => due <= state.instant())?.alert ?? null;
+slice/register-imports/src/tables.ts:224:/** Who asked for a piece of the assisted part, for which project, and which of the three it is, by the request's id. What
+slice/register-imports/src/tables.ts:233:/** A proposal: `for_member` is who alone sees one of a search, `state` whether it is `open`, `taken` or `set_aside`, and
+slice/register-imports/src/items.ts:3:// queue, under the caller's own sight, and each kind has one function here that says who is told.
+slice/register-imports/src/interests.ts:59:/** Has a turn be a reading, in one commit: one under way at the source, whoever asked for it, so that the source isn't
+slice/register-imports/src/assisted.ts:88:  // Who asked is kept before anybody can have the request, so that no answer to it ever stands without them.
+slice/register-imports/src/assisted.ts:190:/** Whether a call sees a proposal: its project; and of a search, that the caller asked for it or proposed it. */
+slice/register-imports/contract.ts:607:  /** The file of a part, once opened, says that it covers something else than the member who asked for the reading had
+slice/register-imports/contract.ts:653: *  | | | it says it covers something else than the member who asked was shown | cut at once (`period_unconfirmed`) |
+slice/register-imports/contract.ts:1260: *  with how it was taken up. Both are seen by the member who asked and nobody else, are in no export, and are told in
+slice/register-imports/contract.ts:1293:// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+slice/register-imports/contract.ts:1342: *  to a call that sees the project each is of, a search only to the member who asked for it, or in whose session it was
+slice/register-imports/contract.ts:1456:// canon:13278s — A Status item is recorded, shown in place, or actionable, and only an actionable one reaches the queue
+slice/register-imports/contract.ts:1477:// canon:13278s — A Status item is recorded, shown in place, or actionable, and only an actionable one reaches the queue
+slice/run-kinds/CLAUDE.md:24:// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+slice/run-kinds/contract.ts:189:// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+slice/steps/src/tables.ts:107:// canon:sfza3r — A wait on a question is seen wherever the question is; a reminder only by the member who asked for it
+slice/steps/src/items.ts:32:// canon:13278s — A Status item is recorded, shown in place, or actionable, and only an actionable one reaches the queue
+slice/steps/src/items.ts:150:// canon:sfza3r — A wait on a question is seen wherever the question is; a reminder only by the member who asked for it
+slice/steps/src/items.ts:176:// canon:n6g1rj — A find goes once to each joined member of every project drawing on the question, in the queue and never by email
+slice/steps/src/following.ts:24:// canon:n6g1rj — A find goes once to each joined member of every project drawing on the question, in the queue and never by email
+slice/steps/src/dates.ts:47:// canon:sfza3r — A wait on a question is seen wherever the question is; a reminder only by the member who asked for it
+slice/steps/src/proposals.ts:135:// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+slice/steps/CLAUDE.md:13:// canon:n6g1rj — A find goes once to each joined member of every project drawing on the question, in the queue and never by email
+slice/steps/CLAUDE.md:33:6. Who follows a question is asked only for the reader of the queue, never listed.
+slice/steps/contract.ts:888:// canon:sfza3r — A wait on a question is seen wherever the question is; a reminder only by the member who asked for it
+slice/steps/contract.ts:1059:// canon:n6g1rj — A find goes once to each joined member of every project drawing on the question, in the queue and never by email
+slice/steps/contract.ts:1112:// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+slice/steps/contract.ts:1117:// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+slice/steps/contract.ts:1239: *  who may see the step and all it names, and nothing is sent outside the queue.
+slice/steps/contract.ts:1246: *  A To-do for each reminder whose day has come, to the member who asked for it alone, once. It leaves by
+slice/steps/contract.ts:1261:// canon:sfza3r — A wait on a question is seen wherever the question is; a reminder only by the member who asked for it
+slice/steps/contract.ts:1264:// canon:n6g1rj — A find goes once to each joined member of every project drawing on the question, in the queue and never by email
+slice/steps/contract.ts:1269:// canon:13278s — A Status item is recorded, shown in place, or actionable, and only an actionable one reaches the queue
+slice/steps/contract.ts:1302: *  joined a project that draws on it. It is asked by the package that raises a find, for the reader of the queue alone,
+slice/steps/contract.ts:1304:// canon:n6g1rj — A find goes once to each joined member of every project drawing on the question, in the queue and never by email
+slice/sweeps/src/tables.ts:85:/** What each sweep knows of every link that ever matched: the order it first met it (`seq`); when it last asked for it;
+slice/sweeps/src/proposing.ts:49:// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+slice/sweeps/contract.ts:445:  /** This sweep asked for it before, and its file was of a format the sweep does not take. It is asked for again once
+slice/sweeps/contract.ts:622:// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+slice/sweeps/contract.ts:741:// canon:13278s — A Status item is recorded, shown in place, or actionable, and only an actionable one reaches the queue
+slice/understanding/src/declare.ts:379:// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+slice/understanding/src/proposals.ts:239:// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+slice/understanding/contract.ts:706:// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+slice/understanding/contract.ts:710:// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+slice/understanding/contract.ts:932:// canon:g14nxg — The machine checks a member's declared ties against a project's entities and vendors; only the member and administrators see the result
+substrate/analysis-proposals/src/tables.ts:21:/** Every proposal received from the work route, held apart under its own id until a member decides it: the request it
+substrate/analysis-proposals/src/asking.ts:114:// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+substrate/analysis-proposals/src/declare.ts:234:// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+substrate/analysis-proposals/src/proposals.ts:86:    // A period it proposes is a suggestion, which the member accepts by taking the proposal up; nobody asked for it.
+substrate/analysis-proposals/contract.ts:300:// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+substrate/analysis-proposals/contract.ts:340:/** Receives a proposal from the work route that did the asking's work, and holds it apart under its own new id,
+ui/document/src/document.ts:292:// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+ui/document/src/keeping.ts:852:/** Why the last copy asked for could not be made: which of the places asked for it concerns, and each place where words
+ui/document/src/contradiction.ts:581:// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+ui/feed/src/tasks.ts:439:// canon:q9dbj2 — A capture whose authority is undetermined creates a task automatically, at the moment of capture, through a queue
+ui/feed/src/tables.ts:164:// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+ui/feed/src/tables.ts:168:    sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, request TEXT NOT NULL UNIQUE, kind TEXT NOT NULL, receiver TEXT NOT NULL, asker TEXT NOT NULL, at TEXT NOT NULL, names INTEGER NOT NULL)`,
+ui/feed/src/tables.ts:169:    sql`CREATE INDEX ${t}_by_asker ON ${t} (asker, n)`,
+ui/feed/src/tables.ts:189: *  with no line, or let go, is its asker's until another takes it. */
+ui/feed/src/tables.ts:210:// ---- how far provenance's queue was read ----
+ui/feed/src/tables.ts:212:/** What was raised and dealt with, so that a queue read again from its start, as in a copy put back, doubles nothing. */
+ui/feed/src/tables.ts:228:/** The position in that queue, and the secret that positions are sealed under. */
+ui/feed/src/reads.ts:145:    // Whoever asked for work is told that another did it.
+ui/feed/src/reads.ts:146:    if (!(await mayEnd(state, ctx, item)) && heldOf(state, item.id)?.asker !== ctx.caller) continue;
+ui/feed/src/reads.ts:252:    // Its asker may have asked again, and had an answer again.
+ui/feed/src/asked-whose.ts:1:// Whose a request for work is, and who is told of it: whoever asked has it until another takes it; the first who takes
+ui/feed/src/asked-whose.ts:41:  readonly asker: Actor;
+ui/feed/src/asked-whose.ts:60:    asker: String(row.asker) as Actor,
+ui/feed/src/asked-whose.ts:67:  readonly asker?: Actor;
+ui/feed/src/asked-whose.ts:77:  asker = null,
+ui/feed/src/asked-whose.ts:87:    WHERE (${asker} IS NULL OR a.asker = ${asker}) AND (${request} IS NULL OR a.request = ${request})
+ui/feed/src/asked-whose.ts:103:  asker: Actor,
+ui/feed/src/asked-whose.ts:107:  return held(state, { asker }, tx).some(
+ui/feed/src/asked-whose.ts:134:/** The projects a request is shared with, or `null` for one that is its asker's alone. That a hidden project draws on a
+ui/feed/src/asked-whose.ts:135: *  question is for its own members to know, and a request taken by one of them would tell its asker. So a hidden one
+ui/feed/src/asked-whose.ts:136: *  counts only while the asker is in it, or, for one who was, once the asker is told nothing of the request at all. */
+ui/feed/src/asked-whose.ts:139:  const { asker } = one;
+ui/feed/src/asked-whose.ts:146:      state.given.joined(project, asker) ||
+ui/feed/src/asked-whose.ts:147:      (state.given.lastJoined(project, asker) !== null && !(await mayHave(state, ctx, asker, one)));
+ui/feed/src/asked-whose.ts:155: *  is shared with none, on the page of what it is about, to everybody. One that is its asker's alone is told to no other,
+ui/feed/src/asked-whose.ts:159:// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+ui/feed/src/asked-whose.ts:163:  const { asker, last, done } = one;
+ui/feed/src/asked-whose.ts:166:  const isParty = caller === asker || caller === given;
+ui/feed/src/asked-whose.ts:172:  // Whoever has it is in a project it is shared with: who left that has it no more, nor has anybody but whoever asked one
+ui/feed/src/asked-whose.ts:176:    (given === asker ||
+ui/feed/src/asked-whose.ts:178:      (shared.length === 0 && !(await mayHave(state, ctx, asker, one)))) &&
+ui/feed/src/asked-whose.ts:184:  const has = isTaken ? given : (await mayHave(state, ctx, asker, one)) ? asker : null;
+ui/feed/src/asked-whose.ts:188:/** Whether the call may take a request that nobody took: as whoever asked, or a joined member of a project it concerns. */
+ui/feed/src/asked-whose.ts:190:  !isTaken && (projects.length > 0 || (of.asker === caller && shared.length > 0));
+ui/feed/src/asked-whose.ts:192:/** Whether a member who has a request is named to the call: themself, whoever asked, or one who is in a project it
+ui/feed/src/asked-whose.ts:198:  member === of.asker ||
+ui/feed/src/asked-whose.ts:201:/** Whether the call may know that a member has a request: whoever asked may, and else one to whom that member is named, or
+ui/feed/src/asked-whose.ts:204:  ctx.caller === of.held.asker ||
+ui/feed/src/asked-whose.ts:227:    letGo: isTheirs && isTaken && (shared.length > 0 || of.asker !== ctx.caller),
+ui/feed/src/asked-whose.ts:236:  if (one === null || by === ctx.caller || by === one.asker) return true;
+ui/feed/src/asked-whose.ts:245: *  back, by whoever asked it or had it, which the feed leaves out of the list by the mark. */
+ui/feed/src/asked-whose.ts:248:    ({ done, asker, last }) => !done || asker === caller || last?.to === caller,
+ui/feed/src/asked-whose.ts:252: *  one whose run a reply may have begun, since each is a look for each reading of the queue. */
+ui/feed/src/asked-whose.ts:263:/** Writes that a request has gone to somebody, or back to whoever asked, and answers the line's number. */
+ui/feed/src/asked-whose.ts:282:export const isStillWith = ({ asker, last }: Held, before: Actor | null, caller: Actor): boolean => {
+ui/feed/src/asked-whose.ts:284:  return to === before || to === caller || (to === null && (asker === caller || before !== caller));
+ui/feed/src/asked-whose.ts:320:// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+ui/feed/src/asked-whose.ts:329:  const isStillIn = () => of.asker === ctx.caller || isJoined(state, projects, ctx.caller);
+ui/feed/src/asked-whose.ts:344:    // Of whoever asked and never took it there is nothing to let go.
+ui/feed/src/asked-whose.ts:399:      ...{ request: one.request, by: one.asker, at: one.at, says, over, words, case: under, taken: isTaken },
+ui/feed/src/items.ts:119:  // canon:13278s — A Status item is recorded, shown in place, or actionable, and only an actionable one reaches the queue
+ui/feed/src/items.ts:231:/** The same check as the owner who asked is told of it, while nobody has it. */
+ui/feed/src/items.ts:480: *  done is told to whoever asked it and whoever had it. */
+ui/feed/src/items.ts:483:// canon:13278s — A Status item is recorded, shown in place, or actionable, and only an actionable one reaches the queue
+ui/feed/src/items.ts:494:  const isMine = held.asker === ctx.caller;
+ui/feed/src/items.ts:496:  const values = { words: own, ...(!isMine && { by: held.asker }) };
+ui/feed/src/asked.ts:83:// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+ui/feed/src/asked.ts:84:export const memberRoute: typeof C.memberRoute = (feed) => {
+ui/feed/src/asked.ts:105:          sql`INSERT INTO ${ASKED} (request, kind, receiver, asker, at, names) VALUES (${id}, ${kind}, ${receiver}, ${ctx.caller}, ${state.instant()}, ${names.length})`,
+ui/feed/src/asked.ts:123:// canon:6mjkke — Your queue
+ui/feed/src/asked.ts:139:// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+ui/feed/src/asked.ts:256:/** Removes the words of a request that the caller asked, whoever has it, and the request with them: they are the asker's
+ui/feed/src/asked.ts:270:  if (told === null || told.held.asker !== ctx.caller) return refuse("asked_unknown");
+ui/feed/src/reading.ts:157:// canon:09f9kk — A queue change reaches every ancestor question, and one member's resolution settles it for all
+ui/feed/src/reading.ts:429:// canon:cdawe7 — The queue's default order, re-sorting and folding
+ui/feed/CLAUDE.md:13:// canon:2dnbys — The queue
+ui/feed/CLAUDE.md:48:- **A request for work is a to-do that names no act of its own**, so marking it done and bringing it back are `src/done.ts`, and its marks stand in `done`. Whatever is told of one is asked of `AskedReader` anew, which the composition root makes (`src/asked.ts` of `app/plane`, a 
+ui/feed/contract.ts:8:// It runs beside the record and not in the browser, for it keeps what members did with items. The queue's screen is a
+ui/feed/contract.ts:199:// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+ui/feed/contract.ts:217:/** Answers with whom a request is shared: `null` for one that stays with whoever asked, else each project it concerns,
+ui/feed/contract.ts:221:// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+ui/feed/contract.ts:229:// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+ui/feed/contract.ts:320:  // canon:q9dbj2 — A capture whose authority is undetermined creates a task automatically, at the moment of capture, through a queue
+ui/feed/contract.ts:372:// canon:09f9kk — A queue change reaches every ancestor question, and one member's resolution settles it for all
+ui/feed/contract.ts:436:// canon:cdawe7 — The queue's default order, re-sorting and folding
+ui/feed/contract.ts:471:// canon:h6zan6 — Anything can reach a member through the one queue; a member does not learn three inboxes
+ui/feed/contract.ts:527:  /** `subject` is the project, `member` who asked to join it, `asked` when they did, and `at` when it was answered. */
+ui/feed/contract.ts:682:// canon:09f9kk — A queue change reaches every ancestor question, and one member's resolution settles it for all
+ui/feed/contract.ts:830:/** Nobody but the owner who asked has that expertise declared and may see what is to be checked. The request is not
+ui/feed/contract.ts:871:/** A check as it stands: who asked, for which expertise and when; who took it; and what they said, with that
+ui/feed/contract.ts:902:// stands here, as a to-do of whoever has it, whether or not the team has an assistant: whoever asked, until another takes
+ui/feed/contract.ts:909:// others' lists, that of whoever asked too. They may let it go, or pass it on. Once they let it go, leave the team, are
+ui/feed/contract.ts:912:// asked, and is told to others only on the page of what it is about (`askedOfThing`). One of a kind that is its asker's
+ui/feed/contract.ts:914:// counts only where whoever asked is in it, and a request that one of its members has is told, but for whoever asked, to
+ui/feed/contract.ts:924:// What a request asks is its asker's own, whoever has it: they alone remove its words for good (`expungeAskedWords`).
+ui/feed/contract.ts:936:// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+ui/feed/contract.ts:938:export const memberRoute: (feed: Feed) => Route = memberRouteImpl;
+ui/feed/contract.ts:985: *  in too, or whoever asked. Where a member of a hidden project has it whom the caller may not know of, that isn't said
+ui/feed/contract.ts:986: *  to anybody but whoever asked: it is `asked_unknown`. */
+ui/feed/contract.ts:992: *  with whoever asked; or the caller has joined no project it concerns. */
+ui/feed/contract.ts:1004:// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+ui/feed/contract.ts:1011:/** `let_go_asked`. Takes a request that the caller took or was passed, and gives it back: it is with whoever asked, and
+ui/feed/contract.ts:1037: *  say what answers it; who asked, when, for what, in which words, the question or project it bears on (`case`), and why
+ui/feed/contract.ts:1039: *  whether by taking it or being passed it (`taken`) or as whoever asked, and `null` where nobody can act on it, or, with
+ui/feed/contract.ts:1041: *  pass it on or let it go, as it stands, as its item in their queue offers these too; how the assistant's run for
+ui/feed/contract.ts:1063:// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+ui/feed/contract.ts:1079:// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+ui/feed/contract.ts:1134:  /** A check nobody has taken, told to the owner who asked. A Status item. Its values are `expertise` and `reached`; of
+ui/feed/contract.ts:1139:   *  else who passed it on, else the same as `summary`. Its values are `words`, what was asked in the asker's own words, which
+ui/feed/contract.ts:1143:  // canon:6mjkke — Your queue
+ui/feed/contract.ts:1147:  // canon:6mjkke — Your queue
+ui/feed/contract.ts:1148:  // canon:13278s — A Status item is recorded, shown in place, or actionable, and only an actionable one reaches the queue
+ui/question/src/changing.ts:395:/** Opening a question that only some projects see to the whole team, for its asker, or an owner of the project. */
+ui/question/src/seen.ts:99:  /** The member's own private notes, by which they alone see which became a hunch. */
+ui/question/src/waiting.ts:126:// canon:sfza3r — A wait on a question is seen wherever the question is; a reminder only by the member who asked for it
+ui/question/src/question.ts:105:// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+ui/question/src/targets.ts:201:/** One side that may conflict with another, as `marksOn` is asked for it. */
+ui/question/src/targets.ts:207:/** What of a leg may stand on one side of a contradiction, as `marksOn` is asked for it: a passage, a rule at one of its
+ui/shell/src/view.ts:50:/** An act as a screen asked for it, whatever its op. */
+ui/shell/src/kit/marks.ts:241:// canon:wbfmzv — The queue's kinds are told apart by icon and word, not color, and only a date's mark turns rust as it nears
+ui/shell/src/frame.ts:81:const RAIL_PLACES: readonly Place[] = ["home", "queue", "find", "add", "projects", "people", "settings"];
+ui/shell/src/frame.ts:84:const TABS: readonly (Place | "more")[] = ["home", "queue", "add", "find", "more"];
+ui/shell/src/frame.ts:89:  queue: ["queue", "screen.shell.place-queue", "screen.shell.place-queue-holds"],
+ui/shell/src/frame.ts:237:  const queue = at.placeAddress("queue");
+ui/shell/src/frame.ts:306:      ...(open === null || queue === null
+ui/shell/src/frame.ts:311:              { class: "cs-kind mk-hide-phone", "data-kind": "todo", href: queue },
+ui/shell/src/frame.ts:312:              [icon("queue"), sayIt("screen.shell.place-queue"), text(" "), ...open.says],
+ui/shell/src/frame.ts:394:  const count = place === "queue" && where !== "tabs" ? openShown(at) : null;
+ui/shell/src/kept.ts:36:    // Whoever asked for it to be kept is told that it isn't.
+ui/shell/src/weight.ts:67:  "not_the_asker",
+ui/shell/src/asked-work.ts:82:/** A sentence that the item of a request says, in the queue and here alike. */
+ui/shell/src/asked-work.ts:83:// canon:6mjkke — Your queue
+ui/shell/src/asked-work.ts:124:    "screen.queue.pass-on",
+ui/shell/src/asked-work.ts:269:    mark: withIcon("queue"),
+ui/shell/src/asked-work.ts:285:// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+ui/shell/src/asked-work.ts:286:// canon:8q441g — Work a member asks for stands in the queue of whoever has it until they mark it done
+ui/shell/contract.ts:496:// canon:wbfmzv — The queue's kinds are told apart by icon and word, not color, and only a date's mark turns rust as it nears
+ui/shell/contract.ts:1296:// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+ui/shell/contract.ts:1310:export type Place = "home" | "queue" | "find" | "add" | "projects" | "people" | "settings";

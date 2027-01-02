@@ -1,0 +1,194 @@
+(node:21244) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/sm-b13-tables
+> node --no-warnings tools/build-cache/src/cli.ts once packages/substrate/datasets/test/workers.test.ts
+
+▶ tables.cases.ts
+  ✔ a table read to its end keeps its rows, empty cells and row numbers, and lists what does not parse as undetermined (1101.423165ms)
+  ✔ the same table read from another delimiter has one fingerprint, and declaring it again answers the table held (913.31358ms)
+  ✔ a telephone number and a home address are left out of a table before it is keyed, and a number given as one stays (866.743745ms)
+  ✔ a sheet named by a telephone number is held under what is left of its name, and is found again in the file (758.328214ms)
+  ✔ a heading that holds a telephone number is held under what is left of it, and names its column as before (687.282339ms)
+  ✔ a table declared before what was left out was told is kept, and doesn't say (824.462804ms)
+  ✔ a table read while no street could be told says that they were looked for once it is read again and they were (1018.132499ms)
+  ✔ a column whose addresses a member says are nobody's home keeps them, however it is read again (848.920631ms)
+  ✔ two members who declare one table at once hold it once, as whoever was first (667.447024ms)
+  ✔ a proposed table is declared with the proposal's mark in one act or not at all, and judged again after every wait (877.5169ms)
+  ✔ declaring a table refuses what is not a member's act, a capture unseen, a schema that does not fit, and a short read (767.170992ms)
+  ✔ a table over its bound of cells is refused, naming its size and the bound (959.19945ms)
+  ✔ a capture over the bytes a table may hold is refused as over, and never as unknown (626.086452ms)
+  ✔ a sheet's range reads its typed cells as written, a boolean in its canonical lower case (673.440105ms)
+  ✔ a table's rows are read a page at a time, a hidden table reads as unknown, and one kept inside the team is a member's (676.175483ms)
+  ✔ the table valid on a date is the vintage that settles it, or undetermined with why, never the latest (622.890886ms)
+  ✔ of two tables of one vintage and period the one whose source is later by its own date supersedes, whichever was declared first (693.164713ms)
+  ✔ a table is declared with what its source says of its data, and what nobody says is undetermined, never final (845.259545ms)
+  ✔ a date a member gives a source orders two tables, and gives way to a date the document states of itself (813.525872ms)
+  ✔ what a source says of a table's data is said later and corrected, the earlier kept for whoever may not see the later (744.525327ms)
+  ✔ the same bytes declared from a public capture are seen through it, and a hidden capture of them is never told (874.975846ms)
+  ✔ a column's stated locale reads its figures, a decimal comma held in canonical form (793.751641ms)
+  ✔ a number that a workbook stores as one is held as that number whatever locale its column states (989.43709ms)
+  ✔ the hypothesis test fills once, before a call is served its first call (888.50433ms)
+✔ tables.cases.ts (21473.313638ms)
+▶ money.cases.ts
+  ✔ a binding maps money's roles to columns declared with them, or one value for every row, and is adopted once (1251.893465ms)
+  ✔ a member's request is written in the background, each row's outcome kept, a repeat writing no row twice (844.992305ms)
+  ✔ no money fact is written from an amount or a day the table holds undetermined (1003.29469ms)
+  ✔ no money fact is written from a table whose document is no longer released for use, asked before or after (773.004891ms)
+  ✔ a party's column read through a captured crosswalk resolves through its other end's space (727.019095ms)
+  ✔ a binding, an ingest and a fact whose payee a hidden crosswalk tells are absent to who may not see the crosswalk (771.070659ms)
+  ✔ a money fact written from a table is as settled as the row says, or else as the table's source is said to call it, read afresh (805.300431ms)
+  ✔ the binding resolver answers an adopted binding only for its table and only to a call that sees the table (866.081268ms)
+  ✔ the passage a binding names is the sheet's range, of a declaration whose document is in use where one is (742.537255ms)
+✔ money.cases.ts (9381.766715ms)
+▶ sets.cases.ts
+  ✔ a frozen set holds the ids a query answered, the same ids again answering the set held, and is absent where one is hidden (1128.864012ms)
+  ✔ a draw over a frozen set reproduces from its seed, carries its question, and refuses a sample larger than the set (1017.211878ms)
+  ✔ a visit is a member's own testimony about a drawn item, with or without a photo (749.051162ms)
+  ✔ an estimate, and a count over the visits, are graded as a visitor's account, never the account of who drew the sample (702.904742ms)
+  ✔ the estimate over visits gives the judged share, its exact interval and what was counted apart (780.19616ms)
+  ✔ a sample is drawn from a declared table's rows, each named by its table and its row, visited, read and estimated (831.145108ms)
+  ✔ a draw one of whose visits is hidden is absent however it is reached, and drawn again is the caller's own (801.286191ms)
+  ✔ a sample too long to be kept in one piece is held and read whole (2289.347439ms)
+  ✔ the same ids frozen again in other words or another focus are a freezing of their own, never another member's words (730.795097ms)
+  ✔ a member freezes the held uses of powers into a table, one row per act, each graded by its governing attestation (1093.022839ms)
+  ✔ an act that is a use of two powers is one row, drawn from as any other, and frozen again as it is graded now (900.004695ms)
+  ✔ a frozen act names the subject it states and no other thing, and says what of it is undetermined and why (792.998392ms)
+  ✔ a frozen table of uses is absent to who may not see what states a kind, a decider, a subject, a day or a status in it (1568.315663ms)
+  ✔ an act put off or canceled is no row of a frozen table, and is counted beside, since it did not happen on the day held (974.188095ms)
+✔ sets.cases.ts (15631.713714ms)
+▶ slots.cases.ts
+  ✔ a roster valid on the day is read for an organisation's units, each row as written with the person it resolved to (1117.214648ms)
+  ✔ a roster whose vintage does not settle the date is not read, and the answer says why (832.426006ms)
+  ✔ a roster resolved through a crosswalk is read for who may see the crosswalk, and one of no stated vintage is not read, with why (940.919217ms)
+  ✔ a start whose registration a kernel refuses names the kernel and its code (932.792546ms)
+✔ slots.cases.ts (5220.426031ms)
+▶ citations.cases.ts
+  ✔ every act that cites a document refuses one not released for use, naming it, and takes it once released (993.821371ms)
+  ✔ until the record can say whether documents are released, nothing captured is cited (898.314426ms)
+  ✔ what was held before a document's release was withdrawn is still read and estimated over (971.673736ms)
+✔ citations.cases.ts (4312.143408ms)
+▶ fence.cases.ts
+  ✔ a table, a set and a draw made in a hidden project are absent to a caller outside it (1104.409531ms)
+  ✔ the same draw made in a hidden project and outside it is two, each with its own visits, and reproduces alike (916.011492ms)
+  ✔ a project is named as a focus only by who joined it, whatever custody shows them (879.86747ms)
+  ✔ a table declared in a hidden project supersedes nothing for a caller outside it, and an open one still does (929.449072ms)
+  ✔ bytes a hidden project declared from a weaker capture grade nothing for a caller who sees them declared openly (840.599155ms)
+  ✔ a binding adopted and an ingest asked over a hidden project's table are absent to a caller who declares the same bytes (899.82997ms)
+  ✔ a roster made in a hidden project is read by none outside it, and decides nothing of the same roster held openly (871.944105ms)
+✔ fence.cases.ts (8188.582778ms)
+▶ resting.cases.ts
+  ✔ a table goes with its document alone, and stays where another document shows it whole (1138.701089ms)
+  ✔ what a project not named made rests on the document, and what a hidden one that is named made does not (921.654015ms)
+  ✔ a set rests on each document it holds, and a draw on its set's and on a visit's testimony and exhibits (821.39593ms)
+  ✔ a frozen table of uses rests on each event, and nothing is told where how one stands can't be (924.196199ms)
+  ✔ a table resolved through a crosswalk rests on the crosswalk's document (1017.480002ms)
+  ✔ a table rests on the document by which whoever sees it is told how settled it is, and not on an earlier one (838.431477ms)
+  ✔ an ingest goes with the table it writes from, and rests with it where another project made it (796.062913ms)
+  ✔ what was read of an expunged document is gone, its declaration staying, and what others share or resolve through goes with the last of them (1261.858892ms)
+  ✔ what was read in a letter's file that gave way is shown to nobody from then on, and goes once no hold keeps it, while what the copy says is read as any (1360.41974ms)
+  ✔ a table read again from the copy as the file gives way stands and is kept from nobody for the place an emptied reading left, and one frozen from a power that went with a letter is told of on it (890.552079ms)
+  ✔ rows held before they named their document or their declaration go with it all the same (760.857963ms)
+  ✔ what was read in a document expunged already is told still to rest on it, whatever else of it is gone or limited (688.201707ms)
+  ✔ an office's staffing says that a roster read in a letter's old file or in a document went, or a crosswalk that matched one (900.368406ms)
+  ✔ an older edition that answers for one read in a letter's old file, or in a document, says that it went, and no key of that edition stays (938.238433ms)
+✔ resting.cases.ts (15017.733694ms)
+▶ acts.cases.ts
+  ✔ a table of uses is seen by who may see what states a reason, that none is stated, a line, a class and an act beside, and is kept whole with a reason that is kept (1396.840748ms)
+  ✖ a duty's table is seen by who may see the amount, the match and the calculation that a state rests on, and goes with each (1742.676372ms)
+  ✖ a table whose reason a letter's old file gave goes with that, and the letter says that a table went (780.369013ms)
+  ✖ a duty's table has every dated act with how the duty stood to it, and tells the others beside, each once (1155.128494ms)
+  ✔ a table never tells a state by an amount whose document went while the rest was waited for (993.86626ms)
+  ✖ a reason and a decision are the office's own before a reported one, and of two offices only where both say the same; a class is read by an identifier; none moves the grade (1065.285362ms)
+✖ acts.cases.ts (8184.706069ms)
+ℹ tests 89
+ℹ suites 0
+ℹ pass 84
+ℹ fail 5
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 88014.089052
+
+✖ failing tests:
+
+test at ../../../tools/workers-test/suite.ts:124:17
+✖ a duty's table is seen by who may see the amount, the match and the calculation that a state rests on, and goes with each (1742.676372ms)
+  Error [AssertionError]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+  + [ 'undetermined', 'yes', 'shown' ]
+  - [ 'overdue', 'yes', 'shown' ]
+       ^
+      at test/workers/acts.cases.ts:255:14
+      at ../../../tools/workers-test/cases.ts:36:9 {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    operator: 'deepStrictEqual',
+    diff: 'simple',
+    durableObjectId: '6cb4d2ef9a165367db13bf6826a3c82c7c1d06819193d40426ca04f55ea7ac1a',
+    remote: true,
+    [cause]: undefined
+  }
+
+test at ../../../tools/workers-test/suite.ts:124:17
+✖ a table whose reason a letter's old file gave goes with that, and the letter says that a table went (780.369013ms)
+  Error [AssertionError]: refused with expunging_unauthored
+      at test/workers/support.ts:189:27
+      at test/workers/support.ts:858:9
+      at ../../kernel/store/src/transactions.ts:93:17
+      at ../../kernel/store/src/engine.ts:73:23
+      at ../../kernel/store/src/transactions.ts:92:25
+      at test/workers/support.ts:857:7
+      at ../../kernel/store/src/holds.ts:103:14 {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    operator: 'fail',
+    diff: 'simple',
+    durableObjectId: '6cb4d2ef9a165367db13bf6826a3c82c7c1d06819193d40426ca04f55ea7ac1a',
+    remote: true,
+    [cause]: undefined
+  }
+
+test at ../../../tools/workers-test/suite.ts:124:17
+✖ a duty's table has every dated act with how the duty stood to it, and tells the others beside, each once (1155.128494ms)
+  Error [AssertionError]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    [ [ 'EVT-2026-stt7hy1fbt850nxc', 'no', null, null ],
+  +   [ 'EVT-2026-a9lj2810w2wqf7f2', 'yes', 'undetermined', 'not_looked_for' ],
+  -   [ 'EVT-2026-a9lj2810w2wqf7f2', 'yes', 'overdue', 'not_looked_for' ],
+      [ 'EVT-2026-fl45498bqrkt50oc', 'not_told', 'undetermined', 'not_looked_for' ],
+  +   [ 'EVT-2026-bkk3y2s6pb8lw1k1', 'yes', 'undetermined', 'not_looked_for' ] ]
+  -   [ 'EVT-2026-bkk3y2s6pb8lw1k1', 'yes', 'discharged', 'not_looked_for' ] ]
+      at test/workers/acts.cases.ts:339:12
+      at ../../../tools/workers-test/cases.ts:36:9 {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    operator: 'deepStrictEqual',
+    diff: 'simple',
+    durableObjectId: '6cb4d2ef9a165367db13bf6826a3c82c7c1d06819193d40426ca04f55ea7ac1a',
+    remote: true,
+    [cause]: undefined
+  }
+
+test at ../../../tools/workers-test/suite.ts:124:17
+✖ a reason and a decision are the office's own before a reported one, and of two offices only where both say the same; a class is read by an identifier; none moves the grade (1065.285362ms)
+  Error [AssertionError]: refused with schema_refused
+      at test/workers/support.ts:189:27
+      at test/workers/acts.cases.ts:443:22
+      at ../../../tools/workers-test/cases.ts:36:9 {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    operator: 'fail',
+    diff: 'simple',
+    durableObjectId: '6cb4d2ef9a165367db13bf6826a3c82c7c1d06819193d40426ca04f55ea7ac1a',
+    remote: true,
+    [cause]: undefined
+  }
+FAILED: packages/substrate/datasets/test/workers.test.ts
+ ELIFECYCLE  Command failed with exit code 1.
+
+real	1m32.655s
+user	1m24.111s
+sys	0m5.082s

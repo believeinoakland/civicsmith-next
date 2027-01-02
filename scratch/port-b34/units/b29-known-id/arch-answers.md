@@ -1,0 +1,7 @@
+# Arch #44's answers (1 January 2027, 14:56 UTC), item 1400. They govern over paper-read.md, and that over paper.md.
+1. **The door of app/plane: yes, if the blind reader doesn't break it.** To look above all for ids that pass it unseen: in free text or JSON strings, links that a page makes itself, feeds, notifications, search hits, a downloaded file (an export, a team's copy, a table's bytes), an error's words, and a count or an order that changes with the joining. A kind that has no field by which the door can tell an event's id gets one; no list of exceptions kept by hand. The docket and a published case have no member behind them: say what id they print.
+2. **A table frozen while the two were joined, read after a parting:** if somebody who never knew the other event can read it, it is the very leak that this mends: the table is then withheld from them by what it rested on when it was frozen, as ruling 76 of 1395 does. If everybody who can read it knew both, it stays, and the ruling says so. Say which it is.
+3. **Ids and `ActsOfTable` in one landing with the joining screen, claude/sm-b28-join-screen: item 1400.** After 1398, or in with it if app/plane and ui/subjects are due there anyway: whichever runs those two suites once.
+
+## 15:08 UTC
+The door with its mends, and the table withheld after a parting: agreed. 1400 comes after 1398, unit 9 and 9a's first landing; this goes before point 3.

@@ -1,0 +1,24 @@
+(node:24151) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ check /home/user/sm-b6-redact
+> node --no-warnings tools/build-cache/src/cli.ts check found/redaction found/formats-pdf app/plane slice/renditions edge/words
+
+--- @civicsmith/slice-filings#typecheck
+
+> @civicsmith/slice-filings@ typecheck /home/user/sm-b6-redact/packages/slice/filings
+> tsc -b test test/workers
+
+test/workers/family.ts(170,22): error TS2741: Property 'time' is missing in type '{ store: PackageStore; ops: PackageOps; record: RecordHold; scheduler: SchedulerHold; work: WorkHold; items: ItemHold; ... 20 more ...; randomness: ...; }' but required in type 'ActionDatesStart'.
+ ELIFECYCLE  Command failed with exit code 2.
+
+FAILED: 192 tasks in 8.3 minutes
+  75 had passed before (0 from the shared cache, 75 from this machine's)
+  111 ran, 1 failed, 6 not reached or not finished
+  failed: @civicsmith/slice-filings#typecheck
+  slowest: @civicsmith/app-plane#test 408 s, @civicsmith/found-formats-pdf#test 331 s, @civicsmith/slice-renditions#test 290 s, @civicsmith/found-redaction#test 149 s, @civicsmith/edge-words#test 109 s, @civicsmith/app-plane#test:names 43 s, @civicsmith/slice-standing#typecheck 33 s, @civicsmith/slice-public-read#typecheck 24 s
+  97 new passes kept for everyone, by Cloudflare's API
+  the shared cache failed 3 times (The operation was aborted due to timeout; it left lookups unanswered for too long, and was left alone): what it might have held ran as before
+  the whole output: .turbo/check-1798353197483.log
+ ELIFECYCLE  Command failed with exit code 2.
+exit 2

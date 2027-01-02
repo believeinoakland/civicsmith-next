@@ -1,0 +1,12 @@
+(node:2502) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ check /home/user/sm-b5-pdftime
+> node --no-warnings tools/build-cache/src/cli.ts check packages/found/formats-pdf packages/found/runtime-limits packages/edge/words
+
+The installed modules are not the lockfile's: run `pnpm install` first.
+ ELIFECYCLE  Command failed with exit code 1.
+
+real	4m24.599s
+user	0m9.322s
+sys	0m0.711s

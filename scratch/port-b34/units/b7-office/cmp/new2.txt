@@ -1,0 +1,21 @@
+attrs.docx place file_unreadable/too_large 1595 ms; peak above start 70 MB
+cells.xlsx place file_unreadable/too_large 1002 ms; peak above start 78 MB
+deep.docx place ok 39703 2366 ms; peak above start 37 MB
+merges.xlsx place ok 62441 13915 ms; peak above start 108 MB
+paras.docx place file_unreadable/too_large 1103 ms; peak above start 70 MB
+paras6.docx place ok 53660 10004 ms; peak above start 129 MB
+plain6.ods place ok 26598 4389 ms; peak above start 68 MB
+rels.docx place file_unreadable/too_large 2854 ms; peak above start 79 MB
+rows.ods place file_unreadable/too_large 9111 ms; peak above start 167 MB
+runs.docx place ok 50618 6631 ms; peak above start 102 MB
+settings.docx place ok 58999 4385 ms; peak above start 71 MB
+sheet200k.xlsx place ok 1122647 9129 ms; peak above start 70 MB
+strings.xlsx place file_unreadable/too_large 1096 ms; peak above start 71 MB
+styles.xlsx place file_unreadable/too_large 796 ms; peak above start 59 MB
+tags30.docx place file_unreadable/too_large 1165 ms; peak above start 81 MB
+tags7.docx place ok 46039 8798 ms; peak above start 84 MB
+text14.docx place ok 63868 5687 ms; peak above start 140 MB
+text30.docx place file_unreadable/too_large 4301 ms; peak above start 169 MB
+two.docx place ok 89760 18386 ms; peak above start 105 MB
+types.docx place ok 56610 6911 ms; peak above start 73 MB
+wide14.docx place ok 71006 6072 ms; peak above start 159 MB

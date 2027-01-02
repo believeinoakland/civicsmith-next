@@ -1,0 +1,3 @@
+A calculation can meet a duty although it doesn't say that the duty was met: one whose own target reads "not met", or one that has no target at all, still counts as what met it (substrate/analysis src/calculations.ts, substrate/obligations src/occurrences.ts, `countedOf`). So a duty can read "met" falsely. No page can cause it today, only a direct call of `createCalculation`.
+
+To mend, with harvest map item 1265: a calculation meets a duty only by the limit that the duty's own rule gives, judged and met. One that isn't met leaves the duty as without it; one that can't be judged leaves it undetermined, with its reason. A duty to make or publish a calculation is met by the document or event that shows it, not by the figure.

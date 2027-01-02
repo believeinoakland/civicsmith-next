@@ -1,0 +1,9 @@
+**A note on a row stays in what a search of the team's texts reads for up to a day after its document came to be kept inside the team, where that is not by a change to a norm.**
+
+What goes wrong: whether a note may stand in the document that a search reads is asked of `keptFrom` of `intake/text`, for `anyone`, as that document is written (`src/bundles.ts`, `src/noted.ts`). It is written anew at once when a norm changes, and otherwise in the consumer's daily round (`src/consumer.ts`). But a document that a row names comes to be kept by more than a change to a norm: a redacted copy is made of it that a standard was declared from, a file of the same bytes as such a text comes in, or it proves to be a part of a page or a file of an archive that is kept. Until the round comes, a search finds the note, and the assistant is told that the determination has it. Reading the determination itself withholds the note at the next call, since that asks at the call.
+
+What it breaks: the words of this item, "A note kept from any but members (`Row`) is found by nobody, since a search asks for no caller", and behind them `5cajqx`.
+
+To do, one of these: take note as a document's ties change, by the feed of `intake/capture` that tells which documents changed (`factsChanged`), and write anew the determinations whose rows name one of the line; or have the search ask of the hit, at the call, whether the note is kept. The second leaves no gap, but a search then asks this package at each hit. The other way round matters less: a note that may be shown again is found a day late.
+
+How sure: read, not run, by a blind reader of pull request 956 and again as its findings were mended. It was so before 956, for files of the same bytes alone; 956 widens what `keptFrom` keeps, and so how often it can come about.

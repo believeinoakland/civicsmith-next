@@ -1,0 +1,5 @@
+`eventNow` (src/spelling.ts) has no answer for an event that was withdrawn as recorded by mistake (`withdrawEvent` of `substrate/time`) after another had been joined into it. Weight 3. Found by reading, on 4350535c37; not by a test.
+
+Event X is joined into Z, then Z is withdrawn and nothing else holds it. `eventOf` refuses both, so X is read as X and Z as Z. What was laid, left out, asked or noted for the act under X is then not found under Z (`spellingsOf`, `pairsOfAct`), and the outcome is worked out without it, in `normsHeld` and as it is noted at a firing. Where a hidden paper still holds Z both are read as Z, and all of it counts. No member who saw the event reads the norm then (`event_unknown`, either way), so nothing was found that shows it to them; but what the packages above are answered for the project differs, `asked_nothing` against `undetermined` among them, since that outcome needs no day, and a change may be noted that nothing in the evidence made.
+
+To mend: where `eventOf` refuses, the id that `eventWithdrawn` gives for the whole record, as `eventNow` of `slice/determinations` (src/spelling.ts) does.

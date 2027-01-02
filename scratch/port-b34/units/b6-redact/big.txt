@@ -1,0 +1,17 @@
+/tmp/claude-0/s/149517234607/scratchpad/p19/b6-pdftime/pdfs/js/r/test/pdfs/issue12841_reduced.pdf
+/tmp/claude-0/s/149517234607/scratchpad/p19/b6-pdftime/pdfs/py/pypdf-53.pdf
+/tmp/claude-0/s/149517234607/scratchpad/p19/b6-pdftime/pdfs/js/r/test/pdfs/issue3188.pdf
+/tmp/claude-0/s/149517234607/scratchpad/p19/b6-pdftime/pdfs/js/r/test/pdfs/issue8795_reduced.pdf
+/tmp/claude-0/s/149517234607/scratchpad/p19/b6-pdftime/pdfs/js/r/test/pdfs/xfa_filled_imm1344e.pdf
+/tmp/claude-0/s/149517234607/scratchpad/p19/b6-pdftime/pdfs/js/r/test/pdfs/issue19517.pdf
+/tmp/claude-0/s/149517234607/scratchpad/p19/b6-pdftime/pdfs/py/pypdf-38.pdf
+/tmp/claude-0/s/149517234607/scratchpad/p19/b6-pdftime/pdfs/js/r/test/pdfs/PDFJS-9279-reduced.pdf
+/tmp/claude-0/s/149517234607/scratchpad/p19/b6-pdftime/pdfs/js/r/test/pdfs/22060_A1_01_Plans.pdf
+/tmp/claude-0/s/149517234607/scratchpad/p19/b6-pdftime/pdfs/js/r/test/pdfs/issue9262_reduced.pdf
+/tmp/claude-0/s/149517234607/scratchpad/p19/b6-pdftime/pdfs/js/r/test/pdfs/freeculture.pdf
+/tmp/claude-0/s/149517234607/scratchpad/p19/b6-pdftime/pdfs/js/r/test/pdfs/pdkids.pdf
+/tmp/claude-0/s/149517234607/scratchpad/p19/b6-pdftime/pdfs/js/r/test/pdfs/TAMReview.pdf
+/tmp/claude-0/s/149517234607/scratchpad/p19/b6-pdftime/pdfs/js/r/test/pdfs/bug1978317.pdf
+/home/user/neobobkrause/civicsmith-copy/bio-plane/test/m/pdf-reader/fixtures/f1040es.pdf
+/tmp/claude-0/s/149517234607/scratchpad/p19/b6-pdftime/pdfs/js/r/test/pdfs/standard_fonts.pdf
+/tmp/claude-0/s/149517234607/scratchpad/p19/b6-pdftime/pdfs/py/pypdf-7.pdf

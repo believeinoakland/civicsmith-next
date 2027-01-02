@@ -1,0 +1,13 @@
+      8 packages/app/plane
+     12 packages/edge/words
+     10 packages/fleet/agent
+     13 packages/found/ai-jobs
+     17 packages/slice/answer-check
+     59 packages/slice/assistant
+      6 packages/slice/find
+      1 packages/slice/run-kinds
+      4 packages/slice/run-states
+      3 packages/slice/watches
+      3 packages/substrate/money
+      9 packages/ui/ai
+      2 packages/ui/feed

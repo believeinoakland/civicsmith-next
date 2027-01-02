@@ -1,0 +1,265 @@
+(node:10239) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ check /home/user/sm-b17-obligations
+> node --no-warnings tools/build-cache/src/cli.ts check packages/substrate/obligations packages/substrate/obligation-forms packages/edge/words packages/ui/subjects
+
+ran and passed: packages/substrate/obligations/test/force-days.test.ts
+ran and passed: packages/substrate/obligations/test/ahead.test.ts
+ran and passed: packages/substrate/obligations/test/readings.test.ts
+ran and passed: packages/substrate/obligations/test/matched.test.ts
+ran and passed: packages/substrate/obligations/test/shapes.test.ts
+ran and passed: packages/substrate/obligations/test/seen.test.ts
+▶ occurrences.cases.ts
+  ✔ an occurrence per trigger instance, dated by its event, due by the rule, its key the same on every read (623.197208ms)
+  ✔ a revision keeps every occurrence's key, so its matches stay attached (515.840124ms)
+  ✔ the states: met, met late, discharged, pending, overdue and undetermined (582.725157ms)
+  ✔ a match whose date straddles the due date is undetermined, never met or late (500.049884ms)
+  ✔ a match to an event placed nowhere is undetermined; a lead before no event cannot be counted (523.687046ms)
+  ✔ a later match governs and the earlier is kept; as known on an earlier day, the earlier governs (536.667319ms)
+  ✔ a match is refused, writing nothing, for each fault in its order (506.060763ms)
+  ✔ until the hypothesis test is registered, a match is refused (436.274871ms)
+  ✔ a pay obligation's occurrence is discharged by the money facts that pay it, dated by their own dates (510.298831ms)
+  ✔ a duty matched to an event put off or canceled is undetermined, never met on the day it did not happen (456.033509ms)
+  ✔ a registered source's items trigger occurrences; an item placed nowhere is undetermined; an unread source is said (443.953315ms)
+  ✔ measured evidence counts as a match only where no member's match governs, and only when current (499.054036ms)
+  ✔ every occurrence carries its derivation, a met one too (426.943935ms)
+  ✔ a dependency is due a lead before its event, a date the law does not set (432.203105ms)
+  ✔ a day an order states is due as law's, with its citation and nothing counted, and one a report recommends as the report's (461.100233ms)
+  ✔ a policy's own five days after an award are counted from each award, as the body's; a law's form is refused for a policy (433.988411ms)
+  ✔ a recurrence derives an occurrence per instance, each with its own key; a window's own date its commitment's (445.870546ms)
+  ✔ a read names the instant it is read as of, and the window's days (459.38258ms)
+  ✔ a withdrawn obligation derives no occurrence triggered after its withdrawal (430.150038ms)
+  ✔ a payment whose accounting period money holds undetermined, on no dated event, is placed nowhere: the match is undated (527.173989ms)
+✔ occurrences.cases.ts (10530.228981ms)
+▶ force.cases.ts
+  ✔ that an event sets nothing running stands by what its source answers of the day it would have been due (655.566279ms)
+  ✔ an act sets off a duty only where its source was in force that day, though it ended since; by an imprecise date only where it was on each (504.650177ms)
+  ✔ what is due after its source ended is owed no more, and says the last day it was in force; what was due by that day, and what was met, stays (579.219341ms)
+  ✔ a source amended, renewed or superseded has not ended; one repealed has; and where its last day isn't sure, the latest that may be is told as such (659.211232ms)
+  ✔ a source found to have ended before the due date ends the deadline once, for who may see that alone; its end corrected, the deadline comes back (893.519368ms)
+  ✔ the day a source ended, as one project's document alone says, is told in a recorded change to nobody who doesn't see that document (761.431888ms)
+  ✔ where the record can't tell whether its source was in force that day, an occurrence comes to be overdue all the same, with that and why beside it (384.798718ms)
+  ✔ an event with no day known sets off what is due though its source ended since, and is owed no more only where it was due later (517.52769ms)
+  ✔ a change whose state doesn't turn on the source reaches whoever may not see what tells of it, with what they read of it themselves (453.333769ms)
+  ✔ a source found later to have ended before takes its occurrence with it, and what was recorded of it is kept and told; who may not see what ended it is told of nothing (748.928678ms)
+  ✔ what is taken back and comes back in the same state is recorded again, and told a second time only to who saw it go (616.892752ms)
+  ✔ who may not see that the source had ended keeps the deadline and is told once when it passes; who sees it is told of neither (708.333793ms)
+  ✔ a source's end told, and taken back, by what all see and by what one alone sees: each is told every change on what they see, once, and no other (1928.154081ms)
+  ✔ documents of two projects tell of a source's end, each deleted later: whoever saw one is then told what they weren't for it, a passed deadline too, and nobody else hears of it (2410.910273ms)
+✔ force.cases.ts (12486.410529ms)
+▶ condition.cases.ts
+  ✔ an event sets a duty running only where its amount lies within the limits; one outside is listed apart with the amount, and one whose amount isn't known is undetermined (669.278059ms)
+  ✔ limits by which nothing can be judged are refused with the facts they are of, and a condition left as it stands isn't judged again (494.978626ms)
+  ✔ one that comes to lie outside is recorded once as owed no more, and anew once it lies within again, with the match it had (694.388876ms)
+  ✔ each reader is told a duty's changes by the amounts that they see, whatever the duty comes of, and nothing of an amount kept from them (1275.044057ms)
+  ✔ what an occurrence stands by is told whole: the source's answer, its event, the amount and the limit, and what met it (546.927047ms)
+  ✔ of one whose amount isn't known nothing is owed once the law ended before it was due, but where it was met in time that stays open (595.382834ms)
+✔ condition.cases.ts (5023.594121ms)
+▶ parted.cases.ts
+  ✔ who sees one of two projects' documents on a source's end keeps the deadline that it gives while the other's ends it, and is told nothing twice (1345.479502ms)
+  ✔ a deadline that somebody kept by what they read is told to them no second time where a later document gives it to all who see that, or to everybody (1332.35245ms)
+  ✔ an occurrence that an exception discharged before its source ended says that it ended too, and nothing more is recorded of it (520.110942ms)
+  ✔ each is told the changes that the documents they see give, though neither the whole record nor what all see gives them, and whom one may go to is told no wider (1733.239066ms)
+  ✔ who alone sees what ended a source is told of no deadline that passes, and everybody else of it once (923.931894ms)
+  ✔ changes recorded before each named its readings are told as they were, and what they left out is recorded once (1243.903765ms)
+  ✔ what one project alone was told of a source goes from them too once the document that said it is purged (1169.212933ms)
+  ✔ of one change told to two projects by a document of each, a purge of one takes it from that project alone (1160.08429ms)
+  ✖ while the days of the event that ended a law are worked out again nothing is recorded, and it is afterwards (1065.391556ms)
+  ✔ a duty that a revision bases on no law comes back for whoever alone was told that the law had ended (799.744197ms)
+✖ parted.cases.ts (11992.045996ms)
+▶ occurrence-at.cases.ts
+  ✔ an occurrence read by its key is the one a window gives, with its day's grade and passage and its source's text (734.419432ms)
+  ✔ an occurrence whose trigger the call may not see is unknown to it, though its changes are recorded (520.660984ms)
+  ✔ each kind of source says what states it: a portion, a clause, a report, practice's passages, or a member's word (567.091129ms)
+  ✔ a recurrence's occurrence is found from its start on, however long ago, and one after the withdrawal is unknown (485.564964ms)
+  ✔ what fell due while its obligation stood is still derived after the withdrawal, though its vote was still to come (428.600206ms)
+  ✔ a member matches this month's occurrence of a recurrence, whose expansion stops at 24 months (387.793726ms)
+  ✔ a source's item says how its date was established where the source does, and one unread is never said to be none (483.612079ms)
+  ✔ an item of a source leads to the occurrences it started, as their keys read them, and one unread is never none (394.339853ms)
+  ✔ every occurrence a window lists is read and matched by its key, however many events one day holds (2607.80984ms)
+  ✔ a match is refused as the read by the key is: unread where what starts them was not read, unknown past a withdrawal (462.933083ms)
+  ✔ one of a recurrence past what is looked through is unread, and so is one of an event whose day is worked out again (418.971608ms)
+✔ occurrence-at.cases.ts (8152.600903ms)
+▶ acts.cases.ts
+  ✔ what the assistant proposes in a run over a project is told to those who see that project alone (614.897436ms)
+  ✔ a declaration is the member's adoption: version 1, with who, when and the clause (402.052419ms)
+  ✔ a declaration reads a form as `readFields` does, and holds or refuses it alike (462.737704ms)
+  ✔ only a member in their own session declares, revises or withdraws (371.805924ms)
+  ✔ a declaration is refused for each fault of its arguments and fields, writing nothing (449.045937ms)
+  ✔ until the proceeding reader and the hypothesis test are registered, such writes are refused (444.755717ms)
+  ✔ who may owe: an office or a public body; a person under a law; a private body acting for one, with its enforcer (433.482594ms)
+  ✔ a refusal says which text or list it is about, how long and how long it may be, why the one named can't owe it, and what holds an amount (484.398281ms)
+  ✔ a person under a law the record does not say binds them is held with that binding undetermined and why; a benchmark refuses (502.575913ms)
+  ✔ a person's binding is read on the read's date, and under a court's source as under a law (510.461673ms)
+  ✔ once a person's law is a benchmark for them, reads say so, Noticed and live deadlines leave it out, and only withdrawal or another obligor remains (540.71002ms)
+  ✔ a clause's obligation cites the clause as contracts fixes it, and may commit its obligor to a norm (464.579874ms)
+  ✔ a pay obligation cites money facts and holds no amount (396.519626ms)
+  ✔ a day is held as law's only where a law or an order states it, never by a contract's clause alone, as a report's only under a recommendation, and as a contract's only under a clause (531.661654ms)
+  ✔ a lead given as an amount of business days is held, being no amount of money (437.113335ms)
+  ✔ a revision holds the next version, checked again, every earlier kept (474.955725ms)
+  ✔ a withdrawal keeps the obligation, shown withdrawn with who, when and why (491.139503ms)
+  ✔ a profile's deadline gives a generic obligation for a member to adopt, and writes nothing (532.406793ms)
+  ✔ a revision by one who may not see the project named as focus keeps that focus, and says nothing of it (403.661334ms)
+  ✔ a project is named as focus only by who has joined it, whatever custody shows them, and a proposal's only to who sees it (520.132731ms)
+✔ acts.cases.ts (10204.593284ms)
+▶ reads.cases.ts
+  ✔ in force is the norm's answer on the date read; practice, a dependency and a recommendation are held as such (624.643197ms)
+  ✔ a court's or an agency's order is a court source, read with its in-force answer (543.251918ms)
+  ✔ a clause's obligation is read held under the contract, with the contract's period beside it for every caller (513.219894ms)
+  ✔ the read for the packages above answers as the op does, or refuses (404.74697ms)
+  ✔ an obligation follows the sight of what it rests on; a project named as focus is shown only to who may see it (511.631993ms)
+  ✔ what a short name is made of comes in the order asked, and one hidden is told as one that is none (483.309821ms)
+  ✔ an entity's obligations by its place, modalities, withdrawn or not, a page at a time (501.883162ms)
+✔ reads.cases.ts (4644.41031ms)
+▶ transitions.cases.ts
+  ✔ the consumer records each change of state once, by the system, and a firing repeated records nothing (679.947411ms)
+  ✔ overdue as known on a day stays readable beside a later match (652.115025ms)
+  ✔ the transitions are read a page at a time, of an obligation and an occurrence, as the call may see them (503.577546ms)
+  ✔ an overdue occurrence reaches the feed once, as the call may see it (559.882139ms)
+  ✔ changes of one occurrence recorded in the same second are each read once, a page at a time (511.731889ms)
+  ✔ a recurring duty adopted years ago still derives its latest occurrences, and one overdue still reaches members (1560.752632ms)
+  ✔ a notice due three days before a vote is a live deadline before it, and told overdue as its day passes, once (553.555398ms)
+  ✔ a duty due on a day stated before its vote, or years ahead of it, is a live deadline and told as that day passes (566.528202ms)
+  ✔ an occurrence recorded overdue before its vote is recorded anew once its rule counts on from the vote (502.056452ms)
+  ✔ a vote moved once its notice was recorded: the notice is told overdue by the vote's new day alone (578.729309ms)
+  ✔ the live deadlines are the recorded occurrences left pending, overdue or undetermined, with what each is counted from (485.206032ms)
+  ✔ an occurrence just derived, with nothing recorded yet, is known as nothing (442.870483ms)
+  ✔ a recorded change is answered only to a call that may see what it rests on: the match and the trigger (579.01955ms)
+  ✔ a match taken back leaves a duty as it stood, told to whoever saw the match, and nothing of either act to whoever didn't (884.108501ms)
+  ✔ each is told what a duty comes to by the matches that they see, once, and nothing of another's: a match hidden, opened, taken back or over one they see (3936.958454ms)
+  ✔ a change recorded because the matching event was put off is answered only to a call that may see it said so (584.868401ms)
+  ✔ a request whose date moves once its receipt is recorded still shows what was recorded of it before, and only to who may see it (394.42586ms)
+  ✔ the causes: measured evidence came to count, or the source changed what is derived; evidence out of sight withholds the change (494.262696ms)
+  ✔ a withdrawn obligation is no longer adopted: nothing more is recorded for it, and its overdue leaves the feed (504.699555ms)
+  ✔ a part left of one obligation's events is not taken for another's once that one is withdrawn (3342.578337ms)
+  ✔ a pass that an earlier release left under way goes on from the obligation it had finished (515.471448ms)
+✔ transitions.cases.ts (20204.608592ms)
+▶ now-and-since.cases.ts
+  ✔ what stands overdue is worked out as it is asked, before anything is recorded, the latest first, a page at a time (1390.6466ms)
+  ✔ under a rule whose later text is shorter, and past hundreds that are met, page after page misses none (5254.572816ms)
+  ✔ the feed tells each revision, withdrawal and recorded change of state in order, past every position in a copy put back (1204.793565ms)
+✔ now-and-since.cases.ts (8560.592764ms)
+▶ powers.cases.ts
+  ✔ an office's powers are read as their instruments on a date, those undetermined apart (495.491903ms)
+  ✔ a power falls due by no event and on no day, and once a duty is made one, what was recorded of it is no live deadline (558.146879ms)
+  ✔ a member links an event of discretion, waiver or assessment to a power; an unlink keeps the link, shown unlinked (572.008037ms)
+  ✔ until the hypothesis test is registered, a link is refused (433.140606ms)
+  ✔ a power's uses are read a page at a time, oldest first, those placed nowhere last (478.171465ms)
+  ✔ the held uses of powers are read for a table, an office's or every one, oldest first, with whether more were held (433.535521ms)
+  ✔ two events linked to a power and merged since are one use of it, wherever its uses are read, and unlinked as one (509.571084ms)
+  ✔ a use put off or canceled is placed nowhere: read whatever the days asked, after every dated one (484.196893ms)
+  ✔ money set against a prohibition's terms: each fact of what it reaches compared with each term, never a verdict (430.075335ms)
+  ✔ a power whose granting portion another norm overrides on the date is not held then, nor undetermined (460.814066ms)
+✔ powers.cases.ts (5633.316598ms)
+▶ slots.cases.ts
+  ✔ obligations registers once: a second start is refused, naming the kernel package that refused it (521.120539ms)
+  ✔ a start the dimension registry or the scheduler refuses names that kernel and its code (458.71248ms)
+  ✔ the slots take one filler, or one per name, and close at the first call obligations serves (381.817929ms)
+  ✔ organisations reads what binds a person through obligations' reader: in force or undetermined on the date (557.505785ms)
+  ✔ the norms core reads commitments made to a norm under contracts through obligations' reader (487.55699ms)
+  ✔ a commitment whose clause lies in a document the caller may not see is not read to that caller (456.985425ms)
+  ✔ the obligations arising in matters, with their occurrences; the system alone asks whether all are met, and says so only when every one is (520.535615ms)
+  ✔ a duty due before what sets it running counts among a matter's once its due date has come, and not before (539.282054ms)
+  ✔ a matter's obligations say what could not be read of them, and are not all met where an occurrence may be left out (2464.896752ms)
+  ✔ the one exploration walks who owes, who holds a power, to whom, and the events matched and used (516.868144ms)
+✔ slots.cases.ts (7681.026866ms)
+▶ proposals.cases.ts
+  ✔ a proposal is held apart until a member adopts it, as proposed, edited or in their own words, labeled the machine's (581.552514ms)
+  ✔ a proposal is refused where its shape is wrong or what it rests on is not held or not seen (430.947525ms)
+  ✔ a proposal resting on a norm still proposed is held as a proposal, and taken up only as the norm it was adopted as (477.765558ms)
+  ✔ a proposal gives a day as law's only where its source, held or still proposed, is a law or an order (383.52384ms)
+  ✔ a member finds a request's open proposals, labeled; one of a hidden document is neither found nor decided by a member outside (523.405271ms)
+  ✔ why something is a dependency begins with no web address where a member wrote it; the assistant's own words and what stands already are taken (496.058987ms)
+  ✔ why an obligation was proposed is read only by a member who may see what it was read from; an edit names only what its member may see (449.017926ms)
+  ✔ two acceptances of one proposal at once hold one obligation (454.097313ms)
+✔ proposals.cases.ts (4494.191668ms)
+▶ events.cases.ts
+  ✔ an obligation set running by an event gets recorded changes, reaches Noticed and is a live deadline (659.168356ms)
+  ✔ a change whose trigger date comes from an attestation the call may not see is told it by the day that it sees (553.068411ms)
+  ✔ a change resting on an event is answered only to a call that may see the event and that it concerns the entity (634.830577ms)
+  ✔ the consumer goes through any number of events a part at a firing, and says so until it has read them all (13046.704419ms)
+  ✔ an event the consumer can't read is said to be so through every part of its pass and after it, until one reads all (9277.661919ms)
+  ✔ an event whose start is open gets its recorded change however many events come after it (5623.264383ms)
+  ✔ nothing is owed for an event canceled, one put off is undetermined, and neither is noticed as overdue (743.765003ms)
+  ✔ an event put off or canceled is passed over in no window, and the day it holds never lets every duty be said to be met (559.32861ms)
+  ✔ an event with no date starts an occurrence answered apart as undetermined, recorded, and matched once its date is known (714.734911ms)
+✔ events.cases.ts (32497.79116ms)
+▶ citations.cases.ts
+  ✔ a declaration citing a document not released for use is refused, naming it, wherever it cites it (650.77506ms)
+  ✔ until the record can say whether documents are released, or judge a passage, a new citation is refused (709.926181ms)
+  ✔ a passage its document does not hold is refused, and one the record cannot place is admitted and said to be so (548.794946ms)
+  ✔ what was cited before its release was withdrawn is read and kept by a revision; a new citation of it is refused (479.939093ms)
+  ✔ an answer quoted and a due date's rule that the places no longer list are kept by a revision; a new one is refused (491.891281ms)
+  ✔ a proposal is refused where it is read from or cites a document not released, and asked again when it is taken up (551.409597ms)
+  ✔ a passage a proposal cites or was read from that the record cannot place is said on it, and on what it is taken up as (512.471309ms)
+✔ citations.cases.ts (5071.91677ms)
+▶ find.cases.ts
+  ✔ an obligation is found by its words, and answered with what it shows, whom it concerns, what it cites and its grounds (595.25594ms)
+  ✔ an obligation resting on what a caller may not see is left out whole, uncounted, and moves no page or bound (524.329598ms)
+  ✔ obligations are found by the entities they name and by the documents they rest on, their source's among them (491.808674ms)
+  ✔ obligations are found by their fields, dates by whole local days, and ordered by any of them (491.968191ms)
+  ✔ an obligation is found on the days it stood, undetermined on days still to come, and counted apart there (504.116125ms)
+  ✔ a search tells a day that a report recommends from the body's own, and one that an order states from one counted (458.964327ms)
+  ✔ the obligations citing a passage or a part of it are answered, each with who first cited it, to who may see them (556.639649ms)
+  ✔ one look goes through 1,000 obligations the caller may see, says where it was cut, and is taken up from there (4646.764113ms)
+✔ find.cases.ts (9279.616961ms)
+▶ resting.cases.ts
+  ✔ an obligation naming the document alone, by a passage or a clause, goes with it, and rests on it only by what cites it (611.653173ms)
+  ✔ a standing obligation naming the document beside something else, or matched or linked to what goes with it, is left behind (637.746025ms)
+  ✔ a standing obligation adopted from a proposal read from the document is left behind, whatever its fields name (480.500038ms)
+  ✔ what cites an obligation rests on an event that goes and set off an occurrence recorded of it (525.164417ms)
+  ✔ whether an obligation rests on the document can't be told where it names a money fact whose table names no document (489.217309ms)
+  ✔ how an obligation stands is told by all its versions name, withdrawn or not, and is untold only where that turns on what can't be told (545.641394ms)
+  ✔ an obligation tells what all its versions are seen by, not all of it where it rests on a dependency, and hidden is as not held (509.533409ms)
+  ✔ what obligations read from an expunged document goes once no hold keeps it, each that rests on it told once as withdrawn, and an occurrence it dated is recorded anew; a duty adopted from a law's text or a contract's clause stays without the places of its passages (986.629557ms)
+  ✔ what obligations read in a file that gave way counts no more at once, is told once and goes once no hold keeps it; what is read in the copy stays until the document is deleted, and so does a duty that names the letter as its matter alone; one adopted from its text stays without the places (827.763487ms)
+  ✔ once a file gave way, a change is recorded anew from the copy though in the same second, a live deadline is told by the change that stands before one a hold keeps, a change by an item withheld from a member is told them by no note, and no due date counted by a duty that went is left (593.989446ms)
+  ✔ a duty says that something went of whether its source is in force, where a bound of the law or its provision was read in a letter's old file, and no recorded change keeps that for another reader (514.443915ms)
+  ✔ a duty refused or taken by an older sector act, and one due by an event's older day, say that something read in a letter went, and no recorded change keeps it (561.75677ms)
+  ✔ an occurrence met by an event that a letter or a document alone attested says to whoever could see that one that it went, and so does a duty that such an event started one of (780.499955ms)
+  ✔ an occurrence that a payment in a letter met, or was dated in one, says that it went wherever it is answered, and so does what is set against a cap (947.562237ms)
+  ✔ a power says that an act by which it was used went with a letter's old file (505.179228ms)
+  ✔ whom a norm binds says that a commitment went with a letter's old file or with a document, or the clause of one that stays, and so does a walk from who owed it (513.873021ms)
+✔ resting.cases.ts (11063.962767ms)
+ℹ tests 196
+ℹ suites 0
+ℹ pass 194
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 167896.423068
+
+✖ failing tests:
+
+test at ../../../tools/workers-test/suite.ts:124:17
+✖ while the days of the event that ended a law are worked out again nothing is recorded, and it is afterwards (1065.391556ms)
+  Error [AssertionError]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+  + { inA: [ 'pending', 1, 0 ],
+  - { inA: [ 'pending discharged', 0, 0 ],
+      inB: [ 'pending discharged', 0, 0 ],
+  +   inBoth: [ 'pending', 1, 0 ],
+  -   inBoth: [ 'pending discharged', 0, 0 ],
+      inNeither: [ 'pending discharged', 0, 0 ] }
+      at test/workers/parted.cases.ts:390:12
+      at ../../../tools/workers-test/cases.ts:36:9 {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    operator: 'deepStrictEqual',
+    diff: 'simple',
+    durableObjectId: '6cb4d2ef9a165367db13bf6826a3c82c7c1d06819193d40426ca04f55ea7ac1a',
+    remote: true,
+    [cause]: undefined
+  }
+FAILED: packages/substrate/obligations/test/workers.test.ts
+FAILED: 202 tasks in 2.2 minutes
+  121 had passed before (1 from the shared cache, 120 from this machine's)
+  81 ran, 0 failed
+  slowest: @civicsmith/edge-words#test 52 s, @civicsmith/slice-watches#typecheck 21 s, @civicsmith/slice-export#typecheck 18 s, @civicsmith/substrate-like-cases#typecheck 15 s, @civicsmith/intake-file-tools#typecheck 14 s, @civicsmith/slice-projects#typecheck 12 s, @civicsmith/slice-case-checks#typecheck 12 s, @civicsmith/slice-answer-check#typecheck 11 s
+  89 new passes kept for everyone, by Cloudflare's API
+  failed, file by file (above): @civicsmith/substrate-obligations#test
+  the whole output: .turbo/check-1798611109238.log
+ ELIFECYCLE  Command failed with exit code 1.

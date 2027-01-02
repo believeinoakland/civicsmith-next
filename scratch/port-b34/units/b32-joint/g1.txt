@@ -1,0 +1,8 @@
+packages/substrate/event-forms
+packages/substrate/contracts
+packages/substrate/norm-forms
+packages/substrate/time
+packages/substrate/money
+packages/substrate/money-sums
+packages/substrate/organisations
+packages/substrate/people

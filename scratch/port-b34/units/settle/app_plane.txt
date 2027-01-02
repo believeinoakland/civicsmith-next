@@ -1,0 +1,29 @@
+ns4q2n2nb  contract  slice/ai-accounts.exploringAccounts, AccountExploring  (open)
+  from: report by ci 2026-12-27T01:13:28.515Z
+      In the contract of kafe1f:
+      Its author says who must act, and how (merge a4ce25093269): `slice/ai-accounts` `exploringAccounts`, `AccountExploring` -> `app/plane`: new; give `explorers` of `slice/assistant` from it, with `projectsDrawing` and the question's asker: `for` is the member for a member's own account, else the team with `setBy` as `switchedOnBy`.
+
+nzjcd9bs3  requirement  nh6ewp  The published form of an obligation-against-act finding  (open)
+  change cqtrxbx3z: Harvest map §6 item 957 (Bob, 27 December 2026, his own words in chat, on q5xdnrxsn, option 1): a policy holds for the whole of the body that issued it, an office that relied on one is held to it, and a finding may rest on uneven use alone.
+  change cqahcvrzk: Harvest map §6 item 959 (Bob, 27 December 2026, his own words in chat): that a body hasn't taken on a widely accepted standard or policy may itself be an issue, and Civicsmith recognizes the difference, at least when asked. The design is the session's reading.
+  change c7yg09qza: Harvest map §6 item 976 (Bob, 27 December 2026, "As recommended.", to qyfhfkyty): a finding against an office names what the office is measured against; without that, only the facts are published, against nobody.
+    body before:
+      In the published form of a finding against an office, criteria and condition are filled as facts from the two sides: what the office had to do, and what it did. Where the finding cites no rule or duty, the criteria say so. Cause, effect and recommendation are written by a member. Cause is published only when evidenced; otherwise the published form reads "cause not established". A recommendation is limited to a proposed action, never a policy position.
+    body now:
+      In the published form of a finding against an office, criteria and condition are filled as facts from the two sides: what the office had to do, and what it did. Where the finding rests on the uneven use of a policy, the condition is how often it was followed and how often it wasn't, out of how many, and what the ones left out have in common. Where the finding is about a difference from a standard or policy that the office hasn't taken on, the criteria name it as what the office is compared with, never as what it had to do. Cause, effect and recommendation are written by a member. Cause is published only when evidenced; otherwise the published form reads "cause not established". A recommendation is limited to a proposed action, never a policy position.
+  cited at: (nowhere in this package)
+
+n3127b7gv  flaw  mainProgram  (open)
+  from: report by vm:9521 2026-12-27T01:38:03.765Z
+      What goes wrong: nothing calls `registerSentLetters` of intake/withholding, so `removePassage` refuses every document and no member can have a passage removed from a letter that the team sent. That is meant for now (pull request 935).
+      
+      What it waits for: that everybody who takes an older statement as a premise hands on the note that something went. By their own flaw notices: slice/determinations, slice/following, slice/success-records, slice/case-checks, slice/contradiction, slice/contradiction-acts, slice/projects, slice/escalation, slice/action, slice/action-keeping, slice/question-reading, slice/content, slice/case-evidence, slice/reevaluation; and the six page packages, ui/subjects, ui/document, ui/projects, ui/find, ui/settings and ui/entry, which Port #24 has.
+      
+      What to do: once the last of them is on main, and slice/filings offers what tells a letter that was sent, call `registerSentLetters` where the program is composed, in a small pull request of its own. Until then no pull request adds that call.
+      
+      How sure: decided by Arch #17 with Port B #4, 27 December 2026.
+
+nwx14fh45  contract  intake/withholding.registerSentLetters  (open)
+  from: report by ci 2026-12-27T04:02:46.717Z
+      In the contract of h3rj9m:
+      Its author says who must act, and how (merge 23dbbbe7b2a3): `intake/withholding` `registerSentLetters` -> `app/plane`: register that reader once `slice/filings` is there.

@@ -1,0 +1,13 @@
+n4srdnq2k  requirement  gfac3f  A dated fact is one of a closed list of kinds  (open)
+  change cqmm2fvdb: Harvest map §6 item 1385 (1 January 2027, a session, under Bob's delegation of technical questions, items 208 and 243; none of it his words): the day a paper was filed is a kind of dated fact, which the walk found missing (njtpakgw0).
+    body before:
+      A dated fact is one of a closed list of kinds: meeting, adopted, effective, signed, entered, issued, published, received, hearing, period covered, edited.
+    body now:
+      A dated fact is one of a closed list of kinds: meeting, adopted, effective, signed, entered, issued, published, received, filed, hearing, period covered, edited.
+  cited at: (nowhere in this package)
+
+n370tc324  flaw  overdueRaised  (open)
+  from: report by vm:14616 2027-01-01T06:24:53.707Z
+      `overdueRaised` may raise a stage as overdue for a member whose own reading of it isn't, where two events stand in the stage that it is timed from and a paper limited to projects gives the first one's day.
+      
+      The daily scan keeps one day of each such event, by the attestation that governs in the whole record (`anchorOf`, `readAs` in src/observed.ts). A member who can't see that attestation, and reads the event's day by another, is then read as having no day of that event, and the stage is timed for them from the next one. So with a first meeting of 15 December by an open paper, whose day a limited paper gives too and governs, and a second one of 1 December placed after it, `readInstance` says "not yet due" to that member, and the scan tells them that the minutes are overdue, by the meeting of 1 December. Found by reading, not by a test. The days that other sights read would have to be kept beside the one that governs.

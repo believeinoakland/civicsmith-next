@@ -1,0 +1,10 @@
+# The paper read blind: SOUND in who is bound
+
+My own list (my-list.md, made first) and the paper agree on the ground, the parts, the takings-in and the adoption by the issuer. No case was found in which the paper makes a body bound, or not bound, wrongly.
+
+1. **`not_recorded`: kept, no new reason.** It says that nothing recorded puts the norm in force for the body, which is so of the maker as of any party that an order names. It never says "doesn't bind".
+2. **`own_issue` is lifted for a standard.** More than the notice asked, but without it something untrue stays: a city adopts a standard that its port issued, and a paper exempts the port. The port reads "binds", by its being part of the city, and the paper can't be entered for that standard, on a ground (its own issue) that no longer holds. Before the mend that answer had the same cause as the flaw. One condition; for a law, a policy or a commitment the refusal stays.
+3. **A court's order entered as an adoption: nothing is changed.** The adoption is then the court's own (`nxfm3b`: the adopting body is the act's issuer), never the party's, and naming the party is refused (`adopting_act_refused`). Courts and agencies do adopt standards by order, so refusing it would refuse true records. Whoever reads the order wrongly withdraws the record. The mend makes this no worse.
+4. **`bodiesBound`: the paper's `false` is not taken.** `false` says that a benchmark or a record as outside is all there is, by which the norm binds nobody; of a standard's issuer nothing settles it. It isn't left out either: an office may be outside all that this body issues, and `isTurned` of slice/case-checks finds a correction of the issuer by this list alone. So `binds` is `null` there. Where the issuer adopted it, `true`; where it is recorded as outside, or a benchmark was declared for it, `false`. The maker of an order or a judgment isn't named: no answer turns on who made it.
+
+Also differing from the paper: no new table of kinds. `isCarried` already says it of the parts and now says it of the body too: one rule, no second list.

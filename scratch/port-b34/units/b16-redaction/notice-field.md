@@ -1,0 +1,3 @@
+On a covered copy of a PDF, a form's field that has a value and no drawing of its own can lose letters: a reader's program shows it in the form's font, and where the page's text uses that same font, carried in the file, the font is cut to the letters that the pages show, so that the field's other letters come out blank. Seen in two programs on a made-up file ("Zebra puck" lost most of its letters). So the copy can say something else than the paper. It is rare, and was so on main before harvest map item 1264, which widens it to fonts that lost no letter of the page.
+
+To mend: the letters of such a field's value count among those that the font still shows, or the field is drawn by the copy itself before the font is cut.

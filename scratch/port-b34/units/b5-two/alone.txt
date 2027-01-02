@@ -1,0 +1,15 @@
+== substrate/obligations find.cases test/workers.test.ts
+ℹ pass 9
+ℹ fail 0
+== substrate/obligations events.cases test/workers.test.ts
+ℹ pass 10
+ℹ fail 0
+== slice/filings given.cases test/given.test.ts
+ℹ pass 12
+ℹ fail 0
+== slice/case-checks legs.cases test/legs.test.ts
+ℹ pass 11
+ℹ fail 0
+== slice/case-checks judging.cases test/judging.test.ts
+ℹ pass 14
+ℹ fail 0

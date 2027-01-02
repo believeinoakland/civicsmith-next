@@ -1,0 +1,291 @@
+njqbhzm8w  requirement  m2h4y2  A norm binds a body on a date when the body, or the body it is part of, issued or adopted it, the body relied on it, a binding norm incorporates it, or a held law imposes it  (open)
+  change cqtrxbx3z: Harvest map §6 item 957 (Bob, 27 December 2026, his own words in chat, on q5xdnrxsn, option 1): a policy holds for the whole of the body that issued it, an office that relied on one is held to it, and a finding may rest on uneven use alone.
+  change cwj6cnsjf: Harvest map §6 item 961 (a session, 27 December 2026, under Bob's delegation, from his words in items 957 and 958): a standard that a body adopted and a law that it passed hold for its departments too, on the same terms as its policies.
+    title before:
+      A norm binds a body on a date when the body issued or adopted it, a binding norm incorporates it, or a held law imposes it
+    title now:
+      A norm binds a body on a date when the body, or the body it is part of, issued or adopted it, the body relied on it, a binding norm incorporates it, or a held law imposes it
+    body before:
+      A norm binds a body on a date when, on that date, one of these puts it in force for the body:
+      
+      - the body issued it;
+      - the body adopted it;
+      - a norm that binds the body incorporates it;
+      - a member has recorded that a held law imposes it on the body, citing the passage that says so.
+    body now:
+      A norm binds a body on a date when, on that date, one of these puts it in force for the body:
+      
+      - the body issued it;
+      - the body adopted it;
+      - the body is part of a body that issued it, where it is a policy or a law, or that adopted it, and isn't outside it;
+      - it is a policy, and a member has recorded that the body relied on it to justify one of its decisions, citing that decision;
+      - a norm that binds the body incorporates it;
+      - a member has recorded that a held law imposes it on the body, citing the passage that says so.
+  cited at: packages/substrate/analysis/src/stated.ts (bindingRests)
+
+n3q4z3bj0  requirement  7xt021  People of whom no group is stated are counted, as "not stated"  (open)
+  change cb058fd1t: Harvest map §6 item 973 (Bob, 27 December 2026, his own words in the viewer, on q5aw0bnq8): people may be compared by race, ethnicity, sex, age or the like inside the team, and outside it these facts are given only anonymized, aggregated as figures, or both.
+  new entry:
+    title:
+      People of whom no group is stated are counted, as "not stated"
+    kind:
+      rule
+    standing:
+      settled
+    status:
+      current
+    body:
+      In a comparison by race, ethnicity, sex, age or the like, those of whom no held document states it are counted and shown as "not stated".
+  cited at: (nowhere in this package)
+
+n45a1t77w  requirement  1q03pn  People may be compared by race, ethnicity, sex, age or the like, inside the team  (open)
+  change cb058fd1t: Harvest map §6 item 973 (Bob, 27 December 2026, his own words in the viewer, on q5aw0bnq8): people may be compared by race, ethnicity, sex, age or the like inside the team, and outside it these facts are given only anonymized, aggregated as figures, or both.
+  new entry:
+    title:
+      People may be compared by race, ethnicity, sex, age or the like, inside the team
+    kind:
+      rule
+    standing:
+      settled
+    status:
+      current
+    body:
+      The class by which a member compares the people that acts were done to may be their race, ethnicity, sex, age or the like. The record holds these facts of a person for that.
+  cited at: (nowhere in this package)
+
+naqg4kn79  requirement  7cyfr6  The group a person belongs to is taken from a cited document, never guessed  (open)
+  change cb058fd1t: Harvest map §6 item 973 (Bob, 27 December 2026, his own words in the viewer, on q5aw0bnq8): people may be compared by race, ethnicity, sex, age or the like inside the team, and outside it these facts are given only anonymized, aggregated as figures, or both.
+  new entry:
+    title:
+      The group a person belongs to is taken from a cited document, never guessed
+    kind:
+      rule
+    standing:
+      settled
+    status:
+      current
+    body:
+      A person's race, ethnicity, sex, age or the like is taken only from what a cited document states of that person. It is never inferred from a name, a face or a neighborhood, by a member's table or by a machine.
+  cited at: (nowhere in this package)
+
+nvybgcmty  requirement  xr88q9  What Civicsmith filled into a letter from a document goes once that document is expunged  (open)
+  change cea5fca6p: Harvest map §6 item 986 (Bob, 27 December 2026, "As recommended.", to qbravbxk2): a sent letter that is limited to some projects, brought in again as it was sent, is refused to whoever can see it and kept for whoever can't.
+    body before:
+      Once a document is expunged, each blank of a letter that Civicsmith filled with a passage of it is emptied. In the team's own copy of a letter already sent the passage goes too: the rest stays, with a note in its place that a passage was removed there, and the day. Where that copy is a scan too poor to tell whether the passage still stands in it, the scan goes, and the letter's approved words without the passage take its place, with the same note and day. The fingerprint of the letter as it was sent stays, so that the team can prove whether a copy shown to it is the letter that was sent. Once a passage has gone from it, the letter as it was sent isn't kept when it is brought in again: the member is told that it is the letter the team sent, and is shown the team's copy without the passage. A copy that differs from it by a single byte isn't recognized, and is kept.
+    body now:
+      Once a document is expunged, each blank of a letter that Civicsmith filled with a passage of it is emptied. In the team's own copy of a letter already sent the passage goes too: the rest stays, with a note in its place that a passage was removed there, and the day. Where that copy is a scan too poor to tell whether the passage still stands in it, the scan goes, and the letter's approved words without the passage take its place, with the same note and day. The fingerprint of the letter as it was sent stays, so that the team can prove whether a copy shown to it is the letter that was sent. Once a passage has gone from it, the letter as it was sent isn't kept when it is brought in again: the member is told that it is the letter the team sent, and is shown the team's copy without the passage. Where that letter is limited to some projects, this goes for a member who can see it, whichever projects they name for the file. For one who can't, the file is kept as any new file is, and nothing is said of the letter; and so is a file that comes inside an archive or a register, or that Civicsmith fetches. A copy that differs from it by a single byte isn't recognized, and is kept.
+  cited at: packages/substrate/analysis/src/citations.ts (asFilesStand), packages/substrate/analysis/src/expunged.ts ((file)), packages/substrate/analysis/src/expunged.ts ((file)), packages/substrate/analysis/src/state.ts (AnalysisState.stands), packages/substrate/analysis/src/state.ts (AnalysisState.isFile), packages/substrate/analysis/test/workers/resting.cases.ts (Cases.what was made of a letter's file that gave way is shown to nobody from then on, is told of once and goes once no hold keeps it, while what is made of the copy stands), packages/substrate/analysis/test/workers/resting.cases.ts (Cases.a workbook whose file gives way as it is read is refused, one made of the copy at that instant stands, a calculation that goes later with another document names that one, and a target tells that what made it bind went), packages/substrate/analysis/test/workers/resting.cases.ts (Cases.what was read in a document expunged already is told still to rest on it, whatever else of it is gone or limited)
+
+nw0yv6579  requirement  vf1wqe  The machine looks, finds, proposes and prepares; a member declares, adopts, concludes, files and sends  (open)
+  change cae6n0rw4: Harvest map §6 item 995 (Bob, 27 December 2026, his own words in chat), with item 991: the evidence decides whether a rule was broken. Part 3: escalations, missed dates, and the entries of other subjects that still called a determination a member's.
+    title before:
+      The machine looks, finds, proposes and prepares; a member declares, adopts, determines, files and sends
+    title now:
+      The machine looks, finds, proposes and prepares; a member declares, adopts, concludes, files and sends
+    body before:
+      In every dimension the machine looks, finds, proposes and prepares. A member declares, adopts, determines, files and sends.
+    body now:
+      In every dimension the machine looks, finds, proposes and prepares. A member declares, adopts, concludes, files and sends. Whether a norm was followed is decided by neither: the evidence decides it.
+  cited at: packages/substrate/analysis/src/state.ts ((file))
+
+n4f9ahn2z  requirement  4v8k5m  A held check is void as soon as anything it covered changes  (open)
+  change cs767dc29: Harvest map §6 item 1017 (27 December 2026, the discussion session, under Bob's delegation of technical questions, item 243; none of it his words): what a case carries for the outcomes it states of rules, what voids it while it is held, and what recognition may start from. Asked for by Port #27 from docs/engineering/slices/contracts/case-held-answers.md.
+    body before:
+      A held check is void as soon as anything it covered changes: the prepared document is replaced, a finding it names moves to another version, what may be published of a source it states lapses, another team's work it accepted lapses, or the marks on a photo it carries lapse. So does anything else by which signing would now refuse it: a change to the project's bar, the declared bias in force, what the team has at stake, how a member is credited, a calculation, a standard, a register's row, the recorded basis of someone it names, a tie, or the standing of the owner who prepared it; a new conflict in the record; an outward act of the team's; or an edition published since. A change to the draft's words alone does not void it, and is shown. A void check stays void even when the change is undone; running the checks again makes a new check. Where the state cannot be read, it is undetermined, never held.
+    body now:
+      A held check is void as soon as anything it covered changes: the prepared document is replaced, a finding it names moves to another version, what may be published of a source it states lapses, another team's work it accepted lapses, or the marks on a photo it carries lapse. So it is by a change to anything that an outcome it states was worked out from, a release's correction of its list of questions or of its place's profile among them. So does anything else by which signing would now refuse it: a change to the project's bar, the declared bias in force, what the team has at stake, how a member is credited, a calculation, a standard, a register's row, the recorded basis of someone it names, a tie, or the standing of the owner who prepared it; a new conflict in the record; an outward act of the team's; or an edition published since. A change to the draft's words alone does not void it, and is shown. A void check stays void even when the change is undone; running the checks again makes a new check. Where the state cannot be read, it is undetermined, never held.
+  cited at: packages/substrate/analysis/contract.ts ((file)), packages/substrate/analysis/src/mark.ts (standingMarkOf), packages/substrate/analysis/test/workers/workbooks.cases.ts (Cases.the mark of a calculation moves with a method note, a check, a binding and an input that reads otherwise, and with nothing else)
+
+nft3pc4x9  requirement  fp4kz9  What the case file holds  (open)
+  change cs767dc29: Harvest map §6 item 1017 (27 December 2026, the discussion session, under Bob's delegation of technical questions, item 243; none of it his words): what a case carries for the outcomes it states of rules, what voids it while it is held, and what recognition may start from. Asked for by Port #27 from docs/engineering/slices/contracts/case-held-answers.md.
+    body before:
+      The case file holds the complete edition; every document and observation a conclusion rests on; the findings' chains (questions, supports, passages); the attestations, and every signature, those over documents, observations and the chain's questions included; what each calculation needs to be made again (its inputs, its results, the settings it was computed under, and for a workbook its file and what its cells are tied to); and the versions of the grading method and the publication checks.
+    body now:
+      The case file holds the complete edition; every document and observation a conclusion rests on; the findings' chains (questions, supports, passages); the attestations, and every signature, those over documents, observations and the chain's questions included; what each calculation needs to be made again (its inputs, its results, the settings it was computed under, and for a workbook its file and what its cells are tied to); for each outcome that Civicsmith states of a rule, the published list of questions and the profile of its place, with its calendar and language, that the outcome was worked out by; and the versions of the grading method and the publication checks.
+  cited at: packages/substrate/analysis/contract.ts (ComputedOver), packages/substrate/analysis/contract.ts (EvaluationSettings), packages/substrate/analysis/contract.ts (WorkbookForCase), packages/substrate/analysis/contract.ts ((file)), packages/substrate/analysis/src/for-case.ts (calculationForCaseRun), packages/substrate/analysis/src/results.ts (resultsOf), packages/substrate/analysis/src/settings.ts ((file)), packages/substrate/analysis/src/settings.ts (settingsOf), packages/substrate/analysis/src/tables.ts ((file)), packages/substrate/analysis/src/workbooks.ts (workbookForCase), packages/substrate/analysis/test/workers/for-case.cases.ts (Cases.a total is carried with the money rows it was computed over, though a fact has been withdrawn since, and said to be stale), packages/substrate/analysis/test/workers/for-case.cases.ts (Cases.a count over a draw's visits is carried as they stood, and a target with the figure its policy stated), packages/substrate/analysis/test/workers/for-case.cases.ts (Cases.rows join where their identifiers are one in their space, an enactment's only with its kind, and the space's reading is carried), packages/substrate/analysis/test/workers/for-case.cases.ts (Cases.the days that were not working days are carried where a step counted business days, and people where one was sorted), packages/substrate/analysis/test/workers/for-case.cases.ts (Cases.the day a week begins on and a body's fiscal year are carried where rows were combined over one), packages/substrate/analysis/test/workers/for-case.cases.ts (Cases.a workbook is carried with what its cells are tied to, how many agree, and what its latest recompute found), packages/substrate/analysis/test/workers/for-case.cases.ts (Cases.a workbook's results are the cells no formula takes further, a checked total among them, and once cells are bound those that rest on them)
+
+n9h82nrzj  requirement  4x1he7  Each row of a frozen table of acts takes its act's governing attestation's grade, and the table its weakest row's  (open)
+  change c9zxcb76y: Harvest map §6 item 1057 (27 December 2026, sessions, under Bob's delegation of technical questions, item 243; none of it his words): what is recorded of what an office said and decided, which acts a duty takes in, and the tables they are frozen into, for what Bob ruled in items 954, 960, 990 and 995. By Port B's contracts on paper, units 1 to 3.
+    title before:
+      Each row of a frozen table of uses takes its act's governing attestation's grade, and the table its weakest row's
+    title now:
+      Each row of a frozen table of acts takes its act's governing attestation's grade, and the table its weakest row's
+    body before:
+      Each row of a frozen table of uses takes the grade of its act's governing attestation. The table's grade is its weakest row's.
+    body now:
+      Each row of a frozen table of acts takes the grade of its act's governing attestation. The table's grade is its weakest row's. A reason, a class or a relationship in a row doesn't move it: each stands with its own source.
+  cited at: (nowhere in this package)
+
+nm9nyrydc  requirement  2pb6vf  A member may freeze the held uses of powers they may see, or the acts that a duty covers, into a table, one row per act; a machine never does  (open)
+  change c9zxcb76y: Harvest map §6 item 1057 (27 December 2026, sessions, under Bob's delegation of technical questions, item 243; none of it his words): what is recorded of what an office said and decided, which acts a duty takes in, and the tables they are frozen into, for what Bob ruled in items 954, 960, 990 and 995. By Port B's contracts on paper, units 1 to 3.
+    title before:
+      A member may freeze the held uses of powers they may see into a table, one row per act; a machine never does
+    title now:
+      A member may freeze the held uses of powers they may see, or the acts that a duty covers, into a table, one row per act; a machine never does
+    body before:
+      The held uses of powers the asking member may see (acts of discretion, waivers, assessments) can be frozen by that member into a table, one row per act. A machine never freezes one.
+    body now:
+      The held uses of powers the asking member may see (acts of discretion, waivers, assessments) can be frozen by that member into a table, one row per act. So can the acts that set one duty or prohibition running, every one in the days asked, with how each stands. The two are never one table. An act with no known day and one that was canceled are no row; how many there are is told beside, with those outside the duty's limits, and with the acts of such a kind that nobody linked to a power. A machine never freezes one.
+  cited at: (nowhere in this package)
+
+n2d3z7jkp  requirement  9pqt3j  What is measured over uses of powers: outcome shares, consistency, change after a norm changed, reasons missing or repeated, waivers  (open)
+  change cg9byb8xh: Harvest map §6 item 1057 (27 December 2026, sessions, under Bob's delegation of technical questions, item 243; none of it his words): how like cases are measured, and which figures stay inside the team, for what Bob ruled in items 954, 990, 991 and 995. By Port B's contracts on paper, units 3 to 6.
+    body before:
+      What is measured over them: the share of each outcome by decider, subject, the subject's class, period, stated reason, or relationship; consistency among like cases; outcomes before and after a norm changed; reasons missing; reasons repeated word for word; waivers as a share of all acts.
+    body now:
+      What is measured over them: the share of each outcome by decider, subject, the subject's class, period, stated reason, or relationship; consistency among like cases; outcomes before and after a norm changed; reasons missing; reasons repeated word for word; waivers as a share of all acts. That a norm changed on the day by which acts are divided is said only by the norm's own days.
+  cited at: packages/substrate/analysis/contract.ts (CalculationKind), packages/substrate/analysis/src/declare.ts ((file))
+
+n82xza9xd  requirement  ksxyjt  A member draws the reading of a pattern of application, and may publish it with its denominators  (open)
+  change cg9byb8xh: Harvest map §6 item 1057 (27 December 2026, sessions, under Bob's delegation of technical questions, item 243; none of it his words): how like cases are measured, and which figures stay inside the team, for what Bob ruled in items 954, 990, 991 and 995. By Port B's contracts on paper, units 3 to 6.
+    body before:
+      A member draws the reading and may publish it with its denominators. A signal attaches to the pattern, never to a person.
+    body now:
+      A member draws the reading and may publish it with its denominators, but not one over how a duty's occurrences stand, which stays inside the team. A signal attaches to the pattern, never to a person.
+  cited at: (nowhere in this package)
+
+n97e0pxcs  requirement  xw0xb7  Groups in a measure of what offices did stand in no order of merit  (open)
+  change cg9byb8xh: Harvest map §6 item 1057 (27 December 2026, sessions, under Bob's delegation of technical questions, item 243; none of it his words): how like cases are measured, and which figures stay inside the team, for what Bob ruled in items 954, 990, 991 and 995. By Port B's contracts on paper, units 3 to 6.
+  new entry:
+    title:
+      Groups in a measure of what offices did stand in no order of merit
+    kind:
+      rule
+    standing:
+      settled
+    status:
+      current
+    why:
+      A list of officials by how often they deny is a ranking of people.
+    body:
+      Deciders, classes and other values are told in the order of their text, each with how many acts out of how many, and never ordered by a share. A member may still make a ranking of things other than people, by a stated formula.
+  cited at: (nowhere in this package)
+
+nd2fd7a7a  requirement  5bxtm2  How often like cases ended alike is counted among the acts that have a like  (open)
+  change cg9byb8xh: Harvest map §6 item 1057 (27 December 2026, sessions, under Bob's delegation of technical questions, item 243; none of it his words): how like cases are measured, and which figures stay inside the team, for what Bob ruled in items 954, 990, 991 and 995. By Port B's contracts on paper, units 3 to 6.
+  new entry:
+    title:
+      How often like cases ended alike is counted among the acts that have a like
+    kind:
+      rule
+    standing:
+      settled
+    status:
+      current
+    why:
+      A case with no like would count as consistent with itself, and two like cases that ended in two ways give one half.
+    body:
+      A member says what makes two cases alike. Of each group of two or more, the acts that ended in its commonest way are counted, out of all acts in such groups. An act with no like, and one of which something asked can't be told, are counted apart and shown before the result, and so is how many groups have no commonest way. The share is never told as how evenly or how fairly an office acts. That a way is the commonest doesn't make it the right one.
+  cited at: (nowhere in this package)
+
+nnbgwg4fx  requirement  75fk2q  A figure over how a duty's occurrences stand stays inside the team  (open)
+  change cg9byb8xh: Harvest map §6 item 1057 (27 December 2026, sessions, under Bob's delegation of technical questions, item 243; none of it his words): how like cases are measured, and which figures stay inside the team, for what Bob ruled in items 954, 990, 991 and 995. By Port B's contracts on paper, units 3 to 6.
+  new entry:
+    title:
+      A figure over how a duty's occurrences stand stays inside the team
+    kind:
+      rule
+    standing:
+      settled
+    status:
+      current
+    why:
+      Two counts of the same acts, by two rules, would let one case say two things, and two cases contradict each other.
+    body:
+      For how many acts a matching act is held rests on what members matched. It shows the team where to look, and no case, letter, filing or review copy gives it. How often a rule was followed is told outside only by what the evidence shows of each act.
+  cited at: (nowhere in this package)
+
+np6r3439c  requirement  af60xm  A table of a duty's occurrences gives their states, and never says whether the duty was followed  (open)
+  change cg9byb8xh: Harvest map §6 item 1057 (27 December 2026, sessions, under Bob's delegation of technical questions, item 243; none of it his words): how like cases are measured, and which figures stay inside the team, for what Bob ruled in items 954, 990, 991 and 995. By Port B's contracts on paper, units 3 to 6.
+  new entry:
+    title:
+      A table of a duty's occurrences gives their states, and never says whether the duty was followed
+    kind:
+      rule
+    standing:
+      settled
+    status:
+      current
+    why:
+      Else a member's word would pass for what the evidence shows.
+    body:
+      It says for how many acts a matching act is held, in time or late, and for how many none. A match is a member's act, and an overdue occurrence raises a question. How many acts followed a rule is counted only from acts of which Civicsmith has stated whether they did. An act on whose day the duty's source wasn't in force, or that lies outside its limits, is counted apart.
+  cited at: (nowhere in this package)
+
+nz3ez7gcq  requirement  4xbafs  Patterns of application  (open)
+  change cg9byb8xh: Harvest map §6 item 1057 (27 December 2026, sessions, under Bob's delegation of technical questions, item 243; none of it his words): how like cases are measured, and which figures stay inside the team, for what Bob ruled in items 954, 990, 991 and 995. By Port B's contracts on paper, units 3 to 6.
+    body before:
+      What a member may measure over the held uses of powers (acts of discretion, waivers, assessments) frozen into a table: shares of outcomes, consistency, change after a norm changed, reasons missing or repeated. Every measure carries its denominator, and the reading is the member's to draw.
+    body now:
+      What a member may measure over what offices did, frozen into a table: the held uses of powers (acts of discretion, waivers, assessments), or the acts that a duty covers. Shares of outcomes, consistency, change after a norm changed, reasons missing or repeated. Every measure carries its denominator, and the reading is the member's to draw.
+  cited at: packages/substrate/analysis/CLAUDE.md (package)
+
+n5pgg3g37  requirement  g5dgnf  `substrate/analysis`: the analysis dimension  (open)
+  change ch3wxhe2m: Harvest map §6 item 1061 (27 December 2026, the discussion session, under Bob's delegation of technical questions, item 243; none of it his words): substrate/analysis is cut in two, since its contract stands at the size it is held to: the entry of the new package substrate/analysis-proposals above it, and its level; and the assistant says of no rule whether it was followed, by items 990 and 995.
+    body before:
+      Numbers a finding can rest on: calculations, and a member's spreadsheet analysis, a workbook being a calculation with two engines; and what the assistant proposes in the dimension. What they are computed over is `substrate/datasets`'. Its engine is `found/calc` and its worker `fleet/sheet-worker`.
+    body now:
+      Numbers a finding can rest on: calculations, and a member's spreadsheet analysis, a workbook being a calculation with two engines. What they are computed over is `substrate/datasets`', and what is proposed in the dimension, with how a member takes it up or sets it aside, is `substrate/analysis-proposals`', which stands above it. Its engine is `found/calc` and its worker `fleet/sheet-worker`.
+  cited at: packages/substrate/analysis/CLAUDE.md (package)
+
+n0apj0qgc  requirement  mm1ddk  The assistant produces no figure from its own knowledge  (open)
+  change cbt1vazpz: Harvest map §6 item 1085, by the session under Bob's delegation (item 243): pull request 1097 moved what is proposed in analysis to substrate/analysis-proposals, which implements vq7txc and fahg3b now. substrate/analysis had them only through the group 7xjgn8, so it is linked to the entries of that group that it keeps.
+  the entry itself is unchanged (an implements link changed)
+  cited at: packages/substrate/analysis/contract.ts ((file)), packages/substrate/analysis/src/declare.ts ((file)), packages/substrate/analysis/src/model-uses.ts ((file)), packages/substrate/analysis/test/shapes.test.ts (the assistant is told of no figure among the inputs of a recipe it proposes, since one is refused)
+
+n7krmdwzn  requirement  ks9kfh  Analysis does not drift into a dashboard or business-intelligence product  (open)
+  change cbt1vazpz: Harvest map §6 item 1085, by the session under Bob's delegation (item 243): pull request 1097 moved what is proposed in analysis to substrate/analysis-proposals, which implements vq7txc and fahg3b now. substrate/analysis had them only through the group 7xjgn8, so it is linked to the entries of that group that it keeps.
+  the entry itself is unchanged (an implements link changed)
+  cited at: (nowhere in this package)
+
+ncce4ec5w  requirement  8xbhx6  The assistant never states significance, or a claim about a population without a recorded draw  (open)
+  change cbt1vazpz: Harvest map §6 item 1085, by the session under Bob's delegation (item 243): pull request 1097 moved what is proposed in analysis to substrate/analysis-proposals, which implements vq7txc and fahg3b now. substrate/analysis had them only through the group 7xjgn8, so it is linked to the entries of that group that it keeps.
+  the entry itself is unchanged (an implements link changed)
+  cited at: (nowhere in this package)
+
+nmb7a949r  requirement  fwyep3  No second analytic engine and no separate store of discretion; checks over tables are recipes  (open)
+  change cbt1vazpz: Harvest map §6 item 1085, by the session under Bob's delegation (item 243): pull request 1097 moved what is proposed in analysis to substrate/analysis-proposals, which implements vq7txc and fahg3b now. substrate/analysis had them only through the group 7xjgn8, so it is linked to the entries of that group that it keeps.
+  the entry itself is unchanged (an implements link changed)
+  cited at: (nowhere in this package)
+
+nqkqq3xc4  requirement  cyvf25  No place is named in analysis's behavior, defaults or outward text; fiscal years and schemes are profile data  (open)
+  change cbt1vazpz: Harvest map §6 item 1085, by the session under Bob's delegation (item 243): pull request 1097 moved what is proposed in analysis to substrate/analysis-proposals, which implements vq7txc and fahg3b now. substrate/analysis had them only through the group 7xjgn8, so it is linked to the entries of that group that it keeps.
+  the entry itself is unchanged (an implements link changed)
+  cited at: (nowhere in this package)
+
+nvgkjbga2  requirement  7xjgn8  The assistant in analysis, and what analysis is not  (open)
+  change cbt1vazpz: Harvest map §6 item 1085, by the session under Bob's delegation (item 243): pull request 1097 moved what is proposed in analysis to substrate/analysis-proposals, which implements vq7txc and fahg3b now. substrate/analysis had them only through the group 7xjgn8, so it is linked to the entries of that group that it keeps.
+  the entry itself is unchanged (an implements link changed)
+  cited at: packages/substrate/analysis/CLAUDE.md (package)
+
+nfyncne22  requirement  72kdx3  A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later  (open)
+  change cnq8gbqhy: Harvest map §6 item 1096 (Bob, 27 December 2026, typed in chat to Arch Q, to qkm4h3vs8 and q4m4fvvzx): whoever holds material limited to some projects is told of the discoverable projects whose question it bears on, and can share it with those they pick.
+    title before:
+      A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+    title now:
+      A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
+    body before:
+      A member who is handed material in confidence, or uploads it, may limit the material itself, not only the identity of who gave it, to the members of projects they name. They may do so when bringing it in, or afterward for as long as nothing outside the projects they name rests on it. When it is limited afterward, the screen says that others may already have read it, and the open redacted copies made from it are limited with it, what rests on one of them counting as resting on it. A member may not limit material that another member also brought in. Where something outside those projects rests on it, or that cannot be checked, the limit is refused in one sentence that is always the same: "Something outside those projects may rest on this." It adds only what the member can see. That member, or the one they handed it to, may open it to the team later; nobody else can. Material fetched from a public source is never limited this way. A link to the material that Civicsmith itself wrote on another page doesn't prevent the limit: it is taken out, and that page's history names the member who limited the material, as it does for every automatic change.
+    body now:
+      A member who is handed material in confidence, or uploads it, may limit the material itself, not only the identity of who gave it, to the members of projects they name. They may do so when bringing it in, or afterward for as long as nothing outside the projects they name rests on it. When it is limited afterward, the screen says that others may already have read it, and the open redacted copies made from it are limited with it, what rests on one of them counting as resting on it. A member may not limit material that another member also brought in. Where something outside those projects rests on it, or that cannot be checked, the limit is refused in one sentence that is always the same: "Something outside those projects may rest on this." It adds only what the member can see. That member, or the one they handed it to, may later share it with more projects that they pick, or open it to the team; nobody else can, and neither can be taken back. Material fetched from a public source is never limited this way. A link to the material that Civicsmith itself wrote on another page doesn't prevent the limit: it is taken out, and that page's history names the member who limited the material, as it does for every automatic change.
+  cited at: packages/substrate/analysis/contract.ts ((file)), packages/substrate/analysis/src/resting.ts ((file)), packages/substrate/analysis/src/resting.ts ((file)), packages/substrate/analysis/test/workers/resting.cases.ts (Cases.a table and what is computed over it alone go with its document, and count where something outside cites them), packages/substrate/analysis/test/workers/resting.cases.ts (Cases.a calculation rests on the document of each thing it names, unless nobody outside sees another of them), packages/substrate/analysis/test/workers/resting.cases.ts (Cases.a table another document shows whole stays, and so does what is computed over it), packages/substrate/analysis/test/workers/resting.cases.ts (Cases.what a project not named made rests on the document, and what a hidden one that is named made does not), packages/substrate/analysis/test/workers/resting.cases.ts (Cases.what is computed over a draw rests on each document of its set, and on every visit's testimony and exhibits), packages/substrate/analysis/test/workers/resting.cases.ts (Cases.a workbook rests on its own file and on each source bound to it), packages/substrate/analysis/test/workers/resting.cases.ts (Cases.a calculation measured against a released policy whose text stays limited is seen by nobody outside, so it rests on nothing), packages/substrate/analysis/test/workers/resting.cases.ts (Cases.a calculation rests on its document where an obligation that stays is left without what measured it), packages/substrate/analysis/test/workers/resting.cases.ts (Cases.what is computed over a frozen table of uses rests on each event, and nothing is told where how one stands can't be), packages/substrate/analysis/test/workers/resting.cases.ts (Cases.what is computed over a table resolved through a crosswalk rests on the crosswalk's document)
+
+n9nckd97v  requirement  v9cwcd  A calculation that differs or is tied to no source isn't published, disclosed or not  (open)
+  change cg13mdhbh: Harvest map §6 item 1086 (Bob, 27 December 2026, on qfahwq7eq): everything in a published case must be supported by the evidence. Two rules let something in that nothing supports: a number shown to be wrong, if disclosed, and a finding for which no evidence counts. Findings 4 and 5 of docs/engineering/slices/port/owed/duality-canon.md. The design is the session's.
+    title before:
+      Publication refuses only a load-bearing calculation that differs or is unbound and is not disclosed as such
+    title now:
+      A calculation that differs or is tied to no source isn't published, disclosed or not
+    body before:
+      Publication refuses only a load-bearing calculation that differs or is unbound and is not disclosed as such. This check belongs to publication.
+    body now:
+      A case isn't published with a calculation in it that differs when it is worked out again, or that is tied to no source, whether or not a finding rests on it and whether or not that is disclosed. The owners correct it, tie it to its source or leave it out. A workbook that Civicsmith can't recompute is another matter: nothing shows it wrong, and the case says that it wasn't recomputed. This check belongs to publication.
+  cited at: packages/substrate/analysis/contract.ts (CalculationForCase), packages/substrate/analysis/test/workers/for-case.cases.ts (Cases.a total is carried with the money rows it was computed over, though a fact has been withdrawn since, and said to be stale)
+
+ns4atxrpp  requirement  kss8r6  A workbook in a case is disclosed as recomputed by the instance's engine, or as not recomputed here  (open)
+  change cg13mdhbh: Harvest map §6 item 1086 (Bob, 27 December 2026, on qfahwq7eq): everything in a published case must be supported by the evidence. Two rules let something in that nothing supports: a number shown to be wrong, if disclosed, and a finding for which no evidence counts. Findings 4 and 5 of docs/engineering/slices/port/owed/duality-canon.md. The design is the session's.
+    body before:
+      A workbook in a case is disclosed as recomputed by the instance's engine, or as not recomputed here.
+    body now:
+      A workbook in a case is disclosed as recomputed by the instance's engine, or as not recomputed here, with the sources its numbers rest on.
+  cited at: packages/substrate/analysis/contract.ts (WorkbookForCase), packages/substrate/analysis/contract.ts (Recompute), packages/substrate/analysis/src/workbooks.ts (workbookForCase), packages/substrate/analysis/test/workers/for-case.cases.ts (Cases.a workbook is carried with what its cells are tied to, how many agree, and what its latest recompute found)

@@ -1,0 +1,18 @@
+nrn8m1a9f  flaw  InstanceRead  (open)
+  from: report by vm:25300 2027-01-01T04:14:15.412Z
+      On `slice/projects` `InstanceRead`, kind flaw. Weight 3. What an objective's amount "comes to" is told with no word that a figure in it wasn't found in the words cited for it.
+      Way: Money trail > Read a figure > an amount that its passage doesn't have > a project whose objective asks for an amount of a kind, of that body > the objective's page.
+      Said: "meets" or "short", and "comes to 90000" (`ui/projects` src/objective-measure.ts, the row of an instance; `screen.objective.comes-to`).
+      Should: beside the total, that so many of the figures counted weren't found as entered in the words cited for them, and that it rests on what members entered, as a check's sum has it (`screen.money.sum-not-found`, with this unit's words). Whether an objective may be "met" by such a figure alone is to be settled with it: today it is.
+      Cause: src/amounts.ts adds the facts that `summable` of `substrate/money-sums` counts, and answers `total` and `from`; neither it nor `InstanceRead.amount` tells the `inText` of `MoneyFact`, which it has in hand.
+      It is the record's own sum, cites nothing and accuses nobody, so it is the least of these. `from` names the facts, so `ui/projects` could ask their labels (`FactLabel.inText`) with no change of a contract.
+
+nezhy8kg9  requirement  66req8  The withdrawn edition stays readable under a stamp linked to the notice  (open)
+  change c3agdhb1y: Harvest map §6 item 1392, as built in the pull request of that item: an office as the giver of a paper; a certificate of fewer days; what a case tells of an act beside it; the editions that an outcome rests on; a rule whose finding isn't published yet; withdrawn cases on the team's pages; and a newer edition on the docket. Technical readings of the session under Bob's delegation.
+    body before:
+      The withdrawn edition stays readable, under a stamp linked to the notice. Withdrawal never erases.
+    body now:
+      The withdrawn edition stays readable, under a stamp linked to the notice. Withdrawal never erases. Beside the link to its complete edition, as a file, stands that it was withdrawn, when, and where the docket is. The file itself can't say it, since its fingerprint is fixed when it is published, and whoever opens it directly isn't told.
+      
+      On the team's own pages a case, its draft, its project and the project's dashboard say that an edition was withdrawn.
+  cited at: packages/slice/projects/contract.ts (CaseReadiness), packages/slice/projects/test/workers/stage.cases.ts (Cases.each case is as ready as its own evidence says, and drafts are told to those who joined)
