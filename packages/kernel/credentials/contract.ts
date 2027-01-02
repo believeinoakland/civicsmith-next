@@ -265,7 +265,7 @@ export const startCredentials: (
  *  whoever reads the sweep is told, and which is only ever one that the whole team may see; and that a request for work
  *  isn't with that member, or can't be given to them, with no reason. And it looks whether a member who may ask for a
  *  litigation hold's locked copies, or did, sees that hold (`holdFor` of `slice/held-copies`), which whoever is told of
- *  the asking learns by how it stands; and, as such copies are first downloaded for a lawyer, of every active member
+ *  the asking learns by how it stands; and, at each download of such copies for a lawyer, of every active member
  *  whether they may see something that stayed out of the file, and as a member downloads a file of their own, what
  *  (`asMember` there), which that member alone is told. */
 // canon:xrdpye — A member's standing question that runs without a member's act only reads

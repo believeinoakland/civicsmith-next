@@ -2824,9 +2824,10 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
   );
   const facts = startFilingFacts({
     // `tableColumns` goes here, its one place, and is empty: each column of the tables that a call sees declared from a
-    // document, by its table's key and its own place, with its heading. `values()` has to give the different values of
-    // every row, and `null` where not all can be read, since a list whose first rows name nobody may name somebody further
-    // down. `substrate/datasets` offers no reader of the columns yet, and until it does an exhibit that lists people is
+    // document, by its table's key and its own place, with its heading. `values()` has to give every cell
+    // beneath the heading, row by row, "" for an empty one, and `null` where not all can be read. And every column of such a
+    // table is given, whatever its heading: without one that holds names a list of people would pass for figures.
+    // `substrate/datasets` offers no reader of the columns yet, and until it does an exhibit that lists people is
     // known by a member's mark on a photo alone.
     // canon:wg6dga — Outside the team, a person's race, ethnicity, sex, age or the like in a comparison is given only anonymized, as aggregated figures, or both, but for a person whom a case names with a reason
     ...common,
