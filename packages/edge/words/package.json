@@ -202,6 +202,7 @@
     "@civicsmith/slice-docket-inbox": "workspace:*",
     "@civicsmith/slice-docket-signing": "workspace:*",
     "@civicsmith/slice-escalation": "workspace:*",
+    "@civicsmith/slice-held-copies": "workspace:*",
     "@civicsmith/slice-litigation-holds": "workspace:*",
     "@civicsmith/slice-projects": "workspace:*",
     "@civicsmith/slice-success-records": "workspace:*",

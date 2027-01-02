@@ -411,6 +411,8 @@ test("a sentence of an item asks only for the values its package gives with that
     owner_objects: ["by", "edition"],
     hold_unsaid: ["by"],
     hold_told: ["by"],
+    locked_copies_wanted: ["by"],
+    locked_copies_told: ["by"],
     asked_to_keep: ["about", "by", "since"],
     dispute_over: ["about"],
     action_date_passed: ["day", "came", "from", "citation"],

@@ -4,6 +4,7 @@
 // canon:mmg9wy — Fixed term
 
 import type { ActPair } from "../bind.ts";
+import { LOCKED_COPIES_ACTS, LOCKED_COPIES_WARNED_ACTS } from "./locked-copies.ts";
 import { OUTSIDE_ACTS } from "./outside/acts.ts";
 import { STAYING_ACTS } from "./staying-in.ts";
 
@@ -1563,6 +1564,7 @@ export const ACTS = {
   ],
   ...OUTSIDE_ACTS,
   ...STAYING_ACTS,
+  ...LOCKED_COPIES_ACTS,
   declare_aspiration: [
     "Say what you want to achieve",
     "It sets which work goes first, and never what is recorded, kept or shown. Every member can read your team's and your own. A project's is read only by whoever can see the project's own work.",
@@ -1698,6 +1700,7 @@ export const WARNED_ACTS = {
     "Remove these words for good",
     "They are removed wherever they show, in an approved text that prints them too. That something was sent or came, and when, stays. A document is removed by itself. Your reason is kept and can't be removed, so don't repeat the words in it. This can never be undone.",
   ],
+  ...LOCKED_COPIES_WARNED_ACTS,
   release_litigation_hold: [
     "Release the hold",
     "Unless another hold covers it, what this one kept can be removed again, and what was kept for it alone is destroyed at once, for good: earlier versions of a case's draft, and the texts prepared of cases that are void or ended. A new hold can be placed, and doesn't bring them back. A day after the last hold in your team has ended, every locked copy goes for good too.",

@@ -217,6 +217,7 @@ import {
 import { followReadings, followReadingsFollowWrote, followReadingsWhyNothingRead } from "./slice-follow-readings.ts";
 import { following, followingFollowEntryWhy, followingPolicyWatchesNone } from "./slice-following.ts";
 import { guides, guidesGuideActDid, guidesSharedFor } from "./slice-guides.ts";
+import { heldCopies } from "./slice-held-copies.ts";
 import {
   imported,
   importedAcceptance,
@@ -441,6 +442,7 @@ export const VOCABULARIES = {
   "action-dates": actionDates,
   "action-keeping": actionKeeping,
   "litigation-holds": litigationHolds,
+  "held-copies": heldCopies,
   "ai-catalog": aiCatalog,
   "ai-catalog.check-answer.met": aiCatalogCheckAnswerMet,
   "ai-catalog.not-offered.by": aiCatalogNotOfferedBy,

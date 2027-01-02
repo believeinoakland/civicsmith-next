@@ -6,6 +6,7 @@
 import type { ItemKindWords } from "../bind.ts";
 import { caseSigningStoppedBy } from "./codes/slice-case-signing.ts";
 import { reevaluation } from "./codes/slice-reevaluation.ts";
+import { LOCKED_COPIES_ITEMS } from "./locked-copies.ts";
 
 /** Why something is to be looked at again, said in an item as it is where the finding is read. */
 const { not_said: _, ...AGAIN } = reevaluation.words;
@@ -38,6 +39,7 @@ const ASKED_BY = {
 } as const;
 
 export const ITEMS = {
+  ...LOCKED_COPIES_ITEMS,
   run_waits: {
     name: "The assistant waits for you",
     says: {

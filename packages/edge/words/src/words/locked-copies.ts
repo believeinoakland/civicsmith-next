@@ -1,0 +1,82 @@
+// What a litigation hold's locked copies are taken out for a lawyer by: the words of its acts, of what they are refused by,
+// and of what members are told. None says how much there is, or that anything stayed out: nobody is told that outside the
+// sealed file. An item says that it is for a legal dispute, and not which, since an administrator who can't see the hold
+// reads it too.
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+
+import type { ActPair, ItemKindWords, RefusalPair } from "../bind.ts";
+
+export const LOCKED_COPIES_ACTS = {
+  ask_for_locked_copies: [
+    "Ask for the locked copies, for a lawyer",
+    "An administrator is asked to agree. Every administrator and whoever placed the hold are told that you asked, and read your reason, even if they can't see what the hold is on. So don't say that in it.",
+  ],
+  stop_locked_copies: [
+    "Stop it",
+    "The locked copies can't be downloaded any more. What was downloaded already isn't called back. Every administrator, whoever placed the hold and whoever asked are told that you stopped it. Another file can be asked for.",
+  ],
+} as const satisfies Readonly<Record<string, ActPair>>;
+
+export const LOCKED_COPIES_WARNED_ACTS = {
+  agree_to_locked_copies: [
+    "Agree that they are taken out",
+    "Every locked copy made since the day the hold was placed goes into one locked file for a lawyer. Nobody chooses among them, and some may have nothing to do with the dispute. The file may leave out what tells who a source is. Whoever asked can download it 24 hours from now, for 7 days. Until they have, it can still be stopped. Every administrator and whoever placed the hold are told.",
+  ],
+} as const satisfies Readonly<Record<string, ActPair>>;
+
+export const LOCKED_COPIES_REFUSALS = {
+  not_yours_to_ask: [
+    "Somebody else has to ask for these: whoever placed the hold or, if they can't, a member who was told of the dispute.",
+    "Ask them to do it.",
+  ],
+  takes_two: [
+    "This takes two members, and your team has no other administrator who could agree.",
+    "If you have another member who can see the hold, let them ask, and then agree to it. If you are alone, nobody can take the copies out through Civicsmith. Whoever holds the hosting account can read its storage, where a locked copy isn't encrypted.",
+  ],
+  taking_under_way: [
+    "The locked copies of this hold have been asked for already.",
+    "Look at how that stands. To begin again, stop it first.",
+  ],
+  taking_unknown: [
+    "There is no such request for locked copies that you can see.",
+    "Go back to the list of those under way.",
+  ],
+  taking_over: [
+    "This was stopped, or it is over: its time ran out, or something it needs is no longer so.",
+    "If a lawyer still needs the copies, they can be asked for again, and an administrator then has to agree again.",
+  ],
+  your_own_asking: ["You asked for these yourself, and this takes two members.", "Another administrator has to agree."],
+  already_agreed: ["An administrator has agreed to this already.", "There is nothing more to do."],
+  not_yours_to_stop: [
+    "Only an administrator, whoever placed the hold or whoever asked can stop this.",
+    "Tell one of them why it should be stopped.",
+  ],
+  not_yours_to_download: ["Only whoever asked for this file can download it.", "Ask them."],
+  taking_not_open: [
+    "This file can't be downloaded yet. It is ready 24 hours after an administrator agreed.",
+    "Come back then. Meanwhile it can still be stopped.",
+  ],
+  file_part_unknown: ["The file has no such part.", "Each part says how many there are. Choose one of those."],
+} as const satisfies Readonly<Record<string, RefusalPair>>;
+
+export const LOCKED_COPIES_ITEMS = {
+  locked_copies_wanted: {
+    name: "Locked copies wanted for a lawyer",
+    says: {
+      copies_wanted:
+        "{by} asks an administrator to agree that the locked copies of a litigation hold are taken out for a lawyer. Read why before you agree, and ask {by} if you weren't expecting this.",
+    },
+  },
+  locked_copies_told: {
+    name: "About locked copies for a lawyer",
+    says: {
+      copies_asked:
+        "{by} asked for the locked copies of a litigation hold, for a lawyer. If that isn't right, you can stop it.",
+      copies_agreed:
+        "{by} agreed that the locked copies of a litigation hold are taken out for a lawyer. They can be downloaded 24 hours after that. If it isn't right, stop it before then.",
+      copies_downloaded:
+        "{by} downloaded locked copies of a litigation hold, for a lawyer. If that isn't right, you can stop any further download, but not call back this one.",
+      copies_stopped: "{by} stopped the taking out of a litigation hold's locked copies for a lawyer.",
+    },
+  },
+} as const satisfies Readonly<Record<string, ItemKindWords>>;
