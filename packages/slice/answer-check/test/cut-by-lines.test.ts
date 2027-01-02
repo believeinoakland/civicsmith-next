@@ -16,6 +16,10 @@ function whyOf(read: typeof OVER_LINES, isCutByProgram: boolean) {
 test("such a line is its page's own words with something around it, and an AI's choice of the same words is part of a figure", () => {
   assert.deepEqual(whyOf(OVER_LINES, true), ["rests_on_nothing"]);
   assert.deepEqual(whyOf(OVER_LINES, false), ["quote_not_read"]);
+  // A line that goes on with the amount is neither a heading nor a row, though an empty line stands between.
+  for (const next of ["million for the roof", "Million for the roof", "hours of work"])
+    assert.deepEqual(whyOf(document("DOC-1", `${ROW}\n\n${next}`), true), ["quote_not_read"], next);
+  assert.deepEqual(whyOf(document("DOC-1", `${ROW}\nMillion Air $3,950`), true), ["rests_on_nothing"]);
   // Within one line nobody cut it there.
   assert.deepEqual(whyOf(document("DOC-1", `${ROW} Hours of the clerk`), true), ["quote_not_read"]);
 });

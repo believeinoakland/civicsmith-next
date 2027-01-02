@@ -7,6 +7,8 @@ const WORD = /[\p{L}\p{N}]/u;
 const DIGIT = /\p{Nd}/u;
 /** How far a figure may reach to either side of a place in it. */
 const REACH = 60;
+/** How much of a line is looked at. */
+const LINE = 300;
 
 /** Whether a place in a text is within a figure, its scale and its unit: between "$5" and "million". */
 function partsFigure(text: string, at: number): boolean {
@@ -18,9 +20,18 @@ function partsFigure(text: string, at: number): boolean {
   );
 }
 
-/** Whether a line of a text ends at a place of its one form. */
-const endsLine = (of: Formed, at: number): boolean =>
-  of.text[at] === " " && /[\n\r\f\u2028\u2029]/u.test(asWritten(of, at, at + 1));
+/** What hardly begins a heading behind a figure, and mostly goes on with it, over an empty line too. */
+const SCALE = /^(?:hundred|thousand|million|billion|trillion|per ?cent|dollars?|cents?)(?![\p{L}\p{N}])/iu;
+const CELLS = /\t| \| /u;
+/** How a row ends, and hardly a sentence's line: a year or a count alone is no such end. */
+const AMOUNT = /(?:\p{Sc} ?\d[\d,.]*|\d,\d{3}(?:\.\d+)?|\d\.\d{2}|\d ?%)\)?$/u;
+/** Whether a line of a text ends at a place of its one form, and the next is a row or a heading of its own: one that begins with a
+ *  small letter, or with a scale, a share or a currency, is neither unless it shows that it is a row. */
+function endsLine(of: Formed, at: number): boolean {
+  if (of.text[at] !== " " || !/[\n\r\f\u2028\u2029]/u.test(asWritten(of, at, at + 1))) return false;
+  const [next = ""] = asWritten(of, at + 1, Math.min(of.text.length, at + LINE)).split(/[\n\r\f\u2028\u2029]/u);
+  return CELLS.test(next) || (/^["'“‘([]*\p{Lu}/u.test(next) && (!SCALE.test(next) || AMOUNT.test(next.trimEnd())));
+}
 
 /** Whether a stretch begins and ends where words and figures do: it cuts no word, takes no part of a figure for the
  *  whole ("12" of "12,500", of "-12" or of "12 percent"), and so says what the text says there. `mayPart` says of a place, where
