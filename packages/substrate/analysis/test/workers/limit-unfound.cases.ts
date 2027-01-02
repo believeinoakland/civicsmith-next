@@ -1,5 +1,6 @@
 // A calculation held to a norm's limit that was found not to stand in the passage cited for it says of no duty that it was
-// met, and is marked as one that counts a figure which wasn't found; so is what takes in that limit through it.
+// met, and is marked as one that counts a figure which wasn't found; so is what takes in that limit through it. One held to a
+// limit of which that can't be told says of no duty that it was met either, and isn't marked.
 import assert from "node:assert/strict";
 import { registerLimitReader } from "@civicsmith/substrate-norms";
 import { casesObject } from "@civicsmith/workers-test/cases";
@@ -88,7 +89,7 @@ export const Cases = casesObject({
         return evidence.find((each) => each.calculation === calculation)?.meets;
       };
 
-      // One of four is 0.25, over each of the limits, so each was met (`targetReading`) but for what `countsUnfound` says.
+      // One of four is 0.25, over each of the limits, so each was met (`targetReading`) but for whether its passage has it.
       const [sound, beside, doubted] = [await share(found, one), await share(lacking, one), await share(untold, one)];
       const [no, yes] = [
         [undefined, undefined, undefined],
@@ -96,7 +97,11 @@ export const Cases = casesObject({
       ];
       assert.deepEqual([await marks(sound), await meets(sound, found)], [no, true]);
       assert.deepEqual([await marks(beside), await meets(beside, lacking)], [yes, null], "it isn't in its passage");
-      assert.deepEqual([await marks(doubted), await meets(doubted, untold)], [no, true], "nobody can tell");
+      assert.deepEqual(
+        [await marks(doubted), await meets(doubted, untold)],
+        [no, null],
+        "nobody can tell, and so it isn't marked",
+      );
 
       // A limit that a figure was only set beside is no part of what another takes from it; one that it was worked out by is.
       const by = await share(lacking, one, null);
