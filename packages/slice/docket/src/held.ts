@@ -2,7 +2,7 @@
 import { INFORMATION_ID, type InformationId } from "@civicsmith/intake-capture";
 import type { Removed } from "@civicsmith/intake-inbox";
 import { type Id, type Instant, parseId, sha256 } from "@civicsmith/kernel-grammar";
-import type { CallContext } from "@civicsmith/kernel-ops";
+import { type CallContext, joinedOf } from "@civicsmith/kernel-ops";
 import { bundleHeld, heldAndVisible, purgedBundle, wholeRestriction } from "@civicsmith/kernel-record";
 import { type Actor, type Row, sql, type Tombstone, tombstonesFor } from "@civicsmith/kernel-store";
 import type { ContactSaid, HomeDetailsPrinted } from "@civicsmith/slice-docket-documents";
@@ -16,18 +16,20 @@ import { must } from "./values.ts";
 
 // ---- who sees a document ----
 
-/** Whether the call may see a document, or could as it last was; `null` where a purge left nothing by which to tell. */
+/** Whether the call may see a document, or could as it last was, by a project that the caller has joined; `null` where a
+ *  purge left nothing by which to tell. */
 export function seesDocument(state: State, ctx: CallContext, document: string): boolean | null {
   const { record } = state.given;
   const named = document as Id<string>;
   if (heldAndVisible(record, ctx, named).ok) return true;
   if (bundleHeld(record, named)) return false;
-  const { projects, keptAway = [] } = ctx.sight;
-  if (projects === "all") return true;
+  const joined = joinedOf(ctx.sight);
+  const { keptAway = [] } = ctx.sight;
+  if (joined === "all") return true;
   if (purgedBundle(record, named)) return null;
   const only = wholeRestriction(record, named);
   if (only === null) return true;
-  return only.some((one) => projects.includes(one)) && !only.some((one) => keptAway.includes(one));
+  return only.some((one) => joined.includes(one)) && !only.some((one) => keptAway.includes(one));
 }
 /** Whether a document is held now, and the call sees it. */
 export const holdsDocument = (state: State, ctx: CallContext, document: string): document is InformationId =>

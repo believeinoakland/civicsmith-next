@@ -8,7 +8,7 @@
 import type { Bound } from "@civicsmith/fleet-agent";
 import { documentFacts, INFORMATION_ID } from "@civicsmith/intake-capture";
 import { type Id, type Instant, parseId } from "@civicsmith/kernel-grammar";
-import type { CallContext, OpName, RunId, Sight } from "@civicsmith/kernel-ops";
+import { type CallContext, type OpName, type RunId, type Sight, sightWithin } from "@civicsmith/kernel-ops";
 import { readBefore } from "@civicsmith/kernel-passages";
 import { bundleHeld, heldAndVisible, originalsOf, wholeRestriction } from "@civicsmith/kernel-record";
 import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
@@ -359,14 +359,16 @@ export function aiMayHave(
   return may;
 }
 
-/** The call as a run over that project alone sees: its own, where it is a run's; and else as its run would. */
+/** The call as a run over that project alone sees: its own, where it is a run's; and else as its run would, which has
+ *  the project whether or not the call sees it. One that the call only reads is only read still. */
 // canon:4d7cme — A run names its context: a question, a project, or the team's record alone
 function asRun(state: State, ctx: CallContext, { project }: Pick<Run, "project">): CallContext {
   if (ctx.run !== null) return ctx;
   const { projects } = ctx.sight;
   const others = projects === "all" ? [] : projects.filter((one) => one !== project);
   const keptAway = others.filter((one) => !state.given.materialForAi([one]).ok);
-  const sight: Sight = { projects: project === null ? [] : [project], skeleton: [], administers: false, keptAway };
+  const named = project === null ? [] : [project];
+  const sight: Sight = { ...sightWithin(ctx.sight, named), projects: named, keptAway };
   return { ...ctx, sight } as CallContext;
 }
 /** Judges whether a run's AI may have, as things stand now, what some words are of, each of them among `all`: what it

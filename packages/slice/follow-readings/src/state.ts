@@ -6,7 +6,7 @@ import type { Jurisdiction } from "@civicsmith/found-readers-civic";
 import { documentFacts } from "@civicsmith/intake-capture";
 import type { Id, Instant, Outcome } from "@civicsmith/kernel-grammar";
 import { sha256 } from "@civicsmith/kernel-grammar";
-import type { CallContext } from "@civicsmith/kernel-ops";
+import { type CallContext, joinedOf } from "@civicsmith/kernel-ops";
 import { heldAndVisible, purgedBundle, wholeRestriction } from "@civicsmith/kernel-record";
 import {
   type Actor,
@@ -171,7 +171,7 @@ export function pauseNow(state: State): PauseNow {
 // ---- which documents a call sees ----
 
 /** Tells of each document whether the call sees it, asked once for one answer. A document expunged since counts as seen
- *  by whoever could see it then, by the projects it was limited to. */
+ *  by whoever could see it then, by the projects it was limited to, one of which the caller has joined. */
 // canon:jkjtqp — A row of the log is shown only when the viewer may see every document it names, and rows about things mentioned are fenced alike
 export function documentSight(state: State, ctx: CallContext): (document: string) => boolean {
   const { record, capturing } = state.given;
@@ -180,10 +180,11 @@ export function documentSight(state: State, ctx: CallContext): (document: string
     if (heldAndVisible(record, ctx, document).ok) return true;
     if (documentFacts(capturing, [document])[0] !== null || purgedBundle(record, document)) return false;
     const limitedTo = wholeRestriction(record, document);
-    const { projects, keptAway = [] } = ctx.sight;
+    const joined = joinedOf(ctx.sight);
+    const { keptAway = [] } = ctx.sight;
     if (limitedTo === null) return ctx.class !== "stranger";
-    if (projects === "all") return true;
-    return limitedTo.some((one) => projects.includes(one)) && !limitedTo.some((one) => keptAway.includes(one));
+    if (joined === "all") return true;
+    return limitedTo.some((one) => joined.includes(one)) && !limitedTo.some((one) => keptAway.includes(one));
   };
   return (document) => {
     const held = told.get(document);

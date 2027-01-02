@@ -2,7 +2,7 @@
 // member's own word that two things conflict, which needs neither a key nor an AI.
 import type { ArgumentsMalformed, CapabilityMissing, NotASession } from "@civicsmith/kernel-authority";
 import type { Id } from "@civicsmith/kernel-grammar";
-import type { CallContext, ForeignCode } from "@civicsmith/kernel-ops";
+import { type CallContext, type ForeignCode, sightWithin } from "@civicsmith/kernel-ops";
 import type { Transaction } from "@civicsmith/kernel-store";
 import { askForWork, newProposalId, type Proposed } from "@civicsmith/kernel-work";
 import {
@@ -126,7 +126,8 @@ export async function askRun(
 
 type Asked = Parameters<typeof C.mayHandOver>[3];
 /** Whether every pair a request names, or the candidate it names, is there in one project's sight alone, or in none's,
- *  for a caller that is no member. */
+ *  for a caller that is no member. It is put for whoever works over that project, which so is in the sight whether or not
+ *  the call sees it; one that the call only reads is only read still. */
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 // canon:4d7cme — A run names its context: a question, a project, or the team's record alone
 async function isSeenIn(
@@ -135,8 +136,8 @@ async function isSeenIn(
   project: Id<string> | null,
   asked: Asked,
 ): Promise<boolean> {
-  const { keptAway = [] } = ctx.sight;
-  const sight = { projects: project === null ? [] : [project], skeleton: [], administers: false, keptAway };
+  const projects = project === null ? [] : [project];
+  const sight = { ...sightWithin(ctx.sight, projects), projects };
   const alone = { ...ctx, sight } as unknown as CallContext;
   if ("candidate" in asked)
     return candidateToActOn(state.given.acting, alone, { candidate: asked.candidate, forAnyone: true }) !== null;

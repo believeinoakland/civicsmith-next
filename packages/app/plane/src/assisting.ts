@@ -12,7 +12,7 @@ import { documentsGone, type WithholdingActs } from "@civicsmith/intake-withhold
 import type { KeepAwayReader, PositionReader } from "@civicsmith/kernel-authority";
 import { type Id, parseId } from "@civicsmith/kernel-grammar";
 import { setTeamDescription } from "@civicsmith/kernel-instance";
-import { type CallContext, type Ops, registerAssistantGate } from "@civicsmith/kernel-ops";
+import { type CallContext, type Ops, registerAssistantGate, sightWithin } from "@civicsmith/kernel-ops";
 import { type Provenance, registerActReader } from "@civicsmith/kernel-provenance";
 import { heldAndVisible, originalsGone, type RecordHold, wholeRestriction } from "@civicsmith/kernel-record";
 import type { Clock } from "@civicsmith/kernel-store";
@@ -454,7 +454,9 @@ export const handOverJudge =
       return mayHandOver(acts, under(ctx.sight), project, ask as unknown as Parameters<typeof mayHandOver>[3]);
     if (kind !== READING_WORK.name) return true;
     const { document, for: purpose } = ask as unknown as ReadingWork;
-    const alone = under({ projects: project === null ? [] : [project], skeleton: [], administers: false });
+    // Put for the run, which has the project whether or not the call sees it; one that the call only reads is so still.
+    const projects = project === null ? [] : [project];
+    const alone = under({ ...sightWithin(ctx.sight, projects), projects });
     return [document, purpose?.question ?? null].every(
       (one) => one === null || heldAndVisible(record, alone, one as Id<string>).ok,
     );

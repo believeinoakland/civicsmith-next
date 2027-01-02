@@ -95,7 +95,7 @@ export function freshFor(state: FindState, ctx: CallContext): Fresh {
     DOCUMENTS_AT_ONCE,
   )) {
     for (const held of documentsHeld(state, group)) {
-      if (held === null || !holdsLimited(ctx.sight, held.limited)) continue;
+      if (held === null || !holdsLimited(state, ctx, held.document, held.limited)) continue;
       if (documents.size < FRESH_MAX) documents.set(held.document, held);
       else unread = true;
     }
@@ -104,10 +104,10 @@ export function freshFor(state: FindState, ctx: CallContext): Fresh {
   const items = new Map<string, ItemHeld>();
   for (const id of lastFirst(changed)) {
     const { place, type, limited } = changed.get(id) as Changed;
-    if (gone.has(id) || !holdsLimited(ctx.sight, limited)) continue;
+    if (gone.has(id) || !holdsLimited(state, ctx, id, limited)) continue;
     if (type !== null && !state.texts.has(type)) continue;
     const held = itemHeld(state, place, id);
-    if (held === null || !holdsLimited(ctx.sight, held.limited)) continue;
+    if (held === null || !holdsLimited(state, ctx, id, held.limited)) continue;
     if (items.size === FRESH_MAX) {
       unread = true;
       break;

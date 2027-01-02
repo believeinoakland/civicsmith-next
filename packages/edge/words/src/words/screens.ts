@@ -707,7 +707,7 @@ const INSIDE_SCREEN_WORDS = {
     protected: true,
   },
   "screen.add.account-apart-project": {
-    en: "Your account isn't filed for the project or the question you came from. It goes into your team's record by itself, and the whole team can see it, unless you keep it to that project below.",
+    en: "Your account isn't filed for the project or the question you came from. It goes into your team's record by itself, and the whole team can see it, unless you have joined that project and keep it to that below.",
     protected: true,
   },
   "screen.add.account-is": {
@@ -791,11 +791,15 @@ const INSIDE_SCREEN_WORDS = {
   "screen.add.heading": { en: "Add to the record" },
   "screen.add.keep": { en: "Keep it to this project" },
   "screen.add.keep-account": {
-    en: "Unless you tick this, the whole team can see your account. If you do, the administrators and the founder can still see it, unless the project is hidden. You can open it to the team later.",
+    en: "Unless you tick this, the whole team can see your account. If you do, only members of the project can see it here, not an administrator or the founder who hasn't joined. You can open it to the team later.",
     protected: true,
   },
   "screen.add.keep-file": {
-    en: "For something given to you in confidence. Unless you tick this, the whole team can see the file. If you do, the administrators and the founder can still see it, unless the project is hidden. You can share it with more projects, or open it to the team, later.",
+    en: "For something given to you in confidence. Unless you tick this, the whole team can see the file. If you do, only members of the project can see it here, not an administrator or the founder who hasn't joined. You can share it with more projects, or open it to the team, later.",
+    protected: true,
+  },
+  "screen.add.keep-not-in": {
+    en: "You haven't joined this project, so you can't keep this to it: the whole team will see what you add. Join the project first if it has to stay there.",
     protected: true,
   },
   "screen.add.kept-since": { en: "Kept since" },
@@ -3207,17 +3211,17 @@ const INSIDE_SCREEN_WORDS = {
     en: "It came from a public address, or was published at one, so it can't be kept to certain projects.",
   },
   "screen.document.limit-says": {
-    en: "From then on only members of the project you came from would see it, and the administrators and the founder, unless the project is hidden. Others on your team may have read it already.",
+    en: "From then on only members of the project you came from would see it here, not an administrator or the founder who hasn't joined. Others on your team may have read it already.",
   },
   "screen.document.limit-size": { en: "What was measured is" },
   "screen.document.limit-to": { en: "Keep it to some projects" },
   "screen.document.limit-to-means": { en: "Lets you pick the projects, before anything is done." },
   "screen.document.limit-to-says": {
-    en: "From then on only members of the projects you pick would see it, and the administrators and the founder, unless the project is hidden. Others on your team may have read it already.",
+    en: "From then on only members of the projects you pick would see it here, not an administrator or the founder who has joined none of them. Others on your team may have read it already.",
   },
   "screen.document.limit-which": { en: "Projects to keep it to" },
   "screen.document.limited": {
-    en: "It is kept to certain projects, and only whoever can see into one of them can see it. Those you can see:",
+    en: "It is kept to certain projects, and only members of one of them can see it here. Those you can see:",
     protected: true,
   },
   "screen.document.limited-cite": { en: "Not everybody may see this document" },
@@ -3226,7 +3230,7 @@ const INSIDE_SCREEN_WORDS = {
   },
   "screen.document.limited-nobody-named": { en: "none that you can see" },
   "screen.document.limited-says": {
-    en: "Whoever can see into none of its projects can't open it. Where something they can see rests on it, they are told only that something is withheld.",
+    en: "Whoever has joined none of its projects can't open it here, administrators and the founder included. Where something they can see rests on it, they are told only that something is withheld.",
     protected: true,
   },
   "screen.document.lines-after": { en: "The line after" },

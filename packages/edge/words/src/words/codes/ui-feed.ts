@@ -44,6 +44,7 @@ export const feed = vocabulary<Met, Record<never, never>, { refusal: ["capabilit
     project_itself: "As an owner of the project",
     project_filed: "As an owner of the project it is recorded under",
     project_citing: "As an owner of a project that cites it",
+    project_limited: "As an owner of a project it is kept to",
     administrator: "As an administrator, since no owner of a project was found",
     nobody: "Nobody was found who may see it and could take it",
     member: "By a member",

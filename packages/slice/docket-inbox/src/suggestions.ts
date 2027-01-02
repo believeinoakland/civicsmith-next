@@ -2,7 +2,7 @@
 // and one set aside may be taken up later; how one stands is told by the table its row is in (`state.ts`).
 import { documentFacts } from "@civicsmith/intake-capture";
 import { canonicalJson, type Id, type Instant, type JsonValue } from "@civicsmith/kernel-grammar";
-import type { CallContext, ForeignCode } from "@civicsmith/kernel-ops";
+import { type CallContext, type ForeignCode, joinedOf } from "@civicsmith/kernel-ops";
 import { readBefore } from "@civicsmith/kernel-passages";
 import { wholeRestriction } from "@civicsmith/kernel-record";
 import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
@@ -30,14 +30,16 @@ import { accept, must, naming, refuse, textRefused, wrongField } from "./values.
 type Seeable = { readonly document: Id<string>; readonly over: string | null };
 /** The most documents `intake/capture` tells of at once. */
 const FACTS = 200;
-/** Those of at most 200 that the call may see: it sees the document, as that is limited now, and, of one made in a run
- *  over a hidden project, that project. One whose document is held no longer, as until the consumer takes the
- *  suggestion too, is seen as that document last was, so that whoever finds its words unlawful to hold can remove
- *  them. */
+/** Those of at most 200 that the call may see: it sees the document, as that is limited now, by a project that the caller
+ *  has joined, and, of one made in a run over a hidden project, that project. One
+ *  whose document is held no longer, as until the consumer takes the suggestion too, is seen as that document last was,
+ *  so that whoever finds its words unlawful to hold can remove them. */
 // canon:3b8zze — A question the assistant surfaced in a run over a hidden project is seen only there until a member's act opens it to the team
 function suggestionsSeen<S extends Seeable>(state: State, ctx: CallContext, all: readonly S[]): readonly S[] {
   const { projects, keptAway = [] } = ctx.sight;
+  const joined = joinedOf(ctx.sight);
   const inSight = (project: string) => projects === "all" || (projects as readonly string[]).includes(project);
+  const isJoined = (project: Id<string>) => joined === "all" || joined.includes(project);
   const facts = documentFacts(
     state.given.capturing,
     all.map(({ document }) => document),
@@ -46,7 +48,7 @@ function suggestionsSeen<S extends Seeable>(state: State, ctx: CallContext, all:
     if (over !== null && !inSight(over)) return false;
     const held = facts[i];
     const limitedTo = held == null ? wholeRestriction(state.given.record, document) : held.limitedTo;
-    return limitedTo === null || (limitedTo.some(inSight) && !limitedTo.some((one) => keptAway.includes(one)));
+    return limitedTo === null || (limitedTo.some(isJoined) && !limitedTo.some((one) => keptAway.includes(one)));
   });
 }
 

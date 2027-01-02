@@ -757,12 +757,13 @@ export type TaskId = Branded<string, "TaskId">;
 /** What a task asks: who issued a document; or a check of something, by somebody who knows such things. */
 // canon:6v6y1f — Kinds of task, and how members see them
 export type TaskKind = "authority_undetermined" | "check_asked";
-/** By what a task went to whom it went: an owner of the project the document is itself, is recorded under, or is cited
- *  by first; an administrator, for want of an owner; nobody, for want of either who may see it; a member who forwarded
- *  or took it. */
+/** By what a task went to whom it went: an owner of the project the document is itself, is recorded under, is cited by
+ *  first, or is limited to; an administrator, for want of an owner; nobody, for want of either who may see it; a member
+ *  who forwarded or took it. */
 // canon:6jk15z — A task goes to an active owner of a project the document bears on, else to an administrator, else it is unassigned
 // canon:2jcqrs — The founder is never a routing target; the administrator fallback picks only an administrator who may see the subject
-export type RoutedBy = "project_itself" | "project_filed" | "project_citing" | "administrator" | "nobody" | "member";
+export type RoutedBy =
+  "project_itself" | "project_filed" | "project_citing" | "project_limited" | "administrator" | "nobody" | "member";
 /** One line of a task's history: what happened, who did it, whom it was taken from and given to, and what they wrote with
  *  it: a note as it was forwarded, or why it was put aside. A check whose taker left is routed to no one, `how` being
  *  `null`: it is asked again of those it reached. `how` is `null` too where a project the caller may not see, or one that

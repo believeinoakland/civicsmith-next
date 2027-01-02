@@ -1,7 +1,7 @@
 // What a leg names: its key, the ids it names, whether a call may see them, and to whom they are limited.
 import { canonicalJson, type Id, type JsonValue, parseId, sha256 } from "@civicsmith/kernel-grammar";
-import type { CallContext } from "@civicsmith/kernel-ops";
-import { bundleHistory, heldAndVisible, purgedBundle, wholeRestriction } from "@civicsmith/kernel-record";
+import { type CallContext, joinedOf } from "@civicsmith/kernel-ops";
+import { bundleHistory, heldAndVisible, limitLetsIn, purgedBundle, wholeRestriction } from "@civicsmith/kernel-record";
 import { sql } from "@civicsmith/kernel-store";
 import type { LegTarget } from "@civicsmith/slice-basis";
 import { ENTITY_ID } from "@civicsmith/substrate-entities";
@@ -54,14 +54,15 @@ export function namedBy(target: LegTarget): readonly Id<string>[] {
   }
 }
 
-/** Whether a call sees what is limited to these projects. One whose material is kept from the caller withholds it,
+/** Whether a call sees what is limited in confidence to these projects: its caller has joined one. One whose material is kept from the caller withholds it,
  *  though it sees another (`Sight` of `kernel/ops`). */
 export const limitSeen: typeof C.limitSeen = (ctx, limited) => {
   if (limited === null) return true;
   if (limited === "purged") return false;
-  const { projects, keptAway = [] } = ctx.sight;
-  if (projects === "all") return true;
-  return limited.some((one) => projects.includes(one)) && !limited.some((one) => keptAway.includes(one));
+  const joined = joinedOf(ctx.sight);
+  const { keptAway = [] } = ctx.sight;
+  if (joined === "all") return true;
+  return limited.some((one) => joined.includes(one)) && !limited.some((one) => keptAway.includes(one));
 };
 
 /** Whether the record held an id as a bundle when a leg that names it was written. */
@@ -87,7 +88,7 @@ export function idSeen(
   if (heldAndVisible(record, whole(), id).ok) return false;
   if (stood?.limited === "purged" || purgedBundle(record, id)) return false;
   const limited = wholeRestriction(record, id);
-  if (limited !== null) return limitSeen(ctx, limited);
+  if (limited !== null) return limitLetsIn(record, ctx.sight, id, limited);
   // Whom everybody could see, or what a purge cleared before a copy was made: a purge leaves no history.
   if (bundleHistory(record, whole(), id, 0, 1).ok) return true;
   if (bundle || wasBundle(state, id)) return false;
