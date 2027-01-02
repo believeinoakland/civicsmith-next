@@ -8164,7 +8164,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.due-date.worked-out-unjudged": { en: "A calculation, which doesn't say whether it is enough" },
   "screen.due-date.worked-out-held": { en: "A calculation held against this rule" },
   "screen.due-date.kept-untold-held": {
-    en: "because it says what must not be done. A calculation was held against it, and no page says by that whether it was kept to",
+    en: "because it says what must not be done. A calculation was held against it, and this page doesn't say whether it was kept to",
   },
   "screen.due-date.worked-out-so-far": { en: "A calculation, which hasn't met it so far" },
   "screen.due-date.met-by-exception": { en: "An exception that the duty itself states" },
