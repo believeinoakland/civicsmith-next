@@ -214,6 +214,7 @@ export const heldCopiesOf = starter("slice-held-copies", (w) => {
       activeMember: w.authority.activeMember,
       activeMembers: () => [...w.here.members].flatMap(([name, { active }]) => (active ? [name as Actor] : [])).sort(),
       memberSince: (name) => (w.here.members.has(name) ? sinceOf(w, name) : null),
+      memberThen: (name, at) => w.here.members.has(name) && Date.parse(sinceOf(w, name)) < Date.parse(at),
       administratorSince: (name) => (w.here.members.get(name)?.administers ? sinceOf(w, name) : null),
       demandKinds: w.demandKinds,
       zone: () => "America/Halifax",

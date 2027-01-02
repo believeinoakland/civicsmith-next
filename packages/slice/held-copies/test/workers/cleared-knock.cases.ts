@@ -4,11 +4,11 @@ import assert from "node:assert/strict";
 import { discardItems, expungeItem, inboxItem } from "@civicsmith/intake-inbox";
 import { sha256 } from "@civicsmith/kernel-grammar";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { bytesOf, DAY, MINE, member, TIPS, value, type Who, type World } from "@civicsmith/world";
+import { bytesOf, DAY, HOUR, MINE, member, TIPS, value, type Who, type World } from "@civicsmith/world";
 import { knocks } from "@civicsmith/world/intake-sources";
 import { HELD_COPIES_PACKAGE, makeMyLawyersFile } from "../../contract.ts";
-import { downloaded, expunged, given, heldByAnn, offeredTo, toldOwn } from "./own.ts";
-import { lockOf, ownPartFor, read, release, world } from "./world.ts";
+import { downloaded, expunged, given, heldByAnn, offeredTo, ownOf, toldOwn } from "./own.ts";
+import { began, lockOf, ownPartFor, read, release, world } from "./world.ts";
 
 const WORDS = "The harbor master is paid in cash.\n";
 const ALL = ["ann", "bo", "cy", "dee", "eve"] as const;
@@ -116,6 +116,34 @@ export const Cases = casesObject({
     assert.deepEqual(copies.map(({ table }) => table).sort(), KNOCK);
     for (const secret of [tip.document, tip.source, tip.text.trim()])
       assert.ok(!all.includes(secret), `cy's file tells ${secret}`);
+  },
+
+  // canon:84qp3v — Discarded knocks go to an archive cleared on a short schedule, and while a litigation hold stands a locked copy of them stays
+  "who joined only after something went is told nothing of it, and their own file has nothing of it": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    const hold = await heldByAnn(w);
+    const receipt = await cleared(w);
+    const before = await given(w, "They keep two sets of books.\n", [TIPS]);
+    await expunged(w, [before]);
+    for (const who of ["bo", "cy"]) began(w, who, w.clock.now());
+    w.clock.advance(HOUR);
+    const since = await given(w, "The pier was never leased.\n", [TIPS]);
+    await expunged(w, [since]);
+    await downloaded(w, hold);
+    assert.deepEqual(
+      [await toldOwn(w, "dee"), await toldOwn(w, "cy"), await ownOf(w, "cy")],
+      [["own_file_offered"], [], []],
+    );
+
+    // Bo is told for what went since alone.
+    const { files, left, all } = await had(w, "bo", await made(w, "bo"));
+    assert.deepEqual([...files.values()], [since.text]);
+    assert.deepEqual(left, [{ is: "left", files: [], counts: null }]);
+    for (const secret of [receipt, WORDS.trim(), before.document, before.source, before.text.trim()])
+      assert.ok(!all.includes(secret), `bo's file tells ${secret}`);
   },
 
   // canon:yw3b6b — A hidden project answers as an id that names nothing

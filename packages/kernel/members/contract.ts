@@ -130,6 +130,7 @@ import {
   lastDepartureReader as lastDepartureReaderImpl,
   memberContributesReader as memberContributesReaderImpl,
   memberSinceReader as memberSinceReaderImpl,
+  memberThenReader as memberThenReaderImpl,
 } from "./src/readers.ts";
 import {
   installClaim as installClaimImpl,
@@ -456,6 +457,16 @@ export type MemberSinceReader = (member: Actor) => Instant | null;
 /** Takes this package's hold, and returns the reader of since when somebody is a member. */
 // canon:a6c3f3 — A member chooses a handle, unique across the copy
 export const memberSinceReader: (root: MembersRoot) => MemberSinceReader = memberSinceReaderImpl;
+
+/** Answers whether somebody was an active member just before an instant, by each joining, leaving and return as recorded:
+ *  `false` for one who joined or came back at that instant or later or was away then, for a handle no member holds, and
+ *  where the record doesn't tell. It asks no caller: whoever shows a member what went tells by it who could see it. */
+// canon:szpcqh — A member is never deleted
+export type MemberThenReader = (member: Actor, at: Instant) => boolean;
+
+/** Takes this package's hold, and returns the reader of who was a member before an instant. */
+// canon:szpcqh — A member is never deleted
+export const memberThenReader: (root: MembersRoot) => MemberThenReader = memberThenReaderImpl;
 
 /** Answers since when a member has administered the team without a break, or `null` for whoever doesn't administer it now.
  *  It asks no caller: whoever counts on an administrator to see what is done tells by it one of long standing from an

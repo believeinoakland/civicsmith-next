@@ -195,6 +195,7 @@ import {
   memberSinceReader,
   membersLocked,
   membersRebuild,
+  memberThenReader,
   registerAccessItems,
   registerAdministratorEndedItems,
   registerConfidentialReader,
@@ -2775,6 +2776,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       asMember: memberAway(ops, away),
       activeMembers: activeMembersReader(members),
       memberSince: memberSinceReader(members),
+      memberThen: memberThenReader(members),
       administratorSince: administratorSinceReader(members),
     }),
   );

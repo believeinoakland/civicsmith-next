@@ -8,6 +8,9 @@
 //
 // A discarded knock was every member's to see, and so is its copy, though to have one tells that a hold stood: a member may
 // know that there is a legal dispute, and nothing else of it. So whoever can't see the hold isn't told the day it went.
+//
+// Nothing of a removal is anybody's who wasn't a member just before it: they could never see what went, and that it was
+// there is told to them by nothing.
 import { INFORMATION_ID } from "@civicsmith/intake-capture";
 import { type Id, type Instant, parseId, type Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
@@ -106,6 +109,10 @@ export class Sight {
       return into.ok && into.value.reads !== "opened";
     });
   }
+  /** Whether they were a member just before something went, and so could see it at all. */
+  wasThere(at: Instant): boolean {
+    return this.#once(`there ${at}`, () => this.#state.given.memberThen(this.#ctx.caller, at));
+  }
   /** Whether a source, an item or a document is one that they may see. */
   sees(id: string): boolean {
     return this.#known.has(id) || (id.startsWith("INFO-") && this.document(id));
@@ -131,8 +138,9 @@ export class Sight {
 /** What the rows of one removal say of one another: the documents it was of, and, of those, which a person gave; what each
  *  was made from; each receipt's project, by its number and by its document and instant; each arrival's receipt; what a
  *  file is called; the files that it let go; the discarded knocks that were cleared or that a member removed, with who sent
- *  them; and whether the hold stood by then. */
+ *  them; when it was; and whether the hold stood by then. */
 type About = {
+  readonly at: Instant;
   readonly documents: readonly string[];
   readonly isGiven: (document: string) => boolean;
   readonly madeFrom: ReadonlyMap<string, ReadonlySet<string>>;
@@ -180,7 +188,7 @@ function aboutOf(state: State, { removal, ids, files, at }: LockedRemoval, { pla
       given.set(document, known);
       return known;
     },
-    ...{ madeFrom, receipts, arrivals, called, discarded },
+    ...{ at, madeFrom, receipts, arrivals, called, discarded },
     isUnderHold: Date.parse(at) >= Date.parse(placedAt),
     letGo: new Set(files.map(({ digest }) => digest)),
   };
@@ -205,8 +213,9 @@ const isReceiptSeen = (sight: Sight, { receipts }: About, receipt: string | unde
   const project = receipt === undefined ? undefined : receipts.get(receipt);
   return project !== undefined && (project === null || sight.project(project));
 };
-/** A discarded knock is every member's, its empty item standing or not. One that went on the day that the hold was placed,
- *  before it, stayed under another hold: it is nobody's, since whoever sees this one could tell by it that there was one. */
+/** A discarded knock is every member's who was one then, its empty item standing or not. One that went on the day that the
+ *  hold was placed, before it, stayed under another hold: it is nobody's, since whoever sees this one could tell by it that
+ *  there was one. */
 // canon:84qp3v — Discarded knocks go to an archive cleared on a short schedule, and while a litigation hold stands a locked copy of them stays
 const ofItem: Judge = (sight, { item }, about) =>
   about.discarded.has(text(item)) ? about.isUnderHold : sight.sees(text(item));
@@ -272,11 +281,13 @@ function evidenceFor(evidence: string, isSeen: (id: string) => boolean): string 
     return null;
   }
 }
-/** A row as a member may have it, or `null`. Where it names a source, an item or a document that they may not see, it is
- *  nobody's for them; but of evidence only what it cites is then left out. */
+/** A row as a member may have it, or `null`, as for one who wasn't a member yet, or was away, as it went. Where it names a
+ *  source, an item or a document that they may not see, it is nobody's for them; but of evidence only what it cites is then
+ *  left out. */
 function rowFor(sight: Sight, { from, values }: LockedCopy, about: About): Row | null {
   const tells = from === null ? undefined : TELLS[nameOfTable(from)];
-  if (tells === undefined || values === null || !tells.isSeen(sight, values, about)) return null;
+  if (tells === undefined || values === null || !sight.wasThere(about.at)) return null;
+  if (!tells.isSeen(sight, values, about)) return null;
   const isSeen = (id: string) => sight.sees(id) || (about.isUnderHold && about.discarded.has(id));
   const row: Record<string, Row[string]> = {};
   for (const column of tells.columns) {

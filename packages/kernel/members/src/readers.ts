@@ -1,6 +1,6 @@
 // The readers the composition root gives other packages: who keeps custody, whether the caller is the founder or holds
-// contribute, whether a member is active or contributes, every active member, a member's cover, when they joined, since when
-// they administer, and when they last left.
+// contribute, whether a member is active or contributes, every active member, a member's cover, when they joined, whether
+// they were one at an instant, since when they administer, and when they last left.
 // Each is read from the record at every call.
 import type { Instant } from "@civicsmith/kernel-grammar";
 import { type Actor, sql } from "@civicsmith/kernel-store";
@@ -17,6 +17,7 @@ import type {
   MemberContributesReader,
   MemberSinceReader,
   MembersRoot,
+  MemberThenReader,
 } from "../contract.ts";
 import { capabilitiesOf, Members } from "./state.ts";
 import { COVERS, MEMBER_EVENTS, MEMBERS } from "./tables.ts";
@@ -89,6 +90,23 @@ export function lastDepartureReader(root: MembersRoot): LastDepartureReader {
 export function memberSinceReader(root: MembersRoot): MemberSinceReader {
   const auth = Members.of(root);
   return (member) => auth.member(member)?.joinedAt ?? null;
+}
+
+// canon:szpcqh — A member is never deleted
+export function memberThenReader(root: MembersRoot): MemberThenReader {
+  const auth = Members.of(root);
+  return (member, at) => {
+    const before = auth
+      .rows(
+        sql`SELECT event, at FROM ${MEMBER_EVENTS} WHERE member = ${member}
+          AND event IN ('claimed', 'enrolled', 'deactivated', 'reactivated')`,
+      )
+      .map((row) => ({ left: row.event === "deactivated", on: Date.parse(String(row.at)) }))
+      .filter(({ on }) => on < Date.parse(at));
+    // Of two changes at one instant a leaving counts.
+    const last = Math.max(...before.map(({ on }) => on));
+    return before.length > 0 && !before.some(({ left, on }) => left && on === last);
+  };
 }
 
 // canon:xr00fe — A later administrator needs the endorsement of every existing one

@@ -132,9 +132,13 @@
 // | what a stranger or the giver wrote with a document, and what shows it genuine | who could see the document last, and what it was made from | the same |
 // | a detail of a source, or the evidence of a consent | the members named to read it | of its evidence, what it cites that they may not see |
 // | an item of the inbox and what its sender gave, with the file | who sees the item | the next row |
-// | a discarded knock that was cleared, or that a member removed, while the hold stood, with its file | every member, as each could see it | one that went earlier on the day the hold was placed, which stayed under another hold |
+// | a discarded knock that was cleared, or that a member removed, while the hold stood, with its file | every member who was one just before it went, as each could see it | one that went earlier on the day the hold was placed, which stayed under another hold |
 // | the link from a source to a person | the members named to read it | |
 // | anything else | nobody | |
+//
+// Nothing that went is anybody's who wasn't an active member just before it did: who joined later, or had left and came back
+// only since; nor theirs of whom the record doesn't tell. They could not see it as it went. They aren't told for its sake, and
+// no answer, item or count shows them that there was such a thing.
 //
 // A row that names a source, an item or a document which the member may not see is in no file of theirs, and where what
 // went no longer shows who could see it, it is nobody's. Neither the file nor an answer says that there was such a one, nor
@@ -157,8 +161,9 @@
 // What a member may see, of a source or of the hold, is asked anew each time. By a download of the taking it is settled who
 // is told; by each download of their own file, what is in that. One who was told and sees it no more keeps what they were
 // told, with the same acts and the same answers, and their file has what they see by then, which may be nothing. One who
-// comes to see more has that in their file, and if they weren't told yet they are with the next download of the taking.
-// Where it changes while their file is given, or whether they may see the hold, that breaks off.
+// comes to see more, as by joining a project, has that in their file, of what went while they were a member, and if they
+// weren't told yet they are with the next download of the taking. Where it changes while their file is given, or whether
+// they may see the hold, that breaks off.
 //
 // No column names who brought a thing in, and none holds a secret or its digest.
 
@@ -172,6 +177,7 @@ import type {
   CustodyReader,
   DemandKindUnlisted,
   MemberSinceReader,
+  MemberThenReader,
 } from "@civicsmith/kernel-members";
 import type { ItemHold, ItemKind } from "@civicsmith/kernel-notice";
 import type { CallContext, DryRunMismatch, Op, OpNameTaken, OpNotOwned, PackageOps } from "@civicsmith/kernel-ops";
@@ -262,8 +268,9 @@ export type HeldFiles = {
  *  document and what a member may see of a source; `linked`, what people offers so, by which it is told who reads a link;
  *  the files; `holdFor`, a hold as a member would see it in a session of their own, or `null`; `asMember`, the context of
  *  a member who is away, by which it is asked what they may see and nothing else, `null` for one who isn't admitted; who
- *  administers and who is active, and since when each member is one and administers; the kinds of lawful demand that the team's jurisdiction lists; the
- *  zone the team is in, `null` where none is stated, and days are then those of UTC; the clock and the randomness. */
+ *  administers and who is active, since when each member is one and administers, and who was one just before something
+ *  went; the kinds of lawful demand that the team's jurisdiction lists; the zone the team is in, `null` where none is
+ *  stated, and days are then those of UTC; the clock and the randomness. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 export type HeldCopiesStart = {
   readonly store: PackageStore;
@@ -283,6 +290,7 @@ export type HeldCopiesStart = {
   readonly activeMember: ActiveMemberReader;
   readonly activeMembers: ActiveMembersReader;
   readonly memberSince: MemberSinceReader;
+  readonly memberThen: MemberThenReader;
   readonly administratorSince: AdministratorSinceReader;
   readonly demandKinds: DemandKindReader;
   readonly zone: () => string | null;
