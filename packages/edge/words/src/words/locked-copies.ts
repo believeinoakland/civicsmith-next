@@ -1,7 +1,7 @@
 // What a litigation hold's locked copies are taken out for a lawyer by: the words of its acts, of what they are refused by,
 // and of what members are told. None says how much there is, or that anything stayed out: nobody is told that outside the
-// sealed file. An item says that it is for a legal dispute, and not which, since an administrator who can't see the hold
-// reads it too.
+// sealed file, but a member who may see a source, of what they may see themselves. An item says that it is for a legal
+// dispute, and not which, since an administrator who can't see the hold reads it too.
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 
 import type { ActPair, ItemKindWords, RefusalPair } from "../bind.ts";
@@ -28,7 +28,7 @@ export const LOCKED_COPIES_WARNED_ACTS = {
   ],
   make_my_lawyers_file: [
     "Make my own file for the lawyer",
-    "It has what you may see of the things that stayed out of the team's file, because they tell who gave your team something. You alone can download it, 24 hours from now, for 7 days. Nobody else is told. A lawyer can open it only with the passphrase that you choose, and reads all of it, so give it only to the lawyer in this dispute.",
+    "It has what you may see of the things that stayed out of the team's file, because they may tell who gave your team something. You alone can download it, 24 hours from now, for 7 days. Nobody else is told. A lawyer can open it only with the passphrase that you choose, and reads all of it, so give it only to the lawyer in this dispute.",
   ],
   expunge_from_taking: [
     "Remove this reason for good",
@@ -109,7 +109,7 @@ export const LOCKED_COPIES_ITEMS = {
     name: "Your own file for a lawyer",
     says: {
       own_file_offered:
-        "A file was made for a lawyer, for a legal dispute. Something that you may see stayed out of it, because it tells who gave your team something. If you want the lawyer to have it, you can make a file of your own. Only you are told this.",
+        "A file was made for a lawyer, for a legal dispute. Something that you may see stayed out of it, because it may tell who gave your team something. If you want the lawyer to have it, you can make a file of your own. Only you are told this.",
       own_file_made:
         "You made a file of your own for a lawyer. It can be downloaded 24 hours after that. If it wasn't you, stop it before then, and change your password.",
       own_file_downloaded:
