@@ -30,36 +30,58 @@ export const APPROVING_SCREEN_WORDS = {
     en: "These were found in what you are about to approve. Whoever gets the letter reads them, and a letter to an office can become a public record there. A machine looked for them, and may have missed one. Each member who approves the letter is asked.",
     protected: true,
   },
-  // The second sentence goes once `app/plane` fills `tableColumns` of `slice/filing-facts`.
   "screen.send.exhibits-unread": {
-    en: "Civicsmith doesn't look through the documents themselves for addresses, phone numbers or email addresses. Nor does it look whether a table in one lists people by race, sex, age or the like: don't send such a list unless it was public. Read each before you send it along.",
+    en: "Civicsmith doesn't look through the documents themselves for addresses, phone numbers or email addresses. A list of people by race, sex, age or the like is noticed only where a member made a table of it, or said so of a photo. Look yourself for any other, on other sheets of a file too, and don't send one unless it was public. Read each before you send it along.",
     protected: true,
+  },
+  "screen.send.list-another": {
+    en: "If anybody can get this document, another member who may approve the letter has to say so and send it, since you wrote some of it.",
   },
   "screen.send.list-empty": { en: "No value was found under it." },
   "screen.send.list-first": { en: "The first values under it:" },
   "screen.send.list-heading": { en: "A column is headed:" },
   "screen.send.list-marked": { en: "A member said of this photo that it lists private persons." },
+  "screen.send.list-public": { en: "Anybody can get it" },
+  "screen.send.list-public-here": { en: "Anybody can get it. Where:" },
   "screen.send.list-says": { en: "What this document is" },
   "screen.send.list-unread": { en: "What stands under it couldn't be read." },
+  "screen.send.list-where": { en: "Where anybody can get it" },
+  "screen.send.list-where-help": {
+    en: "Fill this in only if you say that anybody can get it. Enter a web address that anybody can open without signing in. If a document in the record says it, as an office's answer that it gives the list to whoever asks, enter the address of that document's page here instead.",
+  },
+  "screen.send.list-where-needed": {
+    en: "Say where anybody can get the document first: a web address, or the address of the page here of a document that says it.",
+  },
   "screen.send.list-why": { en: "Why you say so" },
   "screen.send.list-why-help": {
     en: "Such as: each row is a contest of the election, and no row is a person.",
   },
   "screen.send.list-why-help-figures": { en: "Such as: each row is a precinct, and no row is a person." },
+  "screen.send.list-why-help-public": {
+    en: "Such as: the police gave it out on a records request, and give it to anybody who asks.",
+  },
   "screen.send.list-why-said": { en: "Why:" },
-  "screen.send.listed-nobody": { en: "{member} said that these exhibits are no lists of people" },
+  "screen.send.list-wrote-too": {
+    en: "The member who said so had written some of the letter too. Nobody else on the team could approve it then.",
+  },
+  "screen.send.listed-nobody": {
+    en: "{member} said of these exhibits, which read as lists of people, why they can go along",
+  },
   "screen.send.lists": { en: "Before you approve: exhibits that read as lists of people" },
   "screen.send.lists-figures": {
     en: "In these the headings about people's race, sex, age or the like seem to stand over groups, and the rest of the table seems to count. Look whether any row is one person. Numbers under ten in them aren't looked for: outside your team say “fewer than ten”.",
   },
   "screen.send.lists-look": {
-    en: "Look whether the values in these stand for people's race, sex, age or the like. They can be codes, such as “1” or “W”. If they do, don't send this document: use a list that was public, or give figures.",
+    en: "Look whether the values in these stand for people's race, sex, age or the like. They can be codes, such as “1” or “W”. If they do, don't send this document unless anybody can get it: use a list that was public, or give figures.",
   },
   "screen.send.lists-needed": {
-    en: "Say of each exhibit that reads as a list of people what it is instead, and why, first. If it does list people, don't send it.",
+    en: "Say of each exhibit that reads as a list of people what the page offers, and why, first. If none of it is true, don't send the exhibit.",
+  },
+  "screen.send.lists-public": {
+    en: "These read as lists of people. Civicsmith doesn't check whether anybody can get them: it goes by what you say.",
   },
   "screen.send.lists-say": {
-    en: "The heading of a column reads as if people were listed here by race, sex, age or the like. Only if the document is no list of people can it go along. What you say is kept with your name for your team, and isn't in the file you send. Each member who approves the letter is asked.",
+    en: "The heading of a column reads as if people were listed here by race, sex, age or the like. It can go along only if it is no list of people, or if anybody can get it. What you say is kept with your name for your team, and isn't in the file you send. Each member who approves the letter is asked.",
     protected: true,
   },
 } as const satisfies Readonly<Record<string, ScreenWord>>;
