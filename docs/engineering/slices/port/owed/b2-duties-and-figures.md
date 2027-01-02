@@ -5,7 +5,7 @@ Landing B2 (item 1429).
 ## Owes
 
 - `ui/subjects`, `edge/words`: the page of a proceeding doesn't offer "a kind that isn't listed" yet (`ngrrada4w`, 2-15).
-- `app/plane`: what the looks of the parts `ask` and `check` tell an AI is over the three quarters of the room that are to hold it (78 hundredths; 77 before this landing). Each has to lose some 1,100 and 1,600 bytes.
+- `app/plane`: what the looks of the part `check` tell an AI is a little over the three quarters of the room that are to hold it (75.6 hundredths; 77 before this landing, and `ask` is under it now, at 74.7). It has to lose some 300 bytes: two places of `search` that the assistant can never use, a selection and what is watched, are 500 (`slice/find`).
 - `substrate/obligations`: two readers of a recorded change whom a tie or "these are one figure", made before one of them could read a table, alone tells apart (`n47rpg6gh`, 1 to 3).
 
 ## Must act
