@@ -36,9 +36,9 @@ The order is Arch's: [`notices-order.md`](../engineering/slices/port/owed/notice
 @@1399@@
 
 **If it isn't merged:**
-- It is read. Its list goes on from the record by `runs/chain-1399.sh`, in a worktree made by `runs/tree.sh br-joint-1399`, in which no file is changed and into which `main` isn't taken again. What passed isn't run again, in any container. `first.txt` and `groups.txt` stand in `units/br-1399/runs/` on the scratch branch, and have to lie in `units/br-1399/`. The 38 new files and groups 1, 4, 5 and 6 have passed, the last three on Arch's machine.
+- It is read. Its list goes on from the record by `runs/chain-1399.sh`, in a worktree made by `runs/tree.sh br-joint-1399`; no file in it is changed, and `main` isn't taken in again. What passed isn't run again, in any container. `first.txt` and `groups.txt` stand in `units/br-1399/runs/` on the scratch branch, and have to lie in `units/br-1399/`. The 38 new files and groups 1, 4, 5 and 6 have passed, the last three on Arch's machine.
 - After a failure: the cause first, by reading the whole case; the mend, its reader, and the list goes on. Where `src` changes, tell Arch at once.
-- **Once the list has ended, not before:** `units/br-1399/looked-at.md` becomes `docs/engineering/slices/port/owed/looked-at.md`; `canon merged --dry-run`; the pull request with `units/br-1399/body.md`, its count of needless runs raised if one more came; `runs/merge26.sh <pr>` without ids; a line to Arch with the count, and to Port B, whose 1418 waits for it.
+- **Only once the list has ended:** `units/br-1399/looked-at.md` becomes `docs/engineering/slices/port/owed/looked-at.md`; `canon merged --dry-run`; the pull request with `units/br-1399/body.md`, its count of needless runs raised if one more came; `runs/merge26.sh <pr>` without ids; a line to Arch with the count, and to Port B, whose 1418 waits for it.
 
 ### 2. P1, the case from the picture up, with the e-mail half of item 1409: claude/br-p1-u7 f702af736b
 
