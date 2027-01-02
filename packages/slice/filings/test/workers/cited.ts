@@ -92,8 +92,10 @@ export async function findingOf(
     movedAfter: (_project, after) => ({ moved: [], next: after }),
   };
   const held: FindingAsked = { from: "held", preparation: PREPARATION, finding: question };
-  const publish = async (): Promise<FindingAsked> => {
-    const edition = await published(w, { project, question, papers: [paper], claim });
+  /** Publishes it, or the next edition of the case given, which claims the same. */
+  const publish = async (of?: Id<"CASE">): Promise<Extract<FindingAsked, { readonly from: "published" }>> => {
+    const about = { project, question, papers: [paper], claim } as const;
+    const edition = await published(w, about, of === undefined ? {} : { of });
     return { from: "published", ...edition, finding: question };
   };
   return { question, document: paper.document, asked: held, publish };

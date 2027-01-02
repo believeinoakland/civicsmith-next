@@ -12,7 +12,7 @@ import { CARRIED, drawn, OWN, page, STATED, whole, words, yes } from "./drawn.ts
 const AT = "2026-10-04T16:12:00.000Z";
 const LETTER = "To the {{addressee_role}}: The city closed 40 reports. Write to {{contact}}.";
 const sentence = (text: string, more: object = {}) => ({
-  ...{ words: text, as: "fact", cites: [], faults: [], pointed: [], accuses: [], resolved: null },
+  ...{ words: text, as: "fact", cites: [], faults: [], seems: [], pointed: [], accuses: [], resolved: null },
   ...more,
 });
 /** A letter as its page reads it: a filing's draft, made from a template that was reviewed, with nothing left open. */
@@ -31,6 +31,7 @@ const letter = (more: object = {}) => ({
     asApproved: null,
     passageElsewhere: [],
     basisMoved: false,
+    movedBy: null,
     withheld: false,
     seen: "s",
   },
@@ -51,10 +52,10 @@ const APPROVAL = {
     identity: { team: { slug: "lakeshore", displayName: null }, domain: null, logo: null, stake: null },
     matterStake: null,
   },
-  ...{ replaced: false, takenBack: null },
+  ...{ replaced: false, moved: false, stays: [], takenBack: null },
 };
 const APPROVED = letter({ approvedBy: ["ana"], approvals: [APPROVAL] });
-const nothing = yes({ refusedFor: [], otherwise: [] });
+const nothing = yes({ refusedFor: [], stays: [], otherwise: [] });
 const shown = (
   text: object | null,
   more: { readonly readings?: object; readonly refusedFor?: object; readonly memory?: object } = {},
@@ -127,7 +128,11 @@ test("a letter made from a starter template that no lawyer reviewed says so firs
 // canon:0c0fxw — Preparing and sending: choose the act, fill from the record, check, approve, send, record
 test("a blank left open says what it is of and why, and keeps the letter from being approved", () => {
   const open = { name: "contact", value: null, why: "yours_to_fill" };
-  const refusedFor = yes({ refusedFor: [{ code: "blank_open", sentences: [], blanks: ["contact"] }], otherwise: [] });
+  const refusedFor = yes({
+    refusedFor: [{ code: "blank_open", sentences: [], blanks: ["contact"] }],
+    stays: [],
+    otherwise: [],
+  });
   const { says, acts } = shown(letter({ blanks: [open] }), { refusedFor });
   assert.ok(says("screen.send.blank-contact"));
   assert.ok(says("filings.yours_to_fill"));
@@ -149,7 +154,7 @@ test("whoever approved it takes the file away and records that they sent it, and
 });
 
 test("where something it rests on moved since, that is said, and the member may approve it anew or keep it anew", () => {
-  const { says, acts } = shown({ ...APPROVED, basisMoved: true });
+  const { says, acts } = shown({ ...APPROVED, basisMoved: true, approvals: [{ ...APPROVAL, moved: true }] });
   assert.ok(says("screen.send.moved"));
   assert.ok(acts.includes("approve_text"));
   assert.ok(acts.includes("revise_text"));
@@ -235,7 +240,7 @@ test("no member writes what Civicsmith states, in a blank or in an account begun
   assert.ok(changing(STATED).says("screen.send.blank-statement"));
   assert.ok(!changing(STATED).says("screen.send.blank-instead"));
   assert.ok(changing("").says("screen.send.statement-none"));
-  const point = (name: string, says: string) => ({ point: name, says, cites: [], grade: null });
+  const point = (name: string, says: string) => ({ point: name, says, cites: [], grade: null, sentences: [says] });
   const points = [point("act", "The award was made."), point("statement", STATED)];
   const begins = (value: string) => accountOf({ points, blanks: [blank(value)] } as never);
   assert.equal(begins(STATED), "The award was made.\n\n{{statement}}");

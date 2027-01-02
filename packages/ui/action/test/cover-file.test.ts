@@ -17,7 +17,7 @@ const approval = (name: string | null) => ({
     identity: { team: { slug: "lakeshore", displayName: null }, domain: null, logo: null, stake: null },
     matterStake: null,
   },
-  ...{ replaced: false, takenBack: null },
+  ...{ replaced: false, moved: false, stays: [], takenBack: null },
 });
 const letter = (name: string | null) => ({
   ...{ text: "OUTG-1", action: "ACTN-1", project: OWN.project, is: "filing", purpose: { for: "action" } },
@@ -26,7 +26,7 @@ const letter = (name: string | null) => ({
   ...{ statements: [], sentences: [], blanks: [], language: "en", phrasingsHeld: true, lines: [] },
   template: { template: "clerk-request", version: 1, since: "current", needsReview: false },
   ...{ notices: [], exhibits: [], standard: null, approvals: [approval(name)], signatories: [], asApproved: null },
-  ...{ passageElsewhere: [], basisMoved: false, withheld: false, seen: "s" },
+  ...{ passageElsewhere: [], basisMoved: false, movedBy: null, withheld: false, seen: "s" },
 });
 const shown = (name: string | null) =>
   drawn(screen, {
@@ -38,7 +38,10 @@ const shown = (name: string | null) =>
       texts: yes({
         given: page(letter(name)),
         more: {
-          text: yes({ given: { text: letter(name) }, more: { judging: yes({ refusedFor: [], otherwise: [] }) } }),
+          text: yes({
+            given: { text: letter(name) },
+            more: { judging: yes({ refusedFor: [], stays: [], otherwise: [] }) },
+          }),
         },
       }),
     },

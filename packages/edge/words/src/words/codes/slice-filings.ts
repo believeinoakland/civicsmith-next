@@ -18,6 +18,7 @@ type Told =
   | "sentences"
   | "signatories"
   | "signed_account"
+  | "stays"
   | "needs_review";
 
 /** The codes a person meets in this package's answers, and may choose among in what they ask. */
@@ -31,6 +32,8 @@ type Met = Codes<
   | At<Facts.TextNotice, "notice">
   | Facts.StatedAs
   | At<Filings.OutgoingShown, "template.since">
+  | At<Filings.OutgoingShown, "movedBy">
+  | At<Facts.AccountPoint, "newer">
   | At<Filings.TextListed, "is">
   | At<Filings.TextListed, "sent.asApproved">
   | Exclude<Facts.FaultShown["code"], SentenceFault["code"]>
@@ -88,12 +91,17 @@ export const filings = vocabulary<Met, typeof UNMET>()({
   retired: "The template has been retired.",
   filing: "A filing",
   communication: "A letter or message",
-  language_unread: "Civicsmith can't check a sentence in this language, so nothing says that the record bears it out.",
+  language_unread:
+    "Civicsmith can't check a sentence in this language. Read for yourself whether what it cites says it.",
   document_unread: "A letter it cites hasn't been read in full, so what is missing here may be in it.",
   asserts_breach: "It says that a rule was broken.",
   states_position: "It states a position of your team's.",
   asks_own_benefit: "It asks for something your own team gains from.",
   names_staff: "It names staff.",
+  event_withdrawn:
+    "The event of the act was withdrawn since, as recorded by mistake. The act's page leads to who did it and why.",
+  otherwise: "The newest edition doesn't say this. Look at the act again first.",
+  without: "The newest edition doesn't have this finding any more. Look at the act again first.",
   list: "by a list of phrases",
   record: "by the record",
   civicsmith_states: "Stated by Civicsmith, from the evidence",
@@ -108,6 +116,7 @@ export const filings = vocabulary<Met, typeof UNMET>()({
   sentences: "Sentences",
   signatories: "Signatures of partners",
   signed_account: "Your account of how they signed",
+  stays: "Why it stays as it is",
 });
 
 /** How one of Civicsmith's statements in a text stands, and why none can be given. */

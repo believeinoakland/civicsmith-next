@@ -21,6 +21,8 @@ export type ActHeld = {
   readonly off: boolean;
   readonly shownBy: readonly WordsRead<Id<string>>[];
   readonly documents: readonly string[];
+  /** There where no day is known since nobody has read or checked a passage that gives one. */
+  readonly unread?: true;
 };
 type Dated = Days & { readonly shown: WordsRead<Id<string>> | null; readonly unread: boolean };
 
@@ -118,8 +120,8 @@ export function actHeld(
     return [{ ...ends, shown, unread: !isKnown && (shown === null || shown.text === "machine") }];
   });
   const exact = exactOf(dated);
-  if (exact.length === 0 || exact.some(({ unread }) => unread))
-    return { days: null, off: false, shownBy: [], documents };
+  if (exact.length === 0) return { days: null, off: false, shownBy: [], documents };
+  if (exact.some(({ unread }) => unread)) return { days: null, off: false, shownBy: [], documents, unread: true };
   const first = exact.map((one) => one.first).sort()[0] as string;
   const last = exact
     .map((one) => one.last)

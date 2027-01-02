@@ -29,7 +29,7 @@ import {
 import { whyHere } from "./brought.ts";
 import { passagesMarked, questionsIn, whatCitesIt } from "./cited.ts";
 import { askFigures, figuresRead } from "./figures.ts";
-import { cameFrom, matchedWith, removedForGood, thisCopy, wentForGood } from "./keeping.ts";
+import { actionsOf, cameFrom, matchedWith, removedForGood, thisCopy, wentForGood } from "./keeping.ts";
 import { withLines } from "./lines.ts";
 import { carriedLinks } from "./links.ts";
 import { lookedThrough } from "./looked.ts";
@@ -226,6 +226,11 @@ function asks(document: string, memory: Memory, now: () => number): { readonly [
     // Why a copy was refused, and that one can be used, come after the asking.
     redactions: refreshed(look(OPS.redactionsOf, { document })),
     wentForGood: settling(look(OPS.removalTold, { document })),
+    letters: each(refreshed(look(OPS.lettersQuoting, { document })), ({ letters }) =>
+      actionsOf(letters)
+        .slice(0, ASKED_ABOUT)
+        .map((action) => look(OPS.readAction, { action })),
+    ),
     watches: withProjects(
       settling(
         look(OPS.watches, {

@@ -38,6 +38,7 @@ import { whatItTells } from "@civicsmith/substrate-like-cases";
 import { factOf, type MoneyFact } from "@civicsmith/substrate-money";
 import { citeKey, type Making } from "./making.ts";
 import { calculationGraded, calculationIn } from "./once.ts";
+import { isOfPeopleList } from "./people-list.ts";
 import { ownSightOfRules } from "./seen.ts";
 import type { State } from "./state.ts";
 import { asJson } from "./values.ts";
@@ -74,6 +75,7 @@ async function calculationStated(
   // canon:75fk2q — A figure over how a duty's occurrences stand stays inside the team
   const goesBy = whatItTells(likeCases, making.ctx, id);
   if (!goesBy.ok || goesBy.value.ofActs) return wantedStated(making, id, "acts_table");
+  if (isOfPeopleList(making, id)) return wantedStated(making, id, "people_list");
   const { calculation, inputs: given, settings: under } = read.value;
   // What a case is given has nothing of what went, so its owner is told of it apart.
   making.restsOnLeft({ calculation: id }, calculationRemoved(analysis, making.ctx, id));

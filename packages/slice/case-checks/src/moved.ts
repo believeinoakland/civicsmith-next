@@ -28,6 +28,7 @@ import type { EntityId } from "@civicsmith/substrate-entities";
 import { bindingChangesSeen } from "@civicsmith/substrate-norm-binding";
 import { normChangesSeen } from "@civicsmith/substrate-norms";
 import { lastOfficeAct, officeReadings, tiesMark } from "@civicsmith/substrate-organisations";
+import { eventListed } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import { calculationHere } from "./calculations.ts";
 import { counselIn, type Found, filesOutdated, OF_THE_TEXT, peopleMoved, saidGone } from "./checks.ts";
@@ -35,6 +36,7 @@ import { derivedMark, derivedMoveTold } from "./cited.ts";
 import { ruleKey, sideKey } from "./conflicts.ts";
 import { apartInNothing, dutyApart, endKey } from "./ended.ts";
 import { isActApart, isEventApart } from "./event-apart.ts";
+import { eventKey, keyNow } from "./event-keys.ts";
 import { type EntryOf, type FeedName, type Heads, type Kept, lastAct, readOn, slotMoved } from "./feeds.ts";
 import { foresee } from "./foreseen.ts";
 import { groundsMark } from "./grounds.ts";
@@ -410,9 +412,11 @@ function questionMoveTold(
   const events = (flag.ok ? (flag.value?.events ?? []) : []).filter(isMeant);
   if (events.some(({ seen }) => seen)) return "told";
   const isBeneath = pins.findings.every((one) => one.question !== question || one.role === null);
-  const kept = new Set(pins.eventsStood.filter(({ finding }) => finding === question).map(({ event }) => event));
+  // By the one id that two events have that were joined since.
+  const now = (event: string): string => eventListed(state.given.time, own, event as Id<string>)?.id ?? event;
+  const kept = new Set(pins.eventsStood.flatMap(({ finding, event }) => (finding === question ? [now(event)] : [])));
   const isAsked = ({ cause, source }: (typeof events)[number]) =>
-    (cause === "date_moved" || cause === "participant_corrected") && (isBeneath || kept.has(source));
+    (cause === "date_moved" || cause === "participant_corrected") && (isBeneath || kept.has(now(source)));
   return events.length > 0 && events.every(isAsked) ? "nothing" : "untold";
 }
 const EVIDENCE = {
@@ -524,11 +528,11 @@ export const isAcknowledgedGone = (state: State, project: string, act: number): 
 function acknowledgedMoved(looking: Looking, state: State, { pins, draft }: Looked, after: number): void {
   const { project } = draft;
   for (const act of pins.acknowledged) {
+    const one = acknowledgedAct(state, project, act);
     const [row] = state.rows(
       project,
-      sql`SELECT a.gone, (SELECT count(*) FROM ${ACKNOWLEDGED} b WHERE b.project = a.project AND b.draft = a.draft AND b.kind = a.kind AND b.thing = a.thing AND b.finding = a.finding AND b.act > a.act AND b.act > ${after}) AS later FROM ${ACKNOWLEDGED} a WHERE a.project = ${project} AND a.act = ${act}`,
+      sql`SELECT a.gone, (SELECT count(*) FROM ${ACKNOWLEDGED} b WHERE b.project = a.project AND b.draft = a.draft AND b.kind = a.kind AND b.thing IN (a.thing, ${keyNow(one?.thing ?? "")}) AND b.finding = a.finding AND b.act > a.act AND b.act > ${after}) AS later FROM ${ACKNOWLEDGED} a WHERE a.project = ${project} AND a.act = ${act}`,
     );
-    const one = acknowledgedAct(state, project, act);
     if (row === undefined || one === null) {
       looking.move("self_attested_misstated", "check_fails");
       continue;
@@ -623,6 +627,22 @@ export function goneSince(...asked: Parameters<typeof goneOf>): boolean | null {
   return isGone || (isUntold ? null : false);
 }
 
+/** The findings beside which a prepared case states such a conflict of an event that it states of another too, where the
+ *  two were joined since: composed now it says that once, at a finding's legs (`eventApartKept`) and on the timeline, where
+ *  an act or a leg says it already (`rulesApartStated`). */
+// canon:4v8k5m — A held check is void as soon as anything it covered changes
+function saidTwice({ given }: State, { actsStood, eventsStood, conflicts }: Pins): readonly string[] {
+  const now = (event: string): string => eventListed(given.time, given.whole(), event as Id<string>)?.id ?? event;
+  const acts = actsStood.filter(({ apart }) => apart);
+  const events = eventsStood.filter(({ apart }) => apart);
+  return events.flatMap(({ finding, event }, at) => {
+    const isOfTimeline = conflicts.some((one) => one.finding === finding && one.candidate === eventKey(event));
+    const before = events.slice(0, at);
+    const others = isOfTimeline ? [...acts, ...before] : before.filter((one) => one.finding === finding);
+    return others.some((one) => one.event !== event && now(one.event) === now(event)) ? [finding] : [];
+  });
+}
+
 /** That something not open to all the project tells otherwise of a duty, a rule or an act than the case does no feed tells,
  *  since none is to tell of such a thing. A rule, an act or an event of which it is another now than it was: the case states a
  *  conflict that is none, or doesn't state one. Of a duty that is known only of one that is none any more; whether another
@@ -665,6 +685,7 @@ function apartMoved(
     if (looking.ask(() => isActApart(state, whole, project, event, carried), apart) !== apart) moved(finding);
   for (const { finding, event, apart } of pins.eventsStood)
     if (looking.ask(() => isEventApart(state, whole, project, event, carried), apart) !== apart) moved(finding);
+  for (const finding of looking.ask(() => saidTwice(state, pins), [])) moved(finding);
   for (const [place, { finding, on, apart, ...rule }] of pins.rulesStood.entries()) {
     const now = looking.ask(
       () => (on === null ? isRuleEverApart(state, project, rule) : isRuleApart(state, project, rule, on)),

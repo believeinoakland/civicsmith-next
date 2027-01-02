@@ -26,6 +26,7 @@ import type { ApartAsked, WhoTold } from "@civicsmith/ui-apart";
 import type { Reading, ScreenView } from "@civicsmith/ui-shell";
 import type { Found, Law, Looking, Source, Whom } from "./choosing.ts";
 import type { RulesRead } from "./due-rules.ts";
+import type { StatedOfAll } from "./edition-says.ts";
 import type { OriginsRead } from "./office-origins.ts";
 import type { Bundle, Named, Turned } from "./parts.ts";
 import type { GraphRead } from "./person-graph.ts";
@@ -129,6 +130,8 @@ export type More = {
   readonly documents: Named<Page<ConcernedDocument> & Removed>;
   /** The first of the same documents, however the list is turned, for how many they are. */
   readonly count: Page<ConcernedDocument> & Removed;
+  /** What published editions state of an act of it, and of each that its lines have as a part of something. */
+  readonly stated?: StatedOfAll;
   readonly naming: Naming;
   readonly events: Named<Page<Event> & Removed>;
   readonly graph: GraphRead;

@@ -129,6 +129,8 @@ export type Reads = {
   readonly redactions: Answer<"redactionsOf">;
   /** That it was removed for good, refused of one that is held and of one the member could never see. */
   readonly wentForGood: Answer<"removalTold">;
+  /** The letters that hold words of it, as far as the member sees them, and what the action of each is called. */
+  readonly letters: With<Answer<"lettersQuoting">, Answer<"readAction">>;
   /** Who watches its address, as far as the member sees; and what each act on it needs of them. */
   readonly watches: WithProjects<Answer<"watches">>;
   /** The team's setting on asking a public archive to save what a watch brings in. */

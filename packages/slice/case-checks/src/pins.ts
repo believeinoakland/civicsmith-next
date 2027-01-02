@@ -8,6 +8,7 @@ import type { LegTarget } from "@civicsmith/slice-basis";
 import type { ConflictStated, RuleOf, Waiting } from "@civicsmith/slice-case-check-forms";
 import type * as C from "../contract.ts";
 import type { SetRunning } from "./ended.ts";
+import { keyNow } from "./event-keys.ts";
 import type { Heads } from "./feeds.ts";
 import type { AgainstMark, SaidMark } from "./left-out.ts";
 import { asJson, isObject } from "./values.ts";
@@ -273,9 +274,14 @@ export const pinned = (pins: Pins): C.CasePins => asJson(pins) as C.CasePins;
 export function pinsOf(kept: C.CasePins): Pins | null {
   const value: unknown = kept;
   if (!isObject(value)) return null;
-  if (value.form === 10) return value as unknown as Pins;
-  return value.form === 9 ? fromBefore(value as unknown as Before) : null;
+  if (value.form === 10) return named(value as unknown as Pins);
+  return value.form === 9 ? named(fromBefore(value as unknown as Before)) : null;
 }
+/** One whose conflicts have the names by which they are told now. */
+const named = (kept: Pins): Pins => ({
+  ...kept,
+  conflicts: kept.conflicts.map((one) => ({ ...one, candidate: keyNow(one.candidate) })),
+});
 type Without<List extends readonly unknown[], Key extends string> = readonly Omit<List[number], Key>[];
 type Before = Omit<
   Pins,

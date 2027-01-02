@@ -17,6 +17,7 @@
 //   leaving       the document is held no more, or the sending
 //                 was taken back, so that nothing was sent      -> dropped; a sending recorded anew begins it again
 //   taken         more is known to be of its document           -> leaving, and named as going again (`knownBy`)
+//   stands        it is a quotation of a few letters            -> stands, and the letter is named (`passageElsewhere`)
 // Once every sending is taken back after something was taken, the digest of what came is forgotten too (`forgetCame`).
 import { INFORMATION_ID, type InformationId } from "@civicsmith/intake-capture";
 import { passageText } from "@civicsmith/intake-text";
@@ -87,7 +88,7 @@ const isKnown = (known: ReadonlySet<string>, passage: Parameters<typeof knownBy>
 /** What is known now to be of one document, and so goes with it from another at once: its passages there, and those of
  *  any text of the team's, but for words that the letter there has from another document too, since those stay. */
 function knownOf(state: State, document: Id<string>, source: Id<string>): readonly string[] {
-  const there = lettersIn(state, document).flatMap((version) => [...passagesHeld(state, version).values()].flat());
+  const there = passagesSent(state, document);
   const [mine, others] = [true, false].map((is) => there.filter(({ of }) => of.includes(source) === is));
   const stays = new Set(others?.map((one) => knownBy(one).words));
   const rows = state.rows(sql`SELECT DISTINCT length, digest FROM ${PASSAGE} WHERE source = ${source}`);
@@ -125,16 +126,31 @@ function lettersIn(state: State, document: Id<string>): readonly VersionHeld[] {
   const sent = standing.length > 0 ? standing : sentBy(state, document);
   return [...new Map(sent.map(({ version }) => [version.act, version] as const)).values()];
 }
-/** The documents that might hold a passage still that went from a letter sent, the letter's own among them, those a call
- *  sees alone: that there is another is told of none of the rest, which is nothing the letter draws on. */
+/** The documents of letters sent of a text in which a short quotation of an expunged document stays. */
+// canon:1kgn89 — A passage of under 16 letters goes from a sent letter only where Civicsmith filled it in, and the member is told that it may stand elsewhere
+const quotingStill = (state: State, text: string): readonly InformationId[] =>
+  state.rows(sql`SELECT DISTINCT document FROM ${SENDING} WHERE outgoing = ${text}`).flatMap((row) => {
+    const document = must(parseId(INFORMATION_ID, String(row.document)), "the document of a letter");
+    const isStill = passagesSent(state, document).some(
+      (one) => one.isShort && one.of.some((of) => wholeExpunging(state.given.record, of) !== null),
+    );
+    return isStill ? [document] : [];
+  });
+/** The passages that stand in the letters a document holds. */
+const passagesSent = (state: State, document: Id<string>): readonly PassageHeld[] =>
+  lettersIn(state, document).flatMap((version) => [...passagesHeld(state, version).values()].flat());
+/** The documents that might hold a passage still that went from a letter sent, the letter's own among them, or that hold a
+ *  short quotation that stayed there, those a call sees alone: that there is another is told of none of the rest, which is nothing the letter draws on. */
 export const passageElsewhere = (eyes: Eyes, text: string): readonly InformationId[] => [
   ...new Set(
-    eyes.state
-      .rows(
-        sql`SELECT DISTINCT k.elsewhere FROM ${TAKEN} k JOIN ${SENDING} s ON s.document = k.document WHERE s.outgoing = ${text}`,
-      )
-      .flatMap((row) => jsonOf<InformationId[]>(row.elsewhere))
-      .filter((one) => heldAndVisible(eyes.state.given.record, eyes.ctx, one).ok && !eyes.tells(one)),
+    [
+      ...eyes.state
+        .rows(
+          sql`SELECT DISTINCT k.elsewhere FROM ${TAKEN} k JOIN ${SENDING} s ON s.document = k.document WHERE s.outgoing = ${text}`,
+        )
+        .flatMap((row) => jsonOf<InformationId[]>(row.elsewhere)),
+      ...quotingStill(eyes.state, text),
+    ].filter((one) => heldAndVisible(eyes.state.given.record, eyes.ctx, one).ok && !eyes.tells(one)),
   ),
 ];
 
@@ -221,13 +237,15 @@ function partsOf(state: State, version: VersionHeld): readonly (string | { reado
   );
   return partsFilled(words, new Map(fills));
 }
-/** By which document a passage is gone from a letter, or goes now: `null` for one that stays. One that became known to be
- *  of a document only after others of that went is still to go. */
+/** By which document a passage is gone from a letter, or goes now: `null` for one that stays, as a short quotation does.
+ *  One that became known to be of a document only after others of that went is still to go. */
 type Went = (passage: PassageHeld) => Gone | null;
+// canon:1kgn89 — A passage of under 16 letters goes from a sent letter only where Civicsmith filled it in, and the member is told that it may stand elsewhere
 function wentFrom(state: State, document: Id<string>, going: readonly Id<string>[]): Went {
   const gone = takenFrom(state, document);
   return (passage) => {
     const { of } = passage;
+    if (passage.isShort) return null;
     const before = gone.find(({ source, known }) => of.includes(source) && isKnown(known, passage))?.source;
     if (before !== undefined) return { is: "gone", of: before };
     const now = going.find((source) => of.includes(source));
@@ -325,13 +343,14 @@ export function leave(
       sql`INSERT OR IGNORE INTO ${LEAVING} (document, source, again_at, waited, asked) VALUES (${document}, ${of}, ${state.instant()}, 0, 0)`,
     );
 }
-/** The documents of letters sent out of which passages of an expunged document weren't taken yet, with that document. */
+/** The documents of letters sent out of which passages of an expunged document weren't taken yet, with that document. A
+ *  short quotation, beside whose documents the text itself stands (`keepPassages`), isn't to be taken. */
 export const leavable = (
   state: State,
   { text = null, source = null }: { readonly text?: string | null; readonly source?: Id<string> | null },
 ): readonly (readonly [document: Id<string>, source: Id<string>])[] => {
   const rows = state.rows(
-    sql`SELECT DISTINCT s.document, p.* FROM ${PASSAGE} p JOIN ${SENDING} s ON s.outgoing = p.outgoing AND s.version = p.version WHERE (${text} IS NULL OR p.outgoing = ${text}) AND (${source} IS NULL OR p.source = ${source})`,
+    sql`SELECT DISTINCT s.document, p.* FROM ${PASSAGE} p JOIN ${SENDING} s ON s.outgoing = p.outgoing AND s.version = p.version WHERE (${text} IS NULL OR p.outgoing = ${text}) AND (${source} IS NULL OR p.source = ${source}) AND NOT EXISTS (SELECT 1 FROM ${PASSAGE} q WHERE q.outgoing = p.outgoing AND q.version = p.version AND q.blank = p.blank AND q.place = p.place AND q.source = p.outgoing)`,
   );
   const each = new Map<
     string,
@@ -380,11 +399,18 @@ export function followSending(state: State, tx: Transaction, text: string, docum
     });
     if (fill.value !== null && each.every(({ whose }) => whose !== null)) {
       const anew = each.flatMap(({ one, others, bare, whose }): readonly PassageKept[] => {
-        if (whose === null || whose.length === 0) return [{ of: one.of, bare: bareWords(bare ?? "") }];
+        if (whose === null || whose.length === 0)
+          return [{ of: one.of, bare: bareWords(bare ?? ""), isShort: one.isShort }];
         // What a member changed goes whole, with whatever it was changed from.
         return others.length === 0
-          ? whose
-          : [{ of: [...others, ...whose.flatMap((part) => part.of)], bare: bareWords(bare ?? "") }];
+          ? whose.map((part) => ({ ...part, isShort: one.isShort }))
+          : [
+              {
+                of: [...others, ...whose.flatMap((part) => part.of)],
+                bare: bareWords(bare ?? ""),
+                isShort: one.isShort,
+              },
+            ];
       });
       keepPassages(state, tx, { text: of, version: version.version, blank }, anew);
     }
@@ -392,7 +418,8 @@ export function followSending(state: State, tx: Transaction, text: string, docum
     else
       for (const { one, whose } of each)
         if (whose === null || whose.length > 0)
-          for (const source of new Set(whose?.flatMap((part) => part.of) ?? any))
+          // The text's own name beside them would say that it is a short quotation.
+          for (const source of new Set((whose?.flatMap((part) => part.of) ?? any).filter((other) => other !== of)))
             runIn(
               tx,
               sql`INSERT OR IGNORE INTO ${PASSAGE} (outgoing, version, blank, place, source, length, digest, key) VALUES (${of}, ${version.version}, ${blank}, ${one.place}, ${source}, ${one.length}, ${one.digest}, ${one.key})`,
@@ -595,7 +622,7 @@ async function takeOut(
     return false;
   }
   const went = wentFrom(state, document, sources);
-  const passages = lettersIn(state, document).flatMap((version) => [...passagesHeld(state, version).values()].flat());
+  const passages = passagesSent(state, document);
   // One whose words all went with another's, as in a value a member changed, has nothing there any more.
   const named = new Set(
     passages.flatMap((one) => went(one) ?? []).flatMap(({ is, of }) => (is === "goes" ? [of] : [])),
@@ -605,6 +632,7 @@ async function takeOut(
     return false;
   }
   // As the words are given, since more may become known while the file is made anew.
+  const isQuoting = passages.some((one) => one.isShort && one.of.some((of) => sources.includes(of)));
   const known: Known = new Map(sources.map((one) => [one, JSON.stringify(knownOf(state, document, one))]));
   ask(state, document, known);
   const { withholding } = state.given;
@@ -613,7 +641,7 @@ async function takeOut(
     const removed = await removePassage(withholding, ctx, { document, words });
     if (!removed.ok) return removed;
     const { elsewhere } = removed.value;
-    return accept({ ...removed.value, elsewhere: mayStay ? [document, ...elsewhere] : elsewhere });
+    return accept({ ...removed.value, elsewhere: mayStay || isQuoting ? [document, ...elsewhere] : elsewhere });
   };
   let done = await remove(read === "waiting" ? null : read);
   // More words than a copy can have: the letter's alone are left.

@@ -29,7 +29,7 @@ The rules a change must keep stand at the head of `contract.ts`, each under its 
 - `src/asked.ts`: a measure held against its table, from outside or out of a calculation. What is kept from the call is asked before anything is told, a refusal's reason too, since that tells the table's columns.
 - `src/behind.ts`: the lines. Each is a select over what the lines before it left, by which an act holds, fails or can't be told, so they add up by construction; and what is left is what the recipe's `counted` has. A change to `countedBy` in `recipes.ts` changes `linesOf` too: `test/recipes.test.ts` holds them together. A line's order is the contract's table.
 - `src/acts-behind.ts`: each act once, with its person. A measure `within` a value of the column is judged without that.
-- `src/what-it-tells.ts`: follows each column through the steps, by whatever name a join or a grouping gives it. Where it can't tell which cells a workbook is tied to, it takes all. A frozen set that holds an event counts as acts, by the form of its ids.
+- `src/what-it-tells.ts`: follows each column through the steps, by whatever name a join or a grouping gives it, and tells each that is read of a declared table too, of which whoever asks judges the heading. Where it can't tell which cells a workbook is tied to, it takes all. A frozen set that holds an event counts as acts, by the form of its ids.
 
 ## Dependencies
 
