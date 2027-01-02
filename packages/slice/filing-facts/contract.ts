@@ -102,8 +102,10 @@
 // with each of the others, none missing; at least two groups; and under every other heading, which says in English that it
 // counts ("Stops", "Percent", "2023"), stand numbers or percentages alone, that number no rows, people or papers. What can't
 // be told so, as money, a name, or a heading that isn't known, makes it a list. A number under ten in it isn't looked for, as
-// in any document. Not found: a list that nobody declared, and a scan; a column whose
-// heading doesn't say so; and a table declared where the call may not
+// in any document. Under a heading with nothing beneath it nobody is listed. Not found: a list that nobody declared, and a
+// scan; one on a sheet or in a part of a file that no table was declared from, though another was; a column whose heading
+// doesn't say so; a list in a document that came out of this one, as out of an archive; rows of a register's file that
+// wasn't public; a copy put in the place of a document's file, till somebody declares it anew; and a table declared where the call may not
 // see it, of which nothing is said, not even that something is withheld, since that would tell of it.
 // canon:wg6dga — Outside the team, a person's race, ethnicity, sex, age or the like in a comparison is given only anonymized, as aggregated figures, or both, but for a person whom a case names with a reason
 //
@@ -131,6 +133,8 @@ import type { TextKeeping } from "@civicsmith/intake-text";
 import type {
   CapabilityMissing,
   ContributeReader,
+  JoinedReader,
+  MemberContributesReader,
   NotASession,
   PositionCode,
   StakeReader,
@@ -139,7 +143,7 @@ import type { Grade, GradeLetter } from "@civicsmith/kernel-dimension";
 import type { Branded, Id, Instant, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems, PackageOps, RefusalFact } from "@civicsmith/kernel-ops";
 import type { RecordHold } from "@civicsmith/kernel-record";
-import type { Clock, MeaningScope, PackageDeclaration } from "@civicsmith/kernel-store";
+import type { Actor, Clock, MeaningScope, PackageDeclaration } from "@civicsmith/kernel-store";
 import type { ActionActId, ActionHeld, ActionId, Actions, EntryId, statementsCarried } from "@civicsmith/slice-action";
 import type { ActionDates, ClockHeld, Disclosure } from "@civicsmith/slice-action-dates";
 import type { BreachEffects } from "@civicsmith/slice-breach-effects";
@@ -223,6 +227,7 @@ import {
 import {
   actionSeen as actionSeenImpl,
   actOnAction as actOnActionImpl,
+  actsAlone as actsAloneImpl,
   openToReaders as openToReadersImpl,
   placeRefused as placeRefusedImpl,
   sightOn as sightOnImpl,
@@ -257,7 +262,8 @@ export type FilingFacts = Branded<object, "FilingFacts">;
 /** What it is given at startup: its holds on ops and the record; the handles it reads by, that on sources telling whether a
  *  giver may be named outside (`source_unnamed`), of whom nothing is told without it, and that on renditions which documents
  *  were public, none without it; `tableColumns`, each column of every table declared from a document that a
- *  call sees, one that can't be read among them, none without it; the active profiles read as one;
+ *  call sees, one that can't be read among them, none without it; `team`, who is active, contributes and has joined a
+ *  project, which `actsAlone` goes by; the active profiles read as one;
  *  authority's readers; the reader of a member's cover; the team's jurisdiction, in whose zone a day is read; the context
  *  of the scheduler's own calls, which sees every project and is shown to nobody; and the clock. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
@@ -285,6 +291,11 @@ export type FilingFactsStart = {
   readonly likeCases: LikeCases;
   readonly renditions?: Renditions;
   readonly tableColumns?: (ctx: CallContext, document: Id<string>) => readonly ColumnDeclared[];
+  readonly team?: {
+    readonly members: () => readonly Actor[];
+    readonly contributes: MemberContributesReader;
+    readonly joined: JoinedReader;
+  };
   readonly obligations: Obligations;
   readonly entities: Entities;
   readonly organisations: Organisations;
@@ -351,6 +362,10 @@ export const actOnAction: <K extends string>(
   action: unknown,
   unknown: K,
 ) => Outcome<Sight, NotASession | CapabilityMissing | PositionCode | K> = actOnActionImpl;
+/** Whether nobody on the team but the caller may act on what is prepared of the sight's action, now and by the rule of
+ *  `actOnAction`: nobody else who is active and contributes has joined its project or, where it is of none, is there. What
+ *  another may see of what it names isn't asked; and where it can't be told, somebody may. */
+export const actsAlone: (sight: Sight) => boolean = actsAloneImpl;
 /** Whether everybody who reads what is prepared of a project's actions, or of those of none, sees a thing: what is open to
  *  the team, what is limited to that project and to no other besides, and what the project's own actions keep. What can't be
  *  told is no. It is the one judge of what a text's bundle names by an edge, and of what the record fills a blank from by
@@ -814,7 +829,8 @@ export const listsPeople: (sight: Sight, document: Id<string>) => ListTold | fal
  *  like itself (`named`); and whether its whole table surely holds figures (`figures`; rule: a list of people by race and the
  *  like). */
 export type ColumnRead = { readonly first: readonly string[]; readonly named: boolean; readonly figures: boolean };
-/** Reads that of one of the `columns` of a `ListTold`; `null` where no value is there, or not all can be read. */
+/** Reads that of one of the `columns` of a `ListTold`; `null` where not all can be read. Where nothing stands there `first` is
+ *  empty. Of a table of over 500 rows, which is none of figures, the other columns aren't read. */
 export const columnRead: (sight: Sight, told: ListTold, column: ColumnDeclared) => Promise<ColumnRead | null> =
   columnReadImpl;
 /** By what a piece is known: two that are alike are one. */

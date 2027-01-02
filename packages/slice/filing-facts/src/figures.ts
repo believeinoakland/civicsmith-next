@@ -15,7 +15,7 @@
 import type { PersonHeading } from "@civicsmith/found-jurisdictions";
 
 /** The most rows of a table of figures. */
-const ROWS_MOST = 500;
+export const ROWS_MOST = 500;
 const NUMBER = String.raw`[-+]?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?`;
 /** "120", "1,204", "45.5 %", "120 (45%)". */
 const IS_NUMBER = new RegExp(String.raw`^${NUMBER}(?: ?%| ?\(${NUMBER} ?%\))?$`);

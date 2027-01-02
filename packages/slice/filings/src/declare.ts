@@ -196,6 +196,10 @@ const credit = either(
   fields({ level: among("team", "project") }),
   fields({ level: among("cover", "name"), name: text }),
 );
+const listSays = either(
+  among("nobody", "figures"),
+  fields({ publicAt: either(fields({ address: text }), fields({ document: text })) }),
+);
 /** A part of a sending, which the package that keeps it judges. */
 const passedOn = (): boolean => true;
 const POINTED = ["asserts_breach", "states_position", "asks_own_benefit", "names_staff"] as const;
@@ -218,7 +222,7 @@ export const PARSE = {
     ...{ text, seen: text, credit },
     stays: listOf(fields({ sentence: text, why: reason })),
     details: listOf(fields({ words: text, document: orNull(text), stays: flag })),
-    listsNobody: listOf(fields({ document: text, says: among("nobody", "figures"), why: reason })),
+    listsNobody: listOf(fields({ document: text, says: listSays, why: reason })),
   }),
   lettersQuoting: parser<ArgsOf<typeof C.lettersQuoting>>({ document: text }),
   takeBackApproval: parser<ArgsOf<typeof C.takeBackApproval>>({ text, version: number, reason }),

@@ -29,7 +29,7 @@ export const Cases = casesObject({
       told(contests);
       const list = { document, marked: false, columns: [{ heading: "Race", first: CONTESTS.slice(0, 5) }] };
       const { refusedFor, lists } = await approving(w, text);
-      assert.deepEqual([refusedFor, lists], [[], [{ ...list, maySay: "nobody" }]]);
+      assert.deepEqual([refusedFor, lists], [[], [{ ...list, maySay: "nobody", maySayPublic: false }]]);
       assert.deepEqual((await approving(w, text, "bo")).lists, []);
 
       const refused = async (documents: readonly string[], who: Who = "ann", is: ListSaid = "nobody") => {
@@ -72,7 +72,7 @@ export const Cases = casesObject({
 
       told(column("Race", [...CONTESTS, "Hispanic"]));
       const named = await approving(w, text);
-      assert.deepEqual(named.lists, [{ ...list, maySay: null }]);
+      assert.deepEqual(named.lists, [{ ...list, maySay: null, maySayPublic: false }]);
       assert.deepEqual(named.refusedFor, [
         { code: "exhibit_lists_people", sentences: [], blanks: [], documents: [document] },
       ]);
