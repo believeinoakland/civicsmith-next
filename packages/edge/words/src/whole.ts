@@ -5,7 +5,7 @@ import type { Data } from "./list.ts";
 import { ACTS, WARNED_ACTS } from "./words/acts.ts";
 import { VOCABULARIES } from "./words/codes/index.ts";
 import { ITEMS } from "./words/items.ts";
-import { BROWSER_TOOL, CHECKER, FEED, TEAM_COPY } from "./words/programs.ts";
+import { BROWSER_TOOL, CHECKER, FEED, LAWYERS_PAGE, TEAM_COPY } from "./words/programs.ts";
 import { OWNERS_REFUSALS, REFUSALS } from "./words/refusals.ts";
 import { withRemoving } from "./words/removing.ts";
 import { SCREEN_WORDS } from "./words/screens.ts";
@@ -18,6 +18,12 @@ export const DATA: Data = {
   acts: withRemoving(ACTS),
   warnedActs: withRemoving(WARNED_ACTS),
   items: ITEMS,
-  programs: { checker: CHECKER, "team-copy": TEAM_COPY, feed: FEED, "browser-tool": BROWSER_TOOL },
+  programs: {
+    checker: CHECKER,
+    "team-copy": TEAM_COPY,
+    feed: FEED,
+    "browser-tool": BROWSER_TOOL,
+    "lawyers-page": LAWYERS_PAGE,
+  },
   screens: SCREEN_WORDS,
 };

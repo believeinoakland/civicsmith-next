@@ -116,8 +116,11 @@ function* every(data: Data): Generator<ListedWord> {
   }
   for (const [program, words] of Object.entries(data.programs))
     for (const [key, en] of Object.entries(words)) {
-      // What a member is told before they give a page, and that any site can say it is a team's.
-      const isWarning = program === "browser-tool" && /^(takes|leaves|cost)\.|^team\.any_site_can_say$/.test(key);
+      // What a member is told before they give a page, and that any site can say it is a team's; and what a lawyer is told
+      // before they type a passphrase, and while the file is open.
+      const isWarning =
+        (program === "browser-tool" && /^(takes|leaves|cost)\.|^team\.any_site_can_say$/.test(key)) ||
+        (program === "lawyers-page" && /^cannot\.|^open_now$/.test(key));
       yield plain(`${program}.${key}`, en, isWarning);
     }
   for (const [key, word] of Object.entries(data.screens)) yield plain(key, word.en, word.protected === true);
