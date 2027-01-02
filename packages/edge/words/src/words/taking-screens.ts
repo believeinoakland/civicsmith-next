@@ -49,7 +49,7 @@ export const TAKING_SCREEN_WORDS = {
   },
   "screen.hold.take-mac": { en: FINGERPRINT_ON_MAC },
   "screen.hold.take-may-leave": {
-    en: "The file may leave out what tells who a source is. Nobody chooses what goes in, and nobody here is shown it.",
+    en: "The file may leave out what tells who a source is. A member who may see such a thing can then be told that a file was made for a legal dispute, and not which dispute unless they can see the hold. Nobody chooses what goes in, and nobody here is shown it.",
     protected: true,
   },
   "screen.hold.take-none": { en: "Nobody has asked for the locked copies of this hold." },
