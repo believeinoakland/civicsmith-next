@@ -33,20 +33,21 @@ export type CopyLine = {
   readonly files: readonly { readonly digest: string; readonly name: string }[];
 };
 
-/** The last page's line. */
+/** Bytes that stand together in what the pages between hold: a file's, or lines of copies, whose `digest` is `null`. */
+export type Run = { readonly digest: string | null; readonly size: number };
+
+/** The last page's line. `held` is what the pages between hold, run after run; what follows the last run is zeros. */
 export type End = Pick<LawyersLeft, "counts"> & {
   readonly pages: number;
   readonly copies: number;
-  readonly files: readonly { readonly digest: string; readonly size: number }[];
+  readonly held: readonly Run[];
   readonly elsewhere: LawyersLeft["files"];
 };
 
-/** The line that a page begins with: what it says itself, or what the bytes after it are. `at` is where in its file a
- *  piece begins. */
+/** The line that a page begins with: what it says itself, or that the bytes after it are some of what is held. */
 export type Head =
   | { readonly is: "about"; readonly about: LawyersAbout }
-  | { readonly is: "copies" }
-  | { readonly is: "file"; readonly digest: string; readonly at: number }
+  | { readonly is: "held" }
   | { readonly is: "end"; readonly end: End };
 
 /** The byte that ends a line. */

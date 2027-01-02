@@ -97,7 +97,7 @@ function endOf(value: unknown): End {
   return {
     pages: count(read.pages),
     copies: count(read.copies),
-    files: list(read.files, (one) => ({ digest: text(fields(one).digest), size: count(fields(one).size) })),
+    held: list(read.held, (one) => ({ digest: orNull(fields(one).digest, text), size: count(fields(one).size) })),
     elsewhere: list(read.elsewhere, elsewhereOf),
     counts: orNull(read.counts, (one) => {
       const { stayedOut, giverUnknown, unread } = fields(one);
@@ -126,6 +126,28 @@ function lineReader(read: (line: string) => void) {
       for (const line of lines) read(line);
     },
     isWhole: (): boolean => begun === "" && decoder.decode() === "",
+  };
+}
+
+/** Takes what pages hold from its beginning on, so many bytes at a time, in pieces; `null` where there are fewer. It lets
+ *  go of each page that it has passed. */
+function takerOf(held: Uint8Array[]) {
+  let at = 0;
+  return (size: number): readonly Uint8Array[] | null => {
+    const pieces: Uint8Array[] = [];
+    for (let due = size; due > 0; ) {
+      const piece = held[0]?.subarray(at, at + due);
+      if (piece === undefined) return null;
+      if (piece.length === 0) {
+        held.shift();
+        at = 0;
+        continue;
+      }
+      pieces.push(piece);
+      at += piece.length;
+      due -= piece.length;
+    }
+    return pieces;
   };
 }
 
@@ -169,7 +191,7 @@ export async function openedFile(
   let writing = "";
   const copies: CopyLine[] = [];
   const lines = lineReader((line) => void copies.push(copyOf(JSON.parse(line))));
-  const files = new Map<string, { readonly pieces: Uint8Array[]; size: number }>();
+  const held: Uint8Array[] = [];
   try {
     for (let n = 1; n <= sealed.count; n++) {
       const locked = bytesOf(sealed.page(n));
@@ -180,29 +202,27 @@ export async function openedFile(
       if ((head.is === "about") !== (n === 1) || (head.is === "end") !== (n === sealed.count)) return "not_whole";
       if (head.is === "about") about = aboutOf(head.about);
       else if (head.is === "end") end = endOf(head.end);
-      else if (head.is === "copies") lines.add(bytes);
-      else if (head.is === "file") {
-        const digest = text(head.digest);
-        const file = files.get(digest) ?? { pieces: [], size: 0 };
-        if (count(head.at) !== file.size) return "not_whole";
-        file.pieces.push(bytes);
-        file.size += bytes.length;
-        files.set(digest, file);
-      } else return "not_whole";
+      else if (head.is === "held") held.push(bytes);
+      else return "not_whole";
       await rest();
     }
     if (about === null || end === null || end.pages !== sealed.count) return "not_whole";
-    if (!lines.isWhole() || copies.length !== end.copies) return "not_whole";
-    const whole = new Map<string, readonly Uint8Array[]>();
-    for (const { digest, size } of end.files) {
-      // An empty file has no page.
-      const file = files.get(digest) ?? { pieces: [], size: 0 };
-      if (file.size !== size || digestOf(file.pieces) !== digest) return "not_whole";
-      whole.set(digest, file.pieces);
+    const taken = takerOf(held);
+    const files = new Map<string, readonly Uint8Array[]>();
+    for (const { digest, size } of end.held) {
+      const pieces = taken(size);
+      if (pieces === null) return "not_whole";
+      if (digest === null)
+        for (const piece of pieces) {
+          lines.add(piece);
+          await rest();
+        }
+      else if (files.has(digest) || digestOf(pieces) !== digest) return "not_whole";
+      else files.set(digest, pieces);
       await rest();
     }
-    if ([...files.keys()].some((digest) => !whole.has(digest))) return "not_whole";
-    return { part: named.part, about, copies, files: whole, end };
+    if (!lines.isWhole() || copies.length !== end.copies) return "not_whole";
+    return { part: named.part, about, copies, files, end };
   } catch (failure) {
     // The last is what text that isn't base64 is met with.
     if (failure instanceof Unlike || failure instanceof SyntaxError || failure instanceof DOMException)

@@ -22,15 +22,23 @@
 // `lawyer` in that of a handle. The page takes away blanks before and after what is typed, so the passphrase that the
 // lock is made of has none there.
 //
-// A page, once opened, is one line of JSON and then bytes. The first says what the file is, the last how many pages there
-// are, how many copies, and the size and SHA-256 digest of each file. Between them stand the copies, a line of JSON each,
-// cut into pages wherever one is full, and the files, each in pieces that follow one another. A page that isn't the last
-// holds at most 4 MiB. Of a file whose pages aren't all there, each in its place and as the last one tells, the page says
-// that it isn't whole, and shows nothing.
+// A page, once opened, is one line of JSON, then bytes, then zeros up to its size. The first says what the file is. The
+// pages between hold the copies, a line of JSON each, and the files, one after another as they were given and cut
+// wherever a page is full at 4 MiB. The last says how many pages there are, how many copies, and how the bytes of the
+// pages between are shared out, in their order: so many of copies, or so many of the file with that SHA-256 digest. Of a
+// file whose pages aren't all there, each in its place and as the last one tells, the page says that it isn't whole, and
+// shows nothing.
+//
+// A page is 64 KiB long, or that doubled until it holds what it has to. Once a page between is full, all of them are 4 MiB.
+// There is always one, though it hold nothing.
 
-// Rule: what the file gives away unopened. Besides what stands in the open: how many pages there are, and the size of
-// each, and so how large each file in it is, as good as to the byte. Who knows a document's size can tell by that whether
-// it may be in there.
+// Rule: what the file gives away unopened. Besides what stands in the open, the number of its pages and their sizes, and
+// so two things, each rounded up as the form says: how much all its copies and files come to together, and, past the
+// some hundreds of files that 64 KiB can list, how long the list of them is. The size of no one file can be read from it,
+// nor whether it holds any.
+//
+// Who knows a document's size can still tell that it isn't in there, where it is larger than the whole. And where a file
+// holds one document and little else, the whole's rounded size is as good as that one's.
 
 // Rule: what the file doesn't prove. A sealed page tells that nothing of it was changed since it was sealed, and not who
 // sealed it: whoever holds the lock can make another file that the same passphrase opens. And the page opens itself, by a

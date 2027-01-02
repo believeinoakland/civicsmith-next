@@ -19,15 +19,32 @@ import {
   MARK,
   OPEN_ID,
   OPEN_TYPE,
+  type Run,
   SEALED_TYPE,
   utf8,
   writingOf,
 } from "./form.ts";
 
-/** What of a page's 4 MiB is left for bytes, beside the longest line that stands before any. */
-const ROOM = 4 * 1024 * 1024 - 256;
+const headLine = (head: Head): Uint8Array => utf8(`${JSON.stringify(head)}\n`);
 
-/** Gathers bytes, and gives them out by the page: each that is full as it fills, and the rest when asked. */
+/** The sizes of pages, so that none tells what is in it (the contract's rule: what the file gives away unopened). */
+const LEAST = 64 * 1024;
+const FULL = 4 * 1024 * 1024;
+
+/** What of a full page is left for bytes, beside its line. */
+const ROOM = FULL - headLine({ is: "held" }).length;
+
+/** A page with zeros after it, up to the next of the sizes, each twice the one before, and to no less than `least`. */
+function filled(page: Uint8Array, least: number): Uint8Array {
+  let size = least;
+  while (size < page.length) size *= 2;
+  const all = new Uint8Array(size);
+  all.set(page);
+  return all;
+}
+
+/** Gathers bytes, and gives them out by the page: each that is full as it fills, and the rest when asked, which may be
+ *  nothing. */
 function gathering() {
   let held: Uint8Array[] = [];
   let size = 0;
@@ -47,7 +64,7 @@ function gathering() {
         if (size === ROOM) yield out();
       }
     },
-    rest: (): Uint8Array | null => (size === 0 ? null : out()),
+    rest: out,
   };
 }
 
@@ -82,9 +99,9 @@ export async function* writeLawyersFile(
 
   let pages = 0;
   let writing = "";
-  const page = async (head: Head, bytes: Uint8Array = new Uint8Array()): Promise<Uint8Array> => {
+  const page = async (head: Head, bytes: Uint8Array = new Uint8Array(), least = LEAST): Promise<Uint8Array> => {
     pages += 1;
-    const sealed = await seal(boundOf(named, pages, writing), joined([utf8(`${JSON.stringify(head)}\n`), bytes]));
+    const sealed = await seal(boundOf(named, pages, writing), filled(joined([headLine(head), bytes]), least));
     if (pages === 1) writing = writingOf(sealed);
     return utf8(`<script type="${SEALED_TYPE}">${base64Of(sealed)}</script>\n`);
   };
@@ -94,44 +111,40 @@ export async function* writeLawyersFile(
   );
   yield await page({ is: "about", about });
 
+  // Copies and files follow one another as they come, wherever a page ends, and only the last page tells where each is.
   let copies = 0;
-  const lines = gathering();
-  const files = new Map<string, number>();
+  const held = gathering();
+  const runs: Run[] = [];
+  const given = new Set<string>();
   let left: LawyersLeft | null = null;
   for await (const entry of entries) {
     if (left !== null) throw new Error("something follows the end of a lawyer's file");
     if (entry.is === "left") left = entry;
     else if (entry.is === "copy") {
       copies += 1;
-      for (const full of lines.add(lineOf(entry))) yield await page({ is: "copies" }, full);
+      const line = lineOf(entry);
+      // Copies that follow one another are one run, however many.
+      const begun = runs.at(-1)?.digest === null ? (runs.pop()?.size ?? 0) : 0;
+      runs.push({ digest: null, size: begun + line.length });
+      for (const full of held.add(line)) yield await page({ is: "held" }, full);
     } else {
       const { digest, bytes } = entry;
-      if (files.has(digest)) throw new Error("a file is given twice for a lawyer's file");
-      const pieces = gathering();
-      let at = 0;
-      const piece = (of: Uint8Array): Promise<Uint8Array> => {
-        const head = { is: "file", digest, at } as const;
-        at += of.length;
-        return page(head, of);
-      };
-      for await (const some of bytes) for (const full of pieces.add(some)) yield await piece(full);
-      const rest = pieces.rest();
-      if (rest !== null) yield await piece(rest);
-      files.set(digest, at);
+      if (given.has(digest)) throw new Error("a file is given twice for a lawyer's file");
+      given.add(digest);
+      let size = 0;
+      for await (const some of bytes) {
+        size += some.length;
+        for (const full of held.add(some)) yield await page({ is: "held" }, full);
+      }
+      runs.push({ digest, size });
     }
   }
   if (left === null) throw new Error("the entries of a lawyer's file have no end");
-  const rest = lines.rest();
-  if (rest !== null) yield await page({ is: "copies" }, rest);
+  // After a full page this one is as long as it, and it stands there though nothing is held.
+  yield await page({ is: "held" }, held.rest(), pages > 1 ? FULL : LEAST);
   yield await page({
     is: "end",
-    end: {
-      pages: pages + 1,
-      copies,
-      files: [...files].map(([digest, size]) => ({ digest, size })),
-      elsewhere: left.files,
-      counts: left.counts,
-    },
+    end: { pages: pages + 1, copies, held: runs, elsewhere: left.files, counts: left.counts },
   });
   yield utf8(after);
 }

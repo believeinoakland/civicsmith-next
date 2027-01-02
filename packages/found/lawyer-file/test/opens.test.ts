@@ -112,14 +112,14 @@ function found(file: string): { readonly named: LawyersFileNamed | null; readonl
   return { named: namedIn(open ?? ""), pages };
 }
 
-async function written(named: LawyersFileNamed): Promise<string> {
+async function written(named: LawyersFileNamed, of = entries()): Promise<string> {
   const lock = await lockFrom(PASSPHRASE, named.taking, "lawyer");
   assert.ok(lock.ok);
   const { seal } = partLocks({ fill: (bytes) => void crypto.getRandomValues(bytes) });
   const shell = await lawyersShell("void 0;", WORDS);
   const made: Uint8Array[] = [];
   const sealing = (bound: string, page: Uint8Array) => seal(lock.value, bound, page);
-  for await (const some of writeLawyersFile(shell, named, sealing, ABOUT, entries())) made.push(some);
+  for await (const some of writeLawyersFile(shell, named, sealing, ABOUT, of)) made.push(some);
   return Buffer.concat(made).toString();
 }
 const file = await written(NAMED);
@@ -159,17 +159,53 @@ test("a file sealed under a lock of the passphrase opens with it, and holds what
 // canon:91ph0h — `found/lawyer-file`: the sealed file for a lawyer, and the page that opens it
 test("another passphrase opens nothing, and a file with a page cut, swapped, left out, or of another part or another writing isn't whole", async () => {
   assert.equal(await opened(pages, openerOf("another made-up passphrase", NAMED.taking)), "passphrase");
-  // What it is, two pieces of the file, the copies, and the end.
-  const [about = "", one = "", two = "", copies = "", end = ""] = pages;
-  assert.equal(pages.length, 5);
-  assert.equal(await opened([about, one, two, copies]), "not_whole");
-  assert.equal(await opened([about, one, two, copies, end.slice(0, -8)]), "not_whole");
-  assert.equal(await opened([about, two, one, copies, end]), "not_whole");
-  assert.equal(await opened([about, one, two, end]), "not_whole");
+  // What it is, two pages of what it holds, and the end.
+  const [about = "", one = "", two = "", end = ""] = pages;
+  assert.equal(pages.length, 4);
+  assert.equal(await opened([about, one, two]), "not_whole");
+  assert.equal(await opened([about, one, two, end.slice(0, -8)]), "not_whole");
+  assert.equal(await opened([about, two, one, end]), "not_whole");
+  assert.equal(await opened([about, one, end]), "not_whole");
   const other = found(await written({ ...NAMED, part: 2 }));
-  assert.equal(await opened([about, one, two, other.pages[3] ?? "", end]), "not_whole");
+  assert.equal(await opened([about, one, other.pages[2] ?? "", end]), "not_whole");
   const again = found(await written(NAMED));
-  assert.equal(await opened([about, one, two, again.pages[3] ?? "", end]), "not_whole");
+  assert.equal(await opened([about, one, again.pages[2] ?? "", end]), "not_whole");
+});
+
+// canon:91ph0h — `found/lawyer-file`: the sealed file for a lawyer, and the page that opens it
+test("no page's size tells how large a file in it is, and each comes out as it went in", async () => {
+  // A sealed page is 49 bytes longer than what is in it.
+  const sizes = (of: readonly string[]) => of.map((page) => Buffer.from(page, "base64").length - 49);
+  assert.deepEqual(sizes(pages), [65_536, 4_194_304, 4_194_304, 65_536]);
+  const few = Uint8Array.of(10, 0, 123);
+  const none = new Uint8Array();
+  const copy = (table: string) => ({ is: "copy", day: "2026-12-31", table, row: {}, files: [] }) as const;
+  async function* mixed(): AsyncGenerator<LawyersEntry, void, void> {
+    async function* of(bytes: Uint8Array) {
+      yield bytes;
+    }
+    yield copy("one");
+    yield copy("two");
+    yield { is: "file", digest: digestOf(few), bytes: of(few) };
+    yield { is: "file", digest: digestOf(none), bytes: of(none) };
+    yield copy("three");
+    yield { is: "left", files: [], counts: null };
+  }
+  const small = found(await written(NAMED, mixed())).pages;
+  assert.deepEqual(sizes(small), [65_536, 65_536, 65_536]);
+  const whole = await opened(small);
+  assert.ok(typeof whole === "object");
+  assert.deepEqual(
+    whole.copies.map(({ table }) => table),
+    ["one", "two", "three"],
+  );
+  assert.deepEqual(
+    [...whole.files].map(([digest, pieces]) => [digest, hexOf(Buffer.concat(pieces))]),
+    [
+      [digestOf(few), "0a007b"],
+      [digestOf(none), ""],
+    ],
+  );
 });
 
 // canon:91ph0h — `found/lawyer-file`: the sealed file for a lawyer, and the page that opens it
