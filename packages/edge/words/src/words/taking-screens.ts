@@ -50,7 +50,7 @@ export const TAKING_SCREEN_WORDS = {
   },
   "screen.hold.take-mac": { en: FINGERPRINT_ON_MAC },
   "screen.hold.take-may-leave": {
-    en: "The file may leave out what tells who a source is. A member who may see such a thing can then be told that a file was made for a legal dispute, and not which dispute unless they can see the hold. Nobody chooses what goes in, and nobody here is shown it.",
+    en: "The file may leave out a source's own records, and things that a person gave your team. But a source whom somebody only named in their own words, as in a note, isn't found, and may be named in the file. Nobody is told of that. A member who may see something that stayed out can be told that a file was made for a legal dispute, and not which dispute unless they can see the hold. Nobody chooses what goes in, and nobody here is shown it.",
     protected: true,
   },
   "screen.hold.take-none": { en: "Nobody has asked for the locked copies of this hold." },
@@ -142,7 +142,7 @@ export const TAKING_SCREEN_WORDS = {
     protected: true,
   },
   "screen.hold.take-told": {
-    en: "Whoever asked, whoever placed the hold and every administrator are told at each step, and each of them can stop it. If fewer than two people had been administrators for 30 days when it was asked for, or only whoever asked and whoever agreed had, every member is told once it is agreed to: that a file for a lawyer is being made and when it can be downloaded, but not by whom, why or for which dispute, and each of them can stop it one time. An administrator's 30 days begin when they are made one.",
+    en: "Whoever asked, whoever placed the hold and every administrator are told at each step, and each of them can stop it. Once it is agreed to, every member is told too, unless at least two people who are administrators now had been so for 30 days when it was asked for, and one of them is neither whoever asked nor whoever agreed. If one of them stops being an administrator before the file's time is over, this is looked at again. Members are told that a file for a lawyer is being made and when it can be downloaded, but not by whom, why or for which dispute, and each of them can stop it one time. They are told that an administrator agreed: if your team has only one, they can tell who that was.",
     protected: true,
   },
   "screen.hold.take-unfinished": {
@@ -150,7 +150,7 @@ export const TAKING_SCREEN_WORDS = {
   },
   "screen.hold.take-until": { en: "It can be downloaded until" },
   "screen.hold.take-wait": {
-    en: "Once an administrator has agreed, the file can be downloaded 24 hours later, so that there is time to stop it. It can then be downloaded for 7 days.",
+    en: "Once an administrator has agreed, the file can be downloaded 24 hours later, so that there is time to stop it. It can then be downloaded for 7 days. If a member is deactivated within those 24 hours, it ends, and has to be asked for again.",
   },
   "screen.hold.take-who-asks": {
     en: "Whoever placed the hold asks. If they can't, a member who was told what the dispute is about does. If none of these can, another member who may see the hold does.",
