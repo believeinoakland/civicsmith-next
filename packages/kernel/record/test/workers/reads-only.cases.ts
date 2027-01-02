@@ -147,12 +147,17 @@ export const Cases = casesObject({
   "what is limited in confidence is limited to projects that its caller joined, and own work to any they see": async (
     s,
   ) => {
-    const { w, one, note, write } = await both(s);
+    const { w, one, note, term, write } = await both(s);
     refusedWith(write("term", { restrictedTo: [PROJECT_A] }, w.ctx.fay), "restriction_unseen");
     refusedWith(write("term", { restrictedTo: [PROJECT_A, PROJECT_B] }, w.ctx.fay), "restriction_unseen");
     refusedWith(write("term", { capturedFrom: [one.term.bundle] }, w.ctx.fay), "restriction_unseen");
     const shared = value(write("term", { restrictedTo: [PROJECT_A, PROJECT_B] }, w.ctx.scheduler)) as Promoted;
     assert.equal(heldAndVisible(w.notes, w.ctx.fay, shared.bundle).ok, true, "they joined one of its projects");
+    // What is taken from it may name each project that it is shown as limited to, the one that they only read included.
+    const named = [PROJECT_A, PROJECT_B];
+    const taken = value(write("term", { restrictedTo: named, capturedFrom: [shared.bundle] }, w.ctx.fay)) as Promoted;
+    assert.deepEqual(value(readBundle(term.hold, w.ctx.fay, taken.bundle)).restrictedTo, named);
+    refusedWith(write("term", { restrictedTo: named, capturedFrom: [note] }, w.ctx.fay), "restriction_unseen");
     value(write("term", { restrictedTo: [PROJECT_B] }, w.ctx.fay));
     value(write("deed", { restrictedTo: [PROJECT_A] }, w.ctx.fay));
 
