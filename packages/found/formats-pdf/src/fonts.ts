@@ -222,7 +222,8 @@ function overCodes(doc: PdfDoc): void {
 /** A name value's name, references followed. */
 export const nameOfIn = (doc: PdfDoc, v: Obj | undefined): string | null => nameIn(doc.resolve(v));
 
-/** Loads a font: its map, code width (2 bytes for a composite font, 1 otherwise, unless its CMap says), and widths. */
+/** Loads a font: its map, code width, and widths. A composite font's codes are 2 bytes unless its map says otherwise; a
+ *  simple font's are one byte each, in whatever width its map writes them. */
 export async function loadFont(doc: PdfDoc, fontVal: Obj | undefined): Promise<Font | null> {
   const map = doc.dictOf(fontVal);
   if (!map) return null;
@@ -258,8 +259,8 @@ export async function loadFont(doc: PdfDoc, fontVal: Obj | undefined): Promise<F
     isType0,
     baseFont,
     toUni,
-    width: width ?? (isType0 ? 2 : 1),
-    spaces,
+    width: isType0 ? (width ?? 2) : 1,
+    spaces: isType0 ? spaces : null,
     widths: w.widths,
     widthsWhy: w.why,
     hasEm: nameOfIn(doc, map.Encoding) !== "Identity-V" && isOfSize(doc, map, subtype),

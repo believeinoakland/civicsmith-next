@@ -63,6 +63,8 @@ test("more of them than are kept end at the bound on the work, which the notes a
     assert.ok(value.notes.some(isWork));
     assert.ok(value.notes.some(({ code }: any) => code === "links-unread"));
     assert.ok(value.active.some(isUnread));
+    // What the annotations not come to may say is told as unread.
+    assert.equal(value.text.pages[0].undetermined.at(-1)?.reason, "form-text-unread");
     // Named 360 times, they would be read for over 1 GB at each look.
     assert.ok(read < 200 * MIB, `${read} characters`);
   }

@@ -13,7 +13,7 @@ import type {
   PicturePlaced,
   Rect,
 } from "../contract.ts";
-import { getBound, IMAGES_MAX, SAVED_WEIGHT } from "./bounds.ts";
+import { ANNOTATIONS_MAX, getBound, IMAGES_MAX, SAVED_WEIGHT } from "./bounds.ts";
 import { TOKENIZE_COST, type Token, tokenize } from "./content.ts";
 import { own, type PdfDoc } from "./document.ts";
 import { nameOfIn } from "./fonts.ts";
@@ -80,9 +80,6 @@ function boxThrough(ctm: readonly number[], [left, bottom, right, top]: Rect): R
 
 /** The annotations that show nothing of their own, or mark words without hiding them. */
 const LEAVES_SEEN = new Set(["Link", "Popup", "Highlight", "Underline", "StrikeOut", "Squiggly"]);
-
-/** As many annotations of a page are looked at; of a page with more it isn't known what lies over its picture. */
-const ANNOTATIONS_MAX = 200;
 
 /** Whether an annotation, such as a stamp or a typed note, is or may be painted over `seen` of a page; true, too, where one
  *  can't be read, as in a page cut out of its file without them (`pageSource`). */
