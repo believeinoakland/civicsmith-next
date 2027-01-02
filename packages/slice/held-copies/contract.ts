@@ -32,10 +32,16 @@
 // | `asked` | `askForLockedCopies` | an administrator agrees; else `over`, 14 days after it |
 // | `agreed` | `agreeToLockedCopies` | 24 hours after that, when it is `open` |
 // | `open` | by itself | `over`, 7 days later. Meanwhile the one who asked can download the file, each part as often as they want |
-// | `stopped` | `stopLockedCopies`, in any of the three above | for good |
-// | `over` | the times above; the hold was released; who asked is no active member or sees the hold no more, or who agreed is no active administrator; another was asked for of the same hold since; this is a copy put back, and it was agreed to before that | while that is so |
+// | `suspended` | any of the three above, while who asked is no active member or sees the hold no more, or who agreed is no active administrator | that is so no more; else `over`, when its time above ends, which runs on meanwhile |
+// | `stopped` | `stopLockedCopies`, in any of the four above | for good |
+// | `over` | the times above; the hold was released; another was asked for of the same hold since; this is a copy put back, and it was agreed to before that | for good |
 //
-// A hold has one taking at a time. Once it is `stopped` or `over` another can be asked for, which needs both acts anew.
+// Nothing goes on while it is `suspended`, but it can be stopped, so that none is open again before whoever is told of it
+// could have stopped it. Who sees the hold is asked of whoever asked: one released after they saw it no more reads
+// `suspended`, and never goes on.
+//
+// A hold has one taking at a time. Once it is `suspended`, `stopped` or `over` another can be asked for, which needs both
+// acts anew.
 
 // Rule: who may ask. The first of these that there is, each being an active member who can see the hold, and of whom an
 // administrator other than themselves is left to agree:
@@ -127,7 +133,7 @@ export type HeldCopies = Branded<object, "HeldCopies">;
 
 /** The files that locked copies name, captured or imported, by the digest of their bytes. `sizeOf` answers a file's size;
  *  `read` the bytes from an offset on, as many as asked for or, at the file's end, fewer. Each answers `null` for a file
- *  that is not held, and rejects where that can't be told now. */
+ *  that is not held, and rejects where that can't be told now. One altered in storage is given as it is. */
 export type HeldFiles = {
   readonly sizeOf: (digest: Sha256Hex) => Promise<number | null>;
   readonly read: (digest: Sha256Hex, offset: number, length: number) => Promise<Uint8Array | null>;
@@ -179,13 +185,14 @@ export const heldCopiesRebuild: (held: HeldCopies) => OwnerRebuild = heldCopiesR
 // ---- a taking ----
 
 /** How a taking stands (rule: how a taking stands). */
-export type TakingStands = "asked" | "agreed" | "open" | "stopped" | "over";
+export type TakingStands = "asked" | "agreed" | "open" | "suspended" | "stopped" | "over";
 
 /** Who did something, and when. */
 export type DoneBy = { readonly by: Actor; readonly at: Instant };
 
 /** A taking as the call may see it: its hold, `null` where the call may not see that; who asked, when and why, the reason
- *  `null` once it was removed; who agreed; how it stands; `until`, when that ends by itself, `null` for one that has ended;
+ *  `null` once it was removed; who agreed; how it stands; `until`, when that ends by itself, `null` for one that is
+ *  suspended or has ended;
  *  each download, in order; who stopped it; and what the caller may do with it now. */
 export type Taking = {
   readonly taking: TakingId;
@@ -235,7 +242,7 @@ export const askForLockedCopies: Op<
 export type NotAnAdministrator = "not_an_administrator";
 /** There is no such taking that the call may see. */
 export type TakingUnknown = "taking_unknown";
-/** The taking was stopped, or is over (rule: how a taking stands). */
+/** The taking was stopped, is over, or is suspended (rule: how a taking stands). */
 export type TakingOver = "taking_over";
 /** The caller asked for it, and two are needed. */
 export type YourOwnAsking = "your_own_asking";
@@ -268,7 +275,7 @@ export const agreeToLockedCopies: Op<
 /** The caller sees the taking, and has no part in it. */
 export type NotYoursToStop = "not_yours_to_stop";
 
-/** Takes a taking that is asked for, agreed to or open, and stops it for good: nothing of it can be downloaded from then
+/** Takes a taking that is asked for, agreed to, open or suspended, and stops it for good: nothing of it can be downloaded from then
  *  on, and a download under way breaks off. What was downloaded before isn't called back. For whoever asked, whoever
  *  placed the hold and every administrator, one who may not see the hold too. Rung: reversible, since another can be
  *  asked for. */
@@ -288,7 +295,7 @@ export const takingsOf: Op<
   "look"
 > = takingsOfImpl;
 
-/** Takes nothing, and answers the takings that are asked for, agreed to or open and in which the caller has a part,
+/** Takes nothing, and answers the takings that are asked for, agreed to, open or suspended and in which the caller has a part,
  *  newest first: for an administrator every one, and for any other member those they asked for or whose hold they placed.
  *  To everybody else it is an empty list. */
 export const openTakings: Op<
@@ -305,8 +312,8 @@ export type HeldDay = string;
 /** What a part is, for its first sealed page: the zone its days are in; how many parts the taking has; `making`, which is
  *  one text in all parts that were made of the same copies, in the same order, and another where anything was destroyed,
  *  or told, between two downloads, so that things moved from one part to another; what the dispute is about, and why the
- *  hold was placed, each `null` once removed; the day the hold was placed; the days of the first and the last instant that
- *  copies were taken from; and who asked and who agreed. */
+ *  hold was placed, each `null` once removed, or where whoever asked isn't let read it; the day the hold was placed; the day from which on copies were taken,
+ *  which in a copy put back is later; and who asked and who agreed, until when they were taken. */
 export type HeldAbout = {
   readonly zone: string;
   readonly parts: number;
@@ -316,12 +323,13 @@ export type HeldAbout = {
   readonly reason: string | null;
   readonly placed: HeldDay;
   readonly from: HeldDay;
-  readonly until: HeldDay;
   readonly asked: { readonly by: string; readonly on: HeldDay };
   readonly agreed: { readonly by: string; readonly on: HeldDay };
 };
 /** One locked copy: the day it was made; the table it was in, as `<owner>/<table>`; the row as it was; and the files
- *  that went with it, each by its digest and a name to save it by. */
+ *  that went with it, each by its digest and a name to save it by. Under the name `files`, with an empty row, stand files
+ *  that no row names which goes in, and a file whose row stands in the part before: so each file of a part is named by a
+ *  copy of that part. */
 export type HeldCopy = {
   readonly is: "copy";
   readonly day: HeldDay;
@@ -329,7 +337,8 @@ export type HeldCopy = {
   readonly row: { readonly [column: string]: string | number | bigint | Uint8Array | null };
   readonly files: readonly { readonly digest: string; readonly name: string }[];
 };
-/** The bytes of a file that a copy of this part names, once. */
+/** The bytes of a file that a copy of this part names, once. They aren't held to their digest here: whether a file was
+ *  altered in storage is for the lawyer's page to tell, of that file alone. */
 export type HeldFileBytes = {
   readonly is: "file";
   readonly digest: string;
@@ -373,8 +382,9 @@ export type FilePartUnknown = "file_part_unknown";
  *  and told, before this returns. A part has up to 200 MB of files and rows, and a file larger than that is in none.
  *
  *  Rejects where a file's size can't be told now, and nothing is recorded then. Reading the entries throws where a file
- *  can't be read, and once the taking was stopped or the hold released: what was given by then is a file that isn't
- *  whole. What was destroyed meanwhile isn't in it. */
+ *  can't be read; once the taking was stopped or suspended, or the hold released; and where something that goes in was
+ *  destroyed since this returned. What was given by then is a file that isn't whole, and a part asked for anew has
+ *  nothing of what was destroyed. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 // canon:m99y27 — A source's records leave the team only in a complete copy, locked with the passphrases of the members who may see them
 export const lawyersFile: (

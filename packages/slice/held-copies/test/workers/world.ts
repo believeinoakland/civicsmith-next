@@ -169,6 +169,11 @@ const holdsOf = starter("slice-litigation-holds", (w) => {
 
 // ---- this package ----
 
+/** Sizes that files are said to have, by digest, in place of their own. */
+const SAID = new WeakMap<World, Map<string, number>>();
+export const saysSize = (w: World, digest: string, size: number): void =>
+  void SAID.set(w, (SAID.get(w) ?? new Map<string, number>()).set(digest, size));
+
 export const heldCopiesOf = starter("slice-held-copies", (w) => {
   const own = w.holds(HELD_COPIES_PACKAGE);
   const holds = holdsOf(w);
@@ -181,6 +186,8 @@ export const heldCopiesOf = starter("slice-held-copies", (w) => {
       givers: [inboxLocked(inboxOf(w)).givenBy, sourcesLocked(sourcesOf(w)).givenBy],
       files: {
         sizeOf: async (digest) => {
+          const said = SAID.get(w)?.get(digest);
+          if (said !== undefined) return said;
           const size = await fileSize(captured, digest as Sha256Hex);
           return size.ok ? size.value : null;
         },

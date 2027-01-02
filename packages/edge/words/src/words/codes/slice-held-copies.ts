@@ -10,6 +10,7 @@ export const heldCopies = vocabulary<Met>()({
   asked: "Asked for, and waiting for an administrator",
   agreed: "Agreed to, and ready 24 hours after that",
   open: "Ready to be downloaded",
+  suspended: "Suspended, since whoever asked or whoever agreed can't take part now",
   stopped: "Stopped",
   over: "Over",
 });

@@ -42,7 +42,7 @@ export const LOCKED_COPIES_REFUSALS = {
     "Go back to the list of those under way.",
   ],
   taking_over: [
-    "This was stopped, or it is over: its time ran out, or something it needs is no longer so.",
+    "This was stopped, or it can't go on: its time ran out, or something it needs isn't so now.",
     "If a lawyer still needs the copies, they can be asked for again, and an administrator then has to agree again.",
   ],
   your_own_asking: ["You asked for these yourself, and this takes two members.", "Another administrator has to agree."],

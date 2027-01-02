@@ -71,6 +71,9 @@ const isOf = ({ from }: LockedCopy, owner: string, table: string): boolean =>
 
 // ---- the walk ----
 
+/** Stands in the place of a table's name, with an empty row, where files are named apart from any row. */
+export const FILES_ALONE = "files";
+
 /** A copy that goes in. */
 export type Copied = {
   readonly is: "copy";
@@ -208,7 +211,7 @@ function* copiesOf(state: State, removal: LockedRemoval, tally: Tally): Generato
       is: "copy",
       key: `${removal.removal}/files`,
       at: removal.at,
-      table: "files",
+      table: FILES_ALONE,
       row: {},
       files: [...files].map(([digest, name]) => ({ digest, name })),
     };

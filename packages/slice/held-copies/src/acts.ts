@@ -12,7 +12,7 @@ import type * as C from "../contract.ts";
 import { type ArgsOf, TAKING_ID } from "./declare.ts";
 import { factsOf, hasPart, holdSeen, shown, shownNow, takingFor } from "./sight.ts";
 import { add, deed, runIn, type State, sessionRefused } from "./state.ts";
-import { type Facts, goesOn, type Held, standsNow, takingsHeld } from "./states.ts";
+import { type Facts, goesOn, type Held, mayStop, standsNow, takingsHeld } from "./states.ts";
 import { LOCK, REASON, TAKING } from "./tables.ts";
 import { accept, lineOf, must, refuse } from "./values.ts";
 
@@ -20,6 +20,9 @@ const REASON_MAX = 500;
 
 const heldNow = (state: State, taking: string): Held =>
   takingsHeld(state, { taking })[0] ?? must({ ok: false, code: "taking_unknown" }, "a taking just written");
+
+/** What is so of a taking just asked for, and is asked by nobody of one to be stopped. */
+const UNASKED: Facts = { askerSeesIt: true, isReleased: false };
 
 // ---- asking ----
 
@@ -91,7 +94,7 @@ export async function askRun(state: State, ctx: CallContext, args: ArgsOf<typeof
     add(tx, TAKING, { ...of, placed_by: hold.by, placed_at: hold.at });
     add(tx, REASON, { ...of, words: reason });
     deed(state, tx, ctx, of, "asked");
-    return accept({ taking: shown(state, ctx, heldNow(state, taking), { askerSeesIt: true }) });
+    return accept({ taking: shown(state, ctx, heldNow(state, taking), UNASKED) });
   });
 }
 
@@ -150,8 +153,7 @@ export async function agreeRun(state: State, ctx: CallContext, args: ArgsOf<type
 // ---- stopping ----
 
 /** Nothing hinders a stop: what can't be told of the hold isn't asked, and one that the hold's release has ended already
- *  may be stopped for good too. */
-const UNASKED: Facts = { askerSeesIt: true };
+ *  may be stopped for good too, as may one that is suspended. */
 export async function stopRun(state: State, ctx: CallContext, args: ArgsOf<typeof C.stopLockedCopies>) {
   return state.transact(ctx, (tx) => {
     const none = sessionRefused(ctx);
@@ -159,7 +161,7 @@ export async function stopRun(state: State, ctx: CallContext, args: ArgsOf<typeo
     const held = takingFor(state, ctx, args.taking);
     if (held === null) return refuse("taking_unknown");
     if (!hasPart(ctx, held)) return refuse("not_yours_to_stop");
-    if (!goesOn(standsNow(state, held, UNASKED).stands)) return refuse("taking_over");
+    if (!mayStop(standsNow(state, held, UNASKED).stands)) return refuse("taking_over");
     deed(state, tx, ctx, held, "stopped");
     return accept({ taking: shown(state, ctx, heldNow(state, held.taking), UNASKED) });
   });
@@ -180,5 +182,5 @@ export async function openRun(state: State, ctx: CallContext) {
   if (none !== null) return refuse(none);
   const mine = takingsHeld(state).filter((one) => hasPart(ctx, one));
   const all = await Promise.all(mine.map((one) => shownNow(state, ctx, one)));
-  return accept({ takings: all.filter(({ stands }) => goesOn(stands)) });
+  return accept({ takings: all.filter(({ stands }) => mayStop(stands)) });
 }

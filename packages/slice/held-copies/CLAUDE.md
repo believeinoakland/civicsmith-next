@@ -40,7 +40,7 @@ The rules a change must keep are in the head of the contract, by name: who sees 
 | What goes in, and what is counted as staying out | `copiesOf` (`src/goes-in.ts`), row by row; which tables that never leave are read, `src/reads.ts`             |
 | In which part a thing is                         | `placed` (`src/giving.ts`)                                                                                    |
 
-**A download** goes through everything twice: once to know how many parts there are, then to make the one asked for. Both cut by the same sizes, each asked for once. Its row is written between the two, before the first byte. While it goes on the taking is looked at before each entry, so that a stop breaks it off. Nothing says what an earlier download held: `about.making` tells the lawyer whether two parts are of the same copies.
+**A download** goes through everything twice: once to know how many parts there are, then to make the one asked for. Both cut by the same sizes, each asked for once. Its row is written between the two, before the first byte. While it goes on the taking is looked at before each entry and each piece of a file, so that a stop breaks it off; before the last entry, without which a file opens to nothing, the asker's sight and the making are asked anew. Nothing says what an earlier download held: `about.making` tells the lawyer whether two parts are of the same copies.
 
 **The tables** (`src/tables.ts`): `taking`, `deed` and `reason` travel in a team's copy; `lock` never does, so that a taking put back with a copy is over once it was agreed to. Each row goes with its hold in a purge.
 

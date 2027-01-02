@@ -8,7 +8,7 @@ import type * as C from "../contract.ts";
 import { agreeToLockedCopies, openTakings, PACKAGE_NAME, stopLockedCopies } from "./declare.ts";
 import { factsOf, hasPart, holdSeen, projectOf } from "./sight.ts";
 import type { State } from "./state.ts";
-import { type Did, goesOn, type Held, standsNow, takingsHeld } from "./states.ts";
+import { type Did, type Held, mayStop, standsNow, takingsHeld } from "./states.ts";
 import { accept, must } from "./values.ts";
 
 const base = { owner: PACKAGE_NAME, aboutBody: false, machineWork: false } as const;
@@ -99,7 +99,7 @@ const SAYS: Readonly<Record<Did, C.CopiesToldCode>> = {
 async function told(state: State, ctx: CallContext): Promise<readonly Raised[]> {
   const mine = takingsHeld(state).filter((held) => hasPart(ctx, held));
   const all = await Promise.all(
-    mine.map(async (held) => ({ held, on: goesOn(standsNow(state, held, await factsOf(state, held)).stands) })),
+    mine.map(async (held) => ({ held, on: mayStop(standsNow(state, held, await factsOf(state, held)).stands) })),
   );
   return all.flatMap(({ held, on }) => {
     const look = { op: openTakings, on: null } as const;

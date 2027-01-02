@@ -5,11 +5,11 @@
 // | `asked` | `asked` | under 14 days since | `agreed`; `stopped`; time |
 // | `agreed` | and `agreed` | under 24 hours since that; its lock is held | `stopped`; time |
 // | `open` | and `agreed` | from 24 hours on, for 7 days; its lock is held | `stopped`; time |
+// | `suspended` | as one of the three above | who asked is no active member or doesn't see the hold (`Facts`), or who agreed is no active administrator | `stopped`; time; either of them being so again |
 // | `stopped` | `stopped` among them | nothing | nothing |
 // | `over` | any other | | |
 //
-// For the first three it is besides the newest of its hold, who asked is an active member who sees the hold, that isn't
-// released, and who agreed is an active administrator (`Facts`). `downloaded` changes nothing.
+// The first four are besides the newest of their hold, which isn't released. `downloaded` changes nothing.
 import { type Instant, instantAt } from "@civicsmith/kernel-grammar";
 import { type Actor, type Row, sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
@@ -75,30 +75,40 @@ export function takingsHeld(state: State, { taking, hold }: { taking?: string; h
   });
 }
 
-/** What of a taking lies outside its rows: whether who asked sees the hold, still standing. */
-export type Facts = { readonly askerSeesIt: boolean };
+/** What of a taking lies outside its rows: whether who asked sees the hold, and whether, as they see it, it was released. */
+export type Facts = { readonly askerSeesIt: boolean; readonly isReleased: boolean };
 
 const later = (at: Instant, by: number): number => Date.parse(at) + by;
 /** How a taking stands now, and when that ends by itself, `null` for what has ended. */
 export function standsNow(
   state: State,
   held: Held,
-  { askerSeesIt }: Facts,
+  { askerSeesIt, isReleased }: Facts,
 ): { readonly stands: C.TakingStands; readonly until: Instant | null } {
   const { asked, agreed, stopped } = held;
   const { given } = state;
   const OVER = { stands: "over", until: null } as const;
   if (stopped !== null) return { stands: "stopped", until: null };
-  if (!held.isNewest || !askerSeesIt || !given.activeMember(asked.by)) return OVER;
+  if (!held.isNewest || isReleased || (agreed !== null && held.lock === null)) return OVER;
   const now = given.clock.now();
   const while_ = (stands: C.TakingStands, until: number) =>
     now < until ? { stands, until: instantAt(until, "millisecond") } : null;
-  if (agreed === null) return while_("asked", later(asked.at, ASKED_FOR)) ?? OVER;
+  const opens = agreed === null ? null : later(agreed.at, WAITS);
+  const on =
+    opens === null
+      ? while_("asked", later(asked.at, ASKED_FOR))
+      : (while_("agreed", opens) ?? while_("open", opens + OPEN_FOR));
+  if (on === null) return OVER;
   // canon:y830vm — An administrator's powers beyond membership, and nothing else
-  if (held.lock === null || !given.custody().administrators.includes(agreed.by)) return OVER;
-  const opens = later(agreed.at, WAITS);
-  return while_("agreed", opens) ?? while_("open", opens + OPEN_FOR) ?? OVER;
+  const areBoth =
+    askerSeesIt &&
+    given.activeMember(asked.by) &&
+    (agreed === null || given.custody().administrators.includes(agreed.by));
+  return areBoth ? on : { stands: "suspended", until: null };
 }
-/** Whether a taking hasn't ended, and can be stopped. */
+/** Whether a taking goes on now. */
 export const goesOn = (stands: C.TakingStands): boolean =>
   stands === "asked" || stands === "agreed" || stands === "open";
+/** Whether it can be stopped: one that is suspended too, since its time runs on meanwhile, and it might else be open at the
+ *  very instant at which the one that it lacked is back. */
+export const mayStop = (stands: C.TakingStands): boolean => goesOn(stands) || stands === "suspended";

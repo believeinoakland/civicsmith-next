@@ -7,7 +7,7 @@ import { type LitigationHold, litigationHoldOf } from "@civicsmith/slice-litigat
 import type * as C from "../contract.ts";
 import { TAKING_ID } from "./declare.ts";
 import type { State } from "./state.ts";
-import { type Facts, goesOn, type Held, standsNow, takingsHeld } from "./states.ts";
+import { type Facts, type Held, mayStop, standsNow, takingsHeld } from "./states.ts";
 
 /** A hold as the call may see it, or `null`. */
 // canon:yw3b6b — A hidden project answers as an id that names nothing
@@ -21,20 +21,27 @@ export function holdSeen(state: State, ctx: CallContext, hold: unknown): Litigat
 export const hasPart = (ctx: CallContext, { placedBy, asked }: Held): boolean =>
   ctx.class === "interface" && (ctx.sight.administers || ctx.caller === placedBy || ctx.caller === asked.by);
 
-/** The one way to a taking for a call, by an id from outside. */
+/** The one way to a taking for a call, by an id from outside. To an AI there is none, though it may see the hold. */
+// canon:yeq2a5 — `slice/held-copies`: a litigation hold's locked copies, taken out for a lawyer
 export function takingFor(state: State, ctx: CallContext, id: unknown): Held | null {
+  if (ctx.class === "assistant") return null;
   const read = parseId(TAKING_ID, id);
   const [held] = read.ok ? takingsHeld(state, { taking: read.value }) : [];
   if (held === undefined) return null;
   return hasPart(ctx, held) || holdSeen(state, ctx, held.hold) !== null ? held : null;
 }
 
+/** The same by a hold as whoever asked sees it. */
+export const factsIn = (hold: LitigationHold | null): Facts => ({
+  askerSeesIt: hold !== null,
+  isReleased: hold !== null && hold.released !== null,
+});
 /** What of a taking lies outside its rows, asked only where it decides. */
 export async function factsOf(state: State, held: Held): Promise<Facts> {
   const { asked, stopped, isNewest } = held;
-  if (stopped !== null || !isNewest || !state.given.activeMember(asked.by)) return { askerSeesIt: false };
-  const hold = await state.given.holdFor(asked.by, held.hold);
-  return { askerSeesIt: hold !== null && hold.released === null };
+  if (stopped !== null || !isNewest || !state.given.activeMember(asked.by))
+    return { askerSeesIt: false, isReleased: false };
+  return factsIn(await state.given.holdFor(asked.by, held.hold));
 }
 
 /** A taking as the call reads it. */
@@ -54,7 +61,7 @@ export function shown(state: State, ctx: CallContext, held: Held, facts: Facts):
     stopped,
     may: {
       agree: stands === "asked" && administers && !isAsker,
-      stop: goesOn(stands) && hasPart(ctx, held),
+      stop: mayStop(stands) && hasPart(ctx, held),
       download: stands === "open" && isAsker,
     },
   };
