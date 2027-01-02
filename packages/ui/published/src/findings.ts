@@ -133,6 +133,9 @@ function restsOn(
           ...excusedSaid(facts, leg.occurrence),
         ],
       };
+    // A copy for a reviewer covers the act and the office by the same words, where nobody has looked its document through: then
+    // it has no day either, and that none could be determined isn't what it says (`legCut` of `slice/case-checks`).
+    const isCovered = duty === owedBy;
     return {
       icon: "due",
       is: called(duty),
@@ -142,7 +145,7 @@ function restsOn(
           owedTo === null ? null : named("screen.published.owed-to", called(owedTo)),
           due === null ? null : named("screen.published.fell-due", worldTime(due)),
         ),
-        due === null && ended === undefined ? said("screen.published.due-none") : null,
+        due === null && ended === undefined && !isCovered ? said("screen.published.due-none") : null,
         ...(ended === undefined ? [] : endedSaid(facts, ended, "screen.published.due-ended")),
         ...excusedSaid(facts, leg.occurrence),
       ],
