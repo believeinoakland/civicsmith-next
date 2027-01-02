@@ -1359,7 +1359,8 @@ export type StatesHeld = {
 /** What `statesOf` answers: for each fact asked, in the order given, the figure it states, or `null` for one not held
  *  or that the call may not see; `unsaid`, the facts asked, but for withdrawn ones, that may state one payment though
  *  nobody has said so, in groups; and `unseen`, whether a fact asked, another state of its figure, or a fact that an
- *  act on any of these names, was left out because the call may not see it; one gone (`registerMoneyExpunged`) is as if
+ *  act on any of these names, was left out because the call may not see it, or an act on them that was made before
+ *  it could read one; one gone (`registerMoneyExpunged`) is as if
  *  never entered. `unseen` is for the package that asks, which tells it to no caller of an op. Two facts may state one
  *  payment where every state of the one's figure is alike to every state of the other's (rule: which facts are alike),
  *  no act that holds says that they are two, and they come from two documents, with nothing else that both state to

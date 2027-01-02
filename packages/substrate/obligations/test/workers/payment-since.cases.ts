@@ -97,6 +97,16 @@ export const Cases = casesObject({
       );
     },
 
+  // canon:nee22w — Matching an event to an occurrence is a member's act, recorded with who, when and why, and correctable by a later act that keeps the earlier one
+  "a payment matched in the very second in which its figure could first be read met the duty for whoever matched it":
+    async (s) => {
+      const { w, ledger, matches, told } = await town(s);
+      at(w, HIS);
+      await matches([ledger], w.ctx.bo);
+      await passes(w, "2026-03-02T13:00:00Z");
+      assert.deepEqual([await told(w.ctx.ann), await told(w.ctx.bo)], Array(2).fill(["pending met", 0]));
+    },
+
   // canon:tnxf4b — The removal of cited material is never silent
   // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
   "what went of a payment matched before somebody could read a figure of it isn't told to them": async (s) => {
