@@ -1,8 +1,10 @@
 # P2, the joint: the first runs. Read by `node S/p18/runs/once-list.mjs /home/user/br-p2-joint <out folder> <this file>`; a line with "#" is none. None has run since its last change.
-# Lowest package first. Before it: P1's head and origin/main taken in, the whole type-checked again. After it: one `pnpm check` for each package due.
+# Lowest package first, at 1acc0b7e44 (P1's settled head 977ebaacb9 is in; origin/main merges clean, and so does claude/br-p2-m b87dfe9698). THE LIST TO RUN IS first.txt, beside this. Before it: origin/main taken in, and claude/br-p2-m with its own new file and changed cases of slice/held-copies. After it: one `pnpm check` for each package due.
+# In P1's first.txt too: changed by P2, so run here as well: case-checks outcome-over, breach-effects joined-own and withdrawn-removed, success-records outcomes-over, edge/words say; edge/words bound has the same text, but P2 changes its lists (read.ts, unmet-types.ts). Left out of first.txt: ui/matter not-known (the same content) and ui/matter handed (a comment alone changed); both run in the package's check.
 # Not here, left to ci (CHECK_HOST): dist/bundler lawyers-page, ui/shell bearing.
 # Traced by: B read-b-2, -3, -4; F read-f, -2, -3, -5; H read-h; S read-s; L1 read-l1, -2, -3; L2 read-l2-2, -3; L3 read-l3; A read-a; J read-j; "joint" read-joint.md.
-# WRITER ALONE: the third case of slice/held-copies cleared-knock, and the second of ui/action packet-to-do.
+# WRITER ALONE: none but what the next line names. read-joint-2.md: the second case of ui/action packet-to-do traced; case-checks outcome-over, and slice/held-copies own-file, two-members, fingerprint and cleared-knock's third case, against the code as it is at 1acc0b7e44; and of the others only what another unit changed beneath them since their own reader (breach-effects joined-own, withdrawn-removed; success-records withdrawn, -holds, -since; filings withdrawn-alike; ui/matter withdrawn-head; edge/words bound and say): nothing turns. Not proven by reading, as F says: where detailFinder cuts "412 Elm Street" (filings details-asked, name-left-out); as L1 says: the capture family's locked rows in goes-in.
+# WRITER ALONE, of claude/br-p2-m (account-m.md): slice/held-copies team-told (new), the third case of cleared-knock ("who joined only after"), and a line in the first of two-members (fay administers too).
 # L2, with the mends of byhand.md
 found/lawyer-file opens
 # H
@@ -36,6 +38,7 @@ slice/held-copies fingerprint
 slice/held-copies sources-told
 slice/held-copies told-later
 slice/held-copies cleared-knock
+slice/held-copies team-told
 slice/held-copies own-file
 slice/held-copies own-detail
 slice/held-copies reason-removed
