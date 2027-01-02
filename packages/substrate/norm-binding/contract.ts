@@ -184,6 +184,7 @@ import type {
   Issuer,
   KindUnregistered,
   KnownThrough,
+  LimitRead,
   Norm,
   NormId,
   NormKind,
@@ -1359,7 +1360,7 @@ export const proposals: Op<
  *  standing overrides of its portions that the call may see, the first recorded first, whether or not one
  *  displaces anything today, whom it binds, and the days through which it was recorded as known in force (the latest day first,
  *  withdrawn ones included, each marked; one whose source the caller may not see, or lies in a text kept from them, is
- *  left out). */
+ *  left out). `limitReads`, absent for none: who read its target's limit, as `limitReadsOf` of `substrate/norms` has it. */
 // canon:zpzwpr — A member may record that a held version is known to be in force through a date
 export type NormRead = {
   readonly norm: Norm;
@@ -1369,6 +1370,7 @@ export type NormRead = {
   readonly overrides: readonly Override[];
   readonly whom: WhomItBinds;
   readonly knownThrough: readonly KnownThrough[];
+  readonly limitReads?: readonly LimitRead[];
 };
 
 /** Takes a norm, and answers it as `NormRead` says, the norm by `substrate/norms`' `withNewerCaptures`. A reading-room

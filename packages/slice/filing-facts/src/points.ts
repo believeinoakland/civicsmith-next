@@ -31,6 +31,7 @@ import { actionSeen, Eyes } from "./sight.ts";
 import { hasUnnamedSource, statedTo } from "./statement.ts";
 import { asJson, must } from "./values.ts";
 import { standardOf } from "./venue.ts";
+import { isByUntoldLimit } from "./worked-out.ts";
 
 type Point = C.AccountPoint;
 
@@ -143,7 +144,7 @@ class Account {
       this.reached.push(who);
       return this.point("uncertain", extent.why.words === null ? who : `${who}: ${extent.why.words}`);
     }
-    if (extent.state === "computed" && isAmountUnfound(extent)) return this.point("consequence", who);
+    if (extent.state === "computed" && isAmountUnfound(this.eyes, extent)) return this.point("consequence", who);
     const each = "each" in measure ? (measure.each.words ?? "") : measure.in === "money" ? measure.currency : "";
     const amount = extent.state === "assessed" ? ends(extent.least, extent.most) : figureIn(extent.value);
     const how = extent.state === "assessed" ? extent.how.words : null;
@@ -189,13 +190,14 @@ const once = (pieces: readonly PieceNamed[]): readonly PieceNamed[] => [
 ];
 const ends = (least: string, most: string): string => (least === most ? least : `${least} to ${most}`);
 type Computed = Extract<ConsequenceShown["extent"], { readonly state: "computed" }>;
-/** Whether an amount wasn't found as entered in the words cited for it, or is worked out or read from one that wasn't: a letter
- *  that gave it would state as a fact what a member entered. */
+/** Whether an amount wasn't found as entered in the words cited for it, or is worked out or read from one that wasn't, or
+ *  worked out by a norm's limit of which that can't be told, whoever read it there: a letter that gave it would state as a
+ *  fact what a member entered. */
 // canon:s9p9w3 — Words or a day that a member enters from a passage are held against its text, and told as the document's own only where they were found there
-function isAmountUnfound({ from }: Pick<Computed, "from">): boolean {
+function isAmountUnfound(eyes: Eyes, { from }: Pick<Computed, "from">): boolean {
   if (from === null) return false;
   return "calculation" in from
-    ? from.countsUnfound === true
+    ? from.countsUnfound === true || isByUntoldLimit(eyes, from.calculation)
     : [from.inText, from.beneath].some((one) => one?.amount === false);
 }
 /** The digits of a figure that was worked out, `null` where the result is none. */

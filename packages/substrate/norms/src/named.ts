@@ -80,6 +80,14 @@ function limitAt(detail: JsonValue, path: C.DetailPath): Limit | null {
   return cites === null ? null : { passage: cites, figure: threshold.figure as unknown as Limit["figure"] };
 }
 
+/** The part of a norm's detail, as held, that is its target, or none; none too once that went with a paper. */
+export const targetHeld = (names: readonly PartHeld[]): PartHeld | undefined =>
+  names.find(({ inText }) => inText !== undefined);
+
+/** The passage cited for the limit of the target that is that part of a norm's detail. */
+export const limitCited = (detail: JsonValue, part: PartHeld): CitedPassage | null =>
+  limitAt(detail, part.at)?.passage ?? null;
+
 /** The limit of the target that a norm's detail has, or `null`. */
 export function limitOf(detail: JsonValue, names: readonly C.DetailPart[]): Limit | null {
   const aim = names.find(({ target }) => target === true);
@@ -227,7 +235,8 @@ export function normDetailSeen(
   const names = namesOf(state, id);
   const hidden = (one: CitedPassage) =>
     !state.seesPassage(ctx, one, at) || (!textReadable && text !== null && within(one, text));
-  const inText = names.find((part) => part.inText !== undefined && !isHidden(state, ctx, part, at, hidden))?.inText;
+  const target = targetHeld(names);
+  const inText = target === undefined || isHidden(state, ctx, target, at, hidden) ? undefined : target.inText;
   return {
     detail: withheld(state, ctx, detail, names, at, hidden),
     ...(inText !== undefined && { targetInText: inText }),

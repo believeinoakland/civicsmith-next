@@ -3545,6 +3545,10 @@ export const REFUSALS = {
     "This rule has no text yet, so nothing can be measured by it.",
     "Name the document that holds its text.",
   ],
+  limit_not_open: [
+    "There is no limit here that waits for a member to confirm it.",
+    "Open the rule again to see how its limit stands.",
+  ],
   through_past_retrieval: [
     "That day is later than the last time its source was captured.",
     "Capture the source again, or choose an earlier day.",

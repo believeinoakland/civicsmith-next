@@ -129,10 +129,25 @@ import {
 } from "./standard-page.ts";
 import { askRelations, kindsOf, linkSaid } from "./standard-parts.ts";
 import { enteringProvision, overridesOn, provisionsWithdrawn, withdrawingSays } from "./standard-provisions.ts";
+import { citedByTarget, targetTold } from "./standard-target.ts";
 import { askEventsOf } from "./timeline-page.ts";
 import { withdrawnBehind } from "./timeline-withdrawn.ts";
 
-const SOURCES: readonly SourceKey[] = ["through", "adopt", "impose", "relate", "declare", "rely", "outside", "portion"];
+const SOURCES: readonly SourceKey[] = [
+  "through",
+  "adopt",
+  "impose",
+  "relate",
+  "declare",
+  "rely",
+  "outside",
+  "portion",
+  "metric",
+  "limit",
+  "definition",
+];
+/** Those looked for in the documents named alone. */
+const WITHIN: readonly SourceKey[] = ["portion", "metric", "limit", "definition"];
 const WHOM: readonly WhomKey[] = [
   ...(["adopt", "impose", "benchmark", "issuer", "proceeding", "rely", "outside", "override"] as const),
 ];
@@ -207,6 +222,7 @@ const askTold = (norm: string) =>
         ],
         documents: [
           ...knownThrough.map(({ source }) => source.document),
+          ...citedByTarget(detail),
           ...(held.state === "text" ? held.text : []).map(({ document }) => document),
           ...(held.state === "cited" && held.citedBy !== null ? [held.citedBy.document] : []),
           ...(held.state === "not_found"
@@ -364,7 +380,9 @@ const naming = (names: Names, id: string, known: (name: string) => View, untold:
 type Told = Named<NormRead>;
 /** What stands at the head of it: what each of its provisions asks, how its text may be read, and what copy it is. */
 // canon:qczjb6 — What members read of a norm
-function atAGlance({ given: { norm, forces }, names }: Told): View {
+function atAGlance(told: Told): View {
+  const { given, names } = told;
+  const { norm, forces } = given;
   const { held, copy, notPublic, detail } = norm;
   const line = (key: string, words: ViewPart, ...beneath: readonly ViewPart[]): View =>
     row({ key, mark: withIcon("standard"), words, beneath: beneath.filter((one) => one !== null) });
@@ -397,6 +415,7 @@ function atAGlance({ given: { norm, forces }, names }: Told): View {
                 link(proceedingAt(proceeding), said("screen.standard.the-case")),
               ),
         ),
+    targetTold(told),
     ...forces
       .filter(({ withdrawn }) => withdrawn === null)
       .map(({ id, path, force, cites, detail: more, placeUndetermined }) => {
@@ -1494,7 +1513,7 @@ export const standard: Screen<Reads, Memory> = {
         SOURCES.flatMap((key) =>
           source[key].words === "" || source[key].chosen !== null
             ? []
-            : [[`source-${key}`, lookForSource(source[key].words, key === "portion" ? within : null)]],
+            : [[`source-${key}`, lookForSource(source[key].words, WITHIN.includes(key) ? within : null)]],
         ),
       ),
       ...Object.fromEntries(

@@ -1,10 +1,12 @@
-// A norm read with its portions, its forces, whom it binds and the days it was recorded as known in force.
+// A norm read with its portions, its forces, whom it binds, the days it was recorded as known in force and who read its
+// target's limit.
 import type { Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import {
   type ArgumentsMalformed,
   forcesOf,
   knownThroughOf,
+  limitReadsOf,
   type NormId,
   type NormUnknown,
   overridesAt,
@@ -22,7 +24,8 @@ type Answer<T, Codes extends string> = Promise<Outcome<T, Codes, OffendingItems>
 
 /** A norm with its portions that stand, and to a member's own call those that were withdrawn beside them, its provisions'
  *  forces (withdrawn ones marked), its standing overrides, whom it binds, and the days through which it was recorded as
- *  known in force. The norm is waited for; the rest is read in the turn that answers. */
+ *  known in force, with the members who read its target's limit. The norm is waited for; the rest is read in the turn
+ *  that answers. */
 // canon:rf0twj — Every read of a norm carries who declared it and when
 // canon:0vn2hx — Every read gives each passage's standing and whether a newer capture of its document holds it
 // canon:qczjb6 — What members read of a norm
@@ -60,6 +63,8 @@ export async function readNormRun(
     );
   const knownThrough = knownThroughOf(norms, ctx, id);
   if (!knownThrough.ok) return knownThrough;
+  const limitReads = limitReadsOf(norms, ctx, id);
+  if (!limitReads.ok) return limitReads;
   return accept({
     norm: norm.value,
     portions: portions.value.filter(({ withdrawn }) => withdrawn === undefined),
@@ -68,5 +73,6 @@ export async function readNormRun(
     overrides: overrides.value.map(({ override }) => override),
     whom: whomOf(state, ctx, id),
     knownThrough: knownThrough.value,
+    ...(limitReads.value.length > 0 && { limitReads: limitReads.value }),
   });
 }

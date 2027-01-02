@@ -73,6 +73,7 @@ import {
   askedOf,
   type ComputeRefusal,
   compute,
+  isLimitOpen,
   passagesOf,
   targetInText,
   targetRemoved,
@@ -956,12 +957,12 @@ export function occurrenceEvidence(state: AnalysisState): OccurrenceEvidence {
       if (row === null || ask.occurrence === null) continue;
       const isWithheld = whole === null;
       const judged = meetsRule(row, ask.rule);
-      // By a figure that its source doesn't have, or a limit that the rule's own words don't, or of which that can't be told,
-      // nobody is told to have met the duty, nor to be overdue beside it. Whoever sees the calculation sees the words cited
-      // for the limit (`thresholdSeen`), so each of them is told alike.
+      // By a figure that its source doesn't have, or a limit that the rule's own words don't, or of which that can't be told
+      // and no member read it there, nobody is told to have met the duty, nor to be overdue beside it. Whoever sees the
+      // calculation sees the words cited for the limit (`thresholdSeen`), so each of them is told alike.
       // canon:s9p9w3 — Words or a day that a member enters from a passage are held against its text, and told as the document's own only where they were found there
       const isUnfound = () =>
-        targetInText(state, ctx, json<Threshold | null>(row.threshold)).targetInText !== undefined ||
+        isLimitOpen(targetInText(state, ctx, json<Threshold | null>(row.threshold))) ||
         countsUnfound(state, ctx, text(row.id));
       const meets = judged !== null && isUnfound() ? null : judged;
       // One by which the rule wasn't met leaves the duty as without it, and a doubt about the rule takes nothing from that.

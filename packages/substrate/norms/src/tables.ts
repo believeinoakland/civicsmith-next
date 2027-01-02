@@ -50,7 +50,7 @@ export const NORM = table(
     .concat({ step: 4, statements: (t) => [sql`ALTER TABLE ${t} ADD COLUMN corrects INTEGER`] }),
 );
 
-/** Every fact's id, its kind (`portion`, `force`, `relation`, `override`, `known_through`) and the norm it is about, so a fact is found by its id alone. */
+/** Every fact's id, its kind (`portion`, `force`, `relation`, `override`, `known_through`, `limit_read`) and the norm it is about, so a fact is found by its id alone. */
 export const FACT = table(
   "fact",
   "exported",
@@ -136,6 +136,19 @@ export const KNOWN = table(
   ["id"],
   created((t) => [
     sql`CREATE TABLE ${t} (id TEXT NOT NULL, norm TEXT NOT NULL, through TEXT NOT NULL, source TEXT NOT NULL, as_kind TEXT NOT NULL, by TEXT NOT NULL, at TEXT NOT NULL, reason TEXT NOT NULL)`,
+    sql`CREATE INDEX ${t}_by_norm ON ${t} (norm)`,
+  ]),
+);
+
+/** Members' readings of a target's limit at the passage cited for it, where it couldn't be told whether that has it. */
+// canon:s9p9w3 — Words or a day that a member enters from a passage are held against its text, and told as the document's own only where they were found there
+export const LIMIT_READ = table(
+  "limit_read",
+  "exported",
+  "append-only",
+  ["id"],
+  created((t) => [
+    sql`CREATE TABLE ${t} (id TEXT NOT NULL, norm TEXT NOT NULL, cites TEXT NOT NULL, by TEXT NOT NULL, at TEXT NOT NULL, reason TEXT NOT NULL)`,
     sql`CREATE INDEX ${t}_by_norm ON ${t} (norm)`,
   ]),
 );
@@ -268,6 +281,7 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   RELATION,
   OVERRIDE,
   KNOWN,
+  LIMIT_READ,
   WITHDRAWAL,
   DETAIL_NAMES,
   PLACE_UNDETERMINED,

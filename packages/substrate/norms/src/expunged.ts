@@ -43,6 +43,7 @@ import {
   EXPUNGED,
   FORCE,
   KNOWN,
+  LIMIT_READ,
   NORM,
   OVERRIDE,
   PLACE_UNDETERMINED,
@@ -161,6 +162,14 @@ const HOLDERS: readonly Holder[] = [
     ordered: false,
   },
   {
+    table: LIMIT_READ,
+    holding: (asked) =>
+      sql`SELECT id AS key, json_extract(cites, '$.document') AS document FROM ${LIMIT_READ} WHERE json_type(cites, '$.extent') IS NOT NULL AND json_extract(cites, '$.document') IN (SELECT value FROM json_each(${asked}))`,
+    row: (key) => sql`SELECT * FROM ${LIMIT_READ} WHERE id = ${key}`,
+    columns: ["cites"],
+    ordered: false,
+  },
+  {
     table: DETAIL_NAMES,
     holding: (asked) =>
       sql`SELECT DISTINCT r.subject AS key, json_extract(t.value, '$.document') AS document FROM ${DETAIL_NAMES} r, json_tree(r.names) t WHERE t.type = 'object' AND json_type(t.value, '$.extent') IS NOT NULL AND json_extract(t.value, '$.document') IN (SELECT value FROM json_each(${asked}))`,
@@ -210,7 +219,7 @@ function heldOf(state: NormsState, tx: Transaction, asked: readonly Went[]): rea
 }
 
 /** The standing facts of each kind that go with a document they cite, though nobody withdrew them, and that bear on when
- *  a norm is in force or on whom it binds. A portion and a force bear on neither. */
+ *  a norm is in force or on whom it binds. A portion, a force and a reading of a limit bear on neither. */
 const GOING: readonly { readonly kind: FactKind; readonly citing: (asked: string) => Statement }[] = [
   {
     kind: "relation",

@@ -183,6 +183,11 @@ const detailTold = (state: NormsState, ctx: CallContext, row: Row) =>
     textReadable(state, ctx, text(row.kind), json(row.detail)),
   );
 
+/** Whether the limit of the norm's target was found in the passage cited for it, as the call is told: `undefined` where
+ *  there is no target, the call isn't told it, or that was never asked. */
+export const limitFound = (state: NormsState, ctx: CallContext, row: Row): boolean | null | undefined =>
+  detailTold(state, ctx, row).targetInText;
+
 /** The detail alone: what every validator is shown of it. */
 export const normDetail = (state: NormsState, ctx: CallContext, row: Row): JsonValue =>
   detailTold(state, ctx, row).detail;

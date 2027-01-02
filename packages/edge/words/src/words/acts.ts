@@ -1378,6 +1378,7 @@ export const ACTS = {
   record_norm_imposition: ["Record that one rule requires another", "It is shown with both."],
   record_norm_reliance: ["Record that this office relied on it", "It is listed with the policy."],
   record_outside_norm: ["Record that this office is outside it", "It is listed with what the office is outside of."],
+  confirm_norm_limit: ["I read this limit on the page", "It counts from now on, as what you read there."],
   record_norm_known_through: ["Say up to which day it was in force", "It is known to be in force up to that day."],
   set_aside_norms_proposal: [
     "Set aside",

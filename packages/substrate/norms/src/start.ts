@@ -21,7 +21,14 @@ import type * as C from "../contract.ts";
 import { normFormed, normNeverRevised, supersededOnce, TAKE_EXPUNGED } from "./checks.ts";
 import * as D from "./declare.ts";
 import { declareNormRun } from "./declare-norm.ts";
-import { factSeen, holdPortionRun, recordForceRun, recordKnownThroughRun, withdrawFactRun } from "./facts.ts";
+import {
+  confirmLimitRun,
+  factSeen,
+  holdPortionRun,
+  recordForceRun,
+  recordKnownThroughRun,
+  withdrawFactRun,
+} from "./facts.ts";
 import { normFileReferences } from "./file-references.ts";
 import { inForceAtRun } from "./inforce.ts";
 import { accept, refuse } from "./outcome.ts";
@@ -90,6 +97,7 @@ export function startNorms(
     provide(D.recordForce, recordForceRun),
     provide(D.relationsOf, relationsOfRun),
     provide(D.recordKnownThrough, recordKnownThroughRun),
+    provide(D.confirmLimit, confirmLimitRun),
     provide(D.inForceAt, inForceAtRun),
     provide(D.withdrawFact, withdrawFactRun),
     provide(D.normsIn, normsInRun),

@@ -3,7 +3,7 @@
 
 import type { DocumentTold, PassageHit, SearchAnswer } from "@civicsmith/slice-find";
 import type { CitedPassage, Entity, EntityKind, Page } from "@civicsmith/substrate-entities";
-import type { Norm } from "@civicsmith/substrate-norms";
+import type { Norm, Target } from "@civicsmith/substrate-norms";
 import { type Apart, apartIn, apartSaid, type Found } from "@civicsmith/ui-apart";
 import {
   type Ask,
@@ -277,8 +277,30 @@ export const chooseSource = (given: {
 
 // ---- a law, a standard, a policy or a decision ----
 
-/** A rule chosen; `keepsText` is whether it holds a text kept inside the team. */
-export type Law = Pick<Norm, "id" | "citation" | "kind"> & { readonly keepsText: boolean };
+/** A rule chosen; `keepsText` is whether it holds a text kept inside the team, `target` what it sets, where it does, and
+ *  `holdsMore` whether it says something that the form of a rule has no field for (`MORE`). */
+export type Law = Pick<Norm, "id" | "citation" | "kind"> & {
+  readonly keepsText: boolean;
+  readonly target?: Target;
+  readonly holdsMore?: true;
+};
+/** What of a rule's detail no form takes: of a policy, what gives it force and who owns it; of a standard, when its edition
+ *  was dated; and of a decision, where it is reported and what it approves. */
+const MORE: readonly string[] = ["forceSource", "owner", "editionDate", "reporters", "approves"];
+/** Whether a rule says any of that, or what no form takes of any rule: what made this version, what its copy says of itself
+ *  or how current it is, and an event by which it came into force or ended. */
+const holdsMore = ({ detail, basis, copy, period }: Norm): boolean =>
+  basis !== null ||
+  copy.currentThrough !== null ||
+  copy.saysOfItself.length > 0 ||
+  [period.start, period.end].some((bound) => "event" in bound) ||
+  (typeof detail === "object" &&
+    detail !== null &&
+    Object.entries(detail).some(
+      ([name, is]) => MORE.includes(name) && is !== null && !(Array.isArray(is) && is.length === 0),
+    ));
+const targetOf = ({ detail }: Norm): Target | null =>
+  typeof detail === "object" && detail !== null && "target" in detail ? (detail.target as Target | null) : null;
 export const lookForLaw = (words: string): Ask<Page<Norm>> =>
   look(OPS.normsIn, { kind: null, instrument: null, path: null, citation: words, at: null, after: null, limit: LAWS });
 const LAWS = 50;
@@ -312,7 +334,11 @@ export const chooseLaw = (given: {
         .filter(({ id, kind }) => id !== given.but && (given.kinds === null || given.kinds.includes(kind)))
         .map((is) => ({
           value: is.id,
-          is: { id: is.id, citation: is.citation, kind: is.kind, keepsText: keepsText(is) },
+          is: {
+            ...{ id: is.id, citation: is.citation, kind: is.kind, keepsText: keepsText(is) },
+            ...(targetOf(is) !== null && { target: targetOf(is) as Target }),
+            ...(holdsMore(is) && { holdsMore: true as const }),
+          },
           words: called(is.citation),
         })),
     none: ({ next }) => note(next === null ? "screen.standard.law-none" : "screen.standard.law-none-cut"),

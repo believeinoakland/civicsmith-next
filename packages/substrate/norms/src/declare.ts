@@ -270,6 +270,9 @@ export const recordKnownThrough: typeof C.recordKnownThrough = authoredOp(
   parseRecordKnownThrough,
 );
 
+export const parseConfirmLimit = parser<Args<typeof C.confirmLimit>>({ norm: "text", reason: "text" });
+export const confirmLimit: typeof C.confirmLimit = authoredOp("confirm_norm_limit", parseConfirmLimit);
+
 export const parseInForceAt = parser<Args<typeof C.inForceAt>>({
   norm: "text?",
   instrument: "text?",
