@@ -58,6 +58,7 @@ import type * as Find from "@civicsmith/slice-find";
 import type * as FollowReadings from "@civicsmith/slice-follow-readings";
 import type * as Following from "@civicsmith/slice-following";
 import type * as Guides from "@civicsmith/slice-guides";
+import type * as HeldCopies from "@civicsmith/slice-held-copies";
 import type * as Import from "@civicsmith/slice-import";
 import type * as ImportArrivals from "@civicsmith/slice-import-arrivals";
 import type * as ImportKeeping from "@civicsmith/slice-import-keeping";
@@ -121,6 +122,7 @@ import type * as Time from "@civicsmith/substrate-time";
 import type * as Traverse from "@civicsmith/substrate-traverse";
 import type * as Feed from "@civicsmith/ui-feed";
 import type { Codes, OwnRefusals, RefusalPair, RefusedBy } from "../bind.ts";
+import { LOCKED_COPIES_REFUSALS } from "./locked-copies.ts";
 import {
   DOCKET_DAY_MALFORMED,
   DOCKET_ENTRY_UNKNOWN,
@@ -193,6 +195,7 @@ type OfOps =
   | RefusedBy<typeof ImportKeeping>
   | RefusedBy<typeof ImportLens>
   | RefusedBy<typeof Inquiry>
+  | RefusedBy<typeof HeldCopies>
   | RefusedBy<typeof LitigationHolds>
   | RefusedBy<typeof Looks>
   | RefusedBy<typeof Network>
@@ -262,6 +265,10 @@ type OfOthers = Codes<
   | FileSafety.WarningsUnconfirmed
   | FileSafety.ScanPending
   | FileSafety.NotMade
+  // As a lawyer's file is asked of the door that gives files out.
+  | HeldCopies.NotYoursToDownload
+  | HeldCopies.TakingNotOpen
+  | HeldCopies.FilePartUnknown
   | PublicRead.NothingPublished
   | PublicRead.AddressUnknown
   | PublicRead.ProgramUnavailable
@@ -4300,6 +4307,7 @@ export const REFUSALS = {
   ],
   ...OUTSIDE_REFUSALS,
   ...STAYING_REFUSALS,
+  ...LOCKED_COPIES_REFUSALS,
 } satisfies Readonly<Record<OfOps | OfTheDoor | OfOthers, RefusalPair>>;
 
 /** A text about a norm, refused by the norms' core, by a package that passes the core's refusal on, or by such a package

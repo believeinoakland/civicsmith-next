@@ -503,6 +503,9 @@
     },
     {
       "path": "../../ui/feed"
+    },
+    {
+      "path": "../../slice/held-copies"
     }
   ]
 }

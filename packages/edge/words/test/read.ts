@@ -591,7 +591,7 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
   focus_refused: ["substrate/datasets", "substrate/obligations"],
   gate_malformed: ["substrate/interest-checks", "substrate/money-sums", "substrate/patterns"],
   handed_by_member: ["intake/sources", "slice/norm-answers"],
-  hold_released: ["intake/file-safety", "slice/litigation-holds"],
+  hold_released: ["intake/file-safety", "slice/held-copies", "slice/litigation-holds"],
   hypotheses_unreadable: [
     "substrate/datasets",
     "substrate/money",
@@ -648,6 +648,7 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
     "kernel/members",
     "slice/bias",
     "slice/export",
+    "slice/held-copies",
     "slice/network",
     "slice/public-read",
     "substrate/money-sums",
@@ -665,6 +666,7 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
   nothing_to_expunge: ["slice/following", "slice/guides", "slice/looks", "slice/standing-acts"],
   other_project: ["slice/following", "slice/sweeps"],
   out_of_reach: ["substrate/analysis-proposals", "substrate/office-acts"],
+  part_lock_malformed: ["intake/source-parts", "slice/held-copies"],
   part_unknown: ["substrate/time"],
   passage_outside_document: ["substrate/contracts", "substrate/money", "substrate/norms", "substrate/organisations"],
   passage_unknown: [
@@ -778,6 +780,7 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
     "slice/case-drafts",
     "slice/contradiction",
     "slice/guides",
+    "slice/held-copies",
     "slice/looks",
     "slice/project-stances",
     "slice/steps",

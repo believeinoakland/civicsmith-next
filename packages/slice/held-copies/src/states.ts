@@ -1,0 +1,124 @@
+// How a taking stands: one table, read off its rows at every look.
+//
+// | It reads | Its acts | What else has to be so | Moved on by |
+// |---|---|---|---|
+// | `asked` | `asked` | under 14 days since | `agreed`; `stopped`; time |
+// | `agreed` | and `agreed` | under 24 hours since that; its lock is held | `stopped`; time |
+// | `open` | and `agreed` | from 24 hours on, for 7 days; its lock is held | `stopped`; time |
+// | `suspended` | as one of the three above | who asked is no active member or doesn't see the hold (`Facts`), or who agreed is no active administrator | `stopped`; time; either of them being so again |
+// | `stopped` | `stopped` among them | nothing | nothing |
+// | `over` | any other | | |
+//
+// The first four are besides the newest of their hold, which isn't released. `downloaded` changes nothing.
+import { type Instant, instantAt, type Sha256Hex } from "@civicsmith/kernel-grammar";
+import { type Actor, type Row, sql } from "@civicsmith/kernel-store";
+import type * as C from "../contract.ts";
+import type { State } from "./state.ts";
+import { DEED, FINGERPRINT, LOCK, REASON, TAKING } from "./tables.ts";
+import { textOf } from "./values.ts";
+
+const HOUR = 60 * 60 * 1000;
+const DAY = 24 * HOUR;
+/** How long an asking waits for an administrator. */
+const ASKED_FOR = 14 * DAY;
+/** How long lies between the agreement and the first download, for whoever is told to look and to stop it. */
+// canon:yeq2a5 — `slice/held-copies`: a litigation hold's locked copies, taken out for a lawyer
+const WAITS = 24 * HOUR;
+const OPEN_FOR = 7 * DAY;
+
+/** What a member did with a taking. */
+export type Did = "asked" | "agreed" | "downloaded" | "stopped";
+export type Deed = C.DoneBy & { readonly act: string; readonly did: Did };
+/** A taking as its rows have it, whoever asks. */
+export type Held = {
+  readonly taking: C.TakingId;
+  /** Its place among all, in the order asked for. */
+  readonly n: number;
+  readonly hold: string;
+  readonly placedBy: Actor;
+  readonly placedAt: Instant;
+  readonly reason: string | null;
+  readonly lock: string | null;
+  readonly deeds: readonly Deed[];
+  readonly downloads: readonly C.Download[];
+  readonly asked: C.DoneBy;
+  readonly agreed: (C.DoneBy & { readonly from: Instant }) | null;
+  readonly stopped: C.DoneBy | null;
+  /** Whether another was asked for of the same hold since. */
+  readonly isNewest: boolean;
+};
+
+const doneOf = (row: Row): C.DoneBy => ({ by: String(row.by_actor) as Actor, at: String(row.at) as Instant });
+/** Takings, the newest first: every one, one by its id, or those of one hold. */
+export function takingsHeld(state: State, { taking, hold }: { taking?: string; hold?: string } = {}): readonly Held[] {
+  const rows = state.rows(
+    sql`SELECT t.*, t.write_order AS n, r.words, l.lock AS its_lock, (SELECT max(o.write_order) FROM ${TAKING} o WHERE o.hold = t.hold) AS newest FROM ${TAKING} t LEFT JOIN ${REASON} r ON r.taking = t.taking LEFT JOIN ${LOCK} l ON l.taking = t.taking WHERE (${taking ?? null} IS NULL OR t.taking = ${taking ?? null}) AND (${hold ?? null} IS NULL OR t.hold = ${hold ?? null}) ORDER BY t.write_order DESC`,
+  );
+  return rows.map((row) => {
+    const deeds = state.rows(
+      sql`SELECT d.*, f.digest FROM ${DEED} d LEFT JOIN ${FINGERPRINT} f ON f.download = d.act WHERE d.taking = ${String(row.taking)} ORDER BY d.write_order`,
+    );
+    const one = (did: Did) => deeds.find((deed) => deed.did === did);
+    const [asked, agreed, stopped] = [one("asked"), one("agreed"), one("stopped")];
+    if (asked === undefined) throw new TypeError("held-copies: a taking that nobody asked for");
+    return {
+      taking: String(row.taking) as C.TakingId,
+      n: Number(row.n),
+      hold: String(row.hold),
+      placedBy: String(row.placed_by) as Actor,
+      placedAt: String(row.placed_at) as Instant,
+      reason: textOf(row.words),
+      lock: textOf(row.its_lock),
+      deeds: deeds.map((deed) => ({ ...doneOf(deed), act: String(deed.act), did: String(deed.did) as Did })),
+      downloads: deeds
+        .filter(({ did }) => did === "downloaded")
+        .map((one) => ({
+          ...doneOf(one),
+          part: Number(one.part),
+          fingerprint: textOf(one.digest) as Sha256Hex | null,
+        })),
+      asked: doneOf(asked),
+      agreed: agreed === undefined ? null : { ...doneOf(agreed), from: String(agreed.from_at) as Instant },
+      stopped: stopped === undefined ? null : doneOf(stopped),
+      isNewest: Number(row.n) === Number(row.newest),
+    };
+  });
+}
+
+/** What of a taking lies outside its rows: whether who asked sees the hold, and whether, as they see it, it was released. */
+export type Facts = { readonly askerSeesIt: boolean; readonly isReleased: boolean };
+
+const later = (at: Instant, by: number): number => Date.parse(at) + by;
+/** How a taking stands now, and when that ends by itself, `null` for what has ended. */
+export function standsNow(
+  state: State,
+  held: Held,
+  { askerSeesIt, isReleased }: Facts,
+): { readonly stands: C.TakingStands; readonly until: Instant | null } {
+  const { asked, agreed, stopped } = held;
+  const { given } = state;
+  const OVER = { stands: "over", until: null } as const;
+  if (stopped !== null) return { stands: "stopped", until: null };
+  if (!held.isNewest || isReleased || (agreed !== null && held.lock === null)) return OVER;
+  const now = given.clock.now();
+  const while_ = (stands: C.TakingStands, until: number) =>
+    now < until ? { stands, until: instantAt(until, "millisecond") } : null;
+  const opens = agreed === null ? null : later(agreed.at, WAITS);
+  const on =
+    opens === null
+      ? while_("asked", later(asked.at, ASKED_FOR))
+      : (while_("agreed", opens) ?? while_("open", opens + OPEN_FOR));
+  if (on === null) return OVER;
+  // canon:y830vm — An administrator's powers beyond membership, and nothing else
+  const areBoth =
+    askerSeesIt &&
+    given.activeMember(asked.by) &&
+    (agreed === null || given.custody().administrators.includes(agreed.by));
+  return areBoth ? on : { stands: "suspended", until: null };
+}
+/** Whether a taking goes on now. */
+export const goesOn = (stands: C.TakingStands): boolean =>
+  stands === "asked" || stands === "agreed" || stands === "open";
+/** Whether it can be stopped: one that is suspended too, since its time runs on meanwhile, and it might else be open at the
+ *  very instant at which the one that it lacked is back. */
+export const mayStop = (stands: C.TakingStands): boolean => goesOn(stands) || stands === "suspended";

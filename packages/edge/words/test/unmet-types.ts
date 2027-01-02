@@ -1417,6 +1417,11 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     starting: ["ImportSlotFilled"],
     between_packages: ["ActAbove", "ImportChange", "OutcomeOfAccepted"],
   },
+  "slice/held-copies": {
+    starting: ["RegistrationRefused"],
+    between_packages: ["DownloadUnknown", "FingerprintKept", "FingerprintMalformed"],
+    shape: ["HeldAbout", "HeldCopy", "HeldFileBytes", "HeldLeft"],
+  },
   "slice/import-arrivals": {
     names: ["ImportConsumer"],
   },
