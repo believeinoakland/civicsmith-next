@@ -377,7 +377,8 @@ export const registerRowPlaces: (contents: Contents, places: RowPlaces) => Outco
 
 /** Who first had a piece made: a member or the assistant, whether by marking the place or by citing it, which are not
  *  told apart; or this program, which makes the whole of an observation and nothing else. Nothing more is told of it
- *  anywhere: not the member's name, not when, not for what, nor that a citation needed it. */
+ *  anywhere but in an export, of a proposal still (`CONTENT_PACKAGE`): not the member's name, not when, not for what, nor
+ *  that a citation needed it. */
 // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
 // canon:2x4bv8 — Why the evidence is shared and the thinking is not
 // canon:jgrw4q — Content is team-wide; a project holds the content that bears on its objective by reference
@@ -594,7 +595,7 @@ export const markCitable: Op<
 /** Takes the same from the assistant, on its own, and marks the place as `markCitable` does. A quote is required where
  *  the place has text, and is held to the document's words. A piece it is the first to have made is labeled the
  *  assistant's for good, whoever cites it later, and is a proposal: nothing rests on it until a member's leg cites it,
- *  and until a member marks, cites or attests it, it is listed and found as `contentOfDocument` says. A member who marks
+ *  and until a member marks, cites or attests its place, it is listed and found as `contentOfDocument` says. A member who marks
  *  the same place unaware of it is given that piece, labeled so.
  *  A place in a text kept inside the team, or whose words are of a wider place that is, is refused as `not_a_session`,
  *  since whether some words stand there would tell what does: a member marks it. Admitted to the assistant alone. */
