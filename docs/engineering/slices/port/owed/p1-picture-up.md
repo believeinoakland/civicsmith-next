@@ -3,7 +3,7 @@
 ## Must act
 
 - `slice/action` `isCuredApart` -> none: it is wider, as its comment says; `slice/filing-facts` passes it on.
-- `slice/breach-effects` * -> none: `act_gone` is new, and `later` of `CureLinked`; `slice/success-records`, `slice/plans`, `ui/matter` and `edge/words` take them here, and `slice/escalation` reads a cure that stands no more by either as it did.
+- `slice/breach-effects` * -> none: `act_gone`, `eventWithdrawnAt` and `later` of `CureLinked` are new; `slice/success-records`, `slice/plans`, `ui/matter` and `edge/words` take them here, and `slice/escalation` reads a cure that stands no more by either as it did.
 - `slice/case-check-forms` `CaseNotice` -> none: `office_alike` is new; `slice/case-checks` gives it, and `ui/case` and `edge/words` show it here.
 - `slice/case-checks` * -> none: `OutcomeStands` and `outcome_borne_out` are new; `slice/success-records` gives the first, and `slice/docket-signing`, `ui/case` and `ui/projects` take the second here.
 - `slice/case-document` `CarriedSide` -> none: `beneathNotInText` may be left out; `slice/case-checks` gives it, and `ui/published` and `ui/case` say it here.
