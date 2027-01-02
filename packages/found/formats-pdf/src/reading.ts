@@ -24,6 +24,7 @@ import { getBound, RANGE_LINKS_MAX } from "./bounds.ts";
 import { loadPdf, loadPdfYielding, type PdfDoc, pdfVersion, tickOf } from "./document.ts";
 import { FontCache } from "./fonts.ts";
 import { ImageList, type ImagesListed, type MarkablePage, markImages } from "./images.ts";
+import { laidWords } from "./laid.ts";
 import {
   type AttachedFile,
   anchored,
@@ -209,7 +210,13 @@ async function wholeReading(b: Uint8Array): Promise<PdfReading | TooLargeToRead>
     };
   }
 
-  const raw = await readLinks(doc);
+  // While what the links were looked for in is at hand. Where that alone spent its bound, nothing more is read for it.
+  const laying = doc.within();
+  const laid = new Map<number, Marker>();
+  const raw = await readLinks(doc, async (page, part) => {
+    const mark = await laidWords(part.objs.isSpent ? part : laying, page, null);
+    if (mark !== null) laid.set(page, mark);
+  });
   const counts = { anchor: 0, intra: 0, deferred: 0, refused: 0, undetermined: 0 } satisfies Record<
     keyof LinkCounts,
     number
@@ -231,9 +238,9 @@ async function wholeReading(b: Uint8Array): Promise<PdfReading | TooLargeToRead>
   const pages: MarkablePage[] = text.pages.map((p) => ({
     page: p.page,
     text: p.text,
-    undetermined: [...p.undetermined],
+    undetermined: [...p.undetermined, ...(laid.has(p.page) ? [laid.get(p.page)!] : [])],
   }));
-  let undetermined = text.undetermined;
+  let undetermined = laid.size > 0 ? restated(pages, text.undetermined) : text.undetermined;
   const boxing = doc.within();
   if (markImages(boxing, pages, listed)) undetermined = restated(pages, undetermined);
   const metadata = readMetadata(boxing);
@@ -350,6 +357,8 @@ async function readRange(state: OpenState, range: PageRange, sl: Slicer | null):
         if (isShort) noteLinksUnread(doc);
         if (made > 0)
           for (const l of await pageLinks(linked, idx, linking)) mine.push(await anchored(linked, l, res.placed, sl));
+        const laid = await laidWords(linked, idx, sl);
+        if (laid !== null) res = { ...res, undetermined: [...res.undetermined, laid] };
       }
       // So does one at which the bound on the work of this range is spent.
       const isSpent = showing.objs.isSpent || linked.objs.isSpent;

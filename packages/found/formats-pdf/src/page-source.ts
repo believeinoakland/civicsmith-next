@@ -12,7 +12,15 @@ import type {
   PdfStream,
   Producer,
 } from "../contract.ts";
-import { getBound, INDEX_RUNS_MAX, INFO_STRING_MAX, REF_HOPS_MAX, WEIGHT_MOST, XREF_CHAIN_MAX } from "./bounds.ts";
+import {
+  ANNOTATIONS_MAX,
+  getBound,
+  INDEX_RUNS_MAX,
+  INFO_STRING_MAX,
+  REF_HOPS_MAX,
+  WEIGHT_MOST,
+  XREF_CHAIN_MAX,
+} from "./bounds.ts";
 import { binaryString, bytesOfBinary, numbersIn } from "./bytes.ts";
 import { pdfVersion } from "./document.ts";
 import { isFlate, undoAscii, unpredict } from "./filters.ts";
@@ -488,6 +496,27 @@ async function pageTreeOf(x: RangeXref): Promise<{ readonly top: PdfDictMap; rea
   return { top: top.map, total };
 }
 
+/** Whether anything but links is laid over a page, or may be: what can't be read, or stands past as many as are looked at. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+async function isLaidOn(x: RangeXref, named: Obj | undefined): Promise<boolean> {
+  try {
+    const annots = await x.deref(named);
+    if (!isArr(annots)) return annots !== null || (isRef(named) && (await x.get(named.n)) === undefined);
+    if (annots.items.length > ANNOTATIONS_MAX) return true;
+    for (const one of annots.items) {
+      const found = await x.deref(one);
+      // An object that is there and is `null` says that nothing stands there.
+      if (found === null && isRef(one) && (await x.get(one.n)) !== undefined) continue;
+      const subtype = nameIn(await x.deref(mapOf(found)?.Subtype));
+      if (subtype !== "Link" && subtype !== "Popup") return true;
+    }
+    return false;
+  } catch (e) {
+    if (e instanceof PageFallback && e.why !== "range-unreadable") return true;
+    throw e;
+  }
+}
+
 /** Who made the document's text layer, as `readProducer` classifies it of an opened document: by the newest `/Info` that
  *  is a dictionary. One that the chain does not lead to is unreadable, and no older one is taken for it, since a reader
  *  that scans the file may find it. It costs no page; only a source that gives nothing does. */
@@ -602,10 +631,6 @@ async function pageOf(
   for (const k in page) if (!PAGE_DROPPED_KEYS.has(k)) pageMap[k] = page[k]!;
   for (const k of PAGE_INHERITED_KEYS)
     if (pageMap[k] === undefined && inherited[k] !== undefined) pageMap[k] = inherited[k]!;
-  // That something may be laid over the page is told to whoever reads where its words stand, and not what.
-  const { Annots: laid } = page;
-  if (withoutPictures && laid != null && !(isArr(laid) && laid.items.length === 0))
-    pageMap.Annots = { t: "arr", items: [null] };
   // Neither keeps a page from being read for its text: a reader supplies a box, and a page with nothing on it is blank.
   need(withoutPictures || pageMap.MediaBox !== undefined, "no-media-box");
   need(withoutPictures || pageMap.Contents !== undefined || pageMap.Resources !== undefined, "page-without-content");
@@ -627,6 +652,11 @@ async function pageOf(
     values.set(n, v);
     for (const m of refsIn(v, [])) queue.push(m);
   }
+
+  const producer = await producerOf(x);
+  // That something may be laid over the page is told to whoever reads what is on it, and not what. It is looked for last,
+  // so that what it costs is taken from nothing the page needs.
+  if (withoutPictures && (await isLaidOn(x, page.Annots))) pageMap.Annots = { t: "arr", items: [null] };
 
   // The file is laid out first, each stream by its length alone, and then made once at its size.
   const parts: { readonly at: number; readonly body: Uint8Array | { readonly st: PdfStream; readonly len: number } }[] =
@@ -674,7 +704,7 @@ async function pageOf(
     if (body instanceof Uint8Array) bytes.set(body, at);
     else await x.rawInto(bytes, at, body.st, body.len);
   }
-  return { ok: true, pages: total, bytes, producer: await producerOf(x) };
+  return { ok: true, pages: total, bytes, producer };
 }
 
 export async function pageSource(

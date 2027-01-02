@@ -30,6 +30,23 @@ export const isFilePass = (body: Uint8Array): boolean => new TextDecoder().decod
 export const SOME_PASSED = "some passed";
 export const isMark = (body: Uint8Array): boolean => new TextDecoder().decode(body) === SOME_PASSED;
 
+/** Whether it is what is kept of anything. */
+export const isAnyPass = (body: Uint8Array): boolean => isSuitePass(body) || isFilePass(body) || isMark(body);
+
+/** A refusal that passes by itself: the place was asked too often, or is out of order for a while. */
+export class Busy extends Error {
+  readonly isTooOften: boolean;
+  /** How long it asks to be left alone, or null where it doesn't say. */
+  readonly forMs: number | null;
+  constructor({ status, headers }: Response) {
+    super(`it answered ${status}`);
+    this.isTooOften = status === 429;
+    // Cloudflare's API gives whole seconds, up to the five minutes for which it refuses everything.
+    const seconds = headers.get("retry-after") ?? "";
+    this.forMs = /^\d+$/.test(seconds) ? Number(seconds) * 1000 : null;
+  }
+}
+
 /** A place where passes are kept. Each act rejects where the place can't be reached or refuses. */
 export interface Store {
   readonly name: string;
@@ -74,19 +91,23 @@ export function machineStore(folder: string): Store {
 }
 
 /** Requests one object at a time under `address(hash)`, with the headers of the moment. `overwrites` says that the
- *  other side would put a second pass in place of the first, which must then be looked for before one is sent. */
+ *  other side would put a second pass in place of the first, which must then be looked for before one is sent. With
+ *  `saysBusy` a refusal that passes by itself is told from the rest. */
 function storeAt(
   name: string,
   address: (hash: string) => string,
   headers: () => Promise<Record<string, string>>,
-  overwrites: boolean,
+  { overwrites, saysBusy }: { readonly overwrites: boolean; readonly saysBusy: boolean },
   send: typeof fetch,
 ): Store {
-  const refused = (answer: Response): Error => new Error(`it answered ${answer.status}`);
+  const refused = (answer: Response): Error =>
+    saysBusy && (answer.status === 429 || answer.status >= 500)
+      ? new Busy(answer)
+      : new Error(`it answered ${answer.status}`);
   // Something on the way, such as a proxy, may answer 200 with a page of its own.
   const passIn = async (answer: Response): Promise<Uint8Array<ArrayBuffer>> => {
     const body = new Uint8Array(await answer.arrayBuffer());
-    if (isSuitePass(body) || isFilePass(body) || isMark(body)) return body;
+    if (isAnyPass(body)) return body;
     throw new Error("it answered with what is no pass");
   };
   // A connection that stood idle while a suite ran may be closed at the other end as it is used again. Asking or keeping
@@ -156,7 +177,13 @@ export function storeOf(
     if (!url || !bearer) return null;
     const token = identity(url, bearer, send, now);
     const headers = async () => ({ authorization: `Bearer ${await token()}` });
-    return storeAt("the Worker", (hash) => `${WORKER}/v8/artifacts/${hash}`, headers, false, send);
+    return storeAt(
+      "the Worker",
+      (hash) => `${WORKER}/v8/artifacts/${hash}`,
+      headers,
+      { overwrites: false, saysBusy: false },
+      send,
+    );
   }
   if (!env.CLOUDFLARE_ACCOUNT_ID) return null;
   const objects = `https://api.cloudflare.com/client/v4/accounts/${env.CLOUDFLARE_ACCOUNT_ID}/r2/buckets/${BUCKET}/objects`;
@@ -165,7 +192,7 @@ export function storeOf(
     (hash) => `${objects}/${keyOf(hash)}`,
     async () => ({}),
     // Cloudflare's API pays no heed to `if-none-match`.
-    true,
+    { overwrites: true, saysBusy: true },
     send,
   );
 }

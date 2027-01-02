@@ -80,18 +80,19 @@ test("nothing is told of a picture that may be hidden or covered", async () => {
     (await placed(pages))?.map(({ page }) => page),
     [0, 1, 2, 3],
   );
-  // Cut out of its file, a page doesn't tell which annotation it had.
+  // Cut out of its file, a page with more on it than links doesn't tell what that was.
   const page = `/Type /Page /Parent 2 0 R /MediaBox [0 0 600 800] /Resources << ${PICTURE} >> /Contents 5 0 R`;
   const bytes = indexed({
     1: "<< /Type /Catalog /Pages 2 0 R >>",
-    2: "<< /Type /Pages /Kids [3 0 R 4 0 R] /Count 2 >>",
+    2: "<< /Type /Pages /Kids [3 0 R 4 0 R 6 0 R] /Count 3 >>",
     3: `<< ${page} >>`,
     4: `<< ${page} /Annots [<< /Type /Annot /Subtype /Link /Rect [0 0 9 9] >>] >>`,
     5: { data: WHOLE },
+    6: `<< ${page} /Annots [<< /Type /Annot /Subtype /Stamp /Rect [0 0 9 9] >>] >>`,
     ...objs,
   });
   const source = { size: bytes.length, readRange: async (at: number, length: number) => bytes.slice(at, at + length) };
-  for (const [at, told] of [1, undefined].entries()) {
+  for (const [at, told] of [1, 1, undefined].entries()) {
     const cut = await pageSource(source, at, { withoutPictures: true });
     assert.ok(cut.ok);
     assert.equal((await placedIn(cut.bytes))?.length, told);

@@ -47,3 +47,6 @@ export const INFO_STRING_MAX = getBound("info_string");
 export const IMAGES_MAX = getBound("image_placements");
 /** How many links a range gathers before the page that would pass it: a link is held as an answer too, and is as large. */
 export const RANGE_LINKS_MAX = getBound("range_links");
+/** As many annotations of a page are looked at for what may lie over its picture, or to cut it out of its file; of a page
+ *  with more that isn't known. */
+export const ANNOTATIONS_MAX = 200;

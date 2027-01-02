@@ -14,7 +14,9 @@ Every package is built by the workflow (`units.js`); the [README](README.md) say
 10. **A fault mended is looked for in its like:** the same mistake in the package's other acts and sections, before the mend is done.
 11. **A contract change made during the build, and anything added to a built package, is read against the whole contract before it is coded,** and what is added is checked (496).
 
-**Tests:** a test or check runs only if something it rests on has changed since it last passed. One test file or check program is run by `pnpm once <file> [arguments]`, and a finished package by `pnpm check <folder>`, once, after its last change; both look in the record of passes first ([`tools/build-cache`](../../../../tools/build-cache/README.md)). Nothing is run by hand past it (`node --test`, `turbo`), nor "to be sure" after a join or before a handoff.
+**Order** (1442): the notices that change a lower contract are settled before a job on a package above it begins, and within a job the lowest contract is changed first.
+
+**Tests:** a test or check runs only if something it rests on has changed since it last passed; a changed contract runs only the tests that it concerns, never every test of a package that uses it (1442). One test file or check program is run by `pnpm once <file> [arguments]`, and a finished package by `pnpm check <folder>`, once, after its last change; both look in the record of passes first ([`tools/build-cache`](../../../../tools/build-cache/README.md)). Nothing is run by hand past it (`node --test`, `turbo`), nor "to be sure" after a join or before a handoff.
 
 **Lists in other packages that a change must bring up to date.** Their tests go through every package, so each runs by `pnpm once`, before `ci`, where the change touches what it lists:
 

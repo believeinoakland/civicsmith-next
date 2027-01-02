@@ -12,8 +12,8 @@ import type {
   ReadingState,
 } from "../../contract.ts";
 import { composeChain } from "../rules/chain.ts";
-import { givesOwnText, picturePages, picturesUnlisted } from "../rules/tiers.ts";
-import { isUndecoded, layerPartsOf, placed } from "./account.ts";
+import { givesOwnText, isUndecoded, picturePages, picturesUnlisted } from "../rules/tiers.ts";
+import { layerPartsOf, placed } from "./account.ts";
 import { inAskOrder, openPicture, pictureMark, roomFor } from "./pictures.ts";
 import { digestIn, noFacts } from "./settle.ts";
 import {

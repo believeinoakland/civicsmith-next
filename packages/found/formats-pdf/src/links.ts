@@ -439,8 +439,12 @@ export async function fileLinks(
 }
 
 /** Every link of the document: each page's, then the files attached to the whole, then any other file in it; none of an
- *  encrypted one. It notes where some may be missing. */
-export async function readLinks(whole: PdfDoc): Promise<RawLink[]> {
+ *  encrypted one. It notes where some may be missing. `onPage` is told of each page once its annotations were gone
+ *  through, with the part of the reading that did. */
+export async function readLinks(
+  whole: PdfDoc,
+  onPage: (page: number, part: PdfDoc) => Promise<void>,
+): Promise<RawLink[]> {
   const doc = whole.within();
   const using = linkReading(doc, null);
   const links: RawLink[] = [];
@@ -450,6 +454,7 @@ export async function readLinks(whole: PdfDoc): Promise<RawLink[]> {
     const { linked, isShort } = await linkCount(doc, pageIdx, null);
     if (isShort) noteLinksUnread(doc);
     if (linked > 0) for (const l of await pageLinks(doc, pageIdx, using)) links.push(l);
+    await onPage(pageIdx, doc);
   }
   const within = whole.within();
   const files = await attachedFiles(within, null);
