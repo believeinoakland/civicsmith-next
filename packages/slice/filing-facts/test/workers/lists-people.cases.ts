@@ -6,8 +6,8 @@ import { markPhoto } from "@civicsmith/slice-renditions";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { bring, capture } from "@civicsmith/world/intake-capture";
 import { DRAFTS_FORGETTERS } from "@civicsmith/world-drafts";
-import { listsPeople, sightOnNone } from "../../contract.ts";
-import { factsOf, headingsOf, world } from "./world.ts";
+import { columnRead, listsPeople, sightOnNone } from "../../contract.ts";
+import { column, columnsOf, factsOf, world } from "./world.ts";
 
 /** A picture of one point. */
 const PHOTO = Uint8Array.from(
@@ -21,22 +21,38 @@ export const Cases = casesObject({
   "a document is a list of people by a heading of a table that the call sees, or by a member's word of a photo, unless it was public":
     async (state, env) => {
       const w = world(state, env, { forgetters: DRAFTS_FORGETTERS });
-      const lists = async (document: Id<string>, who = "ann") =>
-        listsPeople(sightOnNone(factsOf(w), await w.as(who)), document);
+      const lists = async (document: Id<string>, who = "ann") => {
+        const told = listsPeople(sightOnNone(factsOf(w), await w.as(who)), document);
+        return told ? [told.marked, ...told.columns.map(({ heading }) => heading)] : told;
+      };
       const { document } = await bring(w, "Case,Race\r\n1,Black\r\n");
       assert.equal(await lists(document), null, "nobody declared a table");
-      headingsOf(w).of = () => ["Case no.", "Outcome"];
+      columnsOf(w).of = () => [column("Case no."), column("Outcome")];
       assert.equal(await lists(document), null);
       // A table that only ann sees, as one of her hidden project.
-      headingsOf(w).of = ({ caller }) => (caller === "ann" ? ["Case no.", "Race"] : []);
-      assert.deepEqual([await lists(document), await lists(document, "bo")], [true, null]);
+      columnsOf(w).of = ({ caller }) => (caller === "ann" ? [column("Case no."), column("Race")] : []);
+      assert.deepEqual([await lists(document), await lists(document, "bo")], [[false, "Race"], null]);
       const open = await capture(w, "https://port.example.gov/asked", "Case,Race\r\n1,White\r\n");
       assert.equal(await lists(open.document), false);
 
-      headingsOf(w).of = () => [];
+      columnsOf(w).of = () => [];
       const photo = await bring(w, PHOTO, { name: "sheet.png", mediaType: "image/png" });
       assert.equal(await lists(photo.document), null, "nobody said what it shows");
       await w.done("ann", markPhoto, { document: photo.document, areas: [], lists: true, publicAt: null });
-      assert.deepEqual([await lists(photo.document), await lists(photo.document, "bo")], [true, true]);
+      assert.deepEqual([await lists(photo.document), await lists(photo.document, "bo")], [[true], [true]]);
+    },
+
+  // canon:wg6dga — Outside the team, a person's race, ethnicity, sex, age or the like in a comparison is given only anonymized, as aggregated figures, or both, but for a person whom a case names with a reason
+  "beneath such a heading the first few values are read, and whether any of all names a race, a sex or the like itself":
+    async (state, env) => {
+      const w = world(state, env);
+      const sight = sightOnNone(factsOf(w), await w.as("ann"));
+      const read = async (values: readonly string[] | null) => columnRead(sight, column("Race", values));
+      const contests = ["Mayor", "Treasurer", "Measure Z", "Governor", "City Council, District 2", "Sheriff"];
+      assert.deepEqual(await read(contests), { first: contests.slice(0, 5), named: false });
+      assert.deepEqual(await read(["1", "W", "34"]), { first: ["1", "W", "34"], named: false });
+      for (const one of ["Hispanic", "Female", "Black or African American"])
+        assert.equal((await read([...contests, one]))?.named, true, one);
+      assert.deepEqual([await read(null), await read([])], [null, null]);
     },
 });

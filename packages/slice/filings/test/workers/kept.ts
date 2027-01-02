@@ -82,6 +82,7 @@ export function approved(
       basis: "{}",
       stays: [],
       named: "{}",
+      nobody: [],
     };
     return keepApproval(state, tx, ctx, of);
   });

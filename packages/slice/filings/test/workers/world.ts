@@ -13,7 +13,7 @@ import {
   openAction,
   writeAction,
 } from "@civicsmith/slice-action-keeping";
-import { FILING_FACTS_PACKAGE, startFilingFacts } from "@civicsmith/slice-filing-facts";
+import { type ColumnDeclared, FILING_FACTS_PACKAGE, startFilingFacts } from "@civicsmith/slice-filing-facts";
 import {
   FILING_TEMPLATES_PACKAGE,
   FILING_TEMPLATES_TYPES,
@@ -55,15 +55,20 @@ export const templatesOf = starter("slice-filing-templates", (w) => {
     }),
   );
 });
-/** The headings of the tables declared from a document that a call sees, which a test says, since the root alone gives them. */
-export const headingsOf = starter(
-  "the headings of tables",
-  (): { of: (ctx: CallContext, document: string) => readonly string[] } => ({ of: () => [] }),
+/** A column as the root would give it: its heading, and what stands beneath it, `null` where that can't be read. */
+export const column = (heading: string, values: readonly string[] | null = null): ColumnDeclared => ({
+  ...{ key: `${heading} ${values?.join()}`, heading },
+  values: async () => values,
+});
+/** The columns of the tables declared from a document that a call sees, which a test says, since the root alone gives them. */
+export const columnsOf = starter(
+  "the columns of tables",
+  (): { of: (ctx: CallContext, document: string) => readonly ColumnDeclared[] } => ({ of: () => [] }),
 );
 /** What the record gives for a letter, beneath the letters. */
 export const factsOf = starter("slice-filing-facts", (w) => {
   const own = w.holds(FILING_FACTS_PACKAGE);
-  const headings = headingsOf(w);
+  const columns = columnsOf(w);
   const { authority } = w;
   return startFilingFacts({
     ops: own.ops,
@@ -89,7 +94,7 @@ export const factsOf = starter("slice-filing-facts", (w) => {
     likeCases: likeCasesOf(w),
     // Which documents were public is known where a test's world has what forgets their copies, and else of none.
     ...(DRAFTS_FORGETTERS.every((one) => w.forgetters.includes(one)) && { renditions: renditionsOf(w) }),
-    tableHeadings: (ctx, document) => headings.of(ctx, document),
+    tableColumns: (ctx, document) => columns.of(ctx, document),
     obligations: obligationsOf(w),
     entities: entitiesOf(w),
     organisations: organisationsOf(w),

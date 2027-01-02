@@ -19,6 +19,7 @@ type Told =
   | "signatories"
   | "signed_account"
   | "stays"
+  | "lists_nobody"
   | "needs_review";
 
 /** The codes a person meets in this package's answers, and may choose among in what they ask. */
@@ -122,6 +123,7 @@ export const filings = vocabulary<Met, typeof UNMET>()({
   signatories: "Signatures of partners",
   signed_account: "Your account of how they signed",
   stays: "Why it stays as it is",
+  lists_nobody: "Why it lists nobody",
 });
 
 /** How one of Civicsmith's statements in a text stands, and why none can be given. */

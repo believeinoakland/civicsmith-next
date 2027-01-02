@@ -2385,7 +2385,11 @@ export const REFUSALS = {
   ],
   exhibit_lists_people: [
     "An exhibit reads as a list of people by race, sex, age or the like, by the heading of a column in it or by what a member said of a photo, and isn't known to have been public.",
-    "Use a list that was public, or give figures in its place: ten or more, or “fewer than ten”. The exhibit goes once no sentence rests on it, nor the action itself. Each such document is named here.",
+    "Use a list that was public, or give figures in its place: ten or more, or “fewer than ten”. The exhibit goes once no sentence rests on it, nor the action itself. Where a heading alone tells it, as “Race” over the contests of an election, and no value under it names a race, a sex or the like, you may say that it lists nobody, and why. Each such document is named here.",
+  ],
+  list_unknown: [
+    "You said of a document that it lists nobody, and that isn't asked of it here, or you said it twice.",
+    "Read the letter again as it now stands, then decide.",
   ],
   detail_unsaid: [
     "The letter tells of an address, a phone number or an email address, and you haven't said whether to leave it in; or you took one out that stands in its words or in a stake printed with it.",

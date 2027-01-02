@@ -54,7 +54,8 @@ import {
 
 /** What an act did, and the slots in which each gives words: a version of a text also `fill.<blank>`,
  *  `mark.<mark>.why` and `mark.<mark>.reason.<reason>`, and `stays.<blank>.<place>` for a passage of a blank that was
- *  emptied for another's sake, which no page shows; and an approval `stays_why.<place>`, why a sentence stays. */
+ *  emptied for another's sake, which no page shows; and an approval `stays_why.<place>`, why a sentence stays, and
+ *  `lists_nobody.<place>`, why an exhibit lists nobody. */
 export type Did = "text_written" | "approved" | "approval_taken_back" | "sent" | "signed_by_partner";
 export const SLOTS = Object.freeze({
   text_written: ["words"],
@@ -67,6 +68,7 @@ export const fillSlot = (blank: string): string => `fill.${blank}`;
 export const staysSlot = (blank: string, place: number): string => `stays.${blank}.${place}`;
 export const whySlot = (mark: number): string => `mark.${mark}.why`;
 export const stayWhySlot = (place: number): string => `stays_why.${place}`;
+export const nobodySlot = (place: number): string => `lists_nobody.${place}`;
 export const reasonSlot = (mark: number, reason: number): string => `mark.${mark}.reason.${reason}`;
 
 export type ActHeld = {
@@ -432,6 +434,9 @@ export type ApprovalHeld = {
   /** The documents that the file may call by a name that holds a detail of somebody, each with a print of that name
    *  (`details.ts`); `null` for an approval given before that was asked. */
   readonly named: Readonly<Record<string, string>> | null;
+  /** The exhibits of which its approver said that they list nobody, each with a print of every column that told them
+   *  otherwise (`lists.ts`), in the order of the slots that say why. */
+  readonly nobody: readonly { readonly document: Id<string>; readonly columns: readonly string[] }[];
   readonly takenBack: C.FilingsActId | null;
   readonly state: ApprovalState;
 };
@@ -472,6 +477,7 @@ export function approvalsHeld(state: State, text: string): readonly ApprovalHeld
     },
     ...{ print: jsonOf<Print>(row.print), stakeSince: textOf(row.stake_since) as Instant | null },
     named: jsonOrNull<Readonly<Record<string, string>>>(row.named),
+    nobody: jsonOrNull<ApprovalHeld["nobody"]>(row.nobody) ?? [],
     ...{ basis: String(row.basis), takenBack: textOf(row.taken_back) as C.FilingsActId | null },
   }));
   const states = approvalStates(read.map((one) => ({ ...one, takenBack: one.takenBack !== null })));

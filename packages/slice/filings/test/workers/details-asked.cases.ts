@@ -53,7 +53,14 @@ export const Cases = casesObject({
       const approved = async (details: ReturnType<typeof says>, who: Who = "ann") => {
         const { seen } = await readAs(w, text, who);
         const stays = await staying(w, text, who);
-        const answer = await w.ask(who, approveText, { text, seen, credit: { level: "team" }, stays, details });
+        const answer = await w.ask(who, approveText, {
+          text,
+          seen,
+          credit: { level: "team" },
+          stays,
+          details,
+          listsNobody: [],
+        });
         if (answer.ok) return [answer.value.approval.unnamed];
         const facts = ("facts" in answer ? (answer.facts ?? []) : []).map((one) => ("value" in one ? one.value : null));
         return [answer.code, facts, "items" in answer ? answer.items : undefined];

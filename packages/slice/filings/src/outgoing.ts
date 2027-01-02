@@ -61,6 +61,7 @@ import {
   versionsHeld,
 } from "./held.ts";
 import { citesUnder, piecesListed, printedWith, type VersionOf } from "./lines.ts";
+import { nobodyShown } from "./lists.ts";
 import { notCurrent, placedFrom, placedIn, placedShown, statementsMoved } from "./placed.ts";
 import { phrasingsHeld, reasonKey } from "./pointing.ts";
 import { type SentenceFound, type SentencesJudged, sentencesFound, sentencesRead } from "./sentences.ts";
@@ -367,6 +368,7 @@ export function approvalShown(eyes: Eyes, of: VersionOf, held: ApprovalHeld): C.
             held,
             printed.exhibits.map(({ piece }) => piece.document),
           ),
+    listsNobody: nobodyShown(eyes, held),
     // The stamp's digest is of the whole file, what its lines print too.
     stamp: {
       ...held.stamp,

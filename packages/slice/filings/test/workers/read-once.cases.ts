@@ -34,7 +34,7 @@ export const Cases = casesObject({
       );
       const approving = async (who: Who, version: number | null = null) =>
         (await w.done(who, readOutgoing, { text, version })).approving;
-      const told = { refusedFor: [], details: [], otherwise: [] };
+      const told = { refusedFor: [], details: [], lists: [], otherwise: [] };
       const stays = [
         { sentence: FIGURE, missing: "$90,000", said: null },
         { sentence: ASKS, missing: "$500", said: null },

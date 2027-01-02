@@ -1,6 +1,6 @@
 // Preparing, reading and approving a text as a member does, by the ops alone.
 import assert from "node:assert/strict";
-import type { ActionId } from "@civicsmith/slice-action";
+import type { ActionId, Reason } from "@civicsmith/slice-action";
 import { value, type Who, type World } from "@civicsmith/world";
 import {
   approveText,
@@ -59,19 +59,20 @@ export async function staying(w: World, text: string, who: Who = "ann") {
 /** Each detail that an approver is asked about, left in. */
 export const leaving = async (w: World, text: string, who: Who = "ann") =>
   (await approving(w, text, who)).details.map(({ words: told, document }) => ({ words: told, document, stays: true }));
-export async function approve(w: World, text: string, who: Who = "ann") {
+type Nobody = readonly { readonly document: string; readonly why: Reason }[];
+export async function approve(w: World, text: string, who: Who = "ann", listsNobody: Nobody = []) {
   const stays = await staying(w, text, who);
   const details = await leaving(w, text, who);
   const { seen } = await readAs(w, text, who);
-  return w.done(who, approveText, { text, seen, credit: { level: "team" }, stays, details });
+  return w.done(who, approveText, { text, seen, credit: { level: "team" }, stays, details, listsNobody });
 }
 /** What a member is told would refuse their approval, checked against what the act itself answers: the first of it. */
-export async function refusals(w: World, text: string, who: Who = "ann") {
+export async function refusals(w: World, text: string, who: Who = "ann", listsNobody: Nobody = []) {
   const { refusedFor } = await approving(w, text, who);
   const { seen } = await readAs(w, text, who);
   const stays = await staying(w, text, who);
   const details = await leaving(w, text, who);
-  const answer = await w.ask(who, approveText, { text, seen, credit: { level: "team" }, stays, details });
+  const answer = await w.ask(who, approveText, { text, seen, credit: { level: "team" }, stays, details, listsNobody });
   const [first] = refusedFor;
   assert.equal(answer.ok ? undefined : answer.code, first?.code);
   if (!answer.ok && first !== undefined) {

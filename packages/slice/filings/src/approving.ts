@@ -9,7 +9,6 @@ import { arm } from "@civicsmith/kernel-scheduler";
 import type { Reason } from "@civicsmith/slice-action";
 import { recordSentFor } from "@civicsmith/slice-action-dates";
 import {
-  listsPeople,
   mayPrepare,
   placeRefused,
   primaryOf,
@@ -28,6 +27,7 @@ import { detailsOf, detailsSaid, namedKept } from "./details.ts";
 import { actOnText, Eyes, textSeen } from "./eyes.ts";
 import { approvalsHeld, fillsHeld, isFingerprint, said, signaturesHeld, versionsHeld, wordsFilled } from "./held.ts";
 import { answerAsked, answerDayStands, printedWith, type VersionOf } from "./lines.ts";
+import { type ColumnsRead, columnsRead, type ListFound, listsIn, nobodyKept, nobodySaid } from "./lists.ts";
 import {
   approvalShown,
   type Checked,
@@ -64,6 +64,7 @@ type Verdict = {
   readonly refusals: readonly Refusal[];
   readonly stays: readonly StayAsked[];
   readonly details: readonly C.DetailTold[];
+  readonly lists: readonly ListFound[];
 };
 type Refusal = {
   readonly code: C.ApproveRefused;
@@ -101,7 +102,7 @@ function foundIn(found: readonly SentenceFound[], language: string): Found {
 /** Every code by which approving a version would be refused now, in the order of the contract; and of which sentences it is
  *  asked why they stay, but for those that have to be written anew. At once, so that the act judges in its own transaction; `null` where what was checked has moved since, and is to be checked again. */
 // canon:33xz5s — Every act has four beats: choose, see what it will refuse, author the reason, get a receipt
-function judge(eyes: Eyes, of: VersionOf, asked: Checked): Verdict | null {
+function judge(eyes: Eyes, of: VersionOf, asked: Checked, columns: ColumnsRead): Verdict | null {
   const { state, action } = eyes;
   const { text, version } = of;
   if (action === null) throw new TypeError("filings: a text is approved for an action");
@@ -143,8 +144,12 @@ function judge(eyes: Eyes, of: VersionOf, asked: Checked): Verdict | null {
   const small = those((one) => checked.small.has(one.words));
   if (small.length > 0) give("sentence_small_count", small);
   // canon:wg6dga — Outside the team, a person's race, ethnicity, sex, age or the like in a comparison is given only anonymized, as aggregated figures, or both, but for a person whom a case names with a reason
-  const lists = documents.filter((one) => listsPeople(asking.sight, one) === true);
-  if (lists.length > 0) refusals.push({ code: "exhibit_lists_people", sentences: [], blanks: [], documents: lists });
+  const lists = listsIn(asking, documents, columns);
+  if (lists === null) return null;
+  // One of which the approver may say that it lists nobody is asked about, as what is in `details`.
+  const certain = lists.flatMap(({ told }) => (told.maySayNobody ? [] : [told.document]));
+  if (certain.length > 0)
+    refusals.push({ code: "exhibit_lists_people", sentences: [], blanks: [], documents: certain });
   // canon:v0sc9r — The member resolves each sentence pointed out; one that says whether a rule was followed, accuses a person or an office, or gives itself out as Civicsmith's is refused until it is rewritten
   const unresolved = those((one) => !one.covers);
   if (unresolved.length > 0) give("sentence_unresolved", unresolved);
@@ -175,18 +180,25 @@ function judge(eyes: Eyes, of: VersionOf, asked: Checked): Verdict | null {
     refusals,
     stays: staysAsked(asking, text.text, standing, checked.lacking),
     details: told === null ? [] : detailsOf(asking, [told, ...stakes], documents),
+    lists,
   };
 }
 
 /** What a member is told of approving the latest version of a text before they do, by how its sentences were found as its
  *  page was read, so that they are checked once for both; `null` where anything that was judged by has moved meanwhile. */
-function beforeApproving(state: State, ctx: CallContext, id: C.TextId, checked: Checked): C.BeforeApproving | null {
+function beforeApproving(
+  state: State,
+  ctx: CallContext,
+  id: C.TextId,
+  checked: Checked,
+  columns: ColumnsRead,
+): C.BeforeApproving | null {
   const reached = versionReached(state, ctx, id, null);
   if (reached === null || reached.eyes.action === null) return null;
   const { eyes, of } = reached;
-  const verdict = judge(eyes, of, checked);
+  const verdict = judge(eyes, of, checked, columns);
   if (verdict === null) return null;
-  const { refusals, stays, details } = verdict;
+  const { refusals, stays, details, lists } = verdict;
   const place = placeRefused(state.facts, ctx, reached.eyes.action);
   const first = place === null || place === "not_a_session" ? [] : [{ code: place, sentences: [], blanks: [] }];
   return {
@@ -196,6 +208,7 @@ function beforeApproving(state: State, ctx: CallContext, id: C.TextId, checked: 
       said: at === null ? null : eyes.written(at.act, at.slot),
     })),
     details,
+    lists: lists.map(({ told }) => told),
     otherwise: rulesOtherwise(state, ctx, of),
   };
 }
@@ -205,7 +218,9 @@ export async function readOutgoingRun(state: State, ctx: CallContext, args: Args
     if (reached === null) return refuse("text_unknown");
     const { text, checked } = await outgoingShown(reached.eyes, reached.of);
     const isAsked = sessionRefused(ctx) === null && text.sent === null && text.version === text.latest;
-    const approving = isAsked ? beforeApproving(state, ctx, text.text, checked) : null;
+    const approving = isAsked
+      ? beforeApproving(state, ctx, text.text, checked, await columnsRead(reached.eyes, reached.of))
+      : null;
     if (!isAsked || approving !== null) return accept({ text, approving });
   }
 }
@@ -232,12 +247,13 @@ export async function approveTextRun(state: State, ctx: CallContext, args: ArgsO
     const read = asRead(state, ctx, args.text, args.seen);
     if (!read.ok) return read;
     const checked = await checkedNow(read.value.eyes, read.value.latest);
+    const columns = await columnsRead(read.value.eyes, read.value.latest);
     const approved = state.transact(ctx, (tx) => {
       const now = asRead(state, ctx, args.text, args.seen);
       if (!now.ok) return now;
       const { eyes, latest } = now.value;
       const { text, version } = latest;
-      const verdict = judge(eyes, latest, checked);
+      const verdict = judge(eyes, latest, checked, columns);
       if (verdict === null) return refuse("judged_otherwise");
       const [first] = verdict.refusals;
       if (first !== undefined) return refuse(first.code, concerning(first));
@@ -245,6 +261,8 @@ export async function approveTextRun(state: State, ctx: CallContext, args: ArgsO
       if (!stays.ok) return stays;
       const named = detailsSaid(verdict.details, args.details);
       if (!named.ok) return named;
+      const nobody = nobodySaid(verdict.lists, args.listsNobody);
+      if (!nobody.ok) return nobody;
       const { file, fingerprint } = fileOf(eyes, latest);
       const stamp = stampFor(state.facts, ctx, text.project, utf8(file), args.credit);
       if (!stamp.ok) return stamp;
@@ -254,6 +272,7 @@ export async function approveTextRun(state: State, ctx: CallContext, args: ArgsO
       const approval = keepApproval(state, tx, ctx, {
         ...{ ...kept, stays: stays.value },
         named: namedKept(state, tx, named.value),
+        nobody: nobodyKept(state, tx, nobody.value),
       });
       return accept({ text: kept.text, version: kept.version, approval });
     });

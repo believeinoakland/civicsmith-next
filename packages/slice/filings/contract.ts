@@ -101,6 +101,12 @@
 // at every approval and as far as they see it, and leaves it in or takes it out: one in the words or in a stake printed, by
 // changing those; one in the name or address of a document, there, and the file then doesn't call that by it (`unnamed`).
 //
+// Rule: an exhibit that reads as a list of people by race and the like (`listsPeople` of `slice/filing-facts`, which says what
+// isn't found) stops an approval. Where the heading of a column alone tells it, and no value read beneath names a race, a
+// sex or the like, whoever approves may say instead that it lists nobody, each time, with why, by the heading and the first
+// few values. That is kept with the approval, and told to them and to whoever sees such a column of it. So a true list whose
+// values are codes ("1", "W") or ages goes where a named member says so.
+//
 // Rule: a cite names an edition. A published finding that a member cites at an older edition is kept at the newest that
 // claims the same, by which alone it may be cited now, and the cite says at which they gave it (`movedFrom` of `TextCite`),
 // to whoever reads that version, and of a member's own words checked. Where the newest doesn't claim the same it is refused.
@@ -776,7 +782,8 @@ export type FileLeft = Omit<OutgoingFile, "format" | "words"> & {
  *  has the same words, and like the stamp's `sha256` `null` once what it is of went unsent (rule: whose words); whether a later one of the same member took its place; whether, while it stands and the text isn't sent, something the text rests on moved since it was given (rule: what moved); each sentence that they let stay though something in it is in
  *  nothing it cites, with what is missing, both `null` once words of it are gone, and why, as they said it and when; `unnamed`,
  *  each document that the call sees and the file doesn't call by name, since a detail stands there that its approver took
- *  out, or wasn't asked about, as before these were asked, or where it is called otherwise since; none where no file is told; and when
+ *  out, or wasn't asked about, as before these were asked, or where it is called otherwise since; none where no file is told;
+ *  `listsNobody`, each exhibit that they said lists nobody, with why, as far as the call may be told of it; and when
  *  and why it was taken back, or `null`. `file` and `text` are `null` where they are `gone`: `expunged`, by this act, the version's or that of words
  *  the file prints, or, where only a document's passage was removed, in part, `left` being the rest; or `withheld`,
  *  whole, from a call that may not see all they hold; or `statement_moved`, while the text is not sent and a statement in
@@ -810,6 +817,7 @@ export type Approval = {
     readonly at: Instant;
   }[];
   readonly unnamed: readonly Id<string>[];
+  readonly listsNobody: readonly { readonly document: Id<string>; readonly why: Written }[];
   readonly takenBack: { readonly at: Instant; readonly why: Written } | null;
 };
 /** A partner's signature to a joint text, as that organization gave it by its own act: whose; the fingerprint of the
@@ -944,9 +952,9 @@ export type SentenceContradictedHeld = "sentence_contradicted_held";
  *  something else only what shows that. */
 // canon:rh116q — Outside the team, a group of fewer than ten people is given as "fewer than ten"
 export type SentenceSmallCount = "sentence_small_count";
-/** An exhibit lists people by race, ethnicity, sex, age or the like, and isn't known to have been public (`listsPeople` of
- *  `slice/filing-facts`, which says what isn't found); items name each. No reason lets it go: the member uses a list that
- *  was public, or gives figures, and it is no exhibit once nothing rests on it. */
+/** An exhibit reads as a list of people by race, ethnicity, sex, age or the like, and isn't known to have been public, and its
+ *  approver may not say that it lists nobody, or doesn't; items name each. The member uses a list that was public, or gives
+ *  figures, and it is no exhibit once nothing rests on it. */
 // canon:wg6dga — Outside the team, a person's race, ethnicity, sex, age or the like in a comparison is given only anonymized, as aggregated figures, or both, but for a person whom a case names with a reason
 export type ExhibitListsPeople = "exhibit_lists_people";
 /** A sentence pointed out is not resolved, or not for a reason that came since; facts give each (`sentence`). */
@@ -976,6 +984,8 @@ export type StayUnsaid = "sentence_stay_unsaid";
 export type DetailUnsaid = "detail_unsaid";
 /** One that the approver speaks of isn't asked about, or is spoken of twice; told alike. */
 export type DetailUnknown = "detail_unknown";
+/** An exhibit that the approver says lists nobody isn't one of which that is asked, or is named twice; items name each. */
+export type ListUnknown = "list_unknown";
 /** A blank still stands in the words; facts name each (`blank`). */
 export type BlankOpen = "blank_open";
 /** A chance to fix, or an account sent to the office, names no day to answer by, or no pending date of the action. */
@@ -1012,11 +1022,20 @@ export type DetailTold = {
   readonly words: string;
   readonly document: Id<string> | null;
 };
+/** An exhibit that reads as a list of people by race and the like: whether a member said so of it, as a photo (`marked`);
+ *  each column whose heading tells it, with the first few values beneath it, `null` where none can be read; and whether its
+ *  approver may say that it lists nobody. */
+export type ListRead = {
+  readonly document: Id<string>;
+  readonly marked: boolean;
+  readonly columns: readonly { readonly heading: string; readonly first: readonly string[] | null }[];
+  readonly maySayNobody: boolean;
+};
 /** What a member is told before they approve the latest version of a text, by the judge by which `approveText` refuses:
  *  `refusedFor`, every code by which it would be refused now, in their order, with the sentences, the blanks and, for
- *  `exhibit_lists_people`, the documents; `stays`, each sentence that they are asked about, with the word that is in
+ *  `exhibit_lists_people`, the documents of which nothing else may be said; `stays`, each sentence that they are asked about, with the word that is in
  *  nothing it cites and their own earlier reason where that still covers it (rule: what is asked before an approval);
- *  `details`, each once; and `otherwise`, each rule it speaks of of which something that they see, and not everyone in the
+ *  `details`, each once; `lists`, each such exhibit, those of `refusedFor` too; and `otherwise`, each rule it speaks of of which something that they see, and not everyone in the
  *  determination's project, tells otherwise how it stood on the act's day, or that a cure put its breach right, or whose
  *  cure, which they see, stands no more though nothing shows that it didn't. That refuses nothing, is kept nowhere, and is
  *  told to one who may approve the text and sees that project in full, and to anybody else is empty. */
@@ -1029,14 +1048,15 @@ export type BeforeApproving = {
   }[];
   readonly stays: readonly { readonly sentence: string; readonly missing: string; readonly said: Written | null }[];
   readonly details: readonly DetailTold[];
+  readonly lists: readonly ListRead[];
   readonly otherwise: readonly RuleOtherwise[];
 };
 /** Takes a text, how it read and how the caller is credited, and approves its latest version as the member who will
  *  send it: the words as they stand are checked again, and what is approved is stamped, with the project's bar
  *  and stake as they are in that commit, which waits while the stake can't be read. It waits for no other member, and
  *  sends nothing; each member who sends the text approves it. Of what `BeforeApproving` names, `stays` says why each sentence
- *  stays that has no reason yet, one that isn't asked about being `sentence_unknown`; and `details` whether each detail is
- *  left in. Rung: reversible. */
+ *  stays that has no reason yet, one that isn't asked about being `sentence_unknown`; `details`, whether each detail is
+ *  left in; and `listsNobody`, why each exhibit that it may be said of lists nobody. Rung: reversible. */
 // canon:vfprv3 — Each filing and communication is approved by the member who sends it, apart from recording the sending
 // canon:33kt9c — Every filing and communication gets the sentence-by-sentence check a case's account gets
 // canon:wh5t51 — A statement of fact the record contradicts is not sent, and a member's own opinion or question is never flagged
@@ -1051,6 +1071,7 @@ export const approveText: Op<
     readonly credit: Credit;
     readonly stays: readonly { readonly sentence: string; readonly why: Reason }[];
     readonly details: readonly { readonly words: string; readonly document: string | null; readonly stays: boolean }[];
+    readonly listsNobody: readonly { readonly document: string; readonly why: Reason }[];
   },
   { readonly text: OutgoingShown; readonly approval: Approval },
   | ActRefused
@@ -1061,6 +1082,7 @@ export const approveText: Op<
   | StayUnsaid
   | DetailUnknown
   | DetailUnsaid
+  | ListUnknown
   | CreditNotYours,
   "authored"
 > = approveTextImpl;
@@ -1333,7 +1355,8 @@ export type UnsentCode = "approved_unsent" | "approved_basis_moved";
  *  it stood, by what not everyone in the project sees; that the text doesn't say so, and whoever wrote it may not know. Or that something it rests on moved (rule: what moved),
  *  which whoever approved it may not see. Or that it says a number under ten over a count of people by race or the like
  *  (rule: a small number of people, of `slice/filing-facts`), or has an exhibit that lists people so
- *  (`exhibit_lists_people`), which whoever approved it may not see either. */
+ *  (`exhibit_lists_people`) while nobody who approved it said of all that the owner sees there that it lists nobody,
+ *  which whoever approved it may not see either. */
 export type OwnersToldCode =
   | "approved_rule_put_right"
   | "approved_rule_otherwise"

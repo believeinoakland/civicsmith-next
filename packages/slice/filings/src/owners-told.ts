@@ -7,17 +7,19 @@
 // derived at each reading, and nothing is kept of it. Likewise an owner who approved it not themself is told that what it
 // rests on moved, by their own sight: who approved it may not see that, and is then told nothing by it. And an owner who sees
 // a count of people by race or the like beneath a small number that it says is told of that, which would have stood in the
-// way of an approval by somebody who sees it; and so is one who sees that an exhibit of it lists people so.
+// way of an approval by somebody who sees it; and so is one who sees that an exhibit of it lists people so, unless an approver
+// said that it lists nobody.
 import type { Id } from "@civicsmith/kernel-grammar";
 import { declareItemKind, type Item, type ItemProducerSpec } from "@civicsmith/kernel-notice";
 import type { CallContext, ForeignCode } from "@civicsmith/kernel-ops";
-import { actionOver, listsPeople, type RuleOtherwise } from "@civicsmith/slice-filing-facts";
+import { actionOver, type RuleOtherwise } from "@civicsmith/slice-filing-facts";
 import { gate } from "@civicsmith/slice-project-stances";
 import type * as C from "../contract.ts";
 import { PACKAGE_NAME, TYPE } from "./declare.ts";
 import { type TextSeen, textSeen } from "./eyes.ts";
 import { approvalsHeld, textHeld, textsApproved } from "./held.ts";
 import { printedWith } from "./lines.ts";
+import { listsStill } from "./lists.ts";
 import { approvalMoved, latestOf } from "./outgoing.ts";
 import { saysSmallCount } from "./sentences.ts";
 import { rulesOtherwise } from "./spoken.ts";
@@ -78,9 +80,8 @@ async function toldOf(
   // canon:rh116q — Outside the team, a group of fewer than ten people is given as "fewer than ten"
   const isSmall = await saysSmallCount(eyes, of.version);
   // canon:wg6dga — Outside the team, a person's race, ethnicity, sex, age or the like in a comparison is given only anonymized, as aggregated figures, or both, but for a person whom a case names with a reason
-  const isListing = printedWith(eyes, of).exhibits.some(
-    ({ piece }) => listsPeople(eyes.sight, piece.document) === true,
-  );
+  // Nor where somebody who approved it said of all that the owner sees there that it lists nobody: that stands on its page.
+  const isListing = printedWith(eyes, of).exhibits.some(({ piece }) => listsStill(eyes, piece.document, good));
   const own = { approved_rests_moved: moved, approved_small_count: isSmall, approved_lists_people: isListing };
   return ([0, 1, 2, 3, 4] as const).flatMap((place) => {
     const code = CODES[place];

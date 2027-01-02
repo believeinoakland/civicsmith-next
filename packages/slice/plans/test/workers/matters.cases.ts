@@ -196,7 +196,14 @@ export const Cases = casesObject({
       };
       const approved = async (text: string) => {
         const { seen } = (await w.done("ann", readOutgoing, { text, version: null })).text;
-        await w.done("ann", approveText, { text, seen, credit: { level: "team" }, stays: [], details: [] });
+        await w.done("ann", approveText, {
+          text,
+          seen,
+          credit: { level: "team" },
+          stays: [],
+          details: [],
+          listsNobody: [],
+        });
       };
       const account = await prepared({ for: "account", audience: "the_office" });
       await is("nothing_yet");

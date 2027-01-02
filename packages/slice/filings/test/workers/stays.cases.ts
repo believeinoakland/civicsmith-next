@@ -22,7 +22,14 @@ export const Cases = casesObject({
       assert.deepEqual(await asked("ann"), [[], [[figure, "$90,000", null]]]);
       const approving = async (stays: readonly { sentence: string; why: ReturnType<typeof words> }[]) => {
         const { seen } = await readAs(w, text);
-        return w.refused("ann", approveText, { text, seen, credit: { level: "team" }, stays, details: [] });
+        return w.refused("ann", approveText, {
+          text,
+          seen,
+          credit: { level: "team" },
+          stays,
+          details: [],
+          listsNobody: [],
+        });
       };
       const why = words("The clerk read it out to me.");
       assert.equal(await approving([]), "sentence_stay_unsaid");

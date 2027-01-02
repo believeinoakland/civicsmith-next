@@ -218,6 +218,7 @@ export const PARSE = {
     ...{ text, seen: text, credit },
     stays: listOf(fields({ sentence: text, why: reason })),
     details: listOf(fields({ words: text, document: orNull(text), stays: flag })),
+    listsNobody: listOf(fields({ document: text, why: reason })),
   }),
   lettersQuoting: parser<ArgsOf<typeof C.lettersQuoting>>({ document: text }),
   takeBackApproval: parser<ArgsOf<typeof C.takeBackApproval>>({ text, version: number, reason }),

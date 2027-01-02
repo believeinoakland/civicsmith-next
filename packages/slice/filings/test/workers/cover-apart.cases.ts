@@ -25,6 +25,7 @@ export const Cases = casesObject({
       credit,
       stays: await staying(w, text),
       details: [],
+      listsNobody: [],
     });
     assert.deepEqual([approval.stamp.author, await author()], [credit, [credit]]);
     assert.deepEqual(w.keeps(FILINGS_PACKAGE, "Heron"), []);

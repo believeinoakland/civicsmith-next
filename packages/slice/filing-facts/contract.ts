@@ -93,7 +93,10 @@
 // Rule: a list of people by race and the like. A document that wasn't public (`wasPublic`) is one by either: the heading of
 // a column of a table that this call sees declared from it says so (`personHeading`); or a member said of it, as a photo,
 // that it lists private persons (`photoSaid`). A heading is a guess from a few words, as where "Race" stands over a contest
-// of an election, and counts here as it does for a small number: so whoever tells of it says what it goes by. Not found: a
+// of an election, and counts here as it does for a small number: so whoever tells of it says what it goes by, and a member may
+// say that it lists nobody where a heading alone tells it and no value read beneath one names a race, a sex or the like
+// (`columnRead`). A value is judged by the words that a heading is: a code or a number names nothing, as "1", "W" or an age,
+// and a contest called "Mayoral race" does. Not found: a
 // list that nobody declared, and a scan; a column whose heading doesn't say so; and a table declared where the call may not
 // see it, of which nothing is said, not even that something is withheld, since that would tell of it.
 // canon:wg6dga — Outside the team, a person's race, ethnicity, sex, age or the like in a comparison is given only anonymized, as aggregated figures, or both, but for a person whom a case names with a reason
@@ -219,7 +222,7 @@ import {
   sightOn as sightOnImpl,
   sightOnNone as sightOnNoneImpl,
 } from "./src/sight.ts";
-import { listsPeople as listsPeopleImpl } from "./src/small-counts.ts";
+import { columnRead as columnReadImpl, listsPeople as listsPeopleImpl } from "./src/small-counts.ts";
 import { startFilingFacts as startFilingFactsImpl } from "./src/start.ts";
 import { readAnew as readAnewImpl, sessionRefused as sessionRefusedImpl } from "./src/state.ts";
 import {
@@ -247,7 +250,7 @@ export type FilingFacts = Branded<object, "FilingFacts">;
 
 /** What it is given at startup: its holds on ops and the record; the handles it reads by, that on sources telling whether a
  *  giver may be named outside (`source_unnamed`), of whom nothing is told without it, and that on renditions which documents
- *  were public, none without it; `tableHeadings`, the headings of each column of every table declared from a document that a
+ *  were public, none without it; `tableColumns`, each column of every table declared from a document that a
  *  call sees, none without it; the active profiles read as one;
  *  authority's readers; the reader of a member's cover; the team's jurisdiction, in whose zone a day is read; the context
  *  of the scheduler's own calls, which sees every project and is shown to nobody; and the clock. */
@@ -275,7 +278,7 @@ export type FilingFactsStart = {
   readonly analysis: Analysis;
   readonly likeCases: LikeCases;
   readonly renditions?: Renditions;
-  readonly tableHeadings?: (ctx: CallContext, document: Id<string>) => readonly string[];
+  readonly tableColumns?: (ctx: CallContext, document: Id<string>) => readonly ColumnDeclared[];
   readonly obligations: Obligations;
   readonly entities: Entities;
   readonly organisations: Organisations;
@@ -779,11 +782,26 @@ export const exhibitsFor: (
   readonly standard: VenueStandard | null;
   readonly withheld: boolean;
 } = exhibitsForImpl;
+/** A column of a table declared from a document: what names it alone for as long as that table stands (`key`); its heading;
+ *  and, read only when asked, the different values beneath it that aren't empty, in their order, as many as were read, or
+ *  `null` where none can be. */
+export type ColumnDeclared = {
+  readonly key: string;
+  readonly heading: string;
+  readonly values: () => Promise<readonly string[] | null>;
+};
+/** What says that a document lists people so: whether a member did, of a photo (`marked`), and each column whose heading does. */
+export type ListTold = { readonly marked: boolean; readonly columns: readonly ColumnDeclared[] };
 /** Whether a document that the call of the sight sees lists people by race, ethnicity, sex, age or the like, and isn't known
- *  to have been public: `false` for one that was, `true` where something says so, and `null` where nothing does, as of most
+ *  to have been public: `false` for one that was, what says so where something does, and `null` where nothing does, as of most
  *  (rule: a list of people by race and the like). At once. */
 // canon:wg6dga — Outside the team, a person's race, ethnicity, sex, age or the like in a comparison is given only anonymized, as aggregated figures, or both, but for a person whom a case names with a reason
-export const listsPeople: (sight: Sight, document: Id<string>) => boolean | null = listsPeopleImpl;
+export const listsPeople: (sight: Sight, document: Id<string>) => ListTold | false | null = listsPeopleImpl;
+/** What stands beneath a column: the first few of its values, and whether any that was read names a race, a sex or the like
+ *  itself (`named`, rule: a list of people by race and the like). */
+export type ColumnRead = { readonly first: readonly string[]; readonly named: boolean };
+/** Reads that of a column of `ListTold`; `null` where no value is there, or none can be read. */
+export const columnRead: (sight: Sight, column: ColumnDeclared) => Promise<ColumnRead | null> = columnReadImpl;
 /** By what a piece is known: two that are alike are one. */
 export const pieceKey: (piece: PieceNamed) => string = pieceKeyImpl;
 /** The pieces that the action of the sight rests on and that its sentences cite, named by the determinations and the

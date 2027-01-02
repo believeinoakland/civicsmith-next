@@ -5,7 +5,7 @@ import { entity } from "@civicsmith/world/substrate-entities";
 import { FILINGS_PACKAGE } from "../../contract.ts";
 import { findingOf, mark } from "./cited.ts";
 import { prepare, readAs, refusals, revise } from "./saying.ts";
-import { headingsOf, opened, world } from "./world.ts";
+import { column, columnsOf, opened, world } from "./world.ts";
 
 const VOTE = "The lease was approved without a vote.";
 
@@ -24,7 +24,8 @@ export const Cases = casesObject({
       );
       assert.deepEqual(await refusals(w, text), []);
       const before = await readAs(w, text, "bo");
-      headingsOf(w).of = ({ caller }, one) => (caller === "ann" && one === document ? ["Race"] : []);
+      // What stands beneath the heading can't be read, so nobody may say that it lists nobody.
+      columnsOf(w).of = ({ caller }, one) => (caller === "ann" && one === document ? [column("Race")] : []);
       const stopped = { code: "exhibit_lists_people", sentences: [], blanks: [], documents: [document] };
       assert.deepEqual(await refusals(w, text), [stopped]);
       assert.deepEqual([await refusals(w, text, "bo"), (await readAs(w, text, "bo")).withheld], [[], before.withheld]);
