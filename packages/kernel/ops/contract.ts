@@ -112,7 +112,7 @@ export type RunSubject =
 
 /** The run an AI credential is for: its id, and what it is over; and `of`, whose AI works on it: the member's, the
  *  project's or the team's, by whose account serves the step. `of` is absent where whoever resolves the credential
- *  doesn't say, as none does yet. */
+ *  doesn't say. */
 export type CallerRun = {
   readonly id: RunId;
   readonly context: RunSubject;
