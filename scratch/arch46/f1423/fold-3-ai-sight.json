@@ -1,0 +1,184 @@
+{
+ "reason": "Harvest map §6 items 1422 and 1423 (Bob, 1 January 2027, typed in chat to Arch #46): a member's AI sees everything the member can, a project's everything the project can, a team's everything the team can. Which AI a run has, and that it tells its member nothing they may not see, are a session's readings, under Bob's delegation (items 208 and 243).",
+ "source": "docs/harvest/rulings/1423.md",
+ "ops": [
+  {
+   "op": "edit",
+   "key": "86wenk",
+   "title": "An AI sees what whoever it belongs to can see, and tells nobody what they may not see",
+   "body": "A member's AI sees everything that the member can. A project's AI sees everything that the project can: the team's open work, the project's own, and the papers limited to it. The team's AI sees everything that the whole team can: the evidence, and the work of every project that isn't hidden. Whose AI it is goes by where its account serves from for that work: the member's own, the project's list, or the team's.\n\nWhoever it works for is told nothing by it that they may not see themselves. What is kept from AI is kept from all three, and so is what tells who a source is. What an AI cannot see answers it as absent. Not built yet.",
+   "note": "It said only that an AI sees no more than whom it acts for; it now says what each sees."
+  },
+  {
+   "op": "source",
+   "key": "86wenk",
+   "document": "docs/harvest/rulings/1422.md",
+   "locator": "§6 item 1422"
+  },
+  {
+   "op": "source",
+   "key": "86wenk",
+   "document": "docs/harvest/rulings/1423.md",
+   "locator": "§6 item 1423"
+  },
+  {
+   "op": "source",
+   "key": "86wenk",
+   "document": "docs/harvest/rulings/1421.md",
+   "locator": "§6 item 1421"
+  },
+  {
+   "op": "edit",
+   "key": "m3rm3b",
+   "title": "An AI credential minted for the team sees what every member may, and nothing of a hidden project's own",
+   "body": "An AI credential minted for the team sees what every member may: the evidence, entities, laws and published work, and the work of every project that isn't hidden. It sees nothing of a hidden project's own, and no material limited to some projects. Not built yet.",
+   "note": "The work of a discoverable project is the whole team's to read."
+  },
+  {
+   "op": "source",
+   "key": "m3rm3b",
+   "document": "docs/harvest/rulings/1422.md",
+   "locator": "§6 item 1422"
+  },
+  {
+   "op": "source",
+   "key": "m3rm3b",
+   "document": "docs/harvest/rulings/1423.md",
+   "locator": "§6 item 1423"
+  },
+  {
+   "op": "edit",
+   "key": "4d7cme",
+   "body": "A run names its context, from a closed list: a question, a project, or the team's record alone, for what a member asks outside any question and project. The context says what the run is about and where what it makes belongs, and not what its AI may read. Whoever may read a project may ask about it in a run that only reads; a run that proposes anything in a project needs a joined participant. Not built yet.",
+   "why": "What a run is about and what its AI may see are two things.",
+   "note": "A run over a question or the record consulted no project, whoever asked."
+  },
+  {
+   "op": "source",
+   "key": "4d7cme",
+   "document": "docs/harvest/rulings/1422.md",
+   "locator": "§6 item 1422"
+  },
+  {
+   "op": "source",
+   "key": "4d7cme",
+   "document": "docs/harvest/rulings/1423.md",
+   "locator": "§6 item 1423"
+  },
+  {
+   "op": "source",
+   "key": "4d7cme",
+   "document": "docs/harvest/rulings/1425.md",
+   "locator": "§6 item 1425"
+  },
+  {
+   "op": "edit",
+   "key": "fpr392",
+   "body": "An AI credential acts for the principal it was minted for. One minted for a member acts only for that member. One minted for the team acts for anybody within the team. The record names whether an AI credential's principal is the team or a member, and for each step of a run whether a member's, a project's or the team's AI did it. Not built yet.",
+   "note": "What an AI sees goes by whose AI it is, which may change within a run."
+  },
+  {
+   "op": "source",
+   "key": "fpr392",
+   "document": "docs/harvest/rulings/1423.md",
+   "locator": "§6 item 1423"
+  },
+  {
+   "op": "edit",
+   "key": "15nf6d",
+   "body": "The assistant is a named non-member. Its credential has no member behind it, holds no capabilities, and sees what whoever its AI belongs to can see. Not built yet.",
+   "note": "It said no more than the member it acts for; a project's or the team's AI goes by the project or the team."
+  },
+  {
+   "op": "source",
+   "key": "15nf6d",
+   "document": "docs/harvest/rulings/1423.md",
+   "locator": "§6 item 1423"
+  },
+  {
+   "op": "edit",
+   "key": "nrsqcw",
+   "body": "A member may keep their own notes, seen only by them, never cited, published, counted or exported. Their own AI may read them in a run that the member starts, and no other AI ever. When the member leaves, their notes stay unread by anybody. A note becomes an observation, hunch or question only by the member's own act, which does not delete it. A member may revise a note in place, with no history kept, and delete it for good, leaving no marker. Not built yet: that a member's own AI may read them.",
+   "note": "A member's AI sees everything the member can, their notes too."
+  },
+  {
+   "op": "source",
+   "key": "nrsqcw",
+   "document": "docs/harvest/rulings/1423.md",
+   "locator": "§6 item 1423"
+  }
+ ],
+ "owes": {
+  "86wenk": [
+   {
+    "package": "kernel/ops",
+    "asks": "Carry in a sight the projects that are only read, and with a run whose AI it is."
+   },
+   {
+    "package": "kernel/record",
+    "asks": "Show a limited paper only through a project that the sight takes part in."
+   },
+   {
+    "package": "kernel/provenance",
+    "asks": "The same."
+   },
+   {
+    "package": "kernel/authority",
+    "asks": "Make an assistant's sight by whose AI it is."
+   },
+   {
+    "package": "slice/ai-use",
+    "asks": "Say with each choice whether the account served as the member's, the project's or the team's."
+   },
+   {
+    "package": "slice/assistant",
+    "asks": "Judge what a run's AI may have by its AI's sight, anew when the account changes, and end or ask before words go to an AI that may not have them."
+   },
+   {
+    "package": "slice/find",
+    "asks": "Search by the AI's sight, and not by the run's project alone."
+   }
+  ],
+  "m3rm3b": [
+   {
+    "package": "kernel/authority",
+    "asks": "Give a team's credential the discoverable projects."
+   },
+   {
+    "package": "kernel/credentials",
+    "asks": "Open a team's run over a discoverable project."
+   }
+  ],
+  "4d7cme": [
+   {
+    "package": "kernel/credentials",
+    "asks": "Ask for a joined participant only of a run that may propose."
+   },
+   {
+    "package": "slice/run-kinds",
+    "asks": "Say which kinds over a project only read."
+   },
+   {
+    "package": "intake/interpretation",
+    "asks": "Ask who joined, and not who sees, where a paper's project is chosen."
+   }
+  ],
+  "fpr392": [
+   {
+    "package": "slice/assistant",
+    "asks": "Keep with each step whose AI did it."
+   }
+  ],
+  "15nf6d": [],
+  "nrsqcw": [
+   {
+    "package": "slice/understanding",
+    "asks": "A look by which a member's own AI reads their notes, in a run they started."
+   },
+   {
+    "package": "slice/run-kinds",
+    "asks": "Name a member's own notes among what words may be of."
+   }
+  ]
+ }
+}

@@ -1,0 +1,87 @@
+{
+ "reason": "Harvest map §6 item 1423, reading 5 (a session's reading of Bob's words of 1 January 2027, for him to overturn): what an AI makes is shown only to whoever may see all that it rests on, its proposals whole and not their words alone. Technical, under Bob's delegation (items 208 and 243). Folded first, since it is built before any AI sees more.",
+ "source": "docs/harvest/rulings/1423.md",
+ "ops": [
+  {
+   "op": "add",
+   "ref": "fence",
+   "parent": "12hc13",
+   "kind": "rule",
+   "standing": "settled",
+   "title": "What an AI makes is shown only to whoever may see all that it rests on",
+   "body": "An answer, a proposal, a draft, a shared run, a notice or a count that an AI's work brings about is shown to a member only where they may see everything that the run had read by then. A proposal is kept back whole, and not its words alone: that one was made, and of what, would tell of it. A run's own member is told that something was left out, and never what; nobody else is told that it exists. Once a member takes a proposal up, what they took up is their own act. Built for answers and for an AI's own words in a proposal. Not built yet: that a proposal is kept back whole.",
+   "why": "An AI that reads more must not tell a member what they may not see.",
+   "note": "The rule stood only in parts, for an AI's words and for a run over a hidden project."
+  },
+  {
+   "op": "source",
+   "key": "@fence",
+   "document": "docs/harvest/rulings/1423.md",
+   "locator": "§6 item 1423"
+  },
+  {
+   "op": "link",
+   "src": "@fence",
+   "rel": "see",
+   "dst": "gkb9v6",
+   "note": "It is the same rule for a check's result."
+  },
+  {
+   "op": "link",
+   "src": "@fence",
+   "rel": "see",
+   "dst": "5cnh6y",
+   "note": "It says what a hidden project's run keeps back."
+  },
+  {
+   "op": "edit",
+   "key": "3b8zze",
+   "body": "What a run over a hidden project surfaces is that project's thinking until a member acts. A question surfaced there, and an account of support suggested there, are seen only by those who see the project. The same holds of a run over anything else that had read a hidden project's work, or material limited to some projects: what it surfaces is seen only by those who may see all of that. A member opens the question to the team by one act, which says that it is for good and asks for a reason. A question a member asks is the team's from the moment it is asked, save one asked in their own private matter. Not built yet: the sentence on a run over anything else.",
+   "note": "A run over a question or the record may now read a hidden project that its member joined."
+  },
+  {
+   "op": "source",
+   "key": "3b8zze",
+   "document": "docs/harvest/rulings/1423.md",
+   "locator": "§6 item 1423"
+  }
+ ],
+ "owes": {
+  "@fence": [
+   {
+    "package": "kernel/work",
+    "asks": "Answer `null` for a machine's open proposal where the call may not see all that its run had read, whether or not it has free words."
+   },
+   {
+    "package": "substrate/time",
+    "asks": "Ask `proposalsTold` of each proposal, which it doesn't today."
+   },
+   {
+    "package": "slice/bias",
+    "asks": "Ask `proposalsTold` of each statement an AI proposes."
+   },
+   {
+    "package": "slice/content",
+    "asks": "Show a passage an AI proposed only to whoever may see all that its run had read, until a member takes it up."
+   },
+   {
+    "package": "intake/gathering",
+    "asks": "Tell of a fetch that an AI asked for, and why, only to whoever may see all that its run had read."
+   },
+   {
+    "package": "slice/assistant",
+    "asks": "Answer for each way a run had its reads, a member's limited papers and own notes too."
+   }
+  ],
+  "3b8zze": [
+   {
+    "package": "slice/question-keeping",
+    "asks": "Hold a raised question back by all that its run had read, and not only by the project it was over."
+   },
+   {
+    "package": "slice/citing",
+    "asks": "Hold a suggested account of support back by all that its run had read."
+   }
+  ]
+ }
+}

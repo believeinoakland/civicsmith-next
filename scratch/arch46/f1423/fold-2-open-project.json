@@ -1,0 +1,353 @@
+{
+ "reason": "Harvest map §6 item 1425 (Bob, 1 January 2027, in the viewer, \"As recommended.\" on qfamxp3bm), with item 1422: every member may read the work of a project that isn't hidden; joining is needed only to act in it. Turns round what sessions had decided (spec 01, rules 98 to 101).",
+ "source": "docs/harvest/rulings/1425.md",
+ "ops": [
+  {
+   "op": "edit",
+   "key": "aw74y2",
+   "title": "Every member may read the work of a discoverable project; joining is needed only to act in it",
+   "body": "Every member may read the work of a discoverable project without having joined it: its objective, questions, conclusions, determinations, plans, actions, letters and cases, drafts of them too, with its owners and participants, and what an AI answered in a run that its participants share. Joining is needed to act in it, and a member may ask to join. What a member may not see of anything in it, they don't see here either: material limited to some projects, what tells who a source is, a member's own notes, and an interview held with a participant. Not built yet.",
+   "why": "Discoverable means that the team can read it; who doesn't want that hides the project.",
+   "note": "It opened the project's existence and name alone."
+  },
+  {
+   "op": "source",
+   "key": "aw74y2",
+   "document": "docs/harvest/rulings/1422.md",
+   "locator": "§6 item 1422"
+  },
+  {
+   "op": "source",
+   "key": "aw74y2",
+   "document": "docs/harvest/rulings/1425.md",
+   "locator": "§6 item 1425"
+  },
+  {
+   "op": "edit",
+   "key": "f0w48t",
+   "title": "A member who tries to act in a discoverable project they haven't joined is told that they may ask to join",
+   "body": "A member who tries to act in a discoverable project that they haven't joined is told that only participants may, and how to ask to join. They are never told that it does not exist. Not built yet.",
+   "why": "They may read it; acting is for those who joined.",
+   "note": "Reading is no longer refused, so only an act is."
+  },
+  {
+   "op": "source",
+   "key": "f0w48t",
+   "document": "docs/harvest/rulings/1422.md",
+   "locator": "§6 item 1422"
+  },
+  {
+   "op": "source",
+   "key": "f0w48t",
+   "document": "docs/harvest/rulings/1425.md",
+   "locator": "§6 item 1425"
+  },
+  {
+   "op": "edit",
+   "key": "fsnmfh",
+   "title": "A discoverable project's work is found wherever the team's is, and the directory lists the projects a member isn't in",
+   "body": "The directory lists the discoverable projects the caller is not in, each with its id, its name and the state of the caller's own request, and leads to each project's own page. Search, lists and counts take in a discoverable project's work for every member, and nothing of a hidden one. Not built yet.",
+   "why": "What every member may read, every member must be able to find.",
+   "note": "Record reads now widen for a discoverable project."
+  },
+  {
+   "op": "source",
+   "key": "fsnmfh",
+   "document": "docs/harvest/rulings/1422.md",
+   "locator": "§6 item 1422"
+  },
+  {
+   "op": "source",
+   "key": "fsnmfh",
+   "document": "docs/harvest/rulings/1425.md",
+   "locator": "§6 item 1425"
+  },
+  {
+   "op": "edit",
+   "key": "xchknf",
+   "body": "A member's position in a project is uninvited, invited, joined or owner.\n\n| Position | Sees | May do |\n|---|---|---|\n| Uninvited, hidden project | Nothing. Every answer is as for a project that does not exist | Nothing |\n| Uninvited, discoverable project | Its work, as every member does | Ask to join |\n| Invited to a hidden project, not joined | The skeleton | View; join |\n| Invited to a discoverable project, not joined | Its work, as every member does | View; join |\n| Joined | Everything, subject to capabilities | Work; fork; ask to leave |\n| Owner | Everything | Invite, remove, set sight, deactivate, vote on owners, answer requests, publish |\n| Administrator, not added | A discoverable project as every member does; of a hidden one, its existence, name and owners | Nothing, except adding one owner when every owner is inactive |\n\nMaterial limited to some projects is seen by those who joined one of them, whatever else a member or an administrator may read. Not built yet.",
+   "note": "The rows of a discoverable project are opened."
+  },
+  {
+   "op": "source",
+   "key": "xchknf",
+   "document": "docs/harvest/rulings/1422.md",
+   "locator": "§6 item 1422"
+  },
+  {
+   "op": "source",
+   "key": "xchknf",
+   "document": "docs/harvest/rulings/1425.md",
+   "locator": "§6 item 1425"
+  },
+  {
+   "op": "edit",
+   "key": "a1sssq",
+   "title": "An invited member views; a joined one works",
+   "body": "An invited member who has not joined has view rights only: over the skeleton of a hidden project, and over the work of a discoverable one, as every member has. A joined member has the working rights their capabilities allow. Not built yet.",
+   "note": "The skeleton is now all that an invitation shows of a hidden project alone."
+  },
+  {
+   "op": "source",
+   "key": "a1sssq",
+   "document": "docs/harvest/rulings/1425.md",
+   "locator": "§6 item 1425"
+  },
+  {
+   "op": "edit",
+   "key": "7cvd5p",
+   "title": "The skeleton of a hidden project excludes the project's own content and participants",
+   "body": "The skeleton of a hidden project excludes the project's own content, its analysis, its work product, its evaluations, its session log and its participant list. Not built yet.",
+   "note": "It holds for a hidden project alone now."
+  },
+  {
+   "op": "source",
+   "key": "7cvd5p",
+   "document": "docs/harvest/rulings/1425.md",
+   "locator": "§6 item 1425"
+  },
+  {
+   "op": "edit",
+   "key": "9k444v",
+   "body": "The skeleton is what an invited member who has not joined sees of a hidden project: the questions it stands above, the captured material it cites, and the actions it initiates. Not built yet.",
+   "note": "Of a discoverable project every member sees more."
+  },
+  {
+   "op": "source",
+   "key": "9k444v",
+   "document": "docs/harvest/rulings/1425.md",
+   "locator": "§6 item 1425"
+  },
+  {
+   "op": "edit",
+   "key": "k291yh",
+   "title": "Whoever may read a project can list and read its drafts",
+   "body": "Whoever may read a project can list its drafts and read them: its participants, and of a discoverable project every member. Only participants change one. Not built yet.",
+   "note": "Drafts of an open project are the team's to read."
+  },
+  {
+   "op": "source",
+   "key": "k291yh",
+   "document": "docs/harvest/rulings/1425.md",
+   "locator": "§6 item 1425"
+  },
+  {
+   "op": "edit",
+   "key": "ep10xh",
+   "body": "A plan is the team's, never a person's. It may name a project as its focus; whoever may read that project's work may read the plan. Not built yet.",
+   "note": "It said that a project's thinking is hidden by default."
+  },
+  {
+   "op": "source",
+   "key": "ep10xh",
+   "document": "docs/harvest/rulings/1425.md",
+   "locator": "§6 item 1425"
+  },
+  {
+   "op": "edit",
+   "key": "ew9bb8",
+   "title": "Participation scopes a hidden project's thinking, and who may act in any project",
+   "body": "What participation scopes is a hidden project's thinking: where an argument has got to, what has been ruled out, what is being prepared. In a discoverable project it scopes who may act, and the team may read the thinking. Not built yet.",
+   "note": "A discoverable project's thinking is open to the team."
+  },
+  {
+   "op": "source",
+   "key": "ew9bb8",
+   "document": "docs/harvest/rulings/1422.md",
+   "locator": "§6 item 1422"
+  },
+  {
+   "op": "source",
+   "key": "ew9bb8",
+   "document": "docs/harvest/rulings/1425.md",
+   "locator": "§6 item 1425"
+  },
+  {
+   "op": "edit",
+   "key": "cpep47",
+   "title": "Administrators and the founder read every discoverable project, as every member does",
+   "body": "Administrators and the founder read every discoverable project as every member does, with its participant lists. They don't see by that material limited to some projects that they haven't joined. Not built yet.",
+   "why": "What the team has chosen to leave open is open to all of it.",
+   "note": "They have no more than every member now; that limited material stays with its projects' members was said only elsewhere, and the code doesn't keep it."
+  },
+  {
+   "op": "source",
+   "key": "cpep47",
+   "document": "docs/harvest/rulings/1425.md",
+   "locator": "§6 item 1425"
+  },
+  {
+   "op": "edit",
+   "key": "bv766s",
+   "body": "What a discoverable project shows to members outside it, and the directory through which they find it.",
+   "why": "Discoverable opens the work to the team; acting stays with those who joined.",
+   "note": "Its reason said that contents are never opened."
+  },
+  {
+   "op": "source",
+   "key": "bv766s",
+   "document": "docs/harvest/rulings/1425.md",
+   "locator": "§6 item 1425"
+  },
+  {
+   "op": "edit",
+   "key": "kevc0g",
+   "body": "**Who:** a project owner, a member outside the project.\n\n**When:** Recruiting, or letting the team read the work.\n\n\n**Outcome:** Every member may read the project's work; a grant invites, never joins.\n\n**Acts:** Set visibility; Request to join, or withdraw the request; Grant or decline a request. Not built yet.",
+   "note": "Its outcome was existence-only sight."
+  },
+  {
+   "op": "source",
+   "key": "kevc0g",
+   "document": "docs/harvest/rulings/1425.md",
+   "locator": "§6 item 1425"
+  },
+  {
+   "op": "edit",
+   "key": "emcsgr",
+   "body": "A step on one or more questions is seen wherever any of those questions is seen, with the member's handle and the project it was taken in, if that project is not hidden. A step in a project is seen by whoever may read that project's work, but for an interview with a participant, which the project's participants alone see. A step for the team is seen across the team. It stays seen across the team when a question refers to it. Not built yet.",
+   "note": "A step in an open project was its participants' alone."
+  },
+  {
+   "op": "source",
+   "key": "emcsgr",
+   "document": "docs/harvest/rulings/1425.md",
+   "locator": "§6 item 1425"
+  },
+  {
+   "op": "edit",
+   "key": "vkf4bz",
+   "why": "A project's own working material is small, and busy while the project is active.",
+   "note": "Its reason said that a project's thinking is private to its participants, which holds of a hidden project alone."
+  },
+  {
+   "op": "source",
+   "key": "vkf4bz",
+   "document": "docs/harvest/rulings/1425.md",
+   "locator": "§6 item 1425"
+  },
+  {
+   "op": "add",
+   "ref": "owners",
+   "parent": "azpe0j",
+   "kind": "rule",
+   "standing": "settled",
+   "title": "The owners of a project that was discoverable before are told once that the team can now read its work",
+   "body": "The owners of each project that was already discoverable when the team's reading was opened are told before it opens, in one notice, that every member will be able to read the project's work, drafts included, and that they may hide the project instead. Not built yet.",
+   "why": "They chose it under a narrower promise.",
+   "note": "Put to Bob with the question he answered, as part of its tradeoff."
+  },
+  {
+   "op": "source",
+   "key": "@owners",
+   "document": "docs/harvest/rulings/1425.md",
+   "locator": "§6 item 1425"
+  }
+ ],
+ "owes": {
+  "aw74y2": [
+   {
+    "package": "kernel/authority",
+    "asks": "Give every member the sight of each discoverable project, as one they only read."
+   },
+   {
+    "package": "slice/project-stances",
+    "asks": "Let the gate answer `sees` to an assistant as to a member."
+   },
+   {
+    "package": "slice/projects",
+    "asks": "Show a discoverable project's page to whoever hasn't joined, with the act of asking to join."
+   },
+   {
+    "package": "slice/find",
+    "asks": "Find a discoverable project's work for every member, and no paper limited to it."
+   },
+   {
+    "package": "slice/review-copies",
+    "asks": "Let whoever may read a project read its review copies, without who received them."
+   },
+   {
+    "package": "slice/case-preparation",
+    "asks": "Let whoever may read a project read a case in preparation, with nothing of a source."
+   },
+   {
+    "package": "slice/case-evidence",
+    "asks": "Let whoever may read a project read a draft's evidence, with nothing of a source."
+   },
+   {
+    "package": "slice/case-checks",
+    "asks": "Let whoever may read a project read a draft's checks."
+   },
+   {
+    "package": "ui/case",
+    "asks": "Show a draft to a member who hasn't joined, without its acts."
+   },
+   {
+    "package": "ui/projects",
+    "asks": "Say on the project's page and where its sight is set that the whole team can read its work."
+   },
+   {
+    "package": "intake/withholding",
+    "asks": "Keep a paper limited to a project from a member who only reads that project."
+   }
+  ],
+  "f0w48t": [
+   {
+    "package": "slice/project-stances",
+    "asks": "Answer an act, and no reading, with `not_a_participant`."
+   }
+  ],
+  "fsnmfh": [
+   {
+    "package": "kernel/authority",
+    "asks": "The directory leads to the project's own page."
+   }
+  ],
+  "xchknf": [
+   {
+    "package": "kernel/authority",
+    "asks": "Tell a position as it stands in the table, and a limited paper's readers by joining alone."
+   }
+  ],
+  "a1sssq": [
+   {
+    "package": "slice/project-journal",
+    "asks": "Answer an invited member the whole of a discoverable project."
+   }
+  ],
+  "7cvd5p": [],
+  "9k444v": [],
+  "k291yh": [
+   {
+    "package": "slice/case-drafts",
+    "asks": "Let whoever may read a project list and read its drafts; acting keeps asking who joined."
+   }
+  ],
+  "ep10xh": [],
+  "ew9bb8": [],
+  "cpep47": [
+   {
+    "package": "kernel/authority",
+    "asks": "Mark an administrator's sight of a project they haven't joined as reading only."
+   }
+  ],
+  "bv766s": [],
+  "kevc0g": [],
+  "emcsgr": [
+   {
+    "package": "slice/steps",
+    "asks": "Show a step in a discoverable project to every member, but for an interview."
+   }
+  ],
+  "vkf4bz": [],
+  "@owners": [
+   {
+    "package": "kernel/authority",
+    "asks": "Tell each such project's owners once, before the sight opens."
+   },
+   {
+    "package": "edge/words",
+    "asks": "The words of that notice."
+   }
+  ]
+ }
+}

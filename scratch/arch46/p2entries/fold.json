@@ -1,0 +1,191 @@
+{
+ "reason": "Harvest map §6 items 1363, 1366 and 1371 (Bob, 1 January 2027: \"As recommended.\", \"As a newsroom does\", \"As recommended.\") and 1424 (Bob, 1 January 2027: \"As recommended.\"): the entries of the two packages in which two members take a litigation hold's locked copies out for a lawyer, slice/held-copies and found/lawyer-file, before Port's landing P2 builds them. That they are two packages, and what each holds, is a session's, under Bob's delegation of technical questions, items 208 and 243; none of that his words.",
+ "source": "docs/harvest/HARVEST-MAP.md §6 items 1363, 1366, 1371 and 1424",
+ "ops": [
+  {
+   "op": "add",
+   "ref": "held",
+   "kind": "package",
+   "parent": "kb1zwa",
+   "standing": "settled",
+   "title": "`slice/held-copies`: a litigation hold's locked copies, taken out for a lawyer",
+   "why": "Apart from `slice/litigation-holds`, so that the packages that ask there what a hold reaches don't rest on a contract that they don't use.",
+   "body": "Each time the locked copies of a hold are taken out for a lawyer: who asked, when and why, who agreed, each download, and who stopped it. It judges who may ask, agree, stop and download, and until when, and that a day passes between the agreement and the first download. It chooses, of the locked copies of the time of that hold, what goes into the file and what stays out because it came from a person or may tell who a source is. It has whoever placed the hold and every administrator told at each step. It has the members who may see such a source told that a file was made, and makes for each who asks a locked file of their own, of what they may see. It keeps no word, number or id of a copy, and shows none. Which holds stand, and what they reach, is `slice/litigation-holds`'s; the locked copies are `kernel/store`'s; the form of the file is `found/lawyer-file`'s.",
+   "note": "A new package: two members take a hold's locked copies out for a lawyer."
+  },
+  {
+   "op": "source",
+   "key": "@held",
+   "document": "docs/harvest/rulings/1363.md",
+   "locator": "§6 item 1363"
+  },
+  {
+   "op": "source",
+   "key": "@held",
+   "document": "docs/harvest/rulings/1366.md",
+   "locator": "§6 item 1366"
+  },
+  {
+   "op": "source",
+   "key": "@held",
+   "document": "docs/harvest/rulings/1371.md",
+   "locator": "§6 item 1371"
+  },
+  {
+   "op": "source",
+   "key": "@held",
+   "document": "docs/harvest/rulings/1424.md",
+   "locator": "§6 item 1424"
+  },
+  {
+   "op": "add",
+   "ref": "file",
+   "kind": "package",
+   "parent": "jydw22",
+   "standing": "settled",
+   "title": "`found/lawyer-file`: the sealed file for a lawyer, and the page that opens it",
+   "why": "What writes a form and what reads it belong together, and the program must not carry the cryptography of the page.",
+   "body": "One form, a web page that holds sealed pages, in two halves. The program's half writes it under a lock that seals and doesn't open. The page's half asks for the passphrase in the lawyer's browser, opens the sealed pages there, and shows the hold, who asked and who agreed, each copy by its day with its files, and how many things stayed out. Of a file that isn't whole it shows nothing. What a copy holds is shown as text and never run, and the page sends nothing. It keeps nothing, and decides neither what goes in nor who may have it: that is `slice/held-copies`'s.",
+   "note": "A new package: the form of the lawyer's file, its writer and the page that opens it."
+  },
+  {
+   "op": "source",
+   "key": "@file",
+   "document": "docs/harvest/rulings/1363.md",
+   "locator": "§6 item 1363"
+  },
+  {
+   "op": "source",
+   "key": "@file",
+   "document": "docs/harvest/rulings/1366.md",
+   "locator": "§6 item 1366"
+  },
+  {
+   "op": "link",
+   "src": "@held",
+   "rel": "implements",
+   "dst": "5qbxm3",
+   "note": "The taking out by two members, and what stays out of the file. slice/litigation-holds goes on implementing the rest."
+  },
+  {
+   "op": "link",
+   "src": "@held",
+   "rel": "implements",
+   "dst": "m99y27",
+   "note": "What a member who may see a source hands to a lawyer themselves, in a locked file."
+  },
+  {
+   "op": "link",
+   "src": "@held",
+   "rel": "implements",
+   "dst": "0ww3af",
+   "note": "Agreeing to the taking out asks for the administrator's password."
+  },
+  {
+   "op": "link",
+   "src": "@held",
+   "rel": "implements",
+   "dst": "y830vm",
+   "note": "Agreeing to the taking out is an administrator's, one of the closed list."
+  },
+  {
+   "op": "link",
+   "src": "@held",
+   "rel": "implements",
+   "dst": "5mwm51",
+   "note": "Whom it still has to tell is written before a file is given, and a day's wait or an end is met after an interruption too."
+  },
+  {
+   "op": "link",
+   "src": "@held",
+   "rel": "implements",
+   "dst": "d9hd76",
+   "note": "Its telling of members runs on the alarm, as other packages' does."
+  },
+  {
+   "op": "link",
+   "src": "@file",
+   "rel": "implements",
+   "dst": "5qbxm3",
+   "note": "The locked file for the lawyer, and the number inside it of the things held back."
+  },
+  {
+   "op": "link",
+   "src": "@file",
+   "rel": "implements",
+   "dst": "m99y27",
+   "note": "The locked file in which a source's member hands something over is of this form."
+  },
+  {
+   "op": "edit",
+   "key": "kb1zwa",
+   "body": "What a team does with what it has learned, one capability to a member: determinations, with the answers of each act and norm beneath them, and what a breach did and the records of success above them; actions, in five packages (the action as it is held, what members do with it, the holds that keep it, the locked copies of a hold taken out for a lawyer, and its dates); filings, with their templates and what the record gives for them beneath, and counsel packets above them; escalation; and plans, with what is proposed for them above.",
+   "note": "Names the new package among those of actions, above the holds."
+  },
+  {
+   "op": "source",
+   "key": "kb1zwa",
+   "document": "docs/harvest/rulings/1363.md",
+   "locator": "§6 item 1363"
+  }
+ ],
+ "owes": {
+  "@held": [
+   {
+    "package": "@held",
+    "asks": "Until Port's landing P2 the package doesn't exist. Build it whole: the acts of asking, agreeing, stopping and downloading, with the day's wait; what goes into the file and what stays out; who is told; and a source's member's own file."
+   }
+  ],
+  "@file": [
+   {
+    "package": "@file",
+    "asks": "Until Port's landing P2 the package doesn't exist. Build it whole: the form of the file, the program's half that writes it, and the page that opens it in the lawyer's browser."
+   }
+  ],
+  "5qbxm3": [
+   {
+    "package": "@held",
+    "asks": "Until Port's landing P2 the package doesn't exist. Build the taking out by two members of every locked copy of the time of the hold, without what tells who a source is, with the record of who took it out, when and why."
+   },
+   {
+    "package": "@file",
+    "asks": "Until Port's landing P2 the package doesn't exist. Build the locked file, with the number of things held back in its sealed part alone."
+   }
+  ],
+  "m99y27": [
+   {
+    "package": "@held",
+    "asks": "Until Port's landing P2 the package doesn't exist. Tell the members who may see the source that a file was made, and make each who asks a locked file of what they may see."
+   },
+   {
+    "package": "@file",
+    "asks": "Until Port's landing P2 the package doesn't exist. Build the form in which that member's file is sealed and opened."
+   }
+  ],
+  "0ww3af": [
+   {
+    "package": "@held",
+    "asks": "Until Port's landing P2 the package doesn't exist. Ask for the administrator's password at the agreement."
+   }
+  ],
+  "y830vm": [
+   {
+    "package": "@held",
+    "asks": "Until Port's landing P2 the package doesn't exist. Let only an administrator agree, who isn't the one who asked, and show them nothing of the copies."
+   }
+  ],
+  "5mwm51": [
+   {
+    "package": "@held",
+    "asks": "Until Port's landing P2 the package doesn't exist. Have each telling, wait and end survive being stopped at any instant, with nothing done twice."
+   }
+  ],
+  "d9hd76": [
+   {
+    "package": "@held",
+    "asks": "Until Port's landing P2 the package doesn't exist. Have its telling of members keep the order, the cost and the showing of a consumer's work."
+   }
+  ],
+  "kb1zwa": []
+ }
+}
