@@ -1397,11 +1397,13 @@ export const datasetsOutside: (datasets: Datasets, hidden: HiddenReader, stands:
   datasetsOutsideImpl;
 
 /** One way by which something counted is seen: the project it was made in, `null` for none, every id it takes to see,
- *  and, of each further thing told, the statements any one of which tells it, each the ids that one takes. */
+ *  and, of each further thing told, the statements any one of which tells it, each the ids that one takes; and when it was
+ *  declared, frozen or drawn, by which an id of an event among these is read as it was then. */
 export type SeenThrough = {
   readonly project: Id<string> | null;
   readonly ids: readonly Id<string>[];
   readonly stated: readonly (readonly (readonly Id<string>[])[])[];
+  readonly at: Instant;
 };
 
 /** Takes the handle and a table's, a set's or a draw's key, or a table's stand-in, and answers what it takes to see that: every part, and of
