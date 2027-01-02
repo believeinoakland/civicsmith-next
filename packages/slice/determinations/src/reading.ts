@@ -46,7 +46,7 @@ import {
   isActOfAll,
   isActSeen,
   isActTold,
-  isWithdrawnFor,
+  isOfWithdrawn,
   type NormPin,
   pinIn,
   pinOf,
@@ -80,7 +80,7 @@ function actShown(showing: Showing, kept: DeterminationKept): C.ActShown {
     shownBy: showing.pieces(kept.shownBy),
     actors: actors.filter(({ entity }) => showing.entity(entity) !== null) as unknown as C.ActShown["actors"],
     removed: event === null ? [] : eventGone(showing.eyes, event),
-    ...(event !== null && isWithdrawnFor(showing.eyes, kept) && { withdrawn: true as const }),
+    ...(isOfWithdrawn(showing.eyes, kept) && { withdrawn: true as const }),
   };
 }
 

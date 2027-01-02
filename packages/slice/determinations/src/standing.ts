@@ -26,7 +26,7 @@ import {
 import { type Mark, mark } from "./moves.ts";
 import { actDay, type Bound, boundBy } from "./norms.ts";
 import type { QuestionPin } from "./questions.ts";
-import { eventNow, isActWithdrawn, isOurs, knewEvent, knewUntil, normKey, withdrawnAt } from "./spelling.ts";
+import { eventNow, isOurs, knewEvent, knewUntil, lostBy, normKey, withdrawnAt } from "./spelling.ts";
 import type { State } from "./state.ts";
 import { actKept } from "./words.ts";
 
@@ -123,16 +123,19 @@ const madeAt = (state: State, act: string): Instant => {
   if (made === null) throw new TypeError("determinations: a determination no act made");
   return made.at;
 };
-/** Whether a call sees the event of a determination's act, as that was named when the determination was made. */
-export const isActSeen = ({ act: eyes }: Eyes, { event, act }: OfAct): boolean =>
-  eyes.seesEvent(event, madeAt(eyes.state, act));
+/** Whether a call sees the event of a determination's act, as that was named when the determination was made. Where the whole
+ *  record is read to judge by for the call (`judgedEyes`), one that was withdrawn for it is read as it was before another was
+ *  joined into it, whose id the call reads that other by: nothing of this is shown. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export function isActSeen(eyes: Eyes, { event, act }: OfAct): boolean {
+  const at = madeAt(eyes.state, act);
+  return eyes.act.seesEvent(event, at) || (eyes.act !== eyes && typeof lostBy(eyes.act, event, at) === "object");
+}
 /** The same as of the act of something else, whose event is the same one now: of one that the call had lost before the two
  *  were joined it is no such act. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export const isActSeenAs = (eyes: Eyes, of: OfAct, other: string): boolean =>
   isActSeen(eyes, of) && knewEvent(eyes.act, of.event, madeAt(eyes.state, of.act), other);
-/** Whether a call knew it so, whether or not it sees the event now. */
-const isActKnown = (eyes: Eyes, { event, act }: OfAct): boolean => knewEvent(eyes, event, madeAt(eyes.state, act));
 /** The record by what is open to all of a project. */
 export const ownSight = (state: State, project: Id<string>): CallContext =>
   ({
@@ -143,7 +146,8 @@ export const ownSight = (state: State, project: Id<string>): CallContext =>
  *  isn't told to all there, though its papers are open and the event was joined to one that everybody sees. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export function isActOfAll(state: State, { project, event, act }: OfAct & { readonly project: Id<string> }): boolean {
-  return knewEvent({ state, ctx: ownSight(state, project) }, event, madeAt(state, act));
+  const [own, at] = [{ state, ctx: ownSight(state, project) }, madeAt(state, act)];
+  return knewEvent(own, event, at) || lostBy(own, event, at) !== null;
 }
 /** How its norms read to a call, `null` for each where it doesn't see the act, whose day a reading would tell. */
 export const readTold = (
@@ -152,17 +156,17 @@ export const readTold = (
   norms: Parameters<typeof readFor>[3],
 ): ReturnType<typeof readFor> =>
   isActSeen(eyes, kept) ? readFor(eyes.state, eyes.ctx, kept, norms) : norms.map(() => null);
-/** Whether the event of a determination's act, which the call knew, was withdrawn for it (`isActWithdrawn`). */
-export const isWithdrawnFor = ({ act: eyes }: Eyes, { event, act }: OfAct): boolean =>
-  isActWithdrawn(eyes.state, eyes.ctx, event) && knewEvent(eyes, event, madeAt(eyes.state, act));
-/** What became of it for a call (`ActToCall`). */
+/** What became for a call of the event of a determination's act (`ActToCall`). */
 export function actToCall({ act: eyes }: Eyes, { event, act }: OfAct): C.ActToCall {
-  if (!isActKnown(eyes, { event, act })) return "unknown";
+  const at = madeAt(eyes.state, act);
+  if (!knewEvent(eyes, event, at)) return lostBy(eyes, event, at) ?? "unknown";
   // The event is among what the record lets the call see still, where it was withdrawn for it.
   const withdrawn = withdrawnAt(eyes.state, eyes.ctx, event);
   if (withdrawn !== null) return { withdrawn };
   return isActSeen(eyes, { event, act }) ? "seen" : "gone";
 }
+/** Whether that event, which the call knew, was withdrawn for it. */
+export const isWithdrawnFor = (eyes: Eyes, of: OfAct): boolean => typeof actToCall(eyes, of) === "object";
 /** Whether how the whole record reads the act's norms is to count for nothing as somebody is judged for: their sight has no
  *  event of it. One that they never knew and that was joined since to one that they see stands, and is kept from them by
  *  itself. */

@@ -7,9 +7,9 @@ import { casesObject } from "@civicsmith/workers-test/cases";
 import { DUES, SECOND, type World } from "@civicsmith/world";
 import { bring } from "@civicsmith/world/intake-capture";
 import { paragraph } from "@civicsmith/world/slice-content";
-import { supersede } from "../../contract.ts";
+import { determinationJudged, supersede } from "../../contract.ts";
 import { begun, day, determined, event, eventOn, says, seenBy, stating } from "./support.ts";
-import { world } from "./world.ts";
+import { determinationsOf, world } from "./world.ts";
 
 /** Has a paper that bo doesn't see attest the event too. */
 async function hiddenHolds(w: World, its: string, on: string): Promise<void> {
@@ -76,5 +76,45 @@ export const Cases = casesObject({
       await w.pass(SECOND);
       assert.equal(await w.refused("bo", supersede, asked), "act_differs");
       assert.ok((await w.done("ann", supersede, asked)).determination);
+    },
+
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  "an act that a member had withdrawn is so to them still where its own id is the one kept, which is named to them no more":
+    async (state, env) => {
+      const w = world(state, env);
+      const { act, its, of } = await begun(w);
+      await hiddenHolds(w, act, "2024-06-03");
+      const open = await event(w, day("2024-06-03"));
+      const first = await determined(w, { ...of, norms: [its] });
+      await withdrawn(w, act);
+      // Ann makes it, by the paper that bo doesn't see; to him it is one whose act is out of his sight.
+      const second = await determined(w, { ...of, norms: [its], inPlaceOf: first });
+      const by = await stating(w, { ...of, event: open, norms: [its] });
+      const asked = { determination: first, by, reason: says("It is of the other award.") };
+      const told = async () => {
+        const shown = await Promise.all([first, second].map((id) => seenBy(w, id, "bo")));
+        const judged = determinationJudged(determinationsOf(w), await w.as("bo"), first);
+        return [
+          shown.map((one) => [one.act.withdrawn === true, one.standing.is]),
+          judged?.norms.map(({ reads }) => reads),
+          await w.refused("bo", supersede, asked),
+        ];
+      };
+      const before = await told();
+      assert.deepEqual(
+        [before[0], before[2]],
+        [
+          [
+            [true, "live"],
+            [false, "live"],
+          ],
+          "event_unknown",
+        ],
+      );
+      await w.pass(SECOND);
+      await w.done("ann", mergeEvents, { keep: act, absorb: open, reason: "They are one award." });
+      await w.pass(SECOND);
+      assert.deepEqual(await told(), before);
+      assert.equal((await seenBy(w, first, "bo")).act.event, null);
     },
 });
