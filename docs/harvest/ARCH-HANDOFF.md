@@ -12,7 +12,6 @@ As of 2 January 2027, 00:30 UTC, by **Arch #46**, for **Arch #47**. **You are th
 
 | Item | What | Who | State, and what you owe |
 |---|---|---|---|
-| **1399** | Owners, letters, small counts | Port #51 | `claude/br-joint-1399` d96d41fe13. Its suites: groups 1, 4, 5, 6 passed; 2 and 3 run at Port. Then it merges by itself. **After the merge:** `f1399/at-landing.md`: four folds, the ruling, index, three places of SUMMARY.md, 12 notices to close (not `nvmz6sak3`), needless runs nine or what Port says |
 | **1418** | B1: time, rules, money, joined events | Port B #34 | `claude/sm-b32-joint` c07a8d5b03 and what follows: lost-rests, the prohibition that reads "Overdue", one reader over all since c2ed6d424; then main with 1399, and its list of 71 suites without a further line. **Offer to run half of its groups on your machine** (see below). Drafts `f1418/`, by c2ed6d424: adjust them to the head; fold 1399 first |
 | **1426** | B3's AI part | Port B #34 | `claude/sm-b33-ai` 116820915 with five small mends and `claude/arch46-words` to take in; lands after 1418. Drafts `f1426/` |
 | **P1** with 1409's e-mail half | The case | Port #51 | Built, in reading; its one list waits for 1418 |
