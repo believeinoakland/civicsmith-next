@@ -81,8 +81,16 @@ export const Cases = casesObject({
       refusedWith(await act(w, acceptMoneyProposal, taking, ctx), "proposal_unknown");
       refusedWith(await act(w, setAsideMoneyProposal, { proposal, reason: null }, ctx), "proposal_unknown");
     }
+    // One proposed for a trail of no project can't be taken up into it either, which would tell that it is there.
+    const { set: open } = await wrote(w, createSet, { ...beginning, focus: null });
+    const given = (to: string) => ({ inclusion: { set: to, fact: more, reason: "It names the job." } });
+    const sent = { request: null, proposal: given(open) };
+    const { proposal: other } = await looked(w, proposeToMoney, sent, w.ctx.assistant);
+    const moving = { proposal: other, taken: { uptake: "edited", content: given(set) }, reason: "It is so." };
+    refusedWith(await act(w, acceptMoneyProposal, moving), "arguments_malformed");
+    assert.deepEqual(await proposedTo(w, w.ctx.bo), [other]);
     assert.equal((await looked(w, readSet, { set, at: null })).acts.length, 1);
-    assert.deepEqual(await proposedTo(w, w.ctx.ann), [proposal]);
+    assert.deepEqual(await proposedTo(w, w.ctx.ann), [proposal, other]);
   },
 
   // canon:7gkfw3 — A trail is a record of the team that may name a project as its focus

@@ -205,11 +205,15 @@ function toldTo(state: MoneyState, ctx: CallContext) {
   };
 }
 
+/** The project of the trail that an inclusion is for; `null` where that is of none, and for a proposed fact. */
+const projectOfTrail = (state: MoneyState, ctx: CallContext, proposed: MoneyProposal): string | null =>
+  "inclusion" in proposed ? textOrNull(setRow(state, ctx, proposed.inclusion.set)?.focus ?? null) : null;
+
 /** Whether the caller may decide what is proposed: any proposed fact, and an inclusion where they take part in the project
  *  of its trail, if it is of one. */
 // canon:9vkpjy — Every act on a project checks the actor's own position
 const mayDecide = (state: MoneyState, ctx: CallContext, proposed: MoneyProposal): boolean =>
-  !("inclusion" in proposed) || state.takesPart(ctx, setRow(state, ctx, proposed.inclusion.set)?.focus ?? null);
+  state.takesPart(ctx, projectOfTrail(state, ctx, proposed));
 
 /** Receives a proposal from the route that did the work, and holds it apart under its own new id, labeled as the
  *  proposer's, until a member takes it up. */
@@ -366,6 +370,11 @@ export async function acceptMoneyProposalRun(
   const content = judged(state, ctx, uptake.value.uptake === "as_proposed" ? held : uptake.value.content, isSilent);
   if (refused(content)) return content;
   if (!mayDecide(state, ctx, content)) return refuse("focus_refused");
+  // Who was told of the proposal sees it taken up, and in which trail; were that another project's, and hidden, that the
+  // act stands in none they see would tell of it.
+  // canon:yw3b6b — A hidden project answers as an id that names nothing
+  const into = projectOfTrail(state, ctx, content);
+  if (into !== null && into !== projectOfTrail(state, ctx, held)) return refuse("arguments_malformed");
   if (addressed(content, held)) return refuse("text_malformed", tells(field("reason")));
   const kept = uptakeKept(heldIn(row), held, uptake.value);
   const taking = { id: args.value.proposal, uptake: kept as unknown as Taking["uptake"], reason };

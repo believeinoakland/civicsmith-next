@@ -1711,10 +1711,10 @@ export const openMoneyProposals: Op<
  *  the caller may not see. */
 export type ProposalUnknown = "proposal_unknown";
 
-/** Takes the acceptance of a proposal, set aside or not, and performs it as the member's own act: a fact through
- *  `recordFact`, with no parties, since a proposed fact states none; an inclusion through `actInSet`; each refusing as
- *  that act does, after `kernel/work`'s `judgeUptake`. The member's own reason is kept with the uptake, and as the
- *  inclusion's. Rung: reasoned, the heaviest of its acts. */
+/** Takes up a proposal, set aside or not, as the member's own act: a fact through `recordFact`, with no parties, since a
+ *  proposed one states none; an inclusion through `actInSet`, never edited into a trail of another project; each
+ *  refusing as that act does, after `kernel/work`'s `judgeUptake`. The member's own reason is kept with the uptake, and
+ *  as the inclusion's. Rung: reasoned, the heaviest of its acts. */
 // canon:vf1wqe — The machine looks, finds, proposes and prepares; a member declares, adopts, concludes, files and sends
 export const acceptMoneyProposal: Op<
   Acceptance<MoneyProposal> & { readonly reason: string },
