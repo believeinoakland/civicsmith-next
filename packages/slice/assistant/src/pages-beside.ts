@@ -1,7 +1,8 @@
 // The pages that a second look reads first: those that stand beside what the first one read, since a line that answers in part is
 // mostly completed on the next page and not by another word.
 import type { PaperSentence, RecordPaper } from "@civicsmith/found-ai-jobs";
-import { type Hit, hitOf, keyOf, type PageRead, pageAt } from "./searching.ts";
+import { isMeetingBy, pageAt, VOTE, wordsOf } from "./paper-pages.ts";
+import { type Hit, hitOf, keyOf, type PageRead } from "./searching.ts";
 
 /** What a first answer came to: the papers it was asked of, and each line named, in every place that has it. */
 export type Answered = {
@@ -15,16 +16,11 @@ const GAP = 3;
 const GAPS = 8;
 /** How many pages behind a line of a meeting are read at most, where nothing shows its item's end. */
 const ALONG = 5;
-const MEETING = /\b(?:minutes|transcripts?|proceedings)\b/i;
-/** How a vote came out. That one is called for stands before it. */
-const VOTE =
-  /\b(?:ayes?|noes|nays?|unanimous(?:ly)?)\b|\b(?:motion|resolution|ordinance|item)\b[^.]{0,80}?\b(?:carrie[sd]|passe[sd]|fail(?:s|ed))\b/i;
 /** The number with which an item of an agenda begins its line. */
 const ITEM =
   /^[^\S\n]*(?:(?:agenda |next )?item (?:no\.? ?|number )?(\d{1,3}(?:[.-]?[a-z\d]{1,2})*)\b|(\d{1,2}(?:\.[a-z\d]{1,2})*)[.)]\s)/gim;
 const itemsIn = (text: string): readonly string[] =>
   [...text.matchAll(ITEM)].map((found) => (found[1] ?? found[2] ?? "").toLowerCase());
-const wordsOf = (pages: readonly PageRead[]): string => pages.map(({ text }) => text).join("\n");
 
 /** Those pages, each once and none that was `read`, by weight: the one before and the one after each page on which a line was named;
  *  behind a line of minutes or a transcript those as far as its item's vote; and what lies between two pages read that stand close
@@ -60,7 +56,7 @@ export async function pagesBeside(
   for (const { document, place, text } of named) {
     const paper = byId.get(document);
     if (place.page === undefined || paper === undefined) continue;
-    if (paper.isMeetingDay !== true && !MEETING.test(paper.title)) continue;
+    if (paper.isMeetingDay !== true && !isMeetingBy(paper.title)) continue;
     const own = wordsOf(await pageOf(document, place.page, place.page));
     const at = own.indexOf(text);
     if (at < 0) continue;

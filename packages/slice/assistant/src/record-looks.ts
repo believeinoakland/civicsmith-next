@@ -10,6 +10,7 @@ import type { Within } from "@civicsmith/slice-find";
 import { sentByRun } from "@civicsmith/slice-run-web";
 import { noting } from "./carried.ts";
 import type { AtWork } from "./composed.ts";
+import type { LooksLeft } from "./paper-pages.ts";
 import type { Looks } from "./searching.ts";
 import { leftOf } from "./spent.ts";
 import type { State } from "./state.ts";
@@ -24,8 +25,6 @@ export class Moved extends Error {}
 
 const nameIn = (op: string, takes: unknown): string => written([op, takes]);
 
-/** How much a run may still look at. */
-export type LooksLeft = { readonly looks: number; readonly pages: number };
 /** The three ops as the run has them. What was answered in this answer already is taken from what is held, so that a search that
  *  was cut short goes on where it was, and costs no look twice; and `left` counts what of that is still to come as not taken, so that it
  *  shares out its looks as it did before. */
