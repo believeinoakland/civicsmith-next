@@ -283,7 +283,9 @@ export function* goesToMember(state: State, sight: Sight, from: Instant, until: 
         typeof capture === "string"
           ? [{ digest: capture as Sha256Hex, name: about.called.get(capture) ?? text(document) }]
           : [];
-      yield { is: "copy", key: `${removal.removal}/${n}`, at: removal.at, table: nameOfTable(copy.from), row, files };
+      // Evidence whose cited thing they see no more is another copy: a file under way breaks off by it (`planned`).
+      const key = `${removal.removal}/${n}${row.evidence === copy.values?.evidence ? "" : "/cut"}`;
+      yield { is: "copy", key, at: removal.at, table: nameOfTable(copy.from), row, files };
     }
   }
 }
