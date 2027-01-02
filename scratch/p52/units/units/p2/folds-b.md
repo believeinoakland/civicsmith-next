@@ -17,4 +17,4 @@ After the second reading (read-b-2.md):
 | ar00xf | nothing: "whether the team stands by it no more or its record leaves it undetermined" covers it | none |
 
 - What another paper says never makes a letter the office's, also where P1's cases had it so. *Tradeoff:* who sees such a paper must read it in the letter itself before a cure counts.
-- Days that no longer tell that a letter came after the act leave the undoing undetermined; that it is older is told by what the whole project sees. *Tradeoff:* who sees more reads "undetermined" too.
+- Days that no longer tell that a letter came after the act leave the undoing undetermined; that it is older is told only where the days that the whole project sees and all that are held both say so. *Tradeoff:* where only some see the paper that differs, everybody reads "undetermined".

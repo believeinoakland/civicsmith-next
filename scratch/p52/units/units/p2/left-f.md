@@ -1,4 +1,5 @@
 # P2, F: left
+Read a third time (read-f-3.md). **Nobody but that reader has read** 6125d427de (the words of two contracts).
 **For A (`ui/action`; it doesn't compile until then):**
 1. `approving` of `readOutgoing` comes with the text (`null` for an older version, one sent, no session): the second asking goes (`OPS.beforeApproving`, `judging`). Tests with made-up answers: asked-again, letter-owed, rule-otherwise, send; `Approval` has `unnamed`.
 2. `details`: each `{ is, words, document }`, `is` worded by `codeWord("filings", ...)` (`phone`, `street_address`, `email`). In the words or a stake (`document: null`): "Leave it in", none chosen, and that it is taken out by changing the letter, or the stake. A document's name: "Leave it in" or "Take it out". Sent back as `details: { words, document, stays }[]`, **each exactly once, `[]` for none.**
@@ -15,7 +16,7 @@
 6. An asking comes as `own_doing` from the program; the help on "stated as" may say so. Its figure stands in `stays`.
 7. `items.ts` has one new entry, `approved_lists_people`, written here since the contract wouldn't compile without it.
 
-**For J (`app/plane`):** `startFilings` without `renditions` (it still compiles, being spread); **`tableColumns`** of `startFilingFacts` (was `tableHeadings`), `(ctx, document) => { key, heading, values }[]`, at once: each column of every table declared from a document **that this call sees**. `key`: the table's key with the column's place. `values()`: a promise of the different values beneath it that aren't empty, in their order (some 200 rows are enough), `null` where the file can't be read; the plane can take them from `readTable`. So of Port B's B2 is wanted `headingsOf(datasets, ctx, document)` **with each table's key and the column's place, not the headings alone.** Neither main nor any paper of Port B's that was searched has it: **ask Port B.**
+**For J (`app/plane`):** `startFilings` without `renditions` (it still compiles, being spread); **`tableColumns`** of `startFilingFacts` (was `tableHeadings`), `(ctx, document) => { key, heading, values }[]`, at once: each column of every table declared from a document **that this call sees**. `key`: the table's key with the column's place. `values()`: a promise of **every** different value beneath it that isn't empty, in their order, all rows read, `null` where they can't all be (6125d427de; not some 200 rows: a race may stand in a later one). It is asked only of a column whose heading tells of race or the like; the plane can take them from `readTable`. So of Port B's B2 is wanted `headingsOf(datasets, ctx, document)` **with each table's key and the column's place, not the headings alone.** Neither main nor any paper of Port B's that was searched has it: **ask Port B.**
 
 **Notices**
 | | |
