@@ -13,9 +13,10 @@ import { SECOND, value } from "@civicsmith/world";
 import { capture } from "@civicsmith/world/intake-capture";
 import { paragraph } from "@civicsmith/world/slice-content";
 import { publicationOf } from "@civicsmith/world/slice-publication";
+import * as C from "../../contract.ts";
 import { dutyOf, occurrenceOf } from "./matched-duty.ts";
-import { composed, drafted, finding, normIn, normOf, wants, worded } from "./support.ts";
-import { world } from "./world.ts";
+import { composed, drafted, finding, kept, normIn, normOf, wants, worded } from "./support.ts";
+import { checksOf, world } from "./world.ts";
 
 type OnDuty = Extract<ChainFinding["legs"][number], { readonly occurrence: unknown }>;
 const day = (on: string) => ({ value: on, precision: "day", zone: "America/Los_Angeles" }) as const;
@@ -174,5 +175,15 @@ export const Cases = casesObject({
         [2, 1],
       );
       assert.ok(readCaseDocument(text).ok);
+
+      // Once a member takes one of them back, what was prepared stands no more.
+      const moved = () => C.whatMoved(checksOf(w), kept(made), null).causes;
+      assert.deepEqual(moved(), []);
+      const { obligation, occurrence } = targets[0] as { readonly obligation: string; readonly occurrence: string };
+      const back = { event: null, exception: null, payment: null, reason: "It was open in May." };
+      await w.done("ann", matchOccurrence, { obligation, occurrence, ...back });
+      await w.pass(SECOND);
+      await w.settle();
+      assert.deepEqual(moved(), ["finding_moved"]);
     },
 });

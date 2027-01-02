@@ -567,8 +567,8 @@ export function derivedMark(
     // Of what an office may not do the case says whom that event concerns, too.
     const isForbidden = held.ok && held.value.fields.modality === "prohibition";
     const concerned = set !== null && isForbidden ? [set.concerns] : [];
-    // Only where it is so, as above. Of one whose law ended before it was due, or whose event was called off, nothing is
-    // owed for that. By the last change that is known at all, so that no day that passes makes it another.
+    // Only where it is so, as above. What is discharged for its law or its event says so itself, and no change names an
+    // exception. By the last change that is known at all, so that no day that passes makes it another.
     const known = stateKnownOn(
       given.obligations,
       own,
@@ -576,9 +576,11 @@ export function derivedMark(
       target.occurrence as OccurrenceKey,
       LAST_DAY,
     );
-    const last = known.ok && known.value?.state === "discharged" ? known.value : null;
-    const isOfSource = last?.cause === "source_changed" || last?.derivation.sourceEnded !== undefined;
-    const isExcused = last !== null && !isOfSource && set?.status !== "canceled";
+    const spared = known.ok && known.value?.state === "discharged" ? known.value.derivation : null;
+    const force = spared !== null && "answer" in spared.sourceInForce ? spared.sourceInForce.answer.answer : null;
+    const isOfSource = spared?.sourceEnded !== undefined || force === "not_in_force" || force === "overridden";
+    const isOfEvent = spared?.heldAgainst?.lies === "outside" || set?.status === "canceled";
+    const isExcused = spared !== null && !isOfSource && !isOfEvent;
     return marked([dutyStands(obligation), over, ...its, ...concerned, ...(isExcused ? ["excused"] : [])]);
   }
   const { read } = connectionOf(state, project, target);
