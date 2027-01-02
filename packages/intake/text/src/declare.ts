@@ -127,11 +127,11 @@ export const readText: typeof C.readText = look(
     document: pageShape.document,
     from: shapes.orNull(
       shapes.either("Where to begin; null for the start.", [
-        shapes.record("After a position.", { after: shapes.text("The position the page before answered as `next`.") }),
+        shapes.record("After a position.", { after: shapes.text("`next` of the page before.") }),
         shapes.record("At a place in the document.", { place: shapes.json("A place, as an earlier answer gave it.") }),
       ]),
     ),
-    limit: shapes.whole("How many units to answer at most.", { least: 1, most: ASSISTANT_READS.units }),
+    limit: shapes.whole("The most units to answer.", { least: 1, most: ASSISTANT_READS.units }),
   },
 );
 export const linesOf: typeof C.linesOf = look(

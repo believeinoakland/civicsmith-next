@@ -139,7 +139,7 @@ export const hunchesToClear: typeof C.hunchesToClear = look("hunches_to_clear", 
 });
 export const strengthOf: typeof C.strengthOf = look("strength_of", PARSE.strengthOf, {
   purpose:
-    "Says what a question's evidence is worth, one answer for how well the documents are established, one for how well they connect, one for people's own accounts, never joined. `removed` names a document from which something was removed that this evidence is read by, and the day: say so, and that the answer is what is left.",
+    "Says what a question's evidence is worth: how well the documents are established, how well they connect, and people's own accounts, each by itself and never joined. `removed` names a document from which something was removed that this evidence is read by, and the day: say so, and that the answer is what is left.",
   args: shapes.record("Which question.", {
     question: questionAsked,
     version: versionAsked,
@@ -166,7 +166,7 @@ export const whatIf: typeof C.whatIf = look("what_if", PARSE.whatIf, {
 });
 const afterAsked = shapes.orNull(shapes.text("`next` of the page before; null for the first page."));
 const subjectAsked = shapes.either("Something a question is about.", [
-  shapes.record("Somebody or something in the registry.", { entity: shapes.text("Its id.") }),
+  shapes.record("An entity.", { entity: shapes.text("Its id.") }),
   shapes.record("A document.", { document: shapes.text("Its id.") }),
 ]);
 export const drawingsOf: typeof C.drawingsOf = look("drawings_of", PARSE.drawingsOf, {

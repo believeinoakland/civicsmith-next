@@ -196,10 +196,8 @@ const look = <A, T extends JsonValue, C extends string>(
 
 const CASE = shapes.text("The id of a published case.");
 const EDITION = shapes.whole("The number of the edition.", { least: 1 });
-const AFTER = shapes.orNull(
-  shapes.text("The position a page of this same list gave as its next, or null for the start."),
-);
-const LIMIT = shapes.whole("The most items to answer.", { least: 1, most: 100 });
+const AFTER = shapes.orNull(shapes.text("`next` of the page before; null for the first page."));
+const LIMIT = shapes.whole("The most to answer.", { least: 1, most: 100 });
 const asks = (purpose: string, fields: Parameters<typeof shapes.record>[1] = {}): ModelUse => ({
   purpose,
   args: shapes.record("What is asked for.", fields),
@@ -219,7 +217,7 @@ export const listCases: typeof Contract.listCases = look(
       : null,
   ),
   asks("List the cases the team has published, the most recent first.", {
-    project: shapes.orNull(shapes.text("The id of the project whose cases to list, or null for every one.")),
+    project: shapes.orNull(shapes.text("The project's id; null for every one.")),
     after: AFTER,
     limit: LIMIT,
   }),
@@ -234,6 +232,21 @@ export const readCase: typeof Contract.readCase = look(
     case: CASE,
     edition: shapes.orNull(EDITION),
   }),
+);
+
+export const readCaseWords: typeof Contract.readCaseWords = look(
+  "read_case_words",
+  reading(({ case: of, edition, from }) =>
+    isCase(of) && (edition === null || isCount(edition)) && isTextOrNull(from) ? { case: of, edition, from } : null,
+  ),
+  asks(
+    "Read a published case's words, a few parts at a time, by heading. `id` names the case with its edition; `standing` says whether that is withdrawn, and the newest where one is newer.",
+    {
+      case: CASE,
+      edition: shapes.orNull(EDITION),
+      from: shapes.orNull(shapes.text("`next` of the answer before; null for the start.")),
+    },
+  ),
 );
 
 export const readPublishedFinding: typeof Contract.readPublishedFinding = look(

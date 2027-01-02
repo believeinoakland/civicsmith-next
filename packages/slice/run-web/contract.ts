@@ -14,7 +14,7 @@
 //
 // | What came | It shows the address as |
 // |---|---|
-// | the results that a search handed over, whichever engine made it, an AI's own among them; a page read here | found |
+// | the results that a search handed over, whichever engine made it, an AI's own among them; a page read here; the words of a published case, which anybody reads (`showDocument`, by its edition) | found |
 // | a document's own words, as an op whose tool says that it gives them answered them (`showDocument`) | found; where the document is confidential, in confidence |
 // | what the run's member asked or typed | the member's |
 // | anything else, an AI's words above all: this run's or another's, a search's summary, a proposal read back, a machine's transcription | not at all |
@@ -184,7 +184,7 @@ export const beginRunWeb: (
 /** Takes a run and words its member asked or typed for it, and keeps the addresses in them as the member's. */
 export const showMembers: (web: RunWeb, run: RunId, words: string) => void = showMembersImpl;
 /** Takes a run, a document and words of the document's own that an op answered the run, and keeps the addresses in
- *  them as shown by that document. It is given nothing else that the record answers: what a machine or a member wrote,
+ *  them as shown by that document; or a published case, by its edition, and keeps those in its words as found. It is given nothing else that the record answers: what a machine or a member wrote,
  *  such as a hypothesis, a suggested version, a step or how a find was judged, shows nothing. */
 // canon:rf0e22 — The assistant may request a capture of a public address it found while working the question, or of one that differs from it only by a date or a short number
 export const showDocument: (web: RunWeb, run: RunId, document: Id<string>, words: readonly string[]) => void =

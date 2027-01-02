@@ -39,7 +39,17 @@ import {
   withIcon,
   written,
 } from "@civicsmith/ui-shell";
-import { documentCalled, isOver, itemOf, kindOf, type Names, named, type OverAsked } from "./beside.ts";
+import {
+  documentCalled,
+  isOver,
+  itemOf,
+  kindOf,
+  type Names,
+  named,
+  type OverAsked,
+  publishedNamed,
+  publishedStands,
+} from "./beside.ts";
 import {
   type Asked,
   type AskedOf,
@@ -548,6 +558,8 @@ function restsShown(rests: Sentence["rests"], { names, known }: Speaking, days: 
   const things = rests.flatMap((one) => {
     if (one.on === "held") return [named(one.id, names, known)];
     if (one.on === "look") return [];
+    const published = publishedNamed(one.document);
+    if (published !== null) return [line(published, addressSaid(one.address), ...publishedStands(one.document, names))];
     const name = documentCalled(one.document, names);
     const shown = name === null ? said("screen.document.a-document") : called(name);
     const paper = thing({ kind: "document", id: one.document, name: shown, card: [shown, written(one.quote)] });

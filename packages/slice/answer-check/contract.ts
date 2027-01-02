@@ -113,7 +113,8 @@ import { resultWithout as resultWithoutImpl, wordsWithout as wordsWithoutImpl } 
 
 // ---- what a sentence rests on ----
 
-/** What a sentence rests on, each something this run read: words of a document at their place; a thing the record
+/** What a sentence rests on, each something this run read: words of a document at their place, or of a published case, which
+ *  is named with its edition (`id` of `readCaseWords`) and its place by the heading; a thing the record
  *  holds, such as an amount, a calculation or a norm; or a look and how it came out. */
 // canon:ba8n5t — No rule and no fact comes from a model's own knowledge
 export type SentenceRests =
@@ -130,7 +131,7 @@ export type AnswerSentence = {
 
 /** Why the check withheld a sentence: its quote is not, word for word, what the run read there; its figure is none that
  *  a record read gave; its rule is not one the record or a profile gave; it says something is absent and no look says
- *  so; it states a cause no source or concluded finding does; it gives a verdict, a likelihood or a rating, or says
+ *  so; it states a cause no source or concluded finding does, and what the team's own published case says is neither; it gives a verdict, a likelihood or a rating, or says
  *  that a rule was followed or broken; it states significance, or speaks for a population with no recorded draw; it
  *  says that something was done, saved, sent or asked for, since what a run did is told by the system alone
  *  (`RunShown`); it holds an address outside a quote, which has its own place (`suggests`); it is no quote, and is in
@@ -309,7 +310,7 @@ export type RunResult = {
 // ---- the check ----
 
 /** One thing that a run read, as the check goes by it: every document that some of its words are of; a document's own
- *  words, each stretch with the address of its place, where it gave them, else `null`; the answer whole; and, where it
+ *  words, or a published case's, each stretch with the address of its place, where it gave them, else `null`; the answer whole; and, where it
  *  was a look, the level, whether anything was found, and the entity it looked for, `null` where it was for none; else
  *  `null`. What it read of the open web is none: nothing an
  *  answer says rests on that. */

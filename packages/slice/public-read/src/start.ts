@@ -164,6 +164,7 @@ export function startWith(start: PublicReadStart, outside: Outside): Started {
     limitHolds(limit) ? pages.casesPage(kernel, project, after, limit) : refuse("limit_refused"),
   );
   provide(ops.readCase, async (_, { case: of, edition }) => pages.casePage(kernel, of, edition));
+  provide(ops.readCaseWords, async (_, { case: of, edition, from }) => pages.caseWords(kernel, of, edition, from));
   provide(ops.readPublishedFinding, async (_, { question, after, limit }) =>
     limitHolds(limit) ? pages.findingPage(kernel, question, after, limit) : refuse("limit_refused"),
   );

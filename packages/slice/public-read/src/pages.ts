@@ -47,6 +47,7 @@ import { CHECKER_VERSIONS } from "@civicsmith/tool-case-checker";
 import type {
   CasePage,
   CasesPage,
+  CaseWordsPage,
   CheckerPage,
   DocketPage,
   EditionListed,
@@ -80,6 +81,7 @@ import {
   partStatement,
 } from "./shown.ts";
 import { fromUtf8, utf8Length } from "./text.ts";
+import { partsFrom, partsOf } from "./told.ts";
 
 export const PUBLIC_FORMAT: PublicFormat = "civicsmith-public/1";
 export const PUBLIC_PAGE_MOST = 100;
@@ -258,6 +260,39 @@ export function casePage(
     editions: editionsListed(kernel, of),
     caseFile: caseFileShown(kernel, edition),
     docketEntries: entryNumbers(kernel, of).length,
+  });
+}
+
+/** The same edition by its words, from a position on. A position names the edition it is of beside the part, so that what
+ *  is read on is never of another one. */
+// canon:t5sg25 — A citation names an edition, and is never silently redirected
+export function caseWords(
+  kernel: Kernel,
+  of: Id<"CASE">,
+  asked: number | null,
+  from: string | null,
+): Outcome<CaseWordsPage, CaseUnknown | EditionUnknown | PositionUnknown> {
+  const newest = newestOf(kernel, of);
+  if (newest === null) return refuse("case_unknown");
+  const found = publishedEdition(kernel.start.publication, { case: of, edition: asked ?? newest });
+  if (!found.ok) return found;
+  const { edition, document, publishedAt, standing } = found.value;
+  const all = partsOf(document.text);
+  const at = from === null ? 0 : all.findIndex((_, part) => part > 0 && from === `${edition}.${part}`);
+  if (at === -1) return refuse("position_unknown");
+  const { parts, next } = partsFrom(all, at);
+  return accept({
+    id: `${of}/editions/${edition}`,
+    edition,
+    title: document.document.title,
+    address: addressOf(kernel, { at: "case", case: of, edition }),
+    publishedAt,
+    standing,
+    removed: removedOf(kernel, found.value),
+    laterMissing: laterMissing(kernel, of),
+    listsCorrected: listsCorrected(document.document),
+    parts,
+    next: next === null ? null : `${edition}.${next}`,
   });
 }
 

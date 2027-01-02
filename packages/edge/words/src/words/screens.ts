@@ -247,6 +247,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.assistant.proposed": { en: "What it proposed." },
   "screen.assistant.proposed-none": { en: "It made no proposal that you can see." },
   "screen.assistant.proposed-says": { en: "What becomes of each is for a member to decide." },
+  "screen.assistant.published-edition": { en: "Published case, edition {edition}" },
   "screen.assistant.read": { en: "Find what is worth citing" },
   "screen.assistant.read-means": {
     en: "The assistant reads this document, and proposes passages worth citing and what they connect to.",

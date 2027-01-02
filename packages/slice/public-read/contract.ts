@@ -88,6 +88,7 @@ import {
   identitySettings as identitySettingsImpl,
   listCases as listCasesImpl,
   readCase as readCaseImpl,
+  readCaseWords as readCaseWordsImpl,
   readCheckerPage as readCheckerPageImpl,
   readDocketEntry as readDocketEntryImpl,
   readDocket as readDocketImpl,
@@ -1131,6 +1132,46 @@ export const readCase: Op<
   ArgumentsMalformed | CaseUnknown | EditionUnknown,
   "look"
 > = readCaseImpl;
+
+/** One part of what an edition's page says: the heading it stands under, which is the title for what stands above every
+ *  section, and the page's own lines there. */
+export type CaseWords = { readonly heading: string; readonly words: string };
+/** An edition by its words, a few parts at a time: `id`, by which a source names the case with the edition, and never the
+ *  one without the other, so the case's own id stands in no field; its title, its address and when it was published; how it
+ *  stands, what was taken from it, whether something later may be missing and which lists of questions were corrected since,
+ *  each as `CasePage` has it; the parts, in the page's order; and the position of the next, `null` after the last. Of the
+ *  facts that the page holds again as data nothing is here, nor of its signatures and its files. */
+// canon:t5sg25 — A citation names an edition, and is never silently redirected
+// canon:66req8 — The withdrawn edition stays readable under a stamp linked to the notice
+// canon:9gnsh8 — Whoever would build on an edition from which a document was removed is told so, and encouraged to rely on the next edition
+// canon:rk77wf — Before a norm's list is published, every sentence of the norm is accounted for, and a second person reads it
+export type CaseWordsPage = {
+  readonly id: string;
+  readonly edition: number;
+  readonly title: string;
+  readonly address: string | null;
+  readonly publishedAt: Instant;
+  readonly standing: EditionStanding;
+  readonly removed: RemovedFrom | null;
+  readonly laterMissing: LaterMissing | null;
+  readonly listsCorrected: readonly ListCorrected[];
+  readonly parts: readonly CaseWords[];
+  readonly next: string | null;
+};
+/** Takes a case, an edition's number, or `null` for the newest, and a position, or `null` for the start, and answers the
+ *  edition's words from there: one part at least, and as many as stay within 12,000 characters, each of 3,000 at most. A
+ *  section that is longer goes on in a further part under its heading. A position is of its edition alone: where a newer
+ *  one was published meanwhile, that of the one before is `position_unknown`. A case prepared and unsigned is answered as
+ *  an id that names nothing. It is how an AI reads a case, which no door gives in this form. */
+// canon:gpxv9c — The public reads need no credential and are answered from the published record only
+// canon:b3sx20 — A signed case document answers anybody; an unsigned one answers only those with standing in its project and a live grant
+// canon:t5sg25 — A citation names an edition, and is never silently redirected
+export const readCaseWords: Op<
+  { readonly case: Id<"CASE">; readonly edition: number | null; readonly from: string | null },
+  CaseWordsPage,
+  ArgumentsMalformed | CaseUnknown | EditionUnknown | PositionUnknown,
+  "look"
+> = readCaseWordsImpl;
 
 /** Takes a question, a position and a limit, and answers what each published edition says of it. */
 // canon:gpxv9c — The public reads need no credential and are answered from the published record only

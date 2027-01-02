@@ -9,11 +9,11 @@ const { either, flag, list, orNull, record, text, whole, word } = shapes;
 
 const document = either("A kind of document.", [
   record("A kind Civicsmith recognizes.", {
-    by: word("How the kind is named.", ["recognized"]),
+    by: word("Fixed.", ["recognized"]),
     key: word("The kind.", DOCUMENT_KINDS),
   }),
   record("A kind in a member's own words, which no recognizer knows.", {
-    by: word("How the kind is named.", ["named"]),
+    by: word("Fixed.", ["named"]),
     name: text(`The kind's name, at most ${GUIDE_LIMITS.kindName} characters.`),
   }),
 ]);

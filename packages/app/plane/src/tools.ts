@@ -87,7 +87,7 @@ import { plans, readActionPlan } from "@civicsmith/slice-plans";
 import { accounts, selection } from "@civicsmith/slice-project-journal";
 import { projectBar, readStance, stances } from "@civicsmith/slice-project-stances";
 import { gapsOf, progressOf, readProject } from "@civicsmith/slice-projects";
-import { listCases, readCase } from "@civicsmith/slice-public-read";
+import { listCases, readCaseWords } from "@civicsmith/slice-public-read";
 import { questions, readQuestion, restingOn, strengthOf } from "@civicsmith/slice-question-reading";
 import { reevaluationOf } from "@civicsmith/slice-reevaluation";
 import { openRegisterProposals, proposeForRegisters, REGISTERS_FREE_WORDS } from "@civicsmith/slice-register-imports";
@@ -230,7 +230,7 @@ const LOOKS_OF: { readonly [P in AiPart]?: readonly unknown[] } = {
     ...[search, readText, readContent, heldDocument, subjectsNamed, readEntity, concerns, holderAt],
     ...[questions, readQuestion, strengthOf, readStance, readProject, alikeSteps, readAction, guidesInForce],
     ...[determinations, readDetermination, readNorm, bindsAt],
-    ...[readEvent, workOutDeadline, readFact, moneyOf, registers],
+    ...[readEvent, workOutDeadline, readFact, moneyOf, registers, listCases, readCaseWords],
   ],
   // Words for a member's field, from what is held of what they write about.
   draft: [
@@ -283,7 +283,7 @@ const LOOKS_OF: { readonly [P in AiPart]?: readonly unknown[] } = {
     ...[determinations, readDetermination, readNormAnswers, readNorm, bindsAt, readProvision, readJudgment],
     ...[readProceeding],
     ...[readObligation, occurrencesOf, readFact, readCalculation, calculationsOf, readEvent, timeline],
-    ...[actions, readAction, correspondence, readOutgoing, listCases, readCase, importedFindings],
+    ...[actions, readAction, correspondence, readOutgoing, listCases, readCaseWords, importedFindings],
   ],
   // Whatever may lead further, across the record, its registers and what is watched.
   investigate: [
@@ -307,7 +307,7 @@ const LOOKS_OF: { readonly [P in AiPart]?: readonly unknown[] } = {
   // One document, whole, and what the record holds already of what it says.
   extract: [
     ...[readText, besideText, linksOf, contentOf, cellsIn, unreadOf, heldDocument, contentOfDocument, readContent],
-    ...[findInThis, guidesInForce, search, questions, themes, listCases, readCase],
+    ...[findInThis, guidesInForce, search, questions, themes, listCases, readCaseWords],
     ...[subjectsNamed, readEntity, entityByIdentifier, holderAt, linesOf, readLine, personFactsOf],
     ...[factsFromPassage, readFact, readContract, datedFactsFor, eventsFor, readEvent],
     ...[readNorm, normsIn, inForceAt, readProvision, readObligation, obligationsOf, readPolicy, readStandard],
@@ -336,8 +336,24 @@ const BY_THE_PROGRAM: readonly unknown[] = [browse];
 const partsOf = (op: unknown): readonly AiPart[] =>
   (Object.keys(LOOKS_OF) as AiPart[]).filter((part) => LOOKS_OF[part]?.includes(op));
 
-/** What the team has published. */
-const PUBLISHED: readonly unknown[] = [listCases, readCase];
+/** The words of a published case, each part by the heading it stands under, and named by the case with its edition. Parts
+ *  under one heading stay apart, since no more pages are counted than there are places (`slice/assistant`). One that is withdrawn has none of its own, so that nothing
+ *  it says is quoted as so; and it is known for withdrawn by the answer itself. */
+// canon:t5sg25 — A citation names an edition, and is never silently redirected
+function wordsOfCase(answer: Json): ReturnType<ReadsOf>["own"] {
+  const parts = listAt(answer, "parts").flatMap((part) => {
+    const [address, words] = [textAt(part, "heading"), textAt(part, "words")];
+    return address === null || words === null ? [] : [{ address, words }];
+  });
+  const document = textAt(answer, "id") as Id<string> | null;
+  const isStanding = at(answer, "standing", "withdrawn") === false;
+  return document === null || !isStanding || parts.length === 0 ? null : { document, parts };
+}
+/** What the team has published, which is of anybody, with the words that each gives of its own. */
+const PUBLISHED: readonly (readonly [op: unknown, own: typeof wordsOfCase])[] = [
+  [listCases, () => null],
+  [readCaseWords, wordsOfCase],
+];
 /** The four ops that give a document's own words, each stretch with the address of its place as a person reads it, by
  *  which the assistant names it. Words at one place stand together, so that a page is read as one. */
 const placed = (parts: readonly { readonly address: string | null; readonly words: string | null }[]) => {
@@ -846,9 +862,8 @@ export function toolsGiven(known: Known, now: () => Instant): readonly ToolGiven
     proposes: null,
   });
   const apart = new Set([
-    ...PUBLISHED,
     importedFindings,
-    ...[...OWN_WORDS, ...WITH_WORKBOOK, ...LOOKS].map(([op]) => op),
+    ...[...PUBLISHED, ...OWN_WORDS, ...WITH_WORKBOOK, ...LOOKS].map(([op]) => op),
   ]);
   const holding = (file: string | null) => (file === null ? [] : known.holding(file as Sha256Hex));
   const plain = new Set(
@@ -856,12 +871,7 @@ export function toolsGiven(known: Known, now: () => Instant): readonly ToolGiven
   );
   return [
     ...[...plain].map((op) => reads(op, plainly(ofRecord))),
-    ...PUBLISHED.map((op) =>
-      reads(
-        op,
-        plainly(() => OF_ANYBODY),
-      ),
-    ),
+    ...PUBLISHED.map(([op, own]) => reads(op, (_args, answer) => ({ ...OF_ANYBODY, own: own(answer), look: null }))),
     reads(importedFindings, plainly(namedInImported(known))),
     ...OWN_WORDS.map(([op, parts]) =>
       reads(op, (args, answer) => {

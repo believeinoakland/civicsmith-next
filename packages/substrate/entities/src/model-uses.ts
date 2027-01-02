@@ -4,8 +4,8 @@ import { type ModelUse, shapes } from "@civicsmith/kernel-ops";
 
 const { list, orNull, record, text, whole, word } = shapes;
 
-const after = orNull(text("The position the page before answered as `next`, or null for the first page."));
-const limit = (most: number) => whole("How many to answer at most.", { least: 1, most });
+const after = orNull(text("`next` of the page before; null for the first page."));
+const limit = (most: number) => whole("The most to answer.", { least: 1, most });
 
 const entity = text("The entity's id.");
 const oneEntity = record("The entity.", { entity });
