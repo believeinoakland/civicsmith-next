@@ -115,10 +115,12 @@ export function administratorSinceReader(root: MembersRoot): AdministratorSinceR
   return (handle) => {
     const member = auth.member(handle);
     if (member?.active !== true || !member.administrator) return null;
-    // Every addition is an event, but for the founder's, who administers from the claim on.
+    // Every addition is an event, but for the founder's, who administers from the claim on. A team's copy without its
+    // administrators' signature comes back without the events.
     const added = auth.one(
       sql`SELECT max(at) AS at FROM ${MEMBER_EVENTS} WHERE member = ${handle} AND event = 'administrator_added'`,
     );
-    return (added?.at as Instant | null | undefined) ?? member.joinedAt;
+    const at = (added?.at ?? null) as Instant | null;
+    return at ?? (member.founder ? member.joinedAt : null);
   };
 }

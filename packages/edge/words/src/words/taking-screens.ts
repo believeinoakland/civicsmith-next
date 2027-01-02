@@ -134,7 +134,7 @@ export const TAKING_SCREEN_WORDS = {
     protected: true,
   },
   "screen.hold.take-told": {
-    en: "Whoever asked, whoever placed the hold and every administrator are told at each step, and each of them can stop it. If that leaves nobody but whoever asked and whoever agreed, or nobody who has been one of them for 30 days, every member is told once it is agreed to: that a file for a lawyer is being made and when it can be downloaded, but not by whom, why or for which dispute.",
+    en: "Whoever asked, whoever placed the hold and every administrator are told at each step, and each of them can stop it. If fewer than two of these had been with you for 30 days when it was asked for, or only whoever asked and whoever agreed had, every member is told once it is agreed to: that a file for a lawyer is being made and when it can be downloaded, but not by whom, why or for which dispute. An administrator's 30 days begin when they are made one.",
     protected: true,
   },
   "screen.hold.take-unfinished": {

@@ -39,10 +39,12 @@
 // left but who asked and who agreed, every other active member is told that a file for a lawyer is being made, from which day
 // to which it can be downloaded, and, if it was, that it was stopped (`copies_for_team`, `copies_for_team_stopped`).
 //
-// | Counted as told, if they are so now | And so for 30 days before the asking |
+// | Counted as told, if they are so now | And were so 30 days before the asking |
 // |---|---|
-// | whoever placed the hold, an active member | since they joined the team |
-// | each administrator | since they were last made one |
+// | whoever placed the hold, an active member | a member then, and not one who had left and was brought back only since |
+// | each administrator | one without a break since then |
+//
+// Of whom the record doesn't tell it, as in a copy put back without who did what, none is counted.
 //
 // Every member is told where fewer than two are counted, as one person may be behind both acts, or where nobody is but the
 // two whose acts they were.

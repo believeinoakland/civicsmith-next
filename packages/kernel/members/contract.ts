@@ -468,8 +468,8 @@ export type MemberThenReader = (member: Actor, at: Instant) => boolean;
 // canon:szpcqh — A member is never deleted
 export const memberThenReader: (root: MembersRoot) => MemberThenReader = memberThenReaderImpl;
 
-/** Answers since when a member has administered the team without a break, or `null` for whoever doesn't administer it now.
- *  It asks no caller: whoever counts on an administrator to see what is done tells by it one of long standing from an
+/** Answers since when a member has administered the team without a break, or `null` for whoever doesn't administer it now,
+ *  and where the record doesn't tell, as in a copy put back without the events. It asks no caller: whoever counts on an administrator to see what is done tells by it one of long standing from an
  *  account that was made one for the occasion. */
 // canon:xr00fe — A later administrator needs the endorsement of every existing one
 export type AdministratorSinceReader = (member: Actor) => Instant | null;

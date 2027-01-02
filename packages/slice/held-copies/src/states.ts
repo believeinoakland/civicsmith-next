@@ -134,9 +134,13 @@ export const mayStop = (stands: C.TakingStands): boolean => goesOn(stands) || st
  *  there long before the asking: so nobody who joins turns it, and somebody who leaves does. */
 // canon:y830vm — An administrator's powers beyond membership, and nothing else
 export function isTeamTold({ given }: State, { asked, placedBy }: Held, agreedBy: Actor): boolean {
-  const isLong = (at: Instant | null) => at !== null && Date.parse(at) <= Date.parse(asked.at) - KNOWN_FOR;
-  const placer = [placedBy].filter((one) => given.activeMember(one) && isLong(given.memberSince(one)));
-  const administrators = given.custody().administrators.filter((one) => isLong(given.administratorSince(one)));
+  const by = instantAt(Date.parse(asked.at) - KNOWN_FOR, "millisecond");
+  // One who had left and was brought back since is as new as an account just made: whoever brought them back may be them.
+  const placer = [placedBy].filter((one) => given.activeMember(one) && given.memberThen(one, by));
+  const administrators = given.custody().administrators.filter((one) => {
+    const since = given.administratorSince(one);
+    return since !== null && Date.parse(since) < Date.parse(by);
+  });
   const known = [...new Set([...placer, ...administrators])];
   // Where neither of the two is among them, one alone may be behind both.
   return known.length < 2 || known.every((one) => one === asked.by || one === agreedBy);
