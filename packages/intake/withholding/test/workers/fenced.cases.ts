@@ -100,15 +100,63 @@ export const Cases = casesObject({
       assert.deepEqual([await told("ann"), await told("bo"), await passOver(1)], [hers, [second], 0]);
       assert.equal(await flag("another_run", on(0, "A name.", "identity"), on(1, "A name.", "identity")), 2);
       const others = [
+        [3, "identity", "A name.", true],
         [4, "identity", "A name.", true],
-        [5, "identity", "A name.", true],
       ];
       assert.deepEqual([await told("ann"), await told("bo")], [hers, others]);
       // What he was shown there ends. What he wasn't stands for ann, and doesn't come up for him in its stead.
-      assert.equal(await passOver(4, 5), 2);
+      assert.equal(await passOver(3, 4), 2);
       assert.deepEqual([await told("ann"), await told("bo")], [hers, []]);
       assert.equal(w.keeps("candidate"), 6);
     },
+
+  // canon:jxjkb9 — A machine may flag candidates for redaction; carrying it out and approving it are a member's acts
+  // canon:m3nb22 — A count is a disclosure
+  "no number tells whoever passed over a kind they were shown that another stands at that place": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const document = await w.bring("ann", "The plan.");
+    w.reads.seen =
+      ({ caller }) =>
+      ({ by }) =>
+        caller === actor("ann") || by !== actor("assistant");
+    w.reads.overSeen = () => () => true;
+    const flag = async (who: Who, removal: Removal) =>
+      (await w.done(who, flagForRedaction, { document, removals: [removal] })).flagged;
+    const told = async (who: Who) =>
+      (await w.done(who, redactionsOf, { document })).candidates.map(({ candidate, class: kind }) => [candidate, kind]);
+    const passOver = async (candidate: number) =>
+      (await w.done("bo", passOverCandidates, { document, candidates: [candidate] })).passed;
+
+    assert.equal(await flag("assistant", on(0, "She told it.", "confidential_source")), 1);
+    assert.equal(await flag("another_run", on(0, "Hers.", "contact")), 1);
+    assert.deepEqual([await told("ann"), await told("bo")], [[[1, "confidential_source"]], [[2, "contact"]]]);
+    assert.equal(await passOver(2), 1);
+    assert.deepEqual(await told("bo"), []);
+    // His next is numbered after the last flag, though it is kept that he looked.
+    assert.equal(await flag("bo", on(1, "A name.", "identity")), 1);
+    assert.deepEqual(await told("bo"), [[3, "identity"]]);
+    // His own at that place is told and passed over as any other, and leaves what he isn't told of.
+    assert.equal(await flag("bo", on(0, "Her number.", "contact")), 1);
+    assert.deepEqual(await told("bo"), [
+      [3, "identity"],
+      [4, "contact"],
+    ]);
+    assert.equal(await passOver(4), 1);
+    assert.deepEqual(
+      [await told("ann"), await told("bo")],
+      [
+        [
+          [1, "confidential_source"],
+          [3, "identity"],
+        ],
+        [[3, "identity"]],
+      ],
+    );
+    assert.equal(w.keeps("candidate"), 5);
+  },
 
   "that a member looked at a place alone is no reason that opening the document would tell": async (state, env) => {
     const w = await world(state, env);

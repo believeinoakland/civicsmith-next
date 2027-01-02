@@ -231,12 +231,13 @@ function lookedAt(state: State, tx: Transaction, ctx: CallContext, document: str
       return kept !== undefined && at.has(place) && !before.has(place) ? [[place, kept] as const] : [];
     }),
   );
-  const last = held.at(-1)?.candidate ?? 0;
+  // Numbered below the flags: a number left out among those would tell the member that more was there than they were told.
+  const lowest = Math.min(1, held[0]?.candidate ?? 1);
   [...left.values()].forEach((place, n) => {
     const now = state.instant();
     runIn(
       tx,
-      sql`INSERT INTO ${CANDIDATE} (document, candidate, removal, by_actor, by_assistant, at, state, ended_by, ended_at) VALUES (${document}, ${last + 1 + n}, ${JSON.stringify(place)}, ${ctx.caller}, 0, ${now}, ${LOOKED_AT}, ${ctx.caller}, ${now})`,
+      sql`INSERT INTO ${CANDIDATE} (document, candidate, removal, by_actor, by_assistant, at, state, ended_by, ended_at) VALUES (${document}, ${lowest - 1 - n}, ${JSON.stringify(place)}, ${ctx.caller}, 0, ${now}, ${LOOKED_AT}, ${ctx.caller}, ${now})`,
     );
   });
 }

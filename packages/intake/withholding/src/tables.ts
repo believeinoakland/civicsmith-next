@@ -132,7 +132,8 @@ export const APPROVAL = table(
   ],
   { key: ["redaction"], bundleColumn: "document" },
 );
-/** One row for each place flagged, numbered within its document. `state` is `open`, `taken` or `passed`. */
+/** One row for each place flagged, numbered within its document from 1. `state` is `open`, `taken` or `passed`; or
+ *  `looked_at`, of a row that is no flag and is numbered from 0 down (`state.ts`, 3). */
 // canon:jxjkb9 — A machine may flag candidates for redaction; carrying it out and approving it are a member's acts
 export const CANDIDATE = table(
   "candidate",
