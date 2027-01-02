@@ -221,8 +221,8 @@ export const obligationRests: typeof C.obligationRests = (obligations, ctx, id) 
 export const standsOn: typeof C.standsOn = (obligations, ctx, ask) =>
   standsOnRead(ObligationsState.of(obligations).serve(), ctx, ask);
 
-export const keySeen: typeof C.keySeen = (obligations, ctx, key) =>
-  keySeenRead(ObligationsState.of(obligations).serve(), ctx, key);
+export const keySeen: typeof C.keySeen = (obligations, ctx, key, could) =>
+  keySeenRead(ObligationsState.of(obligations).serve(), ctx, key, could);
 
 export const ruleStands: typeof C.ruleStands = (obligations, ctx, ask) =>
   ruleStandsRead(ObligationsState.of(obligations).serve(), ctx, ask);

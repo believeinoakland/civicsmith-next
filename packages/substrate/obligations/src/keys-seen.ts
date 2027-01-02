@@ -74,16 +74,24 @@ function isStaleTo(state: ObligationsState, ctx: CallContext, key: StaleKey): bo
   );
 }
 
-/** Whether the call is one of those that a key is for; of no key of this package, never. */
+/** Whether the call is one of those that a key is for; of no key of this package, never. With `could`, which says of an id
+ *  whether the call could see it, one that names what is seen no more is told by that alone: since when a figure could be
+ *  read, and to whom a calculation was stale, went with it. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
-export function keySeenRead(state: ObligationsState, ctx: CallContext, key: string): boolean {
+// canon:tnxf4b — The removal of cited material is never silent
+export function keySeenRead(
+  state: ObligationsState,
+  ctx: CallContext,
+  key: string,
+  could?: (id: string) => boolean,
+): boolean {
   const read = parsed(key);
   if (read === null) return false;
-  if (isPayment(read))
-    return matchSeen(state, ctx, {
-      event: null,
-      payment: read.payment as readonly MoneyFactId[],
-      at: read.at as Instant,
-    });
-  return isStale(read) && isStaleTo(state, ctx, read);
+  const went = (names: readonly string[]): boolean =>
+    could !== undefined && names.some((id) => !state.sees(ctx, id)) && names.every(could);
+  if (isPayment(read)) {
+    const payment = read.payment as readonly MoneyFactId[];
+    return matchSeen(state, ctx, { event: null, payment, at: read.at as Instant }) || went(payment);
+  }
+  return isStale(read) && (isStaleTo(state, ctx, read) || went([read.obligation, read.event, read.calculation]));
 }

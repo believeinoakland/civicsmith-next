@@ -6,7 +6,7 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import { standsOutside } from "@civicsmith/kernel-passages";
 import { bundlesGaveWay, expungedAt, purgedBundle, wholeExpunging } from "@civicsmith/kernel-record";
 import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
-import { countedThrough } from "@civicsmith/substrate-datasets";
+import { countedCould, countedThrough } from "@civicsmith/substrate-datasets";
 import { factsOutside, MONEY_FACT_ID } from "@civicsmith/substrate-money";
 import { dutiesOutside, OBLIGATION_ID } from "@civicsmith/substrate-obligations";
 import {
@@ -219,7 +219,8 @@ export function readAmong(
  *  of its declarations, and each project that anything of it was made in. A document deleted since is judged by whom it
  *  was limited to, one that stays, though its file gave way, by who sees it, and an id that went with either by those
  *  that it went with; and till the pass that notes that, by the documents it was read in. One that counts a table which
- *  rests on it too is judged by all else, as it was seen while it stood (`Asking` of `substrate/datasets`). */
+ *  rests on it too is judged by all else, as it was seen while it stood (`Asking` of `substrate/datasets`); and a table that
+ *  is told to whoever doesn't see something, or to whom a duty stood so, by that too (`countedCould`). */
 // canon:tnxf4b — The removal of cited material is never silent
 // canon:wh3v52 — A calculation with any input the viewer may not see is withheld whole, answered as an absent one
 // canon:m3nb22 — A count is a disclosure
@@ -232,14 +233,7 @@ export function couldSee(state: AnalysisState, ctx: CallContext, calculation: st
     return row !== undefined && state.open(ctx, row.focus) && namesOf(state, id).every(could);
   };
   const counted = (key: string): boolean =>
-    countedThrough(state.datasets, key as Parameters<typeof countedThrough>[1]).every((ways) =>
-      ways.some(
-        ({ project, ids, stated }) =>
-          state.open(ctx, project) &&
-          ids.every(could) &&
-          stated.every((statements) => statements.some((one) => one.every(could))),
-      ),
-    );
+    countedCould(state.datasets, ctx, key as Parameters<typeof countedCould>[2], could);
   // Asked of few, and it judges for the call each document that ever went.
   let read: ReturnType<typeof readInLetters> | null = null;
   const named = (id: string): boolean => {

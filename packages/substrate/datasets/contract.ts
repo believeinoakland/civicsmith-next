@@ -181,6 +181,7 @@ import {
 } from "./src/offered.ts";
 import { DATASETS_READINGS as DATASETS_READINGSImpl } from "./src/readings.ts";
 import {
+  countedCould as countedCouldImpl,
   countedThrough as countedThroughImpl,
   datasetsOutside as datasetsOutsideImpl,
   datasetsResting as datasetsRestingImpl,
@@ -1406,6 +1407,20 @@ export type SeenThrough = {
   readonly stated: readonly (readonly (readonly Id<string>[])[])[];
   readonly at: Instant;
 };
+
+/** Takes the handle, a call's context, the same key or stand-in, and what says of an id whether the call could see it, and
+ *  answers whether the call could see that: by all that `countedThrough` answers, each project open to it, and, of a
+ *  frozen table of acts, by what that leaves out, as the table itself is shown: what is told to whoever doesn't see
+ *  something, and to whom a key of `standsOn` is for. For `substrate/analysis`, of a calculation that went. Internal: it
+ *  tells what it is given to know. */
+// canon:tnxf4b — The removal of cited material is never silent
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export const countedCould: (
+  datasets: Datasets,
+  ctx: CallContext,
+  key: TableKey | SetKey | DrawKey,
+  could: (id: string) => boolean,
+) => boolean = countedCouldImpl;
 
 /** Takes the handle and a table's, a set's or a draw's key, or a table's stand-in, and answers what it takes to see that: every part, and of
  *  each any one way. A table has a way for each declaration, a set for each freezing; a draw is what it was drawn from

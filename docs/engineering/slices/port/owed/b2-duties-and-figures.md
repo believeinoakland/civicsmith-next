@@ -5,7 +5,7 @@ Landing B2 (item 1429).
 ## Owes
 
 - `ui/subjects`, `edge/words`: the page of a proceeding doesn't offer "a kind that isn't listed" yet (`ngrrada4w`, 2-15).
-- `app/plane`: what the looks of the part `check` tell an AI is a little over the three quarters of the room that are to hold it (75.6 hundredths; 77 before this landing, and `ask` is under it now, at 74.7). It has to lose some 300 bytes: two places of `search` that the assistant can never use, a selection and what is watched, are 500 (`slice/find`).
+- `app/plane`: what the looks of the parts `check` and `ask` tell an AI stand just under the three quarters of the room that are to hold them (74.6 and 73.5 hundredths; 77 before this landing), so a look added to either has to take its room from another.
 - `substrate/obligations`: two readers of a recorded change whom a tie or "these are one figure", made before one of them could read a table, alone tells apart (`n47rpg6gh`, 1 to 3).
 
 ## Must act
@@ -20,8 +20,9 @@ Landing B2 (item 1429).
 - `substrate/money` `MoneySet`, `readSet`, `createSet`, `actInSet`, `acceptMoneyProposal`, `setAsideMoneyProposal`, `SetUnknown` -> none: a trail of a hidden project is an id that names nothing to whoever isn't in it, and only who has joined a project acts in its trails. `ui/subjects` offers no act in one that the member hasn't joined, here.
 - `substrate/money` * -> none: the other items' comments alone.
 - `substrate/obligation-forms` `Match` -> none: its comment alone. `substrate/obligations` does what it says, here.
-- `substrate/obligations` `standsOn`, `SeenWith`, `keySeen` -> none: `beside` and the keys are new; `substrate/datasets` alone asks `standsOn`, and takes both here.
-- `substrate/obligations` `EvidenceAsk` -> none: `only` is new and may be left out; `substrate/analysis`, the one source of evidence, takes it here.
+- `substrate/obligations` `standsOn`, `SeenWith`, `keySeen` -> none: `beside` and the keys are new; `substrate/datasets` alone asks `standsOn`, and takes both here `keySeen` takes besides what says of an id whether the call could see it, for what went.
+- `substrate/obligations` `EvidenceAsk` -> none: `only` is new and may be left out: that calculation alone, and nothing of what went. `substrate/analysis`, the one source of evidence, takes it here.
+- `substrate/datasets` `countedCould` -> none: new. `substrate/analysis` asks it, here, of a calculation that went.
 - `substrate/datasets` `SeenThrough` -> none: its comment alone. What is told by not seeing something, or by a key, is no statement there, so `substrate/analysis` and `app/plane` read ids as before.
 - `substrate/analysis` `Workbook` -> none: `results` is new, the cells that a spreadsheet's results stand in, as the file holds them, and `null` where they are kept from the call. `ui/subjects` lists them, here.
 - `substrate/analysis` `Calculation`, `Trial` -> none: `targetInText` is new, `false` or `null`, absent where a target's limit was found or nobody asked; `ui/subjects` says it, and the assistant is told it, here. `countsUnfound` is there too where the limit is a norm's and wasn't found in the passage cited for it. What a case carries has no `targetInText`.

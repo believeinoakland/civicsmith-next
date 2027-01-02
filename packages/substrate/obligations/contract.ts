@@ -297,7 +297,7 @@ export const startObligations: (
 /** A position in what `obligationsExpungedUnderHold` tells. */
 export type ObligationsUnderHold = Branded<number, "ObligationsUnderHold">;
 
-/** What so went though a hold stood: `despiteHold` of `kernel/passages`. */
+/** What went though a hold stood: `despiteHold` of `kernel/passages`. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 export const obligationsExpungedUnderHold: (
   obligations: Obligations,
@@ -315,8 +315,8 @@ export type SourceNameTaken = "source_name_taken";
 
 /** What a measured-evidence source is asked: the obligation, the version its occurrences are derived from, the
  *  occurrence's key, its trigger, its due date as derived, and the duty's own rule with the body that owes it (`null` where
- *  no law or order is its source), by which alone a calculation meets it. With `only`, one calculation is asked about, and
- *  the source may leave every other out. */
+ *  no law or order is its source), by which alone a calculation meets it. With `only`, that calculation alone is asked
+ *  about, and nothing of what went. */
 export type EvidenceAsk = {
   readonly obligation: ObligationId;
   readonly version: number;
@@ -327,16 +327,16 @@ export type EvidenceAsk = {
   readonly only?: Id<string>;
 };
 
-/** What a source of measured evidence answers: the evidence, and what the call is told went of evidence that it held, read
- *  in a letter that stays, a passage of which was removed, or in a document since gone. */
+/** What a source of measured evidence answers: the evidence, and what the call is told went of what it held, read in a
+ *  passage removed from a letter that stays, or in a document since gone. */
 // canon:tnxf4b — The removal of cited material is never silent
 export type EvidenceRead = {
   readonly evidence: readonly MeasuredEvidence[];
   readonly removed: readonly RemovedNote[];
 };
 
-/** Answers the evidence that a source holds for an occurrence, or refuses with its owner's code. Asked of every occurrence of an obligation (`null`), it answers no
- *  evidence, and what went of any of theirs. */
+/** Answers the evidence held for an occurrence, or refuses with its owner's code; asked of every occurrence of an
+ *  obligation (`null`), no evidence, and what went of any of theirs. */
 export type OccurrenceEvidence = (
   ctx: CallContext,
   ask: EvidenceAsk | { readonly obligation: ObligationId; readonly occurrence: null },
@@ -347,7 +347,7 @@ export type EvidenceAgain = (ctx: CallContext, calculation: Id<string>) => void;
 /** Takes the handle, a source's name and the source, and adds it to what an occurrence reads as measured evidence;
  *  one per name; the root gives `substrate/analysis`' `occurrenceEvidence`, as `analysis`. It counts only where no
  *  member's match governs: as a match where it meets the duty's own rule; where that can't be told, what would be overdue
- *  is undetermined (`measure_not_judged`, or `event_withdrawn`). `again` is asked of stale evidence before a change is kept. */
+ *  is undetermined (`measure_not_judged`, `event_withdrawn`). `again` is asked of stale evidence before a change is kept. */
 // canon:kqg8pf — A measured occurrence may cite a calculation as its evidence
 // canon:dhg5qm — What each dimension supplies to an obligation
 export const registerOccurrenceEvidence: (
@@ -371,9 +371,9 @@ export type TriggerAsk = {
 };
 
 /** One item of a trigger source that sets an occurrence running: its id (the source's own), its date (`null` when
- *  placed nowhere), its label and, where the source states one, the grade of how that date was established. `documents`
- *  names each document that the date or the label was read from, left out only where there is none: a change recorded
- *  with them goes once one of these is expunged, or its file gives way. */
+ *  placed nowhere), its label and, where stated, the grade of how that date was established. `documents` names each that
+ *  the date or the label was read from, left out only where there is none: a change recorded with them goes once one is
+ *  expunged, or its file gives way. */
 export type TriggerItem = {
   readonly ref: Id<string>;
   readonly when: AsJson<DateTime> | null;
@@ -386,8 +386,8 @@ export type TriggerItem = {
 export type TriggerSource = (ctx: CallContext, ask: TriggerAsk) => Outcome<readonly TriggerItem[], ForeignCode>;
 
 /** Takes the handle, a source's name and the source, and adds it to what a trigger of kind `source` reads; one per
- *  name. The slices' sources fill it, among them `slice/action`'s requests the team sent, which start a body's duty to respond. Until the named source is filled, an obligation triggered by
- *  it derives no occurrence, and its read says the source is not registered. */
+ *  name. Slices fill it, as `slice/action` by the requests the team sent. Until then an obligation triggered by the source
+ *  derives no occurrence, and its read says that it isn't registered. */
 // canon:yref5t — A body's duty to respond is triggered by the team's own request
 // canon:8ynaf1 — A deadline in a jurisdiction's profile is a generic obligation, and a records request's clock is one occurrence of the addressed office's obligation
 export const registerTriggerSource: (
@@ -397,24 +397,23 @@ export const registerTriggerSource: (
 ) => Outcome<true, SlotClosed | SourceNameTaken> = registerTriggerSourceImpl;
 
 /** Whether a proceeding is registered with its facet and the call's sight may see it: `substrate/judgments`'
- *  judgment, which obligations holds no table of. `false` for an entity that is no registered proceeding. */
+ *  judgment, of which obligations holds nothing. `false` for an entity that is none. */
 // canon:hyr2sg — Duties from orders, decrees, grand jury reports and audits are obligations, and a body's reported status is quoted, never graded
 export type ProceedingReader = (ctx: CallContext, proceeding: EntityId) => boolean;
 
 /** Takes the handle and the reader, one over `substrate/judgments`' `proceedingOf`, and registers it; there is one. Until
- *  it is filled, an obligation or a read naming a proceeding as its matter is refused
- *  (`ProceedingsUnreadable`); one naming a document is not. */
+ *  then an obligation or a read naming a proceeding as its matter is refused (`ProceedingsUnreadable`). */
 export const registerProceedingReader: (
   obligations: Obligations,
   reader: ProceedingReader,
 ) => Outcome<true, SlotClosed> = registerProceedingReaderImpl;
 
-/** Whether an id names a hypothesis: the inquiry's own judgment, which obligations holds no table of. */
+/** Whether an id names a hypothesis: the inquiry's own judgment. */
 export type HypothesisTest = (id: Id<string>) => boolean;
 
-/** Takes the handle and the test, and registers it; there is one, `slice/understanding`'s, which judges an id by its form alone. An obligation, a match, a
- *  transition or a use's link naming a hypothesis anywhere is refused (`HypothesisCited`); until the test is filled,
- *  every such write is refused (`HypothesesUnreadable`). */
+/** Takes the handle and the test, and registers it; there is one, `slice/understanding`'s, by an id's form alone. An
+ *  obligation, a match, a transition or a use's link naming a hypothesis anywhere is refused (`HypothesisCited`), and
+ *  every such write until the test is filled (`HypothesesUnreadable`). */
 // canon:chgaaz — No world fact references a hypothesis, and a check at the store refuses one in a leg, a total, a check or an absence level
 export const registerHypothesisTest: (obligations: Obligations, test: HypothesisTest) => Outcome<true, SlotClosed> =
   registerHypothesisTestImpl;
@@ -844,7 +843,7 @@ export const occurrencesOf: Op<
 > = occurrencesOfImpl;
 
 /** Takes the handle, the call's context and what `occurrencesOf` takes, and answers as that does, whatever the call's
- *  class. Internal: read by packages that look by themselves for whether an occurrence came. */
+ *  class. Internal: for packages that look whether an occurrence came. */
 // canon:4ahvgz — Every read of occurrences names the date it is read as of
 // canon:0f52ww — Occurrences are derived on read, from the obligation's trigger, its source in force and the events that meet it
 export const occurrencesFor: (
@@ -945,9 +944,15 @@ export const standsOn: (
 } = standsOnImpl;
 
 /** Whether the call is one of those that a key of `standsOn` is for: to whom a payment's figures could be read as they
- *  were matched, or a calculation is stale by the same. */
+ *  were matched, or a calculation is stale by the same. Given `could`, which says of an id whether the call could see it,
+ *  also where one that the key names is seen no more and the call could see each: no more can be told then. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
-export const keySeen: (obligations: Obligations, ctx: CallContext, key: string) => boolean = keySeenImpl;
+export const keySeen: (
+  obligations: Obligations,
+  ctx: CallContext,
+  key: string,
+  could?: (id: string) => boolean,
+) => boolean = keySeenImpl;
 
 /** The occurrences one item of a trigger source started, one for each obligation it set running, in the order of the
  *  obligations' ids: the obligation, the version read, and the occurrence; and what could not be read while they were
