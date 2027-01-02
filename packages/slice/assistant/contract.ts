@@ -140,7 +140,7 @@
 //
 // Rule: a question asked as a job. Where `answer_from_record` may start (`AssistantStart.jobs`), a question that doesn't
 // begin as a request to write something goes another way, where no turn stands before it or the last one was such a question too,
-// was answered with quotes and may be told (that turn alone goes along): the program searches and reads, as the run and by its door,
+// was sent with the quotes of its answer, be it an empty list, and may be told (that turn alone goes along): the program searches and reads, as the run and by its door,
 // and keeps each look as one of an AI's; where not everything in scope fits one message, an AI is asked for other words to search by,
 // before the first search and once more for what an answer left open; the AI is handed one message and names sentences, and is asked again by
 // `found/ai-exchange` alone; and the answer is those sentences whole, with `searched`. Its bounds are `EXCHANGE_BOUNDS`, and it proposes nothing. Any step

@@ -153,6 +153,18 @@ test("what was only to be read with a line goes with it, and what was replaced g
   assert.deepEqual(goes(read.leave(0)), [null, null, null, 0, 0]);
   assert.deepEqual(goes(read.leave(1)), [null, null, null, null, 1]);
   assert.deepEqual(goes(read.leave(0), read.leave(1)), [null, null, 0, 0, 0]);
+  // A condition of a condition goes with the line that both were for.
+  const chain = answer(3, {
+    parts: [part("how much", [0])],
+    with: [
+      { at: 0, needs: [1] },
+      { at: 1, needs: [2] },
+    ],
+  });
+  assert.deepEqual(
+    chain.by(chain.leave(0)).lines.map((one) => one.goneWith),
+    [null, 0, 0],
+  );
   // One that answers itself stays.
   const own = answer(2, { parts: [part("how much", [0, 1])], with: [{ at: 0, needs: [1] }] });
   assert.deepEqual(stood(own.by(own.leave(0))), ["left_out", "as_it_came"]);
