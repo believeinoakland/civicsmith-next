@@ -32,7 +32,13 @@ const COMMENTED = new Set([
 
 const [HIDDEN, PRINTED, UNSEEN] = [2, 4, 32];
 
-const hasWords = (text: string | null): boolean => text !== null && /[^\s\0]/u.test(text);
+/** Whether a text says more than white space. Looking is counted as work: many annotations may name one long text. */
+function hasWords(doc: PdfDoc, text: string | null): boolean {
+  if (text === null) return false;
+  const at = text.search(/[^\s\0]/u);
+  doc.objs.spend(1 + (at < 0 ? text.length : at));
+  return at >= 0;
+}
 
 /** What an annotation draws, with the value that names it. */
 interface Look {
@@ -67,8 +73,11 @@ async function drawsWords(doc: PdfDoc, { named, drawn }: Look): Promise<boolean>
  *  empty one may draw an empty string, or a space. */
 async function isFilled(doc: PdfDoc, map: PdfDictMap): Promise<boolean> {
   const value = inheritedAttr(doc, map, "V") ?? null;
-  if (isStream(value) || (isStr(value) && hasWords(value.v))) return true;
-  if (isArr(value) && value.items.some((one) => hasWords(textIn(doc, one)))) return true;
+  if (isStream(value) || (isStr(value) && hasWords(doc, value.v))) return true;
+  if (isArr(value)) {
+    doc.objs.spend(value.items.length);
+    if (value.items.some((one) => hasWords(doc, textIn(doc, one)))) return true;
+  }
   const look = lookOf(doc, map);
   if (look === null) return false;
   const data = look === "lost" ? null : await doc.streamDecoded(look.drawn);
@@ -92,7 +101,7 @@ async function laysWords(doc: PdfDoc, map: PdfDictMap): Promise<boolean> {
   const flags = doc.resolve(map.F);
   const has = (flag: number): boolean => typeof flags === "number" && (flags & flag) !== 0;
   if (has(HIDDEN) || (has(UNSEEN) && !has(PRINTED))) return false;
-  const isCommented = subtype !== null && COMMENTED.has(subtype) && hasWords(textIn(doc, map.Contents));
+  const isCommented = subtype !== null && COMMENTED.has(subtype) && hasWords(doc, textIn(doc, map.Contents));
   // A note's comment is opened from a list, whatever room its sign takes.
   if (subtype === "Text" && isCommented) return true;
   // A viewer shows nothing of one without width or height, as an unseen signature is written.

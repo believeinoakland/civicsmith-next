@@ -71,6 +71,16 @@ test("words laid over a page are told with their place, the same by a range as b
   assert.deepEqual([whole.text.pages, whole.text.undetermined], [range.text.pages, range.text.undetermined]);
 });
 
+// canon:pwc60v — A Worker has a 128 MB memory ceiling
+test("a long blank comment that many annotations name is not looked through for each of them without end", async () => {
+  const file = doc([{ content: PLAIN, extra: `/Annots [${"40 0 R ".repeat(400)}]` }], {
+    objs: { 40: annot("Highlight", "/Contents 41 0 R"), 41: `(${" ".repeat(256 * 1024)})` },
+  });
+  const { text } = await readPdfRange(file, { from: 0 });
+  // At the bound on the work the rest is told as what nobody looked at, and the page's own words are read.
+  assert.deepEqual(text.pages, [{ page: 0, text: "here", undetermined: [laid(0, PAGE)] }]);
+});
+
 test("links, empty fields, buttons, and what nobody sees or that says nothing are not told", async () => {
   const silent = [
     annot("Link", `/Contents (a court) ${draws(20)}`),
@@ -141,8 +151,11 @@ test("a simple font's codes are single bytes though its map writes two, and its 
   const two = { content: "BT /F3 10 Tf 9 9 Td (AB) Tj ET", resources: "/Font << /F3 30 0 R >>" };
   const map =
     "1 begincodespacerange <0000> <FFFF> endcodespacerange 2 beginbfchar <0041> <0041> <0042> <0042> endbfchar";
-  const file = doc([two, { ...two, content: "BT /F3 10 Tf 9 9 Td (C) Tj ET" }], {
+  // One that doesn't say of what kind it is, is read as its map says.
+  const unnamed = { content: "BT /F4 10 Tf 9 9 Td <00410042> Tj ET", resources: "/Font << /F4 32 0 R >>" };
+  const file = doc([two, { ...two, content: "BT /F3 10 Tf 9 9 Td (C) Tj ET" }, unnamed], {
     objs: {
+      32: "<< /Type /Font /ToUnicode 31 0 R >>",
       30: "<< /Type /Font /Subtype /TrueType /BaseFont /Two /FirstChar 65 /Widths [500 250] /ToUnicode 31 0 R >>",
       31: { data: map },
     },
@@ -151,6 +164,7 @@ test("a simple font's codes are single bytes though its map writes two, and its 
   assert.deepEqual(text.pages, [
     { page: 0, text: "AB", undetermined: [] },
     { page: 1, text: "", undetermined: [{ page: 1, reason: "unmapped-code", font: "Two", codes: "43", count: 1 }] },
+    { page: 2, text: "AB", undetermined: [] },
   ]);
   assert.deepEqual(text.lines[0], [[9, 6.5, 16.5, 16.5]]);
 });
