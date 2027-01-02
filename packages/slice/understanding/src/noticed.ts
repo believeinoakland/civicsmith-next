@@ -9,7 +9,17 @@ import { type QuestionId, questionOf } from "@civicsmith/slice-inquiry";
 import type * as C from "../contract.ts";
 import { type ArgsOf, TEXT_MAX, UNDERSTANDING_PAGE_MAX } from "./declare.ts";
 import { Look, type NamedAs, namedBy, type Role, writeNamed } from "./named.ts";
-import { type Dated, type Found, type Instance, newestFirst, type Only, readSource, sourcesFor } from "./sources.ts";
+import {
+  type Dated,
+  type Found,
+  type Instance,
+  lateAs,
+  newestFirst,
+  type Only,
+  readSource,
+  sourcesFor,
+  toldOverdue,
+} from "./sources.ts";
 import { actRefused, type Kept, positionRefused, runIn, State, writeAct } from "./state.ts";
 import { ACT, ASKED, DECISION, FINDING, HAD, NAMED, SAID } from "./tables.ts";
 import { type ActHeld, actIn, wordingJudged, writtenIn } from "./texts.ts";
@@ -174,6 +184,64 @@ const lastOf = (state: State, side: string | null, finding: string): Decided | n
   for (const one of decisionsOf(state, side, finding)) return one;
   return null;
 };
+/** One call's reading of what was decided: each finding is asked of its source once, and each duty of its recorded changes
+ *  once, however many decisions are of it. */
+class Decisions {
+  readonly #state: State;
+  readonly #ctx: CallContext;
+  readonly #named = new Map<string, Named | null>();
+  readonly #nows = new Map<string, Now>();
+  readonly #recorded = new Map<string, ReadonlySet<string>>();
+  constructor(state: State, ctx: CallContext) {
+    this.#state = state;
+    this.#ctx = ctx;
+  }
+  named(finding: string): Named | null {
+    const known = this.#named.get(finding);
+    if (known !== undefined) return known;
+    const named = findingHeld(this.#state, finding);
+    this.#named.set(finding, named);
+    return named;
+  }
+  async now(named: Named): Promise<Now> {
+    const known = this.#nows.get(named.key);
+    if (known !== undefined) return known;
+    const now = await nowOf(this.#state, this.#ctx, named);
+    this.#nows.set(named.key, now);
+    return now;
+  }
+  /** What was recorded as overdue of a duty and told to the call then. */
+  async #told({ check, key }: Named): Promise<ReadonlySet<string>> {
+    const known = this.#recorded.get(key);
+    if (known !== undefined) return known;
+    const told = await toldOverdue(this.#state, this.#ctx, check);
+    this.#recorded.set(key, told);
+    return told;
+  }
+  /** Whether the call may hear of a decision at all: of something overdue only whoever made it, was told of it as it came
+   *  overdue, or reads it as overdue now. Asked before a page is cut, or its length would tell of what was left out. */
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  async tells({ act, finding }: Decided): Promise<boolean> {
+    const named = this.named(finding);
+    if (act.by === this.#ctx.caller || named?.source !== "overdue_obligation") return true;
+    return (await this.#told(named)).size > 0 || (await this.now(named)).now === "noticed";
+  }
+  /** Whether it is the last that the call may hear of from its side on that finding: one made after it, and kept from the
+   *  call, isn't told by this either. */
+  async isLast({ act, finding, project }: Decided): Promise<boolean> {
+    for (const one of decisionsOf(this.#state, project, finding))
+      if (await this.tells(one)) return one.act.act === act.act;
+    return false;
+  }
+  /** What the call was told, or reads now, of what is late under a decision that another made: `null` where nothing of it
+   *  turns on that. */
+  async late({ act }: Decided, named: Named): Promise<ReadonlySet<string> | null> {
+    if (act.by === this.#ctx.caller || named.source !== "overdue_obligation") return null;
+    const now = await this.now(named);
+    const instances = now.now === "noticed" ? now.found.instances : [];
+    return new Set([...(await this.#told(named)), ...instances.map(lateAs)]);
+  }
+}
 /** Whether the check has now an instance that it didn't have for the member who decided, or one that its source found
  *  anew since, as where it came back or answers otherwise over the same things. */
 function isFoundSince(state: State, { act }: Decided, instances: readonly Instance[]): boolean {
@@ -296,11 +364,14 @@ export async function findingsRun(state: State, ctx: CallContext, args: ArgsOf<t
   if (refused !== null) return refuse(refused);
   const { found, unread } = await allNoticed(state, ctx, project);
   // Of what belongs to no project, a project is shown what it decided on.
-  const decided = new Set(project === null ? [] : [...decisionsOf(state, project, null)].map((one) => one.finding));
+  const decisions = new Decisions(state, ctx);
+  const decided = new Set<string>();
+  for (const one of project === null ? [] : decisionsOf(state, project, null))
+    if (!decided.has(one.finding) && (await decisions.tells(one))) decided.add(one.finding);
   for (const key of decided) {
-    const named = findingHeld(state, key);
+    const named = decisions.named(key);
     if (named === null || named.project !== null) continue;
-    const stands = await nowOf(state, ctx, named);
+    const stands = await decisions.now(named);
     if (stands.now === "noticed") found.push(stands.found);
     if (stands.now === "unread") unread.push(named.source);
   }
@@ -335,43 +406,45 @@ export async function readNoticedRun(state: State, ctx: CallContext, args: ArgsO
 }
 
 /** What was kept of what a finding said, as it may be shown: `null` once a document it rested on is gone, while its
- *  check may not be shown, and where the call may not see all that rested under it. */
+ *  check may not be shown, and where the call may not see all that rested under it, or was told nothing of something that it
+ *  says was overdue, and since when. */
 // canon:4ehffh — A detector version's results are shown only where its measured false-alarm rate is at most 20%
 // canon:m3nb22 — A count is a disclosure
-function saidOf(look: Look, { act }: Decided, now: Now): C.NoticedDecided["said"] {
+function saidOf(look: Look, { act }: Decided, now: Now, late: ReadonlySet<string> | null): C.NoticedDecided["said"] {
   const { state } = look;
   const [row] = state.rows(sql`SELECT said FROM ${SAID} WHERE act = ${act.act}`);
   if (row === undefined) return null;
   const rests = namedBy(state, NAMED, act.act);
   if (look.withholdsNoticed(act.at, rests) || !rests.every((one) => look.sees(one))) return null;
   const said = JSON.parse(String(row.said)) as NonNullable<C.NoticedDecided["said"]>;
+  if (late !== null && !said.instances.every((one) => late.has(lateAs(one)))) return null;
   const isKept = now.now === "unread" || (now.now === "no_longer" && now.isClosed);
   return said.falseAlarms !== null && isKept ? null : said;
 }
-/** Decisions as they are answered, each finding asked of its source once. */
-async function shownAll(state: State, ctx: CallContext, some: readonly Decided[]): Promise<C.NoticedDecided[]> {
-  const nows = new Map<string, { readonly named: Named; readonly now: Now }>();
-  for (const { finding } of some) {
-    const named = nows.has(finding) ? null : findingHeld(state, finding);
-    if (named !== null) nows.set(finding, { named, now: await nowOf(state, ctx, named) });
+/** Decisions as they are answered. */
+async function shownAll(
+  state: State,
+  ctx: CallContext,
+  some: readonly Decided[],
+  decisions: Decisions,
+): Promise<C.NoticedDecided[]> {
+  const read = [];
+  for (const one of some) {
+    const named = decisions.named(one.finding);
+    if (named === null) continue;
+    const now = await decisions.now(named);
+    read.push({ one, named, now, late: await decisions.late(one, named), last: await decisions.isLast(one) });
   }
   const look = new Look(state, ctx);
-  return some.flatMap((one) => {
-    const of = nows.get(one.finding);
-    if (of === undefined) return [];
-    const { named, now } = of;
-    return [
-      {
-        ...identified(named),
-        said: saidOf(look, one, now),
-        now: now.now,
-        decision: decisionShown(look, one, now.now === "noticed" ? now.found : null),
-        last: lastOf(state, one.project, one.finding)?.act.act === one.act.act,
-      },
-    ];
-  });
+  return read.map(({ last, late, named, now, one }) => ({
+    ...identified(named),
+    said: saidOf(look, one, now, late),
+    now: now.now,
+    decision: decisionShown(look, one, now.now === "noticed" ? now.found : null),
+    last,
+  }));
 }
-/** A page of a side's decisions that hold something, the newest first. */
+/** A page of a side's decisions that the call may hear of and that hold something, the newest first. */
 async function decisionsPage(
   state: State,
   ctx: CallContext,
@@ -382,7 +455,7 @@ async function decisionsPage(
     readonly after: string | null;
     readonly limit: number;
   },
-  holds: (one: Decided) => boolean,
+  holds: (one: Decided, decisions: Decisions) => boolean | Promise<boolean>,
 ) {
   const { finding, list, project } = asked;
   const refused = positionRefused(state, ctx, project);
@@ -390,15 +463,16 @@ async function decisionsPage(
   const after = state.placeAfter(list, asked.after);
   if (!after.ok) return after;
   const limit = limitOf(asked.limit, UNDERSTANDING_PAGE_MAX);
+  const decisions = new Decisions(state, ctx);
   const some: Decided[] = [];
   for (const one of decisionsOf(state, project, finding, after.value === null ? undefined : Number(after.value))) {
-    if (holds(one)) some.push(one);
+    if ((await holds(one, decisions)) && (await decisions.tells(one))) some.push(one);
     if (some.length > limit) break;
   }
   const page = some.slice(0, limit);
   const last = page.at(-1);
   const next = some.length > limit && last !== undefined ? state.positionAt(list, last.act.n) : null;
-  return accept({ items: await shownAll(state, ctx, page), next });
+  return accept({ items: await shownAll(state, ctx, page, decisions), next });
 }
 // canon:bwp4zd — Setting a finding aside is recorded with its reason
 export async function decisionsRun(state: State, ctx: CallContext, args: ArgsOf<typeof C.noticedDecisions>) {
@@ -414,7 +488,7 @@ export const adoptedInto: typeof C.adoptedInto = async (handle, ctx, asked, afte
     state,
     ctx,
     { list: `adopted/${project}`, project, finding: null, after, limit },
-    (one) => one.did === "adopted" && lastOf(state, project, one.finding)?.act.act === one.act.act,
+    (one, decisions) => one.did === "adopted" && decisions.isLast(one),
   );
 };
 

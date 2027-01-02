@@ -1077,8 +1077,9 @@ export const readNoticed: Op<
 /** One decision on something noticed, as it is kept: the finding's key, source, check and version, and the project it
  *  was noticed for, or `null`; what it said when it was decided on, with nothing of what went since, `null` once a document it rested on was removed,
  *  while its check may not be shown at its measured false-alarm rate, and where the call may not see everything that
- *  rested under it, since what is kept is what the member who decided saw; whether it is noticed now, is no longer, or
- *  its source cannot be read; the decision; and whether that is the project's last on it. */
+ *  rested under it, or, of something overdue that another decided on, wasn't told each time it was and by when it was due,
+ *  since what is kept is what the member who decided saw; whether it is noticed now, is no longer, or
+ *  its source cannot be read; the decision; and whether that is the project's last on it, of those that the call is answered. */
 // canon:bwp4zd — Setting a finding aside is recorded with its reason
 // canon:4ehffh — A detector version's results are shown only where its measured false-alarm rate is at most 20%
 // canon:m3nb22 — A count is a disclosure
@@ -1095,7 +1096,9 @@ export type NoticedDecided = Pick<NoticedFinding, "finding" | "source" | "check"
 /** Takes a project the caller has joined, or `null` for what was decided outside any, a finding's key or `null` for
  *  every finding, a position (or `null`) and a limit, and answers every decision made there, earlier ones too,
  *  newest first. A decision stays here whatever becomes of its check: switched off, run again and finding nothing,
- *  or replaced by a new version. A key nothing was decided on answers none. */
+ *  or replaced by a new version. A key nothing was decided on answers none. Of something overdue, a decision is
+ *  answered only to whoever made it, was told that the duty came overdue, or reads it so now: nothing tells anybody else
+ *  that one was made, neither how many there are, nor the position, nor which is the last. */
 // canon:bwp4zd — Setting a finding aside is recorded with its reason
 // canon:rmtb4v — Silence is earned, and only a member re-points a reference
 export const noticedDecisions: Op<
