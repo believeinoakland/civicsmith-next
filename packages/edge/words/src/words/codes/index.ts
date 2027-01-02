@@ -141,6 +141,7 @@ import {
   answerCheck,
   answerCheckAnswerSearchedAlsoOf,
   answerCheckAnswerSearchedAnswers,
+  answerCheckAnswerSearchedDifferBy,
   answerCheckAnswerSearchedNotesWhy,
 } from "./slice-answer-check.ts";
 import { aspirations } from "./slice-aspirations.ts";
@@ -468,6 +469,7 @@ export const VOCABULARIES = {
   "answer-check": answerCheck,
   "answer-check.answer-searched.also.of": answerCheckAnswerSearchedAlsoOf,
   "answer-check.answer-searched.answers": answerCheckAnswerSearchedAnswers,
+  "answer-check.answer-searched.differ-by": answerCheckAnswerSearchedDifferBy,
   "answer-check.answer-searched.notes.why": answerCheckAnswerSearchedNotesWhy,
   assistant,
   "assistant.run-wait.for": assistantRunWaitFor,

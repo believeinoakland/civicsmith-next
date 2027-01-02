@@ -45,3 +45,18 @@ export function standsAlone(text: string, number: string): boolean {
   ]);
   return all.size === 1 && all.has(number);
 }
+
+/** Whether none of these lines stands under the number of a contract or case that another lacks, by its own words or its paper's title. */
+export function areOfOne(lines: readonly { readonly line: string; readonly title: string }[]): boolean {
+  const plain = (texts: readonly string[]): readonly string[] => texts.flatMap(numbersOfMatters).map(compared);
+  const numbers = lines.map(({ line, title }) => ({ own: plain([line]), under: plain([line, title]) }));
+  return numbers.every((one) =>
+    numbers.every(
+      (other) =>
+        one.own.every((number) => other.under.includes(number)) &&
+        (one.under.length === 0 ||
+          other.under.length === 0 ||
+          one.under.some((number) => other.under.includes(number))),
+    ),
+  );
+}

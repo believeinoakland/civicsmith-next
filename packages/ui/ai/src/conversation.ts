@@ -629,7 +629,7 @@ function bodyOf(result: Result, turn: Turn, none: View, at: Speaking): View {
       const papers = "withheld" in searched ? { differ: [], notes } : searched;
       return layout(
         "stack",
-        ...(shown.length === 0 ? [paragraph(none)] : papersShown(shown, all, papers)),
+        ...(shown.length === 0 ? [paragraph(none)] : papersShown(shown, all, papers, turn.key)),
         "withheld" in searched ? null : searchedShown(searched, (also) => spokenShown(also, at, days)),
         result.legal ? layout("small", said("screen.assistant.legal")) : null,
         result.asksBack === null

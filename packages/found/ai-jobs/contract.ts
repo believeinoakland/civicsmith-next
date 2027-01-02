@@ -565,23 +565,43 @@ export type PaperSentence = { readonly paper: string; readonly address: string; 
 /** The same with the other places where it stands word for word, each in its own page's letters: in an answer, of those that were
  *  named. */
 export type AnswerSentence = PaperSentence & { readonly copies: readonly PaperSentence[] };
-/** What came of a question, in the papers' own sentences. */
+/** What came of a question, in the papers' own sentences. Every number in it is a place in `sentences`. */
 export type AnswerFromRecord = Part & {
-  /** How far the sentences answer, by the pages that were shown, and never by the whole record: every part of the question, some of
-   *  them, or nothing. `null` where that isn't settled: no answer came, it was stopped before its end, or the AI said "none" and
-   *  held to sentences. The sentences stand all the same. */
+  /** How far the sentences answer, by the pages that were shown, and never by the whole record. The program works it out of `parts`:
+   *  "all" where each is whole, "none" where none has a line, else "some". `null` where that isn't settled: no answer came, or it was
+   *  stopped before its end or has a fault. The sentences stand all the same. */
   readonly answers: "all" | "some" | "none" | null;
-  /** Those that answer, and those without which one would be misread: first those named before, and then in the papers' order. */
+  /** Each once: first those that answer, by the parts of the question and within one by the papers' order; then those that stand only
+   *  in `with`; and last those of `namedAtFirst`. */
   readonly sentences: readonly AnswerSentence[];
-  /** Sets of places in `sentences`, one for each reply that named any: of those in one set at least two can't both be right, and not
-   *  each need differ from each other. One alone in its set gives a thing in two ways itself. */
+  /** What the question asks for, as the AI told it apart: the question's own words for it, `null` where the AI gave words that don't
+   *  stand there; the sentences that answer it; and whether they give all of it. One may stand in several. Of an answer that isn't
+   *  settled these are the parts of each reply, which may be the same ones twice. */
+  readonly parts: readonly {
+    readonly asked: string | null;
+    readonly lines: readonly number[];
+    readonly isWhole: boolean;
+  }[];
+  /** Of sentences that answer, those without which they would be taken for something else, the one that they changed among them. One
+   *  of `needs` may answer itself, and is then in `parts` too. Of a first answer stands a heading on its line's page, as long as the line
+   *  answers, and all that a line needed which stands again only since it differs. */
+  readonly with: readonly { readonly lines: readonly number[]; readonly needs: readonly number[] }[];
+  /** Groups of sentences in `parts` that give one thing differently: of those in one at least two can't both be right, and not each
+   *  need differ from each other. One alone in its group gives a thing in two ways itself. None holds two that the program proved to
+   *  say the same, in whatever way their figures and days are written: then the others stand by twos. That they differ is the AI's word. */
   readonly differ: readonly (readonly number[])[];
-  /** The places in `sentences` of those that an AI says another one there replaces or says too. Nothing proves it: they stand as the
-   *  others do, and a member is told that an AI set them apart. None is in `differ`, and never all are here. A result that an older
-   *  release gave has none. */
-  readonly apart?: readonly number[];
-  /** With "some", the question's own words that nothing answers. Empty where the AI gave words that don't stand in it. */
+  /** For each group of `differ`, in its order, by what the program proves that its sentences give two things: each of them another amount
+   *  of money, or another day, than at least one other, and one alone two of them itself. The two amounts are for the same unit, as a
+   *  month, or one figure for two times. `null` where that isn't proved, also where a word, a name or a number may make the two of
+   *  different things. It says that there are two, and never that only one can be right. */
+  readonly differBy: readonly ("amount" | "day" | null)[];
+  /** Sentences of the answer `before` that a whole second reply doesn't name again and that differ from none that it names, and so are no
+   *  part of the answer: the AI named them before it had seen the other pages. They are in none of the lists above. */
+  readonly namedAtFirst: readonly number[];
+  /** With "some", the question's own words for the parts that aren't whole. */
   readonly notAnswered: readonly string[];
+  /** Whether a part is open of which the AI gave words that don't stand in the question, so that nobody can tell which it is. */
+  readonly isOpenUntold: boolean;
   /** The days from one day to another, counted by the program: only where the question asks for a length of time, or whether something
    *  was in time, late, due or within a term, and is answered, whole or in part, nothing differs, the sentences have exactly these two
    *  days, and none stands under the number of another contract or case. With "some" it says nothing of what is left open, which may
@@ -600,8 +620,11 @@ export type FormerQuestion = {
  *  program sets their words. It is one message and is never cut: what doesn't fit is refused.
  *
  *  `before`: what the same question came to on other pages. Its sentences are shown first, so that they can be named again or beside
- *  a new one that differs; each one's paper is among `papers`, with no page where it has no new one. The result is then that of
- *  both: what either named stands, and how far it all answers is the second's.
+ *  a new one that differs; each one's paper is among `papers`, with no page where it has no new one. Where the second reply is whole
+ *  and names a line, its lines are the answer, and each of before that it leaves out is in `namedAtFirst`, but for one that differed
+ *  from a line that it names: that one still answers beside it, and the two differ, unless the reply puts it in `with`, as what another
+ *  line changed; where it is whole and says
+ *  that nothing answers, the first answer stands as it was; and else what either named stands, and how far it goes isn't settled.
  *
  *  `former`: the question before this one, where there is one. An AI is told its words and, by their numbers, those lines of this very
  *  message that were shown for it, in the order of `quotes`, which is to be the order shown; a quote that is no line here is told to

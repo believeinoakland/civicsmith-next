@@ -12,6 +12,7 @@
 import type { ConnectionName, GatewayProvider, KeyDoorId, ProviderId } from "@civicsmith/fleet-keyholder";
 import type { Ask, ProgramId, SignInRef } from "@civicsmith/fleet-provider-programs";
 import type { AiPart, JsonValue, Message } from "@civicsmith/found-ai-gate";
+import { withLessEffort as withLessEffortImpl } from "./src/adapters/effort.ts";
 import { ADAPTERS as ADAPTERSImpl } from "./src/adapters/index.ts";
 import {
   BOUNDS as BOUNDSImpl,
@@ -343,6 +344,10 @@ export type AiAsked = {
   readonly door: KeyDoorId | OwnDoor | null;
   readonly endUser: string | null;
 };
+
+/** Takes an AI's settings, and returns them with a lower effort than they state, as for an AI whose answer was cut in its thinking:
+ *  "medium" for any above that, and "low" for that; `null` where they state none, or one that is low already. */
+export const withLessEffort: (settings: JsonValue) => JsonValue | null = withLessEffortImpl;
 
 /** One call as it is told of: its own id, by which a later telling is known for the same; the connecting it presented,
  *  or 1 where the worker never heard whether leave was given; when, as an ISO 8601 instant in UTC; what was metered,

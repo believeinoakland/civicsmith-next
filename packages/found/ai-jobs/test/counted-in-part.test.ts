@@ -5,6 +5,7 @@ import { test } from "node:test";
 import { type AnswerFromRecord, answerFromRecord, type RecordPaper } from "../contract.ts";
 import { drive, inTurn } from "./driven.ts";
 import { HANDED } from "./pin.ts";
+import { reply } from "./replies.ts";
 
 const QUESTION = "How many days late was the final inspection?";
 const LEFT = "How many days late";
@@ -26,7 +27,7 @@ const some = (
 ) =>
   drive(
     answerFromRecord(HANDED, { question: QUESTION, papers, before }),
-    inTurn({ answers: "some", sentences, differ, replaced_or_same: [], not_answered: LEFT }),
+    inTurn(reply("some", sentences, differ, LEFT)),
   ).result;
 const COUNTED = { from: "2051-06-30", to: "2051-10-09", days: 101 };
 
@@ -42,7 +43,7 @@ test("a second message counts by the sentences of both, so that a third day take
   const more = (text: string) =>
     some(
       [paper("a", "Agreement C-7731", null), paper("b", "Completion record", null), paper("c", "Letter", text)],
-      ["P3.1"],
+      ["P1.1", "P2.1", "P3.1"],
       {
         before,
       },

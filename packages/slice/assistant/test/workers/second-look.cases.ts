@@ -58,9 +58,10 @@ export const Cases = casesObject({
     assert.deepEqual(await desk.next(held(run), did(more, reply)), { halt: true });
     assert.deepEqual([ends(run), said(run), result(run).withheld], [{ why: "finished" }, [PAID, FEE], []]);
     assert.deepEqual(searched(run), {
-      ...{ answers: "all", notAnswered: [], differ: [[0, 1]], apart: [], notes: [], counted: null, mayBeMore: false },
+      ...{ answers: "all", notAnswered: [], differ: [[0, 1]], differBy: [null], notes: [] },
+      ...{ counted: null, mayBeMore: false },
       ...{ words: [...OWN, { says: "fee", byAi: true }], read: { pages: 2, papers: 2 } },
-      ...{ days: [], withoutDay: null, also: [] },
+      ...{ days: [], withoutDay: null, also: [], with: [], first: [], isOpenUntold: false },
       notRead: {
         ...{ pages: 0, isMore: false, isCut: false, unsearched: [], withoutText: null },
         ...{ isBeside: false, isAllSearchable: true },

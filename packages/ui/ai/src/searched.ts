@@ -3,19 +3,24 @@
 
 import { codeWord, say } from "@civicsmith/edge-words";
 import type { AnswerSearched, AnswerSentence, RunResult } from "@civicsmith/slice-answer-check";
-import { called, day, layout, paragraph, said, together, type View } from "@civicsmith/ui-shell";
+import { called, day, fold, layout, paragraph, said, together, type View } from "@civicsmith/ui-shell";
 import { line, listing, sentences, space } from "./parts.ts";
 
-type Notes = Pick<AnswerSearched, "differ" | "notes" | "apart">;
-/** An answer with its sentences in the order in which a member reads them, which every place in it then goes by: those that an AI set
- *  apart stand last, so that what answers stands first. What goes back to an AI as said before has this order too. */
+type Notes = Pick<AnswerSearched, "differ" | "differBy" | "notes" | "with" | "first">;
+/** An answer with its sentences in the order in which a member reads them, which every place in it then goes by: each that answers,
+ *  with those behind it that are to be read with it, where no earlier one has them; and last those that were named at first alone.
+ *  What goes back to an AI as said before has this order too. */
 export function asRead<One extends Pick<Extract<RunResult, { readonly is: "answer" }>, "sentences" | "searched">>(
   result: One,
 ): One {
   const { sentences: all, searched } = result;
   if (searched === undefined || "withheld" in searched) return result;
-  const { apart = [], differ, notes } = searched;
-  const order = [...all.keys()].sort((one, other) => Number(apart.includes(one)) - Number(apart.includes(other)));
+  const { with: needed = [], first = [], differ, notes } = searched;
+  const isNeeded = new Set(needed.flatMap(({ needs }) => needs));
+  const answers = [...all.keys()].filter((at) => !isNeeded.has(at) && !first.includes(at));
+  const needsOf = (at: number): readonly number[] =>
+    needed.filter((one) => one.at === at).flatMap(({ needs }) => needs);
+  const order = [...new Set([...answers.flatMap((at) => [at, ...needsOf(at)]), ...isNeeded, ...first])];
   const now = (at: number): number => order.indexOf(at);
   return {
     ...result,
@@ -23,7 +28,8 @@ export function asRead<One extends Pick<Extract<RunResult, { readonly is: "answe
     searched: {
       ...searched,
       differ: differ.map((set) => set.map(now)),
-      apart: apart.map(now),
+      with: needed.map(({ at, needs }) => ({ at: now(at), needs: needs.map(now) })),
+      first: first.map(now),
       notes: notes.map((note) =>
         note.why === "next_shown" ? { ...note, at: now(note.at), next: now(note.next) } : { ...note, at: now(note.at) },
       ),
@@ -41,17 +47,17 @@ export const namedAlone = (all: readonly AnswerSentence[], notes: Notes["notes"]
   });
 
 /** What the sentences say one after another, in the order shown, for whoever reads them without these notes, as an AI does. One that
- *  the next line in its paper may change has that line behind it, wherever else it stands. Those set apart come last, behind the line
- *  that stands above them for a member too, or the last one would pass for what holds; and there what comes next is told as that,
- *  since it isn't set apart itself. */
+ *  the next line in its paper may change has that line behind it, wherever else it stands. Those named at first alone come last, behind
+ *  the line that stands above them for a member too, or the last one would pass for what holds; and there what comes next is told as
+ *  that, since it is no such line itself. */
 export const saidWithNext = (
   all: readonly AnswerSentence[],
-  { notes, apart = [] }: Pick<Notes, "notes" | "apart">,
+  { notes, first: atFirst = [] }: Pick<Notes, "notes" | "first">,
 ): readonly string[] => {
-  const first = all.length - apart.length;
+  const first = all.length - atFirst.length;
   const behind = say(codeWord("answer-check.answer-searched.notes.why", "with_next"));
   return all.flatMap(({ words: own }, at) => [
-    ...(apart.length > 0 && at === first ? [say("screen.assistant.set-apart")] : []),
+    ...(atFirst.length > 0 && at === first ? [`${say("screen.assistant.named-at-first")}:`] : []),
     own,
     ...notes.flatMap((note) => {
       if (note.why !== "next_shown" || note.at !== at || note.next === at + 1) return [];
@@ -63,23 +69,38 @@ export const saidWithNext = (
 /** From how many sentences on the word that what stands around them may change what they say is said once, above them all, and each
  *  has only its mark. With two it would save next to nothing, and the mark would have to be looked up. */
 const SAID_ONCE = 3;
+/** How many sentences that answer are shown, each with those beneath it, before the rest folds. */
+const SHOWN = 8;
 /** The sentences as they are shown, each with what it is beneath it, and that another here gives the same thing differently. That is
- *  said of each, and not once above them: others may stand between, and both may be of one paper. They keep the papers' order, since
- *  a heading stands before its row; but those set apart stand last (`asRead`), behind a line that says who set them apart. `all` are
- *  the same with all their words: what comes next in a paper and may change what the sentence says stands right beneath it, always,
- *  and for what it is, or is told by its place where it is one of them. A sentence that another one speaks of has its place above it. */
+ *  said of each, and not once above them: others may stand between, and both may be of one paper. They stand as `asRead` has them: each
+ *  that answers has those beneath it that are to be read with it, or their place where they stand beneath another one; beyond the first
+ *  eight the rest folds, and so do, last of all, those named at first alone. `all` are the same with all their words: what comes next in
+ *  a paper and may change what the sentence says stands right beneath it, always, and for what it is, or is told by its place where it
+ *  is one of them. A sentence that another one speaks of has its place above it. `name` tells the folds from the screen's others. */
 export function papersShown(
   shown: readonly View[],
   all: readonly AnswerSentence[],
-  { differ, notes, apart = [] }: Notes,
+  { differ, differBy = [], notes, with: needed = [], first = [] }: Notes,
+  name = "",
 ): readonly View[] {
   const lines = namedAlone(all, notes).map((one) => one.words.replace(/\s+/g, " ").trim());
-  /** By each set that a sentence is in, those that may differ from it. One with its very words, in another paper, doesn't. */
-  const othersOf = (at: number): readonly (readonly number[])[] =>
-    differ.filter((set) => set.includes(at)).map((set) => set.filter((other) => lines[other] !== lines[at]));
+  /** By each set that a sentence is in, those that may differ from it, and by what that is proved. One with its very words, in another
+   *  paper, doesn't. */
+  const othersOf = (at: number): readonly Differing[] =>
+    differ.flatMap((set, n) =>
+      set.includes(at) ? [{ by: differBy[n] ?? null, others: set.filter((other) => lines[other] !== lines[at]) }] : [],
+    );
+  /** For each sentence those that stand beneath it, and those that stand beneath an earlier one. */
+  const beneathOf = new Map<number, { readonly own: readonly number[]; readonly others: readonly number[] }>();
+  const placed = new Set<number>();
+  for (const { at, needs } of [...needed].sort((one, other) => one.at - other.at)) {
+    beneathOf.set(at, { own: needs.filter((one) => !placed.has(one)), others: needs.filter((one) => placed.has(one)) });
+    for (const one of needs) placed.add(one);
+  }
   const spokenOf = new Set([
+    ...[...beneathOf.values()].flatMap(({ others }) => others),
     ...notes.flatMap((note) => (note.why === "next_shown" ? [note.next] : [])),
-    ...shown.flatMap((_, at) => othersOf(at).flat()),
+    ...shown.flatMap((_, at) => othersOf(at).flatMap(({ others }) => others)),
   ]);
   const isOnce = notes.filter(({ why }) => why === "around").length >= SAID_ONCE;
   const drawn = shown.map((sentence, at) => {
@@ -87,6 +108,9 @@ export function papersShown(
     const one = spokenOf.has(at) ? layout("stack", layout("small", place), sentence) : sentence;
     const beneath = [
       ...othersOf(at).map(differsFrom),
+      ...(beneathOf.get(at)?.others ?? []).map((other) =>
+        said({ key: "screen.assistant.read-with-sentence", values: { number: other + 1 } }),
+      ),
       ...notes
         .filter((note) => note.at === at && note.why !== "with_next")
         .map((note) => {
@@ -107,22 +131,41 @@ export function papersShown(
         : paragraph(said(codeWord("answer-check.answer-searched.notes.why", "with_next")), space, quoted([next])),
     );
   });
-  const first = drawn.length - apart.length;
+  const some = (places: readonly number[]): readonly View[] => places.flatMap((at) => drawn[at] ?? []);
+  const answers = [...drawn.keys()]
+    .filter((at) => !placed.has(at) && !first.includes(at))
+    .flatMap((at) => {
+      const own = beneathOf.get(at)?.own ?? [];
+      const it = some([at]);
+      return own.length === 0
+        ? it
+        : [layout("stack", ...it, layout("small", said("screen.assistant.read-with")), ...some(own))];
+    });
+  const rest = answers.slice(SHOWN);
+  const title = { key: "screen.assistant.more-sentences", values: { count: rest.length } } as const;
   return [
     ...(isOnce ? [layout("small", said("screen.assistant.around-says"))] : []),
-    ...drawn.slice(0, first),
-    ...(apart.length === 0 ? [] : [paragraph(said("screen.assistant.set-apart"))]),
-    ...drawn.slice(first),
+    ...answers.slice(0, SHOWN),
+    ...(rest.length === 0 ? [] : [fold(`more-sentences-${name}`, title, layout("stack", ...rest))]),
+    ...(first.length === 0
+      ? []
+      : [fold(`at-first-${name}`, "screen.assistant.named-at-first", layout("stack", ...some(first)))]),
   ];
 }
 
-/** From which of the others a sentence differs. Of more than one nobody knows which: two of three may agree. */
-function differsFrom(others: readonly number[]): View {
+type Differing = { readonly by: "amount" | "day" | null; readonly others: readonly number[] };
+/** From which of the others a sentence differs, and whether by what the program proves or by the AI's word. Of more than one nobody
+ *  knows which: two of three may agree. */
+function differsFrom({ by, others }: Differing): View {
   const [first, ...more] = others.map((at) => at + 1);
-  if (first === undefined) return said("screen.assistant.paper-differs");
-  if (more.length === 0) return said({ key: "screen.assistant.papers-differ", values: { number: first } });
+  const proved = by === null ? "" : (`-${by}` as const);
+  if (first === undefined) return said(`screen.assistant.paper-differs${proved}`);
+  if (more.length === 0) {
+    const key = by === null ? "screen.assistant.papers-differ" : codeWord("answer-check.answer-searched.differ-by", by);
+    return said({ key, values: { number: first } });
+  }
   const all = [first, ...more].map((number) => called(String(number)));
-  return together(said("screen.assistant.some-differ"), space, listing(...all));
+  return together(said(`screen.assistant.some-differ${proved}`), space, listing(...all));
 }
 
 const quoted = (words: readonly string[]): View => listing(...words.map((one) => called(`“${one}”`)));
@@ -182,7 +225,7 @@ export function searchedShown(
   searched: AnswerSearched,
   drawn: (sentences: readonly AnswerSentence[]) => readonly View[],
 ): View {
-  const { answers, notAnswered, counted, mayBeMore, withoutDay, read } = searched;
+  const { answers, notAnswered, isOpenUntold = false, counted, mayBeMore, withoutDay, read } = searched;
   const unread = notRead(searched.notRead);
   const searchedFor = (byAi: boolean) => searched.words.flatMap((one) => (one.byAi === byAi ? [one.says] : []));
   return layout(
@@ -197,6 +240,7 @@ export function searchedShown(
     // A request that wasn't seen to be one was searched for as a question, and nothing was written.
     answers === "none" ? paragraph(said("screen.assistant.ask-to-write")) : null,
     notAnswered.length === 0 ? null : paragraph(said("screen.assistant.nothing-found-for"), space, quoted(notAnswered)),
+    isOpenUntold ? paragraph(said("screen.assistant.part-untold")) : null,
     counted === null
       ? null
       : paragraph(

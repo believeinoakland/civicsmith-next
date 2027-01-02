@@ -65,7 +65,7 @@ export function resultWithout(
   asked: readonly string[],
   why: "left_project" | "no_longer_seen",
 ): RunResult {
-  const readings = new Readings(readable, asked);
+  const readings = new Readings(readable, asked, result.is === "answer" && result.searched !== undefined);
   // What the check had left out before was judged against all that was read, so it is told by this why too.
   let leftOut = result.withheld.length > 0;
   const kept = <T>(all: readonly T[], stays: (one: T) => boolean): T[] => {

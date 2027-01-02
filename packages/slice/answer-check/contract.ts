@@ -170,18 +170,25 @@ export type SuggestedWhy = "composed" | "in_confidence" | "varied_spent";
  *
  *  - `answers`: whether they answer every part of the question, some, or none, by the pages that were read and never by
  *    the whole record; `null` where that isn't settled, and then nothing is said of it. `notAnswered` are, with "some",
- *    the question's own words that nothing answers.
+ *    the question's own words that nothing answers, or not wholly; they are told also where `answers` isn't settled for a line that
+ *    the check held back. `isOpenUntold`: a part has no whole answer, and the AI didn't say in the question's words which.
  *  - `differ`: sets of places, among the sentences, of those that give one thing differently: at least two of a set can't both be
  *    right, and nobody says which two. Alone in its set, or with none but its own words in another paper, a sentence gives it in two
- *    ways itself. `notes`: of a sentence that
+ *    ways itself. That they differ is the AI's word. `differBy`: for each set, in the same order, by what the program proves that there
+ *    are two things: each of its sentences gives another amount of money, or another day, than at least one other, and one alone gives
+ *    two itself. It is no proof that only one can be right. `null`, or a list that is missing as in an answer of an older release: that
+ *    isn't proved, and whoever shows it says whose word it is. `notes`: of a sentence that
  *    may be taken for more than it is, that it asks something, that it is a row of a table, or that what stands around it in its
  *    paper may turn it (`around`). `with_next`: it stands with what comes next in its paper, since that may turn it; `ends` is
  *    where among its words the sentence that was named ends, and whoever shows it shows both, each for what it is. `next_shown`:
  *    what comes next may turn it, and is one of these sentences itself, at the place `next`, which may be any but its own. Whoever
  *    shows it says so beneath it, with that place.
- *  - `apart`: the places of those that an AI says another sentence here replaces or repeats, which nothing proves. Whoever shows them
- *    shows them last and says whose word it is. None is in `differ` or is a `next`, and never all are here. An answer that an older
- *    release kept has none.
+ *  - `with`: of a sentence that answers, at `at`, the places of those without which it would be taken for something else, as the heading
+ *    of its table or a line that it changed. One that answers itself isn't among them, and has its own place. Whoever shows them
+ *    shows each beneath the first sentence that needs it, and says beneath the others where it stands. The sentences that answer come first, and of more than eight the rest is
+ *    folded, with their number told. `first`: the places of sentences that an AI named before it had seen all the
+ *    pages, and not again after it: they are no part of the answer, stand in `differ` and `with` nowhere, and are shown last, folded.
+ *    An answer that an older release kept has neither.
  *  - `counted`: days that the program counted between two that the sentences give. `mayBeMore`: the question asks for
  *    what no number of pages settles, as "which" and "the latest" do.
  *  - `days`: of the papers of these sentences, each with the one day that the record gives for it, as the AI was told it, by
@@ -206,7 +213,10 @@ export type AnswerSearched = {
   readonly answers: "all" | "some" | "none" | null;
   readonly notAnswered: readonly string[];
   readonly differ: readonly (readonly number[])[];
-  readonly apart?: readonly number[];
+  readonly differBy?: readonly ("amount" | "day" | null)[];
+  readonly with?: readonly { readonly at: number; readonly needs: readonly number[] }[];
+  readonly first?: readonly number[];
+  readonly isOpenUntold?: boolean;
   readonly notes: readonly (
     | { readonly at: number; readonly why: "asks" | "table_row" | "around" }
     | { readonly at: number; readonly why: "with_next"; readonly ends: number }
@@ -322,7 +332,10 @@ export type AccusingFinder = (words: string) => readonly Accusing[] | null;
 /** What the check is made against: what the run, or that reading for a standing question, read; what the member asked
  *  or typed, in their own words; the acts that may be offered; what tells of an address why it is only suggested,
  *  `null` for one that is not to be; what finds a telephone number or a street; what finds words that say whether a
- *  rule was followed, or accuse somebody; and what draws the id of a draft. */
+ *  rule was followed, or accuse somebody; and what draws the id of a draft. `isCutByProgram`: every quote is a whole sentence,
+ *  heading or row that the program itself cut out of its page, and none of an AI's choosing. One whose figure ends its line, before a
+ *  line that could be read on as its scale or unit, is then no part of a figure: it is `rests_on_nothing`, as what stands around it may
+ *  change it, and not `quote_not_read`. */
 export type CheckedAgainst = {
   readonly read: readonly ReadInRun[];
   readonly asked: readonly string[];
@@ -331,6 +344,7 @@ export type CheckedAgainst = {
   readonly contacts: ContactFinder;
   readonly accuses: AccusingFinder;
   readonly draft: () => DraftId;
+  readonly isCutByProgram?: boolean;
 };
 /** The answer has not the form it was asked for (`answerForm`), so nothing of it is taken. */
 export type AnswerUnreadable = "answer_unreadable";

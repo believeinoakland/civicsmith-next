@@ -248,7 +248,7 @@ function understands(state: State, ctx: CallContext, run: AtWork, said: unknown)
 /** Judges what a step's AI answered. `notes` and a plan go to the later steps of the run and to nobody else. */
 export function comesOf(state: State, ctx: CallContext, run: AtWork, given: JsonValue | null, cut: boolean): Came {
   // Of an exchange each reply is read there, one that was cut off or is empty too.
-  if (run.work.job !== null) return exchanged(state, ctx, run, given);
+  if (run.work.job !== null) return exchanged(state, ctx, run, given, cut);
   if (cut) return { ...UNREADABLE, came: "cut_off" };
   if (!isObject(given)) return UNREADABLE;
   const { understood, ...answer } = given as Shape;

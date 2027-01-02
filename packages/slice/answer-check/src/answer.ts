@@ -179,7 +179,7 @@ export function checkAnswer(
   AnswerUnreadable
 > {
   if (!fits(answer, FORMS[is])) return { ok: false, code: "answer_unreadable" };
-  const readings = new Readings(against.read, against.asked);
+  const readings = new Readings(against.read, against.asked, against.isCutByProgram);
   const failed: Failed[] = [];
   const why: (SentenceWithheld | null)[] = [];
   const given = <K extends RunResult["is"]>(_: K): Given[K] => answer as unknown as Given[K];
