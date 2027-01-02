@@ -26,6 +26,13 @@ They may never:
 - reveal a secret value;
 - install a plugin until Bob asks.
 
+## Order of work and tests
+
+Bob's two rules of 2 January 2027 (harvest map §6 item 1442), for every job and every worker:
+
+- **Lower contracts first.** No job on a package begins while a notice is open that will change an item it uses of a contract beneath it. `canon notices --below <package>,<package>` names the open ones; run it before anything is written. Such a change goes first, or the unit's page says why it waits.
+- **Only the tests that a change concerns.** A changed contract never runs every test of a package that uses it.
+
 ## Questions for Bob
 
 A question for Bob is raised in the canon viewer, by whoever finds it, before anyone mentions it to him. First check that his rulings (harvest map §6, the old `build/rulings.md`), the canon and the code don't already settle it, and that no open question stands on the same entry (`canon questions`). Then `canon ask <key> <file> --kind question`, in plain words, with context, the options, their costs and a recommendation. Chat gives only its id and one line, never the question itself.
