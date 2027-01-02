@@ -1,2 +1,4 @@
 # Port B #36: what stands (newest last; times UTC, 2 January 2027)
 - 14:35 begun; Arch #49, Port #54 told. First: S's pass-over mend on claude/sm-b35-s.
+- 14:39 S's pass-over mend BUILT 6a178a63d (also: covered later bars all; a batch of two kinds); READER going (read-10.md). Trees: sm-b35-s; sm-b36-flow = S b778199c2b + arch48-ai (flow's branch); sm-b34-cases. GOING: builder of types + piece 2 on claude/sm-b36-flow; drawer of piece 1's rest (b36-read-on/); reader of sm-b34-cases (b36-cases/read-1.md). NEXT once the types are pushed: piece 3 A (claude/sm-b36-picks) and B (claude/sm-b36-menus). Arch's 4a-4c paper taken over: b36-flow4/.
+- 14:40 RAISED: the three of 1435 (pageShowsText, needsPdfWorker, PagesRead), intake/review suggestHeldCapture and slice/contradiction holdRecommendation (turned-down things that come back, weight 4).
