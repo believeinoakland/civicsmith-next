@@ -89,7 +89,7 @@ export type CureMade = Begun & {
   readonly by: "followed" | "undone" | null;
   readonly later: Chosen | null;
   readonly passage: Picked | null;
-  /** That it was refused since what was chosen doesn't show that it was put right, for want of something on the timeline. */
+  /** That what stands chosen was refused for want of something that the office's timeline may hold. */
   readonly isNoCure: boolean;
 };
 /** Words that stood in the record of which this takes the place, with the mark of the draft they began as. */

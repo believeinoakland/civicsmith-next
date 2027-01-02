@@ -42,9 +42,9 @@ export const ruleOf = (things: Things, { norm, portion }: Pick<Rule, "norm" | "p
 
 // ---- the heading ----
 
-/** What stands in the place of something that isn't told here: that it is withheld; or, of an act whose event was withdrawn
- *  for the reader, that. Whether something else is hidden as well is told by neither: it goes by what the call is told of
- *  the event alone. */
+/** What stands in the place of something that a withdrawal keeps from the reader, how a rule reads, its day, whom it binds
+ *  and an ending: that it is withheld; or, of an act whose event was withdrawn for them, that. Whether something else is
+ *  hidden as well is told by neither: it goes by what the call is told of the event alone. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export const untoldOf = ({ withdrawn }: Pick<Judged["act"], "withdrawn">): View =>
   withdrawn === true ? said("screen.matter.since-withdrawn") : gap("withheld");
@@ -256,7 +256,7 @@ export function theActShown(view: MatterView, { judged: { act, norms }, things }
       wentFrom(view, removed),
       strong(said("screen.matter.act-shown-by")),
       pieces.length === 0
-        ? small(untoldOf(act))
+        ? small(gap("withheld"))
         : layout(
             "stack",
             ...pieces.map(({ document, address }) =>

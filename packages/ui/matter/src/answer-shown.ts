@@ -75,9 +75,9 @@ export function readingOf(read: Read | null): View | null {
   return read.reads === "day_only" && days.length > 0 ? daysSaid(days) : said(`screen.matter.reads-${read.reads}`);
 }
 /** Why a paper, or a question, gives no answer. That your team has no word that counts on who gave a paper says by its code
- *  both that nobody said anything and that a day said can't be. Where each paper it is said of is one of which nobody has
- *  said anything yet, and somebody could, only the first is said. Of a paper that an office is said to have given already,
- *  or of which nobody may say it, the code's own words stand. */
+ *  both that no word stands, as none was given or it was taken back, and that a day said can't be. Where no word stands on
+ *  any paper it is said of, and a member could give one, only the first is said. Of a paper that an office is said to have
+ *  given already, or of which nobody may say it, the code's own words stand. */
 // canon:g7b99s — That something wasn't done counts as shown only where the record for it is complete for those days
 export function whyWord(code: Read["why"][number], question: Pick<Question, "laid" | "reads"> | null): Phrase {
   const papers = (question?.reads?.gave ?? [])

@@ -196,8 +196,9 @@ function linking(view: MatterView, made: CureMade, known: Known, one: Rule): Vie
             return { ...to, cure: { undone: { document, address } } };
           },
           then: () => view.remember({ open: null }),
-          refused: ({ code }) => {
-            if (code === "not_a_cure") remake({ isNoCure: true });
+          refused: ({ code, facts }) => {
+            if (code === "not_a_cure")
+              remake({ isNoCure: facts?.some((one) => MENDED_THERE.has(one.code ?? "")) === true });
           },
         }),
         leavingForm(view),
@@ -219,7 +220,7 @@ function daysOn(things: Things, event: Judged["act"]["event"]): ReturnType<typeo
 function laterToChoose(view: MatterView, made: CureMade, known: Known, rule: Rule): View {
   const own = known.judged.act.event;
   const remake = remakeOf(view, made);
-  if (made.later !== null) return chosenRow("later", made.later.shown, () => remake({ later: null }));
+  if (made.later !== null) return chosenRow("later", made.later.shown, () => remake({ later: null, isNoCure: false }));
   return layout(
     "stack",
     strong(said("screen.matter.cure-acts")),
@@ -274,8 +275,11 @@ const toTimeline = (made: CureMade): View =>
       withIcon("timeline", said("screen.matter.cure-to-timeline")),
     ),
   );
-/** Beneath a link that was refused, since what was chosen doesn't show that it was put right: what may be recorded first,
- *  and where; of the office's own document, from which. */
+/** Why a link was refused, where something recorded on the timeline may mend it: whose the document is, and which came
+ *  first. What came before the act, or doesn't read that the rule was followed, is mended by nothing there. */
+const MENDED_THERE: ReadonlySet<string> = new Set(["not_the_office", "order_untold"]);
+/** Beneath a link that was refused for one of these: what may be recorded first, and where; of the office's own document,
+ *  from which. */
 // canon:vs0tsj — Compliance is restored by a cure that a member links: a later act of the office determined compliant, or its own undoing of the act
 const wantedThere = (made: CureMade): View =>
   layout(
@@ -294,7 +298,7 @@ const undoneToChoose = (view: MatterView, made: CureMade): View =>
     small(said("screen.matter.cure-who-signed")),
     toTimeline(made),
     made.passage !== null
-      ? chosenRow("undone", made.passage.shown, () => remakeOf(view, made)({ passage: null }))
+      ? chosenRow("undone", made.passage.shown, () => remakeOf(view, made)({ passage: null, isNoCure: false }))
       : choosingPiece(view, made, remakeOf(view, made), {
           slot: "undone",
           label: "screen.matter.look-undone",

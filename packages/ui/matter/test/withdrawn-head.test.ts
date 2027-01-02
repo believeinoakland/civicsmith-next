@@ -34,6 +34,8 @@ test("the head says that the event was withdrawn and leads to it, and nothing on
   assert.equal(keys.filter((key) => key === SINCE).length, 4);
   assert.ok(says("screen.matter.escalation-withdrawn"));
   for (const key of WITHHELD_SAID) assert.ok(!says(key), key);
+  // A document that shows the act and that the reader doesn't see is withheld all the same: the withdrawal isn't why.
+  assert.ok(page({ withdrawn: true, shownBy: [] }).says("mark.gap.withheld.name"));
 });
 
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see

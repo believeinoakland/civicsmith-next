@@ -14224,7 +14224,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.matter.handed-said": { en: "Said by" },
   "screen.matter.handed-agreed": { en: "Looked at the paper, and agrees:" },
   "screen.matter.handed-wanted": { en: "Another member's look is wanted here." },
-  "screen.matter.because-handing-unsaid": { en: "because nobody has said yet who gave it, and when" },
+  "screen.matter.because-handing-unsaid": { en: "because no member's word stands here on who gave it, and when" },
   "screen.matter.handed-look": {
     en: "Open the paper first. Its own page shows how it came in, and what was written of it then.",
   },
