@@ -43,8 +43,9 @@
 
 // Rule: what the file doesn't prove. A sealed page tells that nothing of it was changed since it was sealed, and not who
 // sealed it: whoever holds the lock can make another file that the same passphrase opens. And the page opens itself, by a
-// script that stands in the file unsealed. Whoever can change the file on its way can put another script there, which
-// takes the passphrase as it is typed. Nothing in the file can prevent or show that, so the page says it before it asks.
+// script that stands in the file unsealed. Whoever has the file before the lawyer does can put another script there,
+// which takes the passphrase as it is typed: somebody on its way, and as well the member who downloaded it, though they
+// were never to have the passphrase. Nothing in the file can prevent or show that, so the page says it before it asks.
 
 // Rule: the file's fingerprint. What shows such a change is told apart from the file: the SHA-256 digest of all the bytes
 // that `writeLawyersFile` yielded, in lower-case hexadecimal. Whoever gives the file out takes it as the bytes go, and it
@@ -55,9 +56,12 @@
 // lawyer's own device works it out from the file as it came, by a tool that the device has and not by the page, and every
 // character has to be the same. The page tells how before it asks for the passphrase, and that the member's word goes
 // before its own, as a page that was changed would tell it otherwise. A file handed over by somebody the lawyer knows
-// needs no comparing.
+// can't have been changed on its way, but still before that, on the device it was downloaded to.
 //
-// It shows nothing against whoever can change what the members' screen shows, or the file before it is given out.
+// It tells of the file that was compared, and not of a page that is open already, which may be another's: so the page says
+// to open that very file once it fits. It shows nothing against whoever can change what the members' screen shows, or the
+// file before it is given out, nor against a member who reads out another than stands there. So it is best read by somebody
+// other than whoever gave the lawyer the file.
 
 import { startLawyersPage as startLawyersPageImpl } from "./src/page.ts";
 import { lawyersShell as lawyersShellImpl } from "./src/shell.ts";
@@ -79,11 +83,13 @@ export type LawyersDoneBy = { readonly by: string; readonly on: LawyersDay };
 /** What a file is, as its first page tells the lawyer: the team by name; the time zone of its days; how many parts the
  *  taking has, and `making`, one text in all parts that were made of the same things in the same order, and another where
  *  that changed between two downloads, so that parts with different ones may lack something between them; what the dispute
- *  is about, in the sentence its members read, `null` where that was removed, or whoever made the file can't read it.
+ *  is about, in the sentence its members read, `null` where that was never written down, or was removed, or whoever made
+ *  the file can't read it.
  *
  *  `hold` is the file that two members make of a hold's locked copies, with the day the hold was placed, its reason, `null`
- *  as the dispute is, who asked and who agreed. Its copies are those made from the day `from` to the agreement's: the day
- *  the hold was placed, or a later one on which the team was put back from a copy, which brings no locked ones along.
+ *  where that was removed or can't be read, who asked and who agreed. Its copies are those made from the day `from` to the
+ *  agreement's: the day the hold was placed, or a later one on which the team was put back from a copy, which brings no
+ *  locked ones along.
  *  `member` is the file that a member makes of what they themselves may see of what stayed out of the other. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 // canon:m99y27 — A source's records leave the team only in a complete copy, locked with the passphrases of the members who may see them
@@ -109,8 +115,9 @@ export type LawyersAbout = {
 export type LawyersValue = string | number | bigint | Uint8Array | null;
 
 /** One locked copy: the day it was made, the name of the table it was in, the row as it was, and the files it names, each
- *  by the SHA-256 digest of its bytes, in lower-case hexadecimal, and a name to save it by. Files that no copy of this part
- *  names stand in one whose table is `files` and whose row is empty, since the page shows a file by what names it. */
+ *  by the SHA-256 digest of its bytes, in lower-case hexadecimal, and a name to save it by. Files that stand apart
+ *  from any copy of this part are in one whose table is `files` and whose row is empty, since the page shows a file by what
+ *  names it. */
 export type LawyersCopy = {
   readonly is: "copy";
   readonly day: LawyersDay;
@@ -255,8 +262,8 @@ export const lawyersShell: (script: string, words: LawyersPageWords) => Promise<
 // ---- in the lawyer's browser ----
 
 /** Begins the page that the script stands in: says what it can't protect against, and how the file is checked without it
- *  (rule: the file's fingerprint), asks for the passphrase, opens the file,
- *  and shows it, or says that the passphrase doesn't open it or that it isn't whole. Everything from the file is shown as
- *  text. A file in it is only saved, never opened here. */
+ *  (rule: the file's fingerprint), asks for the passphrase, opens the file, and shows it, or says that the passphrase
+ *  doesn't open it or that it isn't whole. Everything from the file is shown as text. A file in it is only saved, never
+ *  opened here. */
 // canon:91ph0h — `found/lawyer-file`: the sealed file for a lawyer, and the page that opens it
 export const startLawyersPage: (words: LawyersPageWords) => void = startLawyersPageImpl;

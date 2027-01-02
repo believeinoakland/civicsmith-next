@@ -25,7 +25,7 @@ export const writingOf = (first: Uint8Array): string => hexOf(first.subarray(1, 
 export const boundOf = ({ taking, part }: LawyersFileNamed, n: number, writing: string): string =>
   JSON.stringify(["civicsmith lawyers-file", 1, taking, part, n, ...(n === 1 ? [] : [writing])]);
 
-/** The table of what is no copy, but files that none of this part names. */
+/** The table of what is no copy, but files that stand apart from any of this part. */
 export const FILES_ALONE = "files";
 
 /** A copy as its line has it: its columns in their order, each value as the lawyer reads it. */

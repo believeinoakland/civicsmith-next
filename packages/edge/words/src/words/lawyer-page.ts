@@ -11,7 +11,7 @@ export const LAWYERS_PAGE = {
   nothing_sent: "This page works without the internet, and sends nothing anywhere.",
   cannot: "What this page can't protect against",
   "cannot.changed":
-    "Somebody who changed this file on its way to you could have changed this page too. It would look the same, and could take your passphrase and all that is in here. This page can't show you that, so check the file as said below. It is safer, too, to disconnect this device from the internet before you type the passphrase, and to close the page before you connect it again.",
+    "Anybody who had this file before it reached you could have changed this page too. It would look the same, and could take your passphrase and all that is in here. This page can't show you that, so check the file as said below. It is safer, too, to disconnect this device from the internet before you type the passphrase, and to close the page before you connect it again.",
   "cannot.device":
     "Whoever sees your screen can read what is open here. So can a program on this device, a browser add-on, or an assistant in your browser that reads along, and it can take the passphrase as you type it.",
   "cannot.maker": "That the file opens doesn't prove who made it, or that what is in it is true.",
@@ -21,15 +21,15 @@ export const LAWYERS_PAGE = {
     "Whoever has both the file and the passphrase can open it, and nobody can take that back. Keep the two apart, and if your browser offers to keep the passphrase, refuse. If the passphrase is lost, nobody can open this file.",
   check: "Check the file before you type the passphrase",
   "check.handed":
-    "It is safest to be handed the file, on a USB drive for example, by somebody of the team whom you know. Then you need nothing of what follows.",
+    "It is safest to be handed the file, on a USB drive for example, by somebody of the team whom you know: then nobody can have changed it on its way. It can still have been changed before that, on the device it was downloaded to, and its fingerprint shows you that as well.",
   "check.fingerprint":
-    "If it came any other way, such as in a message, compare its fingerprint: 64 digits and letters that your computer works out from the file, and that come out quite different if anything in it was changed. Call somebody of the team, at a number that you had before the file came, and ask them to read you the fingerprint from their own screen in Civicsmith. If the file has several parts, each has its own.",
+    "Compare the file's fingerprint, above all if it came in a message: 64 digits and letters that your computer works out from the file, and that come out quite different if anything in it was changed. Call somebody of the team, at a number that you had before the file came, and ask them to read you the fingerprint from their own screen in Civicsmith. Where you can, ask somebody other than whoever gave you the file. If the file has several parts, each has its own. Work it out from the file as it came to you, and not from one that you saved from this page. A phone or a tablet may have no way to do this.",
   "check.windows":
     "On Windows, open Command Prompt, type certutil -hashfile and a space, drag the file into the window, type a space and SHA256, and press Enter.",
   "check.mac":
-    "On a Mac, open Terminal, type shasum -a 256 and a space, drag the file into the window, and press Enter. Take the file as it came to you, and not one that you saved from this page. A phone or a tablet may have no way to do this.",
+    "On a Mac, open Terminal, type shasum -a 256 and a space, drag the file into the window, and press Enter.",
   "check.differs":
-    "Every digit and letter has to be the same, though spaces and capitals make no difference. If one differs, don't type the passphrase here, and ask the team for the file again.",
+    "Every digit and letter has to be the same, though spaces and capitals make no difference. If they are, close this page, open the very file that you compared, and type the passphrase there. If one differs, don't type the passphrase, and ask the team for the file again.",
   "check.wrong":
     "If somebody changed this page, these steps may be wrong too. So have the person on the telephone tell you the steps as well, and go by what they say. A fingerprint that a page or a message shows you proves nothing.",
   passphrase: "Passphrase",
@@ -53,7 +53,8 @@ export const LAWYERS_PAGE = {
   "hold.by": "{by}, on {day}",
   "hold.copies":
     "While a team has to keep things for a legal dispute, Civicsmith keeps locked copies of things that are removed, though not of all. The copies here were made from {from} to {until}.",
-  "hold.unsaid": "Not in this file. It was removed since, or whoever asked for the file can't read it.",
+  "hold.unsaid":
+    "Not in this file. It may never have been written down, or was removed since, or whoever asked for the file can't read it.",
   "hold.copies_later":
     "The team's Civicsmith was put back from a copy on {from}. What was locked before that stayed where the copy was taken, and isn't here.",
   "hold.unchosen":
@@ -75,7 +76,7 @@ export const LAWYERS_PAGE = {
   "copies.none": "This part has no copies.",
   files_alone: "Files by themselves",
   "files_alone.why":
-    "No copy in this part names these files. What named them may have stayed out, or be in another part.",
+    "These files stand here apart from the copies. What named them may have stayed out, or be in another part.",
   "value.none": "Nothing recorded",
   "file.save": "Save {name}",
   "file.gone": "{name}: Civicsmith no longer has this file.",
@@ -83,5 +84,5 @@ export const LAWYERS_PAGE = {
   "file.part": "{name}: this file is in part {part}.",
   "file.fingerprint": "Fingerprint of the file (SHA-256): {digest}",
   "file.damaged":
-    "This file was damaged or changed where Civicsmith kept it, before it was locked in here. What you save isn't the file that has the fingerprint above. This touches nothing else in here.",
+    "This file was already damaged or changed when it was locked in here. What you save isn't the file that has the fingerprint above. Any other file in here that differs from its fingerprint says so too.",
 } satisfies LawyersPageWords;
