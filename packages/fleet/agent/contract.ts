@@ -345,8 +345,8 @@ export type AiAsked = {
   readonly endUser: string | null;
 };
 
-/** Takes an AI's settings, and returns them with the effort that they state a degree lower, as for an AI whose answer was cut in its
- *  thinking; `null` where they state none, or one that is low already. */
+/** Takes an AI's settings, and returns them with a lower effort than they state, as for an AI whose answer was cut in its thinking:
+ *  "medium" for any above that, and "low" for that; `null` where they state none, or one that is low already. */
 export const withLessEffort: (settings: JsonValue) => JsonValue | null = withLessEffortImpl;
 
 /** One call as it is told of: its own id, by which a later telling is known for the same; the connecting it presented,
