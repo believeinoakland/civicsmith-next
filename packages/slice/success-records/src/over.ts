@@ -13,6 +13,9 @@
 // | `cure`, by a later act | the same of that act | `document_removed` | `undetermined` | `null` |
 // | the same | every paper by which the owner knew that act was removed for good (`actFor`) | `undetermined` | `undetermined` | `undetermined` |
 // | `undone`, by the office's own document | that document was removed for good | `document_removed` | `undetermined` | `null` |
+// | the same | the document isn't told any more to be the office's own | `not_the_office` | `undetermined` | `null` |
+// | the same | the days don't tell any more that the document came after the act | `order_untold` | `undetermined` | `null` |
+// | `cure`, `undone` | nothing: the days say that it came before the act, or a later act proved to be the very one | `not_after` | `not_told` | `null` |
 // | `addressed`, `success` | all that showed it was removed for good | `document_removed` | `undetermined` | `null` |
 // | any of these | a paper that can't be read, or is limited or out of use | nothing | nothing, or `null` as above | `null` |
 // | of a rule, or a later act's | something else that counts no more or reads otherwise, a corrected list, or a finding that fell | `undetermined` | as above | `null` |
@@ -27,10 +30,11 @@
 import { compareInstants, type Id, type Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { expungedAt } from "@civicsmith/kernel-record";
-import { consequenceOf, cureOf } from "@civicsmith/slice-breach-effects";
+import { consequenceOf, cureOf, isUndoingBefore } from "@civicsmith/slice-breach-effects";
 import type { DeterminationsForCases, OutcomeOver, OutcomeStands } from "@civicsmith/slice-case-checks";
 import {
   type CureShown,
+  type DeterminationActId,
   type DeterminationHeld,
   determinationSight,
   type Evidence,
@@ -69,7 +73,12 @@ import { writtenIn } from "./words.ts";
 /** What is told of a harm whose act the call has no event of any more. */
 const OF_NO_ACT: ReadonlySet<string> = new Set(["event_withdrawn", "act_gone"]);
 /** What leaves an outcome open, by which nothing is known of it any more, and shows nothing otherwise. */
-const OPEN: ReadonlySet<OutcomeOver["why"]> = new Set(["undetermined", "document_removed"] as const);
+const OPEN: ReadonlySet<OutcomeOver["why"]> = new Set([
+  "undetermined",
+  "document_removed",
+  "not_the_office",
+  "order_untold",
+] as const);
 /** That all which showed an outcome was removed for good: since the last of it went, as far as the record tells when. */
 // canon:tnxf4b — The removal of cited material is never silent
 function removedFor({ given: { record } }: State, shownBy: readonly Evidence[]): Ended {
@@ -165,7 +174,14 @@ function cureEnded(
   if ("undone" in by && because !== "event_withdrawn" && isShownNoMore(state, of))
     return removedFor(state, [{ piece: by.undone }]);
   if (isUnsettled(held)) return null;
-  if (because === "not_the_office" || because === "order_untold") return { why: because, since: null };
+  if (because === "not_the_office") return { why: because, since: null };
+  // A later act is over by this only where the days say that it was none. Of a document, days that don't tell it any more
+  // leave it open whether the act was undone; that it is the older is told by what the whole project sees, so alike to all.
+  // canon:25jh66 — Comparison is three-valued: before, after or undetermined
+  if (because === "order_untold") {
+    const isBefore = "followed" in by || isUndoingBefore(effects, ownSight(state, project), id as DeterminationActId);
+    return { why: isBefore ? "not_after" : because, since: null };
+  }
   if (because === "breach_reads_otherwise")
     return isKnown(held, read.value) ? { why: "no_breach", since: readsSince(held, read.value) } : null;
   if (because === "act_reads_otherwise") {

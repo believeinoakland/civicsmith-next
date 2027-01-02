@@ -64,7 +64,7 @@ export const caseChecks = vocabulary<Met, Record<never, never>, typeof ELSEWHERE
     order_untold:
       "because the days that the record has don't show any more that what put it right came after the act. Look at the day of each.",
     not_the_office:
-      "because the record doesn't tell any more that the document is the office's own. Record there that the office wrote, signed or sent it, from the document's own words.",
+      "because the record doesn't tell any more that the document is the office's own. Record there that the office wrote, signed or sent it, from words of the document that name the office or whoever held it then.",
     harm_replaced:
       "because what is recorded of this harm was revised since. Take this back, and carry what is said of the revised record.",
     statement_replaced:
@@ -178,7 +178,8 @@ export const caseChecksOverWhy = vocabulary<Codes<At<CaseChecks.OutcomeOver, "wh
     "A document that bears on it was removed for good, and what your team's record holds leaves it undetermined now.",
   later_act_otherwise: "The evidence doesn't show any more that the later act followed the rule.",
   not_the_office: "The record doesn't tell any more that the document is the office's own.",
-  order_untold: "The record doesn't tell any more that it came after the act.",
+  order_untold: "The days that the record has don't tell any more that the document came after the act.",
+  not_after: "The record shows now that what was said to put the act right didn't come after it.",
   event_withdrawn: "A member withdrew the event that it goes by, as recorded by mistake.",
   own_acts_alone: "Nothing but what your team did itself shows it any more.",
   not_told: "Why is withheld from you.",

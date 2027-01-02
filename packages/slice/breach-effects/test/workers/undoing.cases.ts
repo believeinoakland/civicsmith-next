@@ -1,7 +1,6 @@
 // Where the office's own document shows an act undone, and where it gives its day, as a case asks for them.
 import assert from "node:assert/strict";
 import { expungeDocument } from "@civicsmith/intake-withholding";
-import { readEvent } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { paragraph } from "@civicsmith/world/slice-content";
 import { canceled, judged } from "@civicsmith/world-determinations/cases";
@@ -21,15 +20,11 @@ export const Cases = casesObject({
         w.done("ann", linkCure, { breach, norm: its.norm, portion: null, cure: by, why: null });
       const { cure } = await link({ undone: piece });
       const told = () => undoingOf(breachEffectsOf(w), cure.cure);
-      const { shownIn, ...shown } = told() ?? assert.fail("the undoing isn't told");
-      assert.deepEqual(shown, {
+      assert.deepEqual(told(), {
         shows: piece,
         dated: { document, extent: paragraph(0) },
         on: "2026-08-04",
       });
-      assert.ok(
-        (await w.done("ann", readEvent, { event: shownIn })).participants.some(({ entity }) => entity === office),
-      );
       const other = await judged(w, { ...of, event: await event(w, day("2026-07-03")) }, "noncompliant");
       const by = await judged(w, { ...of, event: await event(w, day("2026-09-10")) }, "compliant");
       const later = await w.done("ann", linkCure, {

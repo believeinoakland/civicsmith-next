@@ -120,7 +120,8 @@ export const determinationsCureBecause = vocabulary<Codes<At<Determinations.Cure
   act_reads_otherwise:
     "It isn't stated now that the later act followed the rule on every part of it that wasn't followed here.",
   document_gone: "The passage that shows the act undone can't be read now.",
-  not_the_office: "Nothing recorded shows any more that the document is the office's own.",
+  not_the_office:
+    "Nothing recorded shows now that the document is the office's own, by words of it that name the office or whoever held it then.",
   order_untold: "The dates don't show any more that this came after the act.",
   event_withdrawn: EVENT_WITHDRAWN,
   act_gone: ACT_GONE,

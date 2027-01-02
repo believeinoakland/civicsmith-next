@@ -110,6 +110,7 @@ export const breachEffects = vocabulary<Met | Told>()({
   another_office: "It is of an act of another office.",
   not_after: "It didn't come after this act.",
   order_untold: "It can't be told that it came after this act.",
-  not_the_office: "Nothing recorded shows that the document is the office's own.",
+  not_the_office:
+    "Nothing recorded shows that the document is the office's own. Record with its event that the office wrote, sent or signed it, by words of the document that name the office or whoever held it then.",
   passage_unread: "The passage can't be read in this document as it stands now.",
 });

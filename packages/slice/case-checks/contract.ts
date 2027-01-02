@@ -1207,8 +1207,9 @@ export type DeterminationsForCases = {
  *  - of what came of an act: a member ended the link (`link_ended`); a later record takes its place
  *    (`replaced`); a member says since that the harm isn't put right (`said_otherwise`); the evidence shows no breach any
  *    more (`no_breach`), or not that the later act followed the rule (`later_act_otherwise`); the record doesn't tell any
- *    more that the document is the office's own (`not_the_office`), or that what undid or cured it came after
- *    (`order_untold`); nothing but the team's own acts shows it (`own_acts_alone`);
+ *    more that the document which shows the act undone is the office's own (`not_the_office`), or that it came after the
+ *    act (`order_untold`), which leave that open; what undid or cured the act is shown not to have come after it
+ *    (`not_after`); nothing but the team's own acts shows it (`own_acts_alone`);
  *  - of how an act stood to a rule, by one rule, whichever way the edition has it: the evidence shows now that it was
  *    followed or asked nothing (`no_breach`), that it was broken (`breach_shown`), that it asked nothing where it was
  *    stated as followed, or the other way round (`reads_otherwise`);
@@ -1239,6 +1240,7 @@ export type OutcomeOver = {
     | "later_act_otherwise"
     | "not_the_office"
     | "order_untold"
+    | "not_after"
     | "event_withdrawn"
     | "own_acts_alone"
     | "not_told";
