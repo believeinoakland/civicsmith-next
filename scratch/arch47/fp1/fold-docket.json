@@ -1,6 +1,6 @@
 {
- "reason": "Harvest map §6 item <N>: what the owners are told of an entry on a docket that is no longer true, and of a response listed anew, as built in the pull request of that item. Technical readings of sessions under Bob's delegation; none of it his words.",
- "source": "docs/harvest/HARVEST-MAP.md §6 item <N>",
+ "reason": "Harvest map §6 item 1428: what the owners are told of an entry on a docket that is no longer true, and of a response listed anew, as built in the pull request of that item. Technical readings of sessions under Bob's delegation; none of it his words.",
+ "source": "docs/harvest/HARVEST-MAP.md §6 item 1428",
  "owes": {
   "ar00xf": [],
   "8p0q9n": [],
@@ -12,13 +12,13 @@
    "op": "edit",
    "key": "ar00xf",
    "body": "A tension found after publication leaves the signed edition as it is. The owning project is notified, and a later edition discloses or resolves it.\n\nSo it is where the newest edition that stands states an outcome that the team stands by no longer: that a rule was followed, wasn't followed, or asked nothing, where the record shows otherwise now or leaves it undetermined, as after a member's act, a corrected list of questions or a finding that fell; a cure whose link was ended or that doesn't show the breach put right any more, a harm since said not to be addressed, a success that only the team's own acts show, or a harm or a success that was replaced. The docket owes a word of it. The owners read which outcome it is, by the words of the published edition, whether the team stands by it no more or its record leaves it undetermined, why, and where the act is, and that they can say so on the docket, publish a next edition or withdraw. Until they do, nothing in public says it. Where the record doesn't keep since when it is over, the edition's own day is given. An outcome that was told as undetermined, then reads otherwise, and then is undetermined again is owed a word each time.\n\nWhere the docket's last entry on an outcome, or on an act, says otherwise than the newest edition, and the record bears the edition out again, the entry is what is untrue. Each owner who can be told so has a To-do that names it, and Docket and Project show it: they take the entry back with a reason, or add one that says so. It ends by either, by a newer edition, or once the outcome is open again. It is told only where what the whole project sees bears the edition out too; an owner who sees more reads nothing of it, since two owners could else undo each other's entries without end. Nothing on the docket changes by itself. An act that is withdrawn again after a newer edition states it is owed a word anew. (Not built yet: the same of an entry on a calculation, or on another team's work.)\n\nWhoever takes back or says anew a word on a paper, leaves something out of what is laid before a rule, or withdraws an event, a fact of a rule or an office's place in a body, reads first what the newest edition of a case says of a rule by it. Nothing is held back. It isn't said before a document is removed for good, a link to a cure is ended, or a harm is said not to be put right; the owners are told afterward.\n\nSo it is too where the event of an act that the edition sets beside a rule was withdrawn as recorded by mistake, or the one by which a document that shows an act undone was told to be the office's own, unless what the whole project may see still holds it. The owners are told so on the docket's page and by a To-do. They can bring the event back, which ends it, or do as above. Each who could see what was withdrawn is told alike, and nobody that a paper which not every owner sees still holds the event. Whoever couldn't see it reads only that something couldn't be told. No notice goes out as the event is withdrawn.\n\nWhere an outcome reads undetermined since a document was removed for good, an owner who could see it reads that a document which bears on the outcome was removed, and neither which nor why. Of a cure by the office's own document, a harm put right or a success this is told once nothing that showed it is left. Nobody is told while an outcome is undetermined only because a paper can't be read, or is limited or out of use, since that may come back by itself.\n\nOnce every paper by which an owner knew an act was removed for good, they read that what the edition states of it is undetermined, and no otherwise, and no later, where a paper that they can't see still shows the act. An owner who never knew the act reads, before and after alike, that it couldn't be looked for. So where none of the owners knew it, nobody is told.\n\nAn owner who can't see all that an outcome rests on reads that it is over, and not why; or only that it is undetermined, where that is all that is left of it. Of a cure, a harm put right or a success they can tell by this that something out of their sight changed. Where it holds again only by a paper that they can't see, they go on reading that it is over. Where an owner can't see one of the edition's outcomes at all, or not all of how a rule reads, they read of that one alone that it couldn't be looked for, whether it is over or not, and are told of the others.",
-   "note": "An entry that says that the team doesn't stand by an outcome stayed in public once the record bore the outcome out again, and nobody was told. (item <N>)"
+   "note": "An entry that says that the team doesn't stand by an outcome stayed in public once the record bore the outcome out again, and nobody was told. (item 1428)"
   },
   {
    "op": "source",
    "key": "ar00xf",
    "document": "docs/harvest/HARVEST-MAP.md",
-   "locator": "§6 item <N>"
+   "locator": "§6 item 1428"
   },
   {
    "op": "link",
@@ -30,37 +30,37 @@
    "op": "edit",
    "key": "8p0q9n",
    "body": "The first shelf has a required core, each item a task for the project's owner until done: every response the subject sends; any public statement by the subject that the team has captured and linked to the case; a newer edition, quoting its statement of what changed; a withdrawal; anything the case would have had to disclose at signing; an entry that the team's record no longer bears out, until an owner has taken it back or added one that says so; and responses from those granted standing. Where that is an outcome that the edition states, the task quotes it in the edition's words, and says whether the team stands by it no more, its record leaves it undetermined, or a document that bears on it was removed. Until an owner has listed a newer edition, the docket's page leads to it all the same, and never says that nothing was added. That isn't an entry, and the task stays. On a docket of several pages, an edition that another page lists may be told of again. Where one thing that the case may have to disclose can't be told to an owner, such as an outcome that rests on what they can't see, they are told of the others all the same. The docket's page says that something couldn't be looked for, and no To-do does, since nothing that they do would end it.",
-   "note": "One task more for the owners of a published case. (item <N>)"
+   "note": "One task more for the owners of a published case. (item 1428)"
   },
   {
    "op": "source",
    "key": "8p0q9n",
    "document": "docs/harvest/HARVEST-MAP.md",
-   "locator": "§6 item <N>"
+   "locator": "§6 item 1428"
   },
   {
    "op": "edit",
    "key": "8ja28f",
    "body": "An outside response is captured with its grade and an independent archive copy and linked to the edition it responds to. Where no public archive can hold a copy, as of a letter or an email, it is listed all the same and says that there is none. A member then chooses, with a reason: record only, public, or both. Where the member who filed a response or a statement said that it contests the edition, its public entry says that the team filed it so, unless the entry only lists it as received. That is the team's word, and not Civicsmith's judgement. Of a reaction elsewhere nothing of it is said in public. An owner who signs the entry of a response that was listed before and taken back is told whether that entry said that it contests the edition, where this one says otherwise.",
-   "note": "A response listed anew could say nothing of contesting where its earlier entry did, and nobody was told. (item <N>)"
+   "note": "A response listed anew could say nothing of contesting where its earlier entry did, and nobody was told. (item 1428)"
   },
   {
    "op": "source",
    "key": "8ja28f",
    "document": "docs/harvest/HARVEST-MAP.md",
-   "locator": "§6 item <N>"
+   "locator": "§6 item 1428"
   },
   {
    "op": "edit",
    "key": "bpbtr1",
    "body": "The case's public docket: corrections and withdrawals.\n\n**Acts:** File a docket entry; Post it; Start the next edition; Help me write this.\n\n**It must show:**\n- To an owner: an entry that the team's record no longer bears out, with the ways to take it back or to add one that says so.\n- To an owner who signs a response anew: what its earlier entry said otherwise of contesting.\n- In a response's history, the entry that took its listing back.",
-   "note": "The entry said nothing of what the page must show. (item <N>)"
+   "note": "The entry said nothing of what the page must show. (item 1428)"
   },
   {
    "op": "source",
    "key": "bpbtr1",
    "document": "docs/harvest/HARVEST-MAP.md",
-   "locator": "§6 item <N>"
+   "locator": "§6 item 1428"
   },
   {
    "op": "link",

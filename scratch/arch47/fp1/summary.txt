@@ -1,9 +1,6 @@
-docs/engineering/slices/SUMMARY.md, line numbers as on claude/br-p1-u7 f702af736b, which changed 41 and 161 itself. Find each by its words; go from the last to the first. The line of index.txt goes into HARVEST-MAP.md in the order of its number. 1418's summary.txt touches 123, 124, 139 and 148 and goes first; its addition to 139 stands elsewhere in that line.
+docs/engineering/slices/SUMMARY.md, line numbers as on claude/br-p1-u7 9fae208b00, which changed 41 and 161 itself. Find each by its words; go from the last to the first. The line of index.txt goes into HARVEST-MAP.md in the order of its number. 1418's summary.txt touches 123, 124, 139 and 148 and goes first; its addition to 139 stands elsewhere in that line.
 
-0. Line 161, "**Home addresses in a published document.**", a mend that belongs in P1 itself (open.md, 2): as it stands "One found there" reads as one found in a document, which isn't so.
-   Old:    "... phone number or email address. An email address that a document prints isn't looked for yet. One found there holds the case back, until it is taken out or a member says that it is an office's or a place's."
-   New:    "... phone number or email address. One found in them holds the case back, until it is taken out or a member says that it is an office's or a place's. An email address that a document prints isn't looked for yet, and goes out in sight unless a member covers it."
-   f1411's two changes of this line (its notes.md, "Index and summary") stay as they are.
+0. Line 161, "**Home addresses in a published document.**": mended in P1 itself (9fae208b00). f1411's two changes of this line (its notes.md, "Index and summary") stay as they are.
 
 1. Line 141, "**People of one name.**"
    Old:    "Where an office has none, two of one name read alike in public *(a session's decision)*."

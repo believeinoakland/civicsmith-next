@@ -1,7 +1,7 @@
 # Makes the folds of P1. Each place replaced has to be found once, or this stops. Run again after any entry changed:
-# put `canon show <key> --full` into now/ first. NUMBER is the ruling's, once Arch has given it.
+# put `canon show <key> --full` into now/ first. NUMBER is the ruling's.
 import json,os,glob
-B=os.path.dirname(os.path.abspath(__file__))+'/'; NUMBER='<N>'
+B=os.path.dirname(os.path.abspath(__file__))+'/'; NUMBER='1428'
 def body(k):
     return '\n'.join(l[4:] if l.startswith('  | ') else '' for l in open(B+'now/'+k+'.txt').read().split('\n') if l.startswith('  |')).strip()
 def drafted(folder,k):
@@ -103,11 +103,11 @@ fold('fold-case.json',"how days, places and papers read in a published case, and
   ('bas156',u,"A page said of a paper that it gives no day, though nobody had pointed at one, and an evening in California read as the next day.",[]),
   ('1xppq4',w,"Two searches or calculations couldn't be told apart as one was picked.",[])])
 
-# ---- e-mail addresses. fold-mail.json stands on the canon of 2 January 2027; fold-mail-after-1411.json on f1411's folds 1 to 4.
+# ---- e-mail addresses. fold-mail.json stands on the canon of 2 January 2027. into-1411.json is never folded: its three bodies
+# take the place of f1411's own, since P1 is folded before them.
 REASON="where a person's email address is looked for as something leaves the team, and that one written with signs that show nothing is found"
-EDGE=[{"package":"edge/words","asks":"Where a member looks through a document, for a case and for a docket, say that email addresses in it aren't looked for and are to be marked by hand (screen.case.home-say, screen.case.home-none, screen.docket.contacts-means, screen.docket.contacts-none and what place_entry says before an entry is signed)."}]
 NAMED="An email address at the web domain of an office or an organization that the profile of the team's place names counts as its own; of any other a member says so."
-DOCS="An email address printed in a document isn't looked for, and stays in sight in the copy that is published until a member covers it, also where the document wasn't public; the page on which a member looks through it doesn't say so."
+DOCS="An email address printed in a document isn't looked for, and stays in sight in the copy that is published until a member covers it, also where the document wasn't public; the page on which a member looks through it says that it isn't looked for."
 SIGNS="One written with signs that show nothing, such as a soft hyphen, or as a web address writes it, is found in what goes out, in a document too. As a source is taken in it isn't found, and may so stand in the record."
 b=body('vkn739')
 b=rep(b,"A phone number or a street address in them holds the case back","A phone number, a street address or an email address in them holds the case back")
@@ -121,12 +121,12 @@ h+="\n\n(Not built yet: "+DOCS[0].lower()+DOCS[1:-1]+".)"
 t=rep(body('2scjq0'),"That the document was public says nothing of a name that somebody gave its file.","In a case and a docket entry it is the same with an email address. That the document was public says nothing of a name that somebody gave its file.")
 t=rep(t,"so an office's is left out there too.","so an office's is left out there too. An email address in such a name isn't looked for there.")
 NOTES=("An email address went out in a case's own words, in a draft and in a docket entry with no word of it.","The case's own words gave an email address unasked.","A file's name with somebody's email address in it was given.")
-fold('fold-mail.json',REASON,{"vkn739":EDGE,"vdyj3p":[],"2scjq0":[]},
+fold('fold-mail.json',REASON,{"vkn739":[],"vdyj3p":[],"2scjq0":[]},
  [('vkn739',b,NOTES[0],[]),('vdyj3p',h,NOTES[1],[]),('2scjq0',t,NOTES[2],[])])
 b=on1411('vkn739')
 b=rep(b,"The case's own words never give a home address or a phone number. In the team's own words for a docket entry one is shown to the owner who signs, and holds nothing back. An email address isn't looked for in what is published.","The case's own words never give a home address, a phone number or an email address. In the team's own words for a docket entry one is shown to the owner who signs, and holds nothing back. "+DOCS+" "+SIGNS)
 b=rep(b,"and the address of a place that is nobody's home are not personal, and may be published.","and the address of a place that is nobody's home are not personal, and may be published. "+NAMED)
 h=rep(on1411('vdyj3p'),"An email address is neither looked for nor covered.",DOCS)
 t=rep(on1411('2scjq0'),"An email address isn't looked for.)","In the file of a letter or a packet an email address in such a name isn't looked for, and is given.)")
-fold('fold-mail-after-1411.json',REASON,{"vkn739":EDGE,"vdyj3p":[],"2scjq0":[]},
+fold('into-1411.json',REASON,{"vkn739":[],"vdyj3p":[],"2scjq0":[]},
  [('vkn739',b,NOTES[0],[]),('vdyj3p',h,NOTES[1],[]),('2scjq0',t,NOTES[2],[])])
