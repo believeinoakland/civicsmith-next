@@ -398,7 +398,9 @@ export type MarkerReason =
   | "form-stream-undecodable"
   /** A form nested past the limit or in a cycle, or whose resources would weigh too much beside those it stands in, was
    *  not entered, and shows text or may paint what does; `count` is the bytes it shows itself, 0 where only what it
-   *  paints may show some. */
+   *  paints may show some. With a `rect`, words laid over the page instead, which no reader here gives: a stamp, a typed
+   *  note, a comment, a filled field, or an annotation of which that can't be told; one mark a page, its `rect` the box
+   *  around them all and its `count` 0, since how many isn't known. */
   | "form-text-unread"
   /** The page shows no text and paints an image. */
   // canon:vv43kp — A page has a text layer when something on it shows text
@@ -424,8 +426,9 @@ export type MarkerReason =
  * A place tier 1 could not decode, never guessed into text: the page (null for the document), the reason, the font's
  * `/BaseFont` or resource name, the undecoded bytes in hexadecimal (64 bytes at most, `…` beyond), and the characters
  * or codes it covers. A page over its ceiling adds `size`, `bound` and `key`; an image marker its `imageShare` and
- * `glyphs`, or its `rect` and `areaShare` (null without a page box). Each says that words of its page are missing, or may
- * be, but `word-gap-undetermined`, for which every word is there.
+ * `glyphs`, or its `rect` and `areaShare` (null without a page box); `form-text-unread` a `rect` for what is laid over the
+ * page. Each says that words of its page are missing, or may be, but `word-gap-undetermined`, for which every word is
+ * there.
  */
 // canon:8ghvb1 — Undetermined is a first-class answer
 export interface Marker {
@@ -788,7 +791,8 @@ export type LinesPlaced = readonly (Rect | null)[] | null;
  *  which it shows, inside its clip and the page's crop box. Its edges stay upright or are turned by quarters. Told of no
  *  page that paints several pictures, or one that leans or is clipped to another shape; nor where the picture may be
  *  hidden or covered: on a layer, under a mask, seen through, painted over, or under an annotation that shows something of
- *  its own. A page cut out of its file without its pictures (`pageSource`) tells it only where it had no annotation. */
+ *  its own. A page cut out of its file without its pictures (`pageSource`) tells it only where it had no annotation but
+ *  links, and the windows of comments. */
 // canon:azfgsa — There is one extent grammar, with one checker and one test of coverage
 export interface PicturePlaced {
   readonly page: number;

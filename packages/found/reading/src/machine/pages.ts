@@ -16,8 +16,15 @@ import type {
   StepFailed,
 } from "../../contract.ts";
 import { placesOf } from "../rules/line-places.ts";
-import { mergePdfWorker, needsPdfWorker, picturePages, picturesUnlisted } from "../rules/tiers.ts";
-import { isUndecoded, mainProducer, placed, producersAt, withLines } from "./account.ts";
+import {
+  isUndecoded,
+  mayBeWon,
+  mergePdfWorker,
+  needsPdfWorker,
+  picturePages,
+  picturesUnlisted,
+} from "../rules/tiers.ts";
+import { mainProducer, placed, producersAt, withLines } from "./account.ts";
 import { emptyBeside, gathered, isReached, propertiesOf, restTaken } from "./beside.ts";
 import { inAskOrder, openPicture, type PageRead, pictureMark, readPage, roomFor } from "./pictures.ts";
 import { failedWhy, landed, noFacts, refusedWhole, unreadBy } from "./settle.ts";
@@ -76,7 +83,6 @@ function onwards(reading: Reading, from: number, before: RangeAt | null, encrypt
           from,
           count: Math.min(Math.ceil((failing - from) / 2), total - from),
           failing,
-          needed: before.needed,
           noted: before.noted,
         }
       : wholly(from, Math.min(RANGE, total - from));
@@ -84,7 +90,7 @@ function onwards(reading: Reading, from: number, before: RangeAt | null, encrypt
 }
 
 /** A range that is no part of one that failed. */
-const wholly = (from: number, count: number): RangeAt => ({ from, count, failing: null, needed: false, noted: false });
+const wholly = (from: number, count: number): RangeAt => ({ from, count, failing: null, noted: false });
 
 /** The step that reads a range: only the PDF worker reads an encrypted document. */
 const rangeStep = (range: RangeAt, encrypted: boolean): Reading["at"] =>
@@ -96,8 +102,7 @@ const rangeStep = (range: RangeAt, encrypted: boolean): Reading["at"] =>
 type NotGiven = PdfWorkerAnswer["pages"][number]["unread"] | ReturnType<typeof unreadBy<"pdf-worker-failed">>;
 
 /** Whether characters are on a page of text that nobody decoded, for which the PDF worker is asked. */
-const lacksText = (page: LadderPage): boolean =>
-  page.undetermined.some(isUndecoded) && picturePages([page]).length === 0;
+const lacksText = (page: LadderPage): boolean => mayBeWon(page) && picturePages([page]).length === 0;
 
 /** Why a page is unread, or `null` where it is read or has nothing on it. One that the PDF worker failed on, or was not
  *  given the file for, is unread whatever text it has: the worker has not found that it can't read the rest. */
@@ -205,7 +210,7 @@ async function landPages(
       refusal: refusal?.(page) ?? null,
       regions: painted,
       // canon:cacyfj — With no PDF worker, the text read without it stands, and pages that needed it are listed for a later read
-      noPdfWorker: noPdfWorker && !isPicture && page.undetermined.some(isUndecoded),
+      noPdfWorker: noPdfWorker && !isPicture && mayBeWon(page),
     });
     reads.push(read);
     lines.push(read.line);
@@ -345,18 +350,13 @@ const mayPass = ({ ended, unavailable, code }: StepFailed): boolean =>
   !ended && unavailable !== true && !FILE_REFUSED.has(code);
 
 /** A range that was not read and will not be: asked for again by halves, until one page alone is given up. Where nothing
- *  of the document was read before it, the page after the first is tried once before the document is given up. `needed`
- *  says that the PDF worker ended on it. */
+ *  of the document was read before it, the page after the first is tried once before the document is given up. */
 // canon:x48v7a — Every document is held whole and its text read whole, every part searchable and citable
 function halved(
   reading: Reading,
   at: RangeAt,
   answer: StepFailed,
-  {
-    encrypted = false,
-    needed = at.needed,
-    notes = [],
-  }: { readonly encrypted?: boolean; readonly needed?: boolean; readonly notes?: readonly Note[] } = {},
+  { encrypted = false, notes = [] }: { readonly encrypted?: boolean; readonly notes?: readonly Note[] } = {},
 ): Promise<Reading> | Reading {
   if (at.count > 1) {
     // The notes of the range that gave the document's facts went with them, those of its halves included.
@@ -365,7 +365,6 @@ function halved(
       from: at.from,
       count: Math.floor(at.count / 2),
       failing: at.from + at.count,
-      needed,
       noted,
     };
     return { ...reading, at: rangeStep(half, encrypted) };
@@ -457,8 +456,7 @@ export async function takePages(
   if (pages.length === 0)
     return halved(known, at, { ok: false, code: "no-page-read", again: false, ended: false }, { notes });
   const hand: Hand = { pages, regions: regionsOf(range, pages), notes };
-  // A half of a range the worker was needed for has what it would have had, had no page of the range ended the worker.
-  const needed = needsPdfWorker(pages) || (at.needed && pages.some((page) => page.undetermined.some(isUndecoded)));
+  const needed = needsPdfWorker(pages);
   if (workers.pdf && needed) return { ...known, at: { ...at, count: pages.length, at: "pdf-worker", hand } };
   return landHand(known, at, hand, null, needed);
 }
@@ -531,11 +529,11 @@ function landHand(
       regions: hand.regions,
       unread: (page) => unreadOf(page, reading.told.workers.ocr, notGiven(page.page)),
       // canon:ksyp4z — A reader that cannot run or finds nothing yields a failed reading, never an emptied document
-      refusal: ({ page, undetermined }) =>
-        answer === null || won.has(page) || (said.get(page) !== "page-over-bound" && !undetermined.some(isUndecoded))
+      refusal: (page) =>
+        answer === null || won.has(page.page) || (said.get(page.page) !== "page-over-bound" && !mayBeWon(page))
           ? null
           : answer.ok
-            ? codeSaid(said, page)
+            ? codeSaid(said, page.page)
             : answer.code,
       noPdfWorker,
       notes: hand.notes,
@@ -554,7 +552,7 @@ export async function takePdfWorker(
   if (at.hand !== null)
     // Which of several pages ended the worker nobody can tell, and the others may be read without it.
     return !answer.ok && answer.ended && !answer.unavailable && at.count > 1
-      ? halved(reading, at, answer, { needed: true })
+      ? halved(reading, at, answer)
       : landHand(reading, at, at.hand, answer);
   return takeEncrypted(reading, at, answer);
 }

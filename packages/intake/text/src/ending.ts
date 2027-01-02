@@ -89,8 +89,9 @@ const FOUND_NOTHING: readonly (PageUnread | "no-pdf-worker")[] = ["not-legible",
 
 /** Why a text may not take the place of the one held, whose words it would cost the document, `null` where it may: a
  *  page, a part or the rest is unread in it where the one held has words, because the file, a reader or a worker failed or
- *  found nothing. What is as unread in the one held costs none where no word is lost: a page with as much text, for the
- *  same reason or one an engine finds nothing more on; and a part with words in both. */
+ *  found nothing. A page with the very same words costs none, whatever is newly told of what it lacks. What is as unread
+ *  in the one held costs none where no word is lost: a page with as much text, for the same reason or one an engine finds
+ *  nothing more on; and a part with words in both. */
 // canon:ksyp4z — A reader that cannot run or finds nothing yields a failed reading, never an emptied document
 function costsWords(state: State, held: Body, beside: Body, cut: Cut | null): StatedWhy | null {
   if (!holdsUnits(state, held)) return null;
@@ -102,6 +103,7 @@ function costsWords(state: State, held: Body, beside: Body, cut: Cut | null): St
     const why = whyUnread(record);
     if (why === null || !heldWords.has(record.page)) continue;
     const was = heldPages.get(record.page)?.record;
+    if (was !== undefined && was.textSha256 !== null && was.textSha256 === record.textSha256) continue;
     const wasWhy = was === undefined ? null : whyUnread(was);
     const isAsUnread = wasWhy !== null && (wasWhy === why || FOUND_NOTHING.includes(why));
     if (isAsUnread && was !== undefined && record.glyphs >= was.glyphs) continue;
