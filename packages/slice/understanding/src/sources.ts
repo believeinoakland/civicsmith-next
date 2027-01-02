@@ -9,7 +9,14 @@ import { heldAndVisible } from "@civicsmith/kernel-record";
 import { entityOf } from "@civicsmith/substrate-entities";
 import { type CheckId, checkNoticedBy, interestChecks } from "@civicsmith/substrate-interest-checks";
 import { type DetectorId, detectorNoticedBy, detectors } from "@civicsmith/substrate-money-sums";
-import { type ObligationId, type OverdueOccurrence, obligationOf, overdueNow } from "@civicsmith/substrate-obligations";
+import {
+  type ObligationId,
+  type OverdueOccurrence,
+  obligationOf,
+  overdueNow,
+  type Transition,
+  transitionsFor,
+} from "@civicsmith/substrate-obligations";
 import { type PatternId, patternNoticedBy, patterns } from "@civicsmith/substrate-patterns";
 import type * as C from "../contract.ts";
 import { FALSE_ALARMS_MAX } from "./declare.ts";
@@ -290,6 +297,28 @@ async function readOverdue(state: State, ctx: CallContext, only: Only | null): P
     };
   });
   return { found, closed: new Set(), unread: isUnread };
+}
+
+/** An overdue occurrence, by its key, and by when it was due. */
+export type Late = Pick<C.NoticedInstance, "at" | "subject">;
+/** What an overdue occurrence is told apart by: which it is, and by when it was due, since one due on another day by a paper
+ *  that not everybody sees is another thing to be told. */
+export const lateAs = ({ at, subject }: Late): string => JSON.stringify([subject, at === null ? null : Date.parse(at)]);
+/** The occurrences of a duty that the call was told came overdue, as that was recorded: none where it may not see the duty,
+ *  or its changes can't be read. Of one due on any of several days no day is told. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export async function toldOverdue({ given }: State, ctx: CallContext, obligation: string): Promise<readonly Late[]> {
+  const asked = { obligation, occurrence: null, knownOn: null, limit: PAGE };
+  const all = await everyRead<Transition>(async (after) => {
+    const page = await transitionsFor(given.obligations, ctx, { ...asked, after });
+    return page.ok ? page.value : null;
+  });
+  const late = (all ?? []).filter(({ state }) => state === "overdue");
+  return late.map(({ derivation: { dueDate }, occurrence }) => {
+    const covers = dueDate === null ? null : bounds(dueDate as DateTime);
+    const at = covers === null || "refused" in covers ? null : (covers.latest as Instant | null);
+    return { subject: occurrence as string as Id<string>, at };
+  });
 }
 
 // ---- what packages above register ----

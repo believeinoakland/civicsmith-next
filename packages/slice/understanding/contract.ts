@@ -400,7 +400,8 @@ export type HypothesisState = "held" | "withdrawn";
  *  what kind it is and what it says; the two things it joins, or `null`; what else it is about; where it stands; when
  *  it was first held and last changed; where it came from the system, the proposal it was, by which
  *  `readHypothesisProposal` says how it was worked out, and how it was taken up, or `null`; what noticed
- *  finding it was held from, `null` for none and for one the call may not see alike; and the project it is kept to
+ *  finding it was held from, `null` for none and for one the call may not see alike, as one of something overdue that
+ *  another held it from; and the project it is kept to
  *  because that is hidden now, or `null`. It has no grade, no strength and no likelihood, and none is ever worked out
  *  for it. */
 // canon:d5tz2f — Hypothesis
@@ -1077,8 +1078,9 @@ export const readNoticed: Op<
 /** One decision on something noticed, as it is kept: the finding's key, source, check and version, and the project it
  *  was noticed for, or `null`; what it said when it was decided on, with nothing of what went since, `null` once a document it rested on was removed,
  *  while its check may not be shown at its measured false-alarm rate, and where the call may not see everything that
- *  rested under it, since what is kept is what the member who decided saw; whether it is noticed now, is no longer, or
- *  its source cannot be read; the decision; and whether that is the project's last on it. */
+ *  rested under it, or, of something overdue that another decided on, wasn't told each time it was and by when it was due,
+ *  since what is kept is what the member who decided saw; whether it is noticed now, is no longer, or
+ *  its source cannot be read; the decision; and whether that is the project's last on it, of those that the call is answered. */
 // canon:bwp4zd — Setting a finding aside is recorded with its reason
 // canon:4ehffh — A detector version's results are shown only where its measured false-alarm rate is at most 20%
 // canon:m3nb22 — A count is a disclosure
@@ -1095,7 +1097,9 @@ export type NoticedDecided = Pick<NoticedFinding, "finding" | "source" | "check"
 /** Takes a project the caller has joined, or `null` for what was decided outside any, a finding's key or `null` for
  *  every finding, a position (or `null`) and a limit, and answers every decision made there, earlier ones too,
  *  newest first. A decision stays here whatever becomes of its check: switched off, run again and finding nothing,
- *  or replaced by a new version. A key nothing was decided on answers none. */
+ *  or replaced by a new version. A key nothing was decided on answers none. Of something overdue, a decision is
+ *  answered only to whoever made it, was told that what it was made on came overdue, or reads the duty so now: nothing
+ *  tells anybody else that one was made, neither how many there are, nor the position, nor which is the last. */
 // canon:bwp4zd — Setting a finding aside is recorded with its reason
 // canon:rmtb4v — Silence is earned, and only a member re-points a reference
 export const noticedDecisions: Op<
@@ -1437,7 +1441,8 @@ export type DecisionOf = {
  *  It applies the call's own sight. A project whose thinking the call may not read, hidden or not, is passed over, and
  *  nothing says that it was. It never gives a reason or what a finding said, which `noticedDecisions` gives to those
  *  who joined the project, and it leaves out what a project made a question, and that it undid a decision, which the
- *  record of a pursuit doesn't hold. It is for `slice/aspirations` (`pursuit`). */
+ *  record of a pursuit doesn't hold; and, of something overdue, what `noticedDecisions` would keep from the call.
+ *  It is for `slice/aspirations` (`pursuit`). */
 // canon:z0917b — Pursuit record
 // canon:bwp4zd — Setting a finding aside is recorded with its reason
 // canon:2x4bv8 — Why the evidence is shared and the thinking is not
@@ -1448,7 +1453,7 @@ export const decisionsBy: (
   projects: readonly Id<string>[],
   before: Instant | null,
   limit: number,
-) => readonly DecisionOf[] = decisionsByImpl;
+) => Promise<readonly DecisionOf[]> = decisionsByImpl;
 
 /** A position in the feed of what was done here. Positions only increase. */
 export type UnderstandingPosition = Branded<number, "UnderstandingPosition">;
