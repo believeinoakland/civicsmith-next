@@ -8,6 +8,7 @@ import { canonicalJson, compareInstants, type Id, type Instant, type Outcome } f
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import type * as D from "@civicsmith/slice-determinations";
 import { type DeterminationInLine, determinationLine, determinationStands } from "@civicsmith/slice-determinations";
+import { thingsSeen } from "@civicsmith/slice-project-stances";
 import { type EntityId } from "@civicsmith/substrate-entities";
 import { officeReadAs } from "@civicsmith/substrate-organisations";
 import { type EventId, eventListed, eventOf, eventWithdrawn, knownBy, knownByEach } from "@civicsmith/substrate-time";
@@ -49,26 +50,30 @@ export function eventNow(state: State, event: string): EventId {
 export const isWithdrawn = (state: State, ctx: CallContext, event: string): boolean =>
   withdrawnAt(state, ctx, event) !== null;
 /** Since when, as the contract's `eventWithdrawnAt` says. Where another event was joined into the one that the call had lost,
- *  the id names that other to the call, so what was withdrawn of the one is told by the whole record: the same papers,
- *  withdrawn at the same instant. */
+ *  the id names that other to the call, so what it had of the one is told by the whole record: of the papers by which that
+ *  was known by this id, those that the call sees, or could see as they went. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
-export function withdrawnAt({ given: { time, whole } }: State, ctx: CallContext, event: string): Instant | null {
+export function withdrawnAt(
+  { given: { time, whole, stances } }: State,
+  ctx: CallContext,
+  event: string,
+): Instant | null {
   const id = event as Id<string>;
   const last = (all: readonly (Instant | null)[]): Instant | null =>
     all
       .flatMap((at) => at ?? [])
       .sort(compareInstants)
       .at(-1) ?? null;
-  const lost = eventWithdrawn(time, ctx, event).map(({ at }) => at);
+  const lost = last(eventWithdrawn(time, ctx, event).map(({ at }) => at));
   if (knownBy(time, ctx, id, null).length > 0) {
-    if (lost.length > 0 || eventListed(time, ctx, id) !== null) return last(lost);
+    if (lost !== null || eventListed(time, ctx, id) !== null) return lost;
     // Each paper that was withdrawn is removed by now too.
     return last(knownByEach(time, ctx, id, null).map(({ withdrawn }) => withdrawn));
   }
-  const spelled = (documents: readonly string[], at: Instant | null): string => canonicalJson([documents, at]);
-  const its = new Set(knownByEach(time, whole(), id, null).map((one) => spelled(one.documents, one.withdrawn)));
-  const own = eventWithdrawn(time, ctx, event, true).filter(({ documents, at }) => its.has(spelled(documents, at)));
-  return last(own.length > 0 ? own.map(({ at }) => at) : lost);
+  const isCalls = (documents: readonly Id<string>[]): boolean =>
+    thingsSeen(stances, ctx, documents).every((one) => one === "seen" || one === "gone");
+  const its = knownByEach(time, whole(), id, null).filter(({ documents }) => isCalls(documents));
+  return last(its.map(({ withdrawn }) => withdrawn)) ?? lost;
 }
 /** An office is the one the record reads in a corrected one's place. */
 export const officeNow = (state: State, office: string): EntityId =>
