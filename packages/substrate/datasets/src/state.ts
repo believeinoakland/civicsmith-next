@@ -37,6 +37,7 @@ import type { Organisations } from "@civicsmith/substrate-organisations";
 import type { People } from "@civicsmith/substrate-people";
 import type { Time } from "@civicsmith/substrate-time";
 import type { CaptureReader, DatasetsStart, HypothesisTest, KeptReader } from "../contract.ts";
+import { Asking } from "./asking.ts";
 import { PRODUCED_BY } from "./declare.ts";
 import { EXPUNGED } from "./tables.ts";
 
@@ -62,6 +63,8 @@ export class DatasetsState {
   readonly #kept = new WeakMap<CallContext, ReturnType<KeptReader>>();
   readonly randomness: Randomness;
   readonly #clock: Clock;
+  /** What is being asked of frozen tables within one answer: empty whenever anything else runs. */
+  readonly asking = new Asking();
   /** Whether this package has served a call: from then on its slot is closed. */
   served = false;
   hypothesis: HypothesisTest | null = null;

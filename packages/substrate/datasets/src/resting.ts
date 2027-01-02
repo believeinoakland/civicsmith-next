@@ -49,6 +49,8 @@ class Outside {
   readonly #how: (id: Id<string>) => Told;
   readonly #known = new Map<string, Told>();
   readonly #counted = new Map<string, readonly Told[]>();
+  /** How many times a calculation was asked about. */
+  #calculations = 0;
 
   constructor(state: DatasetsState, hidden: HiddenReader, stands: OutsideReader, asked: LimitAsked) {
     this.#state = state;
@@ -56,7 +58,13 @@ class Outside {
     this.#within = asked.within;
     this.#gone = goneOutside(state.record, asked);
     const how = stands(asked);
-    this.#how = (id) => this.#once(id, () => how(id));
+    // A calculation may count the very table that is being worked out. Its own package answers it then, and keeps what it
+    // finds, so neither it nor what was worked out by it is kept here.
+    this.#how = (id) => {
+      if (!id.startsWith("CALC-")) return this.#once(id, () => how(id));
+      this.#calculations += 1;
+      return how(id);
+    };
   }
 
   #once(key: string, work: () => Told): Told {
@@ -155,6 +163,7 @@ class Outside {
   #whole(key: string): readonly Told[] {
     const known = this.#counted.get(key);
     if (known !== undefined) return known;
+    const before = this.#calculations;
     const each = [
       ...declarationsOf(this.#state, key).map((row) => this.declaration(row)),
       ...this.#state
@@ -163,7 +172,7 @@ class Outside {
     ];
     const stands = each.length === 0 ? this.#gone([]) : byAny(each.map(together));
     const on = each.find((one) => together(one) === stands) ?? [stands];
-    this.#counted.set(key, on);
+    if (this.#calculations === before) this.#counted.set(key, on);
     return on;
   }
 

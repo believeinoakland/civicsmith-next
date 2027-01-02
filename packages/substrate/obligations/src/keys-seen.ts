@@ -1,6 +1,6 @@
 // Keys by which a package above that keeps what `standsOn` answered asks here who was told something that no id tells. A
 // key has ids, a cause and an instant alone, no name and no day, since it stays wherever it was kept.
-import type { Instant } from "@civicsmith/kernel-grammar";
+import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { MoneyFactId } from "@civicsmith/substrate-money";
 import { occurrenceKeyOf } from "@civicsmith/substrate-obligation-forms";
@@ -50,22 +50,10 @@ function parsed(key: string): object | null {
 
 /** Whether the calculation is stale to the call by that, or was; or is by something that it is told of without what it is,
  *  as the scheduler is of what concerns everybody. A duty rewritten since, so that the event sets it off no more, says
- *  nothing of it. Among the calculations held against the duty there may be one over a table that rests on this very key:
- *  whether the call sees that one is asked by the key again, and is then answered no, since it says nothing of this one,
- *  which was there before the table. */
+ *  nothing of it. That calculation alone is asked for: another held against the duty may count a table that rests on this
+ *  very key. Where this one does, `substrate/datasets`, which keeps the tables, ends the round. */
 // canon:kqg8pf — A measured occurrence may cite a calculation as its evidence
 function isStaleTo(state: ObligationsState, ctx: CallContext, key: StaleKey): boolean {
-  const asked = canonical([key.source, key.calculation, key.by, ctx.sight]);
-  if (state.askedStale.has(asked)) return false;
-  state.askedStale.add(asked);
-  try {
-    return isStaleBy(state, ctx, key);
-  } finally {
-    state.askedStale.delete(asked);
-  }
-}
-
-function isStaleBy(state: ObligationsState, ctx: CallContext, key: StaleKey): boolean {
   const held = seenHeld(state, ctx, key.obligation);
   const { trigger, resting } = held === null ? { trigger: null, resting: null } : ofEvent(state, ctx, held, key.event);
   if (held === null || trigger === null) return false;
@@ -76,6 +64,7 @@ function isStaleBy(state: ObligationsState, ctx: CallContext, key: StaleKey): bo
     ...{ obligation, version: Number(held.row.version), trigger, rule: ruleOf(fields) },
     occurrence: occurrenceKeyOf(obligation, trigger.kind, trigger.ref),
     due: due as unknown as EvidenceAsk["due"],
+    only: key.calculation as Id<string>,
   });
   return evidence.some(
     ({ source, calculation, stalings = [] }) =>

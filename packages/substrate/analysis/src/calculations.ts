@@ -921,7 +921,7 @@ export function calculationRemovedRun(state: AnalysisState, ctx: CallContext, id
  *  whoever knew that; that the call may see whole, each with the date its terms state it measures; and what
  *  the call is told went of the others, which is all that is asked for of every occurrence of an obligation. One that is
  *  withheld only since the call lost an event that a table of it has as a row (`countedLost`) is told as `withheld`, and
- *  says no more whether the duty was met: nobody is late for that. */
+ *  says no more whether the duty was met: nobody is late for that. Asked about one alone (`only`), it reads no other. */
 // canon:kqg8pf — A measured occurrence may cite a calculation as its evidence
 // canon:wh3v52 — A calculation with any input the viewer may not see is withheld whole, answered as an absent one
 // canon:tnxf4b — The removal of cited material is never silent
@@ -945,7 +945,9 @@ export function occurrenceEvidence(state: AnalysisState): OccurrenceEvidence {
           row,
         ]),
       ).values(),
-    ].sort((a, b) => Number(a.seq) - Number(b.seq));
+    ]
+      .filter(({ id }) => ask.occurrence === null || ask.only === undefined || ask.only === id)
+      .sort((a, b) => Number(a.seq) - Number(b.seq));
     const evidence: MeasuredEvidence[] = [];
     for (const { id } of ask.occurrence === null ? [] : rows) {
       const whole = calculationRow(state, ctx, text(id));

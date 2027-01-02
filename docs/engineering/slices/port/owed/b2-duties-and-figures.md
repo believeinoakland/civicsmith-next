@@ -21,6 +21,7 @@ Landing B2 (item 1429).
 - `substrate/money` * -> none: the other items' comments alone.
 - `substrate/obligation-forms` `Match` -> none: its comment alone. `substrate/obligations` does what it says, here.
 - `substrate/obligations` `standsOn`, `SeenWith`, `keySeen` -> none: `beside` and the keys are new; `substrate/datasets` alone asks `standsOn`, and takes both here.
+- `substrate/obligations` `EvidenceAsk` -> none: `only` is new and may be left out; `substrate/analysis`, the one source of evidence, takes it here.
 - `substrate/datasets` `SeenThrough` -> none: its comment alone. What is told by not seeing something, or by a key, is no statement there, so `substrate/analysis` and `app/plane` read ids as before.
 - `substrate/analysis` `Workbook` -> none: `results` is new, the cells that a spreadsheet's results stand in, as the file holds them, and `null` where they are kept from the call. `ui/subjects` lists them, here.
 - `substrate/analysis` `Calculation`, `Trial` -> none: `targetInText` is new, `false` or `null`, absent where a target's limit was found or nobody asked; `ui/subjects` says it, and the assistant is told it, here. `countsUnfound` is there too where the limit is a norm's and wasn't found in the passage cited for it. What a case carries has no `targetInText`.

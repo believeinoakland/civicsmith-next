@@ -1,5 +1,5 @@
 // What a calculation's page says of a target whose limit wasn't found in the words cited for it, or of which that can't be
-// told: neither that it was met nor that it wasn't. Drawn from given readings.
+// told: neither that it was met nor that it wasn't, and what a member can do. Drawn from given readings.
 import assert from "node:assert/strict";
 import test from "node:test";
 import { codeWord } from "@civicsmith/edge-words";
@@ -39,10 +39,14 @@ const HELD: Calculation = {
 test("a target isn't said to be met or not where its limit wasn't found in the words cited for it, or that can't be told", () => {
   const said = (found: Pick<Calculation, "targetInText">) => {
     const { says } = shown(calculation, ID, { read: read({ given: { ...HELD, ...found }, names: NAMES }) });
-    const keys = ["screen.calculation.limit-not-found", "screen.calculation.limit-untold"];
+    const keys = [
+      "screen.calculation.limit-not-found",
+      "screen.calculation.limit-untold",
+      "screen.calculation.limit-help",
+    ];
     return [codeWord("analysis", "not_met"), ...keys].map(says);
   };
-  assert.deepEqual(said({}), [1, 0, 0]);
-  assert.deepEqual(said({ targetInText: false }), [0, 1, 0]);
-  assert.deepEqual(said({ targetInText: null }), [0, 0, 1]);
+  assert.deepEqual(said({}), [1, 0, 0, 0]);
+  assert.deepEqual(said({ targetInText: false }), [0, 1, 0, 1]);
+  assert.deepEqual(said({ targetInText: null }), [0, 0, 1, 1]);
 });

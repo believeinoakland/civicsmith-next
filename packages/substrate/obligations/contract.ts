@@ -315,7 +315,8 @@ export type SourceNameTaken = "source_name_taken";
 
 /** What a measured-evidence source is asked: the obligation, the version its occurrences are derived from, the
  *  occurrence's key, its trigger, its due date as derived, and the duty's own rule with the body that owes it (`null` where
- *  no law or order is its source), by which alone a calculation meets it. */
+ *  no law or order is its source), by which alone a calculation meets it. With `only`, one calculation is asked about, and
+ *  the source may leave every other out. */
 export type EvidenceAsk = {
   readonly obligation: ObligationId;
   readonly version: number;
@@ -323,6 +324,7 @@ export type EvidenceAsk = {
   readonly trigger: OccurrenceTrigger;
   readonly due: AsJson<DueRead>;
   readonly rule: { readonly norm: NormId; readonly path: PortionPath | null; readonly body: EntityId } | null;
+  readonly only?: Id<string>;
 };
 
 /** What a source of measured evidence answers: the evidence, and what the call is told went of evidence that it held, read
