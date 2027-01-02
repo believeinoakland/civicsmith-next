@@ -28,7 +28,7 @@ type OwnFile = Answer<"myLawyersFiles">["files"][number];
 
 /** Until when it stands as it does, where that ends by itself. */
 function untilSaid({ stands, until }: OwnFile): View | null {
-  if (stands === "suspended") return small(said("screen.hold.take-suspended"));
+  if (stands === "suspended") return small(said("screen.hold.take-own-suspended"));
   if (until === null) return null;
   const says =
     stands === "offered"
@@ -51,7 +51,7 @@ function ownFileShown(view: HoldView, one: OwnFile): View {
     beneath: untilSaid(one),
     says: layout(
       "stack",
-      note(said("screen.hold.take-own-says")),
+      note(said(stands === "over" ? "screen.hold.take-own-over" : "screen.hold.take-own-says")),
       one.hold === null
         ? small(said("screen.hold.take-hidden"))
         : layout(

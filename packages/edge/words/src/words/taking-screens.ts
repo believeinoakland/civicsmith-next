@@ -57,7 +57,7 @@ export const TAKING_SCREEN_WORDS = {
   "screen.hold.take-open-means": {
     en: "Shows who asked for the locked copies of this hold and who agreed, and how to ask.",
   },
-  "screen.hold.take-other": { en: "You asked for this, so another administrator has to agree." },
+  "screen.hold.take-other": { en: "You asked for this, so somebody else has to agree, who is an administrator." },
   "screen.hold.take-own": { en: "Your own file for a lawyer" },
   "screen.hold.take-own-alone": { en: "You alone see this here." },
   "screen.hold.take-own-download": {
@@ -77,9 +77,16 @@ export const TAKING_SCREEN_WORDS = {
     en: "Read the fingerprint to the lawyer, by telephone if you aren't with them. Never put it in the message with the file, and call them at a number you already had.",
     protected: true,
   },
+  "screen.hold.take-own-over": {
+    en: "A file was made for a lawyer, and something that you may see stayed out of it, because it may tell who gave your team something. You could hand that to the lawyer in a locked file of your own. That can't be done any more.",
+    protected: true,
+  },
   "screen.hold.take-own-says": {
     en: "A file was made for a lawyer, and something that you may see stayed out of it, because it may tell who gave your team something. You can hand that to the lawyer yourself, in a locked file of your own. Whether you do is up to you. A lawyer who opens it may learn who that was.",
     protected: true,
+  },
+  "screen.hold.take-own-suspended": {
+    en: "This goes on only while whoever asked for the team's file and whoever agreed to it can both take part. Until they can again, you can neither make your file nor download it. If they can before its time is up, it goes on.",
   },
   "screen.hold.take-own-told": { en: "You were told of this" },
   "screen.hold.take-own-until": { en: "You can make it until" },
@@ -87,7 +94,7 @@ export const TAKING_SCREEN_WORDS = {
   "screen.hold.take-pass": { en: "The passphrase that opens the file" },
   "screen.hold.take-pass-draw": { en: "Make the passphrase" },
   "screen.hold.take-pass-draw-means": {
-    en: "Your browser makes a passphrase and shows it to you. Nothing is agreed to yet.",
+    en: "Your browser makes a passphrase and shows it to you. Nothing is sent or done yet.",
   },
   "screen.hold.take-pass-first": {
     en: "First your browser makes the passphrase that opens the file. It is shown to you alone, and only here: Civicsmith never gets it. Write it down.",
@@ -137,7 +144,7 @@ export const TAKING_SCREEN_WORDS = {
     en: "Once an administrator has agreed, the file can be downloaded 24 hours later, so that there is time to stop it. It can then be downloaded for 7 days.",
   },
   "screen.hold.take-who-asks": {
-    en: "Whoever placed the hold asks. If they can't, a member who was told what the dispute is about does.",
+    en: "Whoever placed the hold asks. If they can't, a member who was told what the dispute is about does. If none of these can, another member who may see the hold does.",
   },
   "screen.hold.take-windows": { en: FINGERPRINT_ON_WINDOWS },
   "screen.hold.take-wanted": { en: "Locked copies under way for a lawyer" },
