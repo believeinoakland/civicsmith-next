@@ -1,5 +1,6 @@
 // Keys by which a package above that keeps what `standsOn` answered asks here who was told something that no id tells. A
 // key has ids, a cause and an instant alone, no name and no day, since it stays wherever it was kept.
+import type { Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { MoneyFactId } from "@civicsmith/substrate-money";
 import { occurrenceKeyOf } from "@civicsmith/substrate-obligation-forms";
@@ -77,6 +78,10 @@ export function keySeenRead(state: ObligationsState, ctx: CallContext, key: stri
   const read = parsed(key);
   if (read === null) return false;
   if (isPayment(read))
-    return matchSeen(state, ctx, { event: null, payment: read.payment as readonly MoneyFactId[], at: read.at });
+    return matchSeen(state, ctx, {
+      event: null,
+      payment: read.payment as readonly MoneyFactId[],
+      at: read.at as Instant,
+    });
   return isStale(read) && isStaleTo(state, ctx, read);
 }
