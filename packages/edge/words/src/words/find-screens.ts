@@ -21,6 +21,9 @@ export const FIND_SCREEN_WORDS = {
   "screen.find.as-table": { en: "One table" },
   "screen.find.awaits-review": { en: "waiting for review" },
   "screen.find.brought-by": { en: "{member} gave this reason for bringing it in:" },
+  "screen.find.beneath-not-found": {
+    en: "The amount, or the year or day, of the figure that this was read from wasn't found in the words cited for that one. It is what a member entered.",
+  },
   "screen.find.browse-narrowed": { en: "Only what you chose above is listed." },
   "screen.find.browse-not-in": {
     en: "Not in this list: questions, which stand under “Show”; watched addresses, which have a page of their own; and recorded facts, such as payments and dates, which a search finds.",

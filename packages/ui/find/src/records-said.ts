@@ -148,11 +148,13 @@ export function recordSaid(lane: string, found: FoundRecord, names: Called): rea
 }
 
 /** What a member must know of a record before they rest on it: that a machine made or read it, that it was taken back,
- *  that its document gives it no more, and that nobody could check its place. */
+ *  that its document gives it no more, that nobody could check its place, and that an amount or its year, or what it was
+ *  read from, wasn't found in the words cited and is what a member entered. */
 // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
 // canon:0m0wv0 — A machine-surfaced question looks like one wherever it is shown
 // canon:h9qzv4 — Reading a capture again replaces its units, and content resting on it is marked stale and still resolves
 // canon:g89895 — Where a bound cannot be checked, the reference is admitted and says so in one fixed shape
+// canon:s9p9w3 — Words or a day that a member enters from a passage are held against its text, and told as the document's own only where they were found there
 export function recordMarks({ shown }: Pick<FoundRecord, "shown">): readonly View[] {
   const has = (part: string): boolean => shown.some((one) => one.part === part && one.value !== null);
   const is = (part: string, value: string | boolean): boolean =>
@@ -166,6 +168,9 @@ export function recordMarks({ shown }: Pick<FoundRecord, "shown">): readonly Vie
     ...(has("withdrawn") ? [strong(said("screen.person.is-withdrawn"))] : []),
     ...(has("stale") ? [strong(said("screen.document.given-no-longer"))] : []),
     ...(has("unchecked") ? [undetermined(said("screen.subject.unchecked"))] : []),
+    ...(is("amount_unfound", true) ? [said("screen.money.amount-not-found")] : []),
+    ...(is("period_unfound", true) ? [said("screen.money.year-not-found")] : []),
+    ...(is("beneath_unfound", true) ? [said("screen.find.beneath-not-found")] : []),
   ];
 }
 
