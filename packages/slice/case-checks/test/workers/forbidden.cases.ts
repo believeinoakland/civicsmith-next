@@ -1,10 +1,12 @@
 // What a case says of what an office may not do, where a finding cites it by a day: that it is forbidden to the office, and
-// never that somebody owes it or that it was due; what sets that off; and that its law ended, where it did.
+// never that somebody owes it or that it was due; what sets that off; that its law ended, where it did; and that
+// an exception excused it, as of what was owed.
 import assert from "node:assert/strict";
 import { readCaseDocument, writeCaseDocument } from "@civicsmith/slice-case-document";
 import type { ChainFinding } from "@civicsmith/slice-case-facts";
 import { drawCaseId } from "@civicsmith/slice-publication";
 import { createEntity } from "@civicsmith/substrate-entities";
+import { matchOccurrence } from "@civicsmith/substrate-obligations";
 import { holdEventFound, setStatus } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { SECOND, value } from "@civicsmith/world";
@@ -119,4 +121,58 @@ export const Cases = casesObject({
       "an inspection on a day not known, concerning Port Office, canceled, and so it isn't known to have been set off",
     ]);
   },
+
+  // canon:qv9g37 — An exception that lawfully discharges a duty is held with it
+  "what a member says an exception excused is told so, owed or forbidden, and the exception where the case shows it":
+    async (state, env) => {
+      const w = world(state, env);
+      const { entity: port } = await w.done("ann", createEntity, { kind: "office", label: "Port Office", aliases: [] });
+      const { document: code, norm } = await normOf(w, {});
+      const { document: notice } = await capture(w, "https://port.example.gov/notice", "A closed pier needs no visit.");
+      const words = "a pier closed for the year";
+      const source = { kind: "norm", norm, path: null };
+      const targets: object[] = [];
+      for (const [modality, document] of [
+        ["duty", code],
+        ["prohibition", code],
+        ["duty", notice],
+      ] as const) {
+        const exceptions = [{ words, cites: { document, extent: paragraph(0) } }];
+        const obligation = await dutyOf(w, port, norm, { modality, source, exceptions });
+        const occurrence = await occurrenceOf(w, obligation);
+        const why = { event: null, exception: 0, payment: null, reason: "It was closed all year." };
+        await w.done("ann", matchOccurrence, { obligation, occurrence, ...why });
+        targets.push({ kind: "occurrence", obligation, occurrence });
+      }
+      const question = await finding(
+        w,
+        targets.map((target) => ({ target }) as never),
+      );
+      const draft = await drafted(w, [question], [code]);
+      await w.pass(SECOND);
+      const as = { case: value(drawCaseId(publicationOf(w))), edition: 1 };
+      const made = await composed(w, draft, { as }, "ann", worded(question));
+      const document = made.document ?? assert.fail(wants(made).join(", "));
+      const shown = { exception: words, shownIn: [document.materials[0]?.sha256] };
+      const due = day("2026-12-01");
+      assert.deepEqual(
+        document.chain[0]?.legs.map((leg) => {
+          const { occurrence } = leg as OnDuty;
+          return [occurrence.due, occurrence.excused];
+        }),
+        [
+          [due, shown],
+          [null, shown],
+          [due, { exception: null, shownIn: [] }],
+        ],
+      );
+      const text = writeCaseDocument(document);
+      const count = (said: string) => text.split(said).length - 1;
+      const says = "A member of the team says that an exception excused this";
+      assert.deepEqual(
+        [`${says}: ${words}`, `${says}. No document of the case shows that exception.`].map(count),
+        [2, 1],
+      );
+      assert.ok(readCaseDocument(text).ok);
+    },
 });

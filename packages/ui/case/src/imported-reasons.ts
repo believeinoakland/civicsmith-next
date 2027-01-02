@@ -37,32 +37,53 @@ const ICONS = {
   ...{ standard: "standard", occurrence: "due", derived_connection: "connection", calculation: null },
 } as const satisfies Readonly<Record<States["target"]["kind"], Parameters<typeof withIcon>[0] | null>>;
 
-type Ended = NonNullable<Extract<States, { readonly occurrence: unknown }>["occurrence"]["ended"]>;
+type Occurrence = Extract<States, { readonly occurrence: unknown }>["occurrence"];
+type Ended = NonNullable<Occurrence["ended"]>;
+type Materials = ImportedReason["materials"]["first"];
+/** What documents show, each by its name. */
+const shownBy = (
+  says: "screen.published.ended-shown" | "screen.published.excused-shown",
+  shownIn: Ended["shownIn"],
+  materials: Materials,
+): View | null =>
+  shownIn.length === 0
+    ? null
+    : small(
+        sentences(
+          said(says),
+          line(
+            ...shownIn.map((shown) => {
+              const one = materials.find(({ sha256 }) => String(sha256) === String(shown));
+              return one === undefined ? identifier(String(shown)) : materialNamed(one);
+            }),
+          ),
+        ),
+      );
 /** That the law or the order behind a duty ended first, or that behind what was forbidden ended, in the words of the signed
  *  text, and the documents that show it. */
 // canon:xpbt1b — What would fall due after its source ended is no longer owed
 const endSaid = (
   { lastDay, exact, shownIn }: Ended,
-  materials: ImportedReason["materials"]["first"],
+  materials: Materials,
   over: "screen.published.due-ended" | "screen.published.forbidden-ended",
 ): View =>
   layout(
     "stack",
     said({ key: exact ? over : `${over}-latest`, values: { day: dayWithin(lastDay) } }),
-    shownIn.length === 0
-      ? null
-      : small(
-          sentences(
-            said("screen.published.ended-shown"),
-            line(
-              ...shownIn.map((shown) => {
-                const one = materials.find(({ sha256 }) => String(sha256) === String(shown));
-                return one === undefined ? identifier(String(shown)) : materialNamed(one);
-              }),
-            ),
-          ),
-        ),
+    shownBy("screen.published.ended-shown", shownIn, materials),
   );
+/** That a member held either to be excused by an exception, in the words of the signed text. */
+// canon:qv9g37 — An exception that lawfully discharges a duty is held with it
+const excusedSaid = ({ excused }: Occurrence, materials: Materials): View | null =>
+  excused === undefined
+    ? null
+    : excused.exception === null
+      ? said("screen.published.excused-untold")
+      : layout(
+          "stack",
+          together(said("screen.published.excused"), space, written(excused.exception)),
+          shownBy("screen.published.excused-shown", excused.shownIn, materials),
+        );
 
 /** What a reason rests on, by its kind, and what more its publisher states of that. A document is named beneath it. */
 function onWhat({ states: leg, finding, calculates, materials }: ImportedReason): readonly [View, ...(View | null)[]] {
@@ -107,6 +128,7 @@ function onWhat({ states: leg, finding, calculates, materials }: ImportedReason)
         owedTo === null ? null : together(said("screen.published.forbidden-toward"), space, called(owedTo)),
         together(said("screen.published.forbidden-set-off"), space, written(forbidden.setOff)),
         ended === undefined ? null : endSaid(ended, materials.first, "screen.published.forbidden-ended"),
+        excusedSaid(leg.occurrence, materials.first),
       ];
     return [
       called(duty),
@@ -117,6 +139,7 @@ function onWhat({ states: leg, finding, calculates, materials }: ImportedReason)
       ),
       due === null && ended === undefined ? said("screen.published.due-none") : null,
       ended === undefined ? null : endSaid(ended, materials.first, "screen.published.due-ended"),
+      excusedSaid(leg.occurrence, materials.first),
     ];
   }
   if ("connection" in leg) {

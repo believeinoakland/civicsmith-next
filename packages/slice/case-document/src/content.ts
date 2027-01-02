@@ -183,6 +183,15 @@ export function dueWords(
   if (forbidden) return null;
   return due === null ? say("label.due_none") : say("label.due", { due: whenWords(say, due) });
 }
+/** That a member held a duty, or what an office may not do, to be excused by an exception that is held with it; `null` of
+ *  any other. */
+// canon:qv9g37 — An exception that lawfully discharges a duty is held with it
+export const excusedWords = (say: Say, { excused }: Pick<CitedOccurrence, "excused">): string | null =>
+  excused === undefined
+    ? null
+    : excused.exception === null
+      ? say("label.excused_untold")
+      : say("label.excused", { exception: excused.exception });
 
 /** One amount with the unit or the currency it is in, as a reader and a sentence write it. */
 function amountWords(signed: string, { unit, currency }: Figure): string {
@@ -805,7 +814,8 @@ function restsOn(teller: Teller, leg: CaseLeg): { readonly target: string; reado
     const { occurrence, target } = leg;
     const { duty, owedBy: by, owedTo: to, forbidden } = occurrence;
     const shown = occurrence.ended?.shownIn ?? [];
-    const due = dueWords(say, occurrence);
+    const [due, excused] = [dueWords(say, occurrence), excusedWords(say, occurrence)];
+    const cited = occurrence.excused?.shownIn ?? [];
     return {
       target: say("label.on_occurrence", {
         occurrence: target.occurrence,
@@ -819,6 +829,8 @@ function restsOn(teller: Teller, leg: CaseLeg): { readonly target: string; reado
           ...(forbidden ? [say("label.forbidden_set_off", { what: forbidden.setOff })] : []),
           ...(due === null ? [] : [due]),
           ...(shown.length === 0 ? [] : [say("label.ended_shown", { documents: teller.documents(shown) })]),
+          ...(excused === null ? [] : [excused]),
+          ...(cited.length === 0 ? [] : [say("label.excused_shown", { documents: teller.documents(cited) })]),
           heldIn(occurrence.heldIn),
         ]),
       ],

@@ -749,6 +749,10 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
   "label.due_ended_latest":
     "The law or the order behind it ended on {day} at the latest, before this fell due, so it was no longer owed.",
   "label.ended_shown": "That it ended is shown by: {documents}",
+  "label.excused": "A member of the team says that an exception excused this: {exception}",
+  "label.excused_shown": "That exception is cited from: {documents}",
+  "label.excused_untold":
+    "A member of the team says that an exception excused this. No document of the case shows that exception.",
   "label.due_none": "No day is given on which it was due: none could be determined, or it never fell due.",
   "label.held_in": "Held in: {documents}",
   "label.portion": "The portion relied on: {portion}",

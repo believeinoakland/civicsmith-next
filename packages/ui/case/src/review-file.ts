@@ -143,19 +143,30 @@ const documentNamed = (facts: Pick<Evidence, "materials"> | null, sha256: string
   return safe(typeof title === "string" ? title : say(title, null));
 };
 /** Each duty that a finding rests on whose law or order ended first, and each prohibition whose law or order ended: that it
- *  did, and which documents show it. */
+ *  did; and each of the two that an exception excused; and which documents show that. */
 // canon:xpbt1b — What would fall due after its source ended is no longer owed
 export const dutiesEnded = (facts: Pick<Evidence, "chain" | "materials"> | null, key: string): readonly string[] =>
   (facts?.chain?.find((one) => one.key === key)?.legs ?? []).flatMap((leg) => {
-    if (!("occurrence" in leg) || leg.occurrence.ended === undefined) return [];
-    const { duty, owedBy, ended, forbidden } = leg.occurrence;
+    if (!("occurrence" in leg)) return [];
+    const { duty, owedBy, ended, forbidden, excused } = leg.occurrence;
     const over = forbidden ? "screen.published.forbidden-ended" : "screen.published.due-ended";
-    const how = ended.exact ? over : (`${over}-latest` as const);
     const of = forbidden ? `${word("screen.published.forbidden-to")} ${safe(owedBy)} · ${safe(duty)}` : safe(duty);
-    const shown = ended.shownIn.map((one) => documentNamed(facts, one));
+    const shown = (says: string, by: readonly string[]): readonly string[] =>
+      by.length === 0 ? [] : [`${says} ${by.map((one) => documentNamed(facts, one)).join("; ")}`];
+    const spared =
+      excused?.exception == null
+        ? word("screen.published.excused-untold")
+        : `${word("screen.published.excused")} ${safe(excused.exception)}`;
     return [
-      `${of}: ${word(how, { day: dayIn(ended.lastDay) })}`,
-      ...(shown.length === 0 ? [] : [`${word("screen.published.ended-shown")} ${shown.join("; ")}`]),
+      ...(ended === undefined
+        ? []
+        : [
+            `${of}: ${word(ended.exact ? over : `${over}-latest`, { day: dayIn(ended.lastDay) })}`,
+            ...shown(word("screen.published.ended-shown"), ended.shownIn),
+          ]),
+      ...(excused === undefined
+        ? []
+        : [`${of}: ${spared}`, ...shown(word("screen.published.excused-shown"), excused.shownIn)]),
     ];
   });
 

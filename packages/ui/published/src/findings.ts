@@ -68,6 +68,25 @@ const endedSaid = (
       ),
 ];
 
+/** That a member held a duty, or what was forbidden, to be excused by an exception, in its words, and the documents it is
+ *  cited from. */
+// canon:qv9g37 — An exception that lawfully discharges a duty is held with it
+const excusedSaid = (facts: Held, { excused }: Pick<CitedOccurrence, "excused">): readonly ViewPart[] =>
+  excused === undefined
+    ? []
+    : excused.exception === null
+      ? [said("screen.published.excused-untold")]
+      : [
+          named("screen.published.excused", written(excused.exception)),
+          sentences(
+            said("screen.published.excused-shown"),
+            joined(
+              excused.shownIn.map((shown) => documentCalled(facts, shown)),
+              "; ",
+            ),
+          ),
+        ];
+
 /** What one leg rests on, by its kind: never a bare id. */
 function restsOn(
   facts: Held,
@@ -111,6 +130,7 @@ function restsOn(
           owedTo === null ? null : named("screen.published.forbidden-toward", called(owedTo)),
           named("screen.published.forbidden-set-off", written(forbidden.setOff)),
           ...(ended === undefined ? [] : endedSaid(facts, ended, "screen.published.forbidden-ended")),
+          ...excusedSaid(facts, leg.occurrence),
         ],
       };
     return {
@@ -124,6 +144,7 @@ function restsOn(
         ),
         due === null && ended === undefined ? said("screen.published.due-none") : null,
         ...(ended === undefined ? [] : endedSaid(facts, ended, "screen.published.due-ended")),
+        ...excusedSaid(facts, leg.occurrence),
       ],
     };
   }

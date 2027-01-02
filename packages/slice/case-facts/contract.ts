@@ -255,13 +255,12 @@ export type CitedStandard = {
   readonly heldIn: readonly Sha256Hex[];
 };
 
-/** One occurrence of an obligation a leg rests on: the duty in words, who owes it and to whom, the day it is due as held,
- *  past or not (`null` where undetermined, its passage was found not to give it, or it never fell due: its law or
- *  order ended first, or its event was canceled), and the case's documents that hold its rule and start.
- *  `ended`: its law or order ended first, so `due` is `null`: the last day in force, a local YYYY-MM-DD, `exact`,
- *  or the latest it may be; and the case's documents that show it, none where it names what does as left out. Absent
- *  where it didn't, or that may not be told. `forbidden`: what `owedBy` may not do, never owed: `due` is `null`; `setOff`:
- *  what sets it off. */
+/** One occurrence of an obligation a leg rests on: the duty, who owes it and to whom, the day it is due as held (`null`
+ *  where undetermined, not found in its passage, or never due), and the case's documents that hold its rule and start.
+ *  `ended`: its law or order ended first, so `due` is `null`: the last day in force, `exact`, or the latest it may be;
+ *  and what shows it, none where left out. Absent where it didn't, or can't be told. `forbidden`: what
+ *  `owedBy` may not do, never owed or due; `setOff`: what sets it off. `excused`: a member said so, by this exception,
+ *  `null` where no document shows it. */
 // canon:xpbt1b — What would fall due after its source ended is no longer owed
 // canon:78563s — The complete edition has no length limit and is ordered so a reader can stop early
 export type CitedOccurrence = {
@@ -272,6 +271,7 @@ export type CitedOccurrence = {
   readonly heldIn: readonly Sha256Hex[];
   readonly ended?: { readonly lastDay: string; readonly exact: boolean; readonly shownIn: readonly Sha256Hex[] };
   readonly forbidden?: { readonly setOff: string };
+  readonly excused?: { readonly exception: string | null; readonly shownIn: readonly Sha256Hex[] };
 };
 
 /** A derived connection a leg rests on: its two ends by name, the relationship in words, who asserts it and in what

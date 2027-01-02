@@ -1019,6 +1019,11 @@ export const OUTSIDE_SCREEN_WORDS = {
     en: "The law or the order behind it ended on {day} at the latest, so it was forbidden no more.",
   },
   "screen.published.ended-shown": { en: "That it ended is shown by:" },
+  "screen.published.excused": { en: "A member of the team says that an exception excused this:" },
+  "screen.published.excused-shown": { en: "That exception is cited from:" },
+  "screen.published.excused-untold": {
+    en: "A member of the team says that an exception excused this. No document of the case shows that exception.",
+  },
   "screen.published.file-archive": { en: "Part {n} of its case file" },
   "screen.published.file-check": { en: "Check a file you hold" },
   "screen.published.file-check-means": {

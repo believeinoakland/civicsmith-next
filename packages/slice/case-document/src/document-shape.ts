@@ -302,6 +302,7 @@ const occurrence: Shape<CitedOccurrence> = chosen<CitedOccurrence>((row) => {
     ...{ ...duty, due: isEnded || isForbidden ? none : orNull(dateTime) },
     ...(isEnded && { ended: object({ lastDay: day, exact: flag, shownIn: list(digest) }) }),
     ...(isForbidden && { forbidden: object({ setOff: text }) }),
+    ...(has(row, "excused") && { excused: object({ exception: orNull(text), shownIn: list(digest) }) }),
   } as Parameters<typeof object<CitedOccurrence>>[0]);
 });
 const connection: Shape<CitedConnection> = object({

@@ -268,7 +268,7 @@ export const againstOfficeStated: (document: CaseDocument, finding: string) => r
 | `against.compared_with` | Against {office}, compared with {cited_as}, and not as something it had to do: {words} |
 | `against.condition` | What was done: {what} |
 
-**What an office may not do, where a leg cites it by a day** (2 January 2027, landing P1, notice `n631f75tw`). Nobody owes what is forbidden, so `CitedOccurrence` of `slice/case-facts` has `forbidden: {setOff}` for it, and `due` is then `null`; any other leaves the field out, and a text in which it stands beside a day on which something was due is refused. `setOff` says in words what sets it off: a day, or an event by its kind, its day and whom it concerns, and that it was canceled or put off, where it was, so that nothing is known to have been forbidden. The form stays version 1, since no case was signed in it. Its words, in the signed text and on the public page (`screen.published.forbidden-*`) alike:
+**What an office may not do, where a leg cites it by a day** (2 January 2027, landing P1, notice `n631f75tw`). Nobody owes what is forbidden, so `CitedOccurrence` of `slice/case-facts` has `forbidden: {setOff}` for it, and `due` is then `null`; any other leaves the field out, and a text in which it stands beside a day on which something was due is refused. `setOff` says in words what sets it off: a day, or an event by its kind, its day and whom it concerns, and that it was canceled or put off, where it was, so that nothing is known to have been forbidden. Of an event that the project's own papers don't tell it says "not known from this case", unless the case has every paper by which the caller knows it. The form stays version 1, since no case was signed in it. Its words, in the signed text and on the public page (`screen.published.forbidden-*`) alike:
 
 | Key | Words |
 |---|---|
@@ -279,6 +279,14 @@ export const againstOfficeStated: (document: CaseDocument, finding: string) => r
 | `label.forbidden_ended_latest` | The law or the order behind it ended on {day} at the latest, so it was forbidden no more. |
 
 None of `label.owed`, `label.due`, `label.due_none`, `label.due_ended` and `label.due_ended_latest` is said of it. `left_out.end` says "an obligation" and no longer "a duty", which is true of both. Of a duty with no day the public page and the page of another team's case say `label.due_none` too (`screen.published.due-none`).
+
+**What an exception excused** (2 January 2027, landing P1, notice `nkvjrn8kb`). Where a member matched the day of a duty, or of what an office may not do, to an exception that is held with it, `CitedOccurrence` has `excused: {exception, shownIn}`: the exception in the words it is held in, and the document of the case that it is cited from; `null` and none where no document of the case shows that passage, its copy covering it, say. What the leg says besides stays: the day it was due is true all the same. The match is told as the project's own papers have it; where something that not all the project may see says otherwise, the case says that a record it doesn't show is in conflict, as of the end of a law. Any other leg leaves the field out. Its words, in the signed text and on the public page (`screen.published.excused*`) alike:
+
+| Key | Words |
+|---|---|
+| `label.excused` | A member of the team says that an exception excused this: {exception} |
+| `label.excused_shown` | That exception is cited from: {documents} |
+| `label.excused_untold` | A member of the team says that an exception excused this. No document of the case shows that exception. |
 
 A passage stands beneath its line, by `rule.read_at`, with its place, as a leg's does: a stranger finds it by that. `{term}` is the words that were looked for, and not the list's key. Words of a member or a document stand in one line, since after a line break they would read as Civicsmith's.
 

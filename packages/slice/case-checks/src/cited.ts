@@ -26,9 +26,12 @@ import { NORM_ID, type Norm, type NormId, normDocuments, normOf, portionOf } fro
 import {
   dutyEnded,
   type Obligation,
+  type ObligationId,
+  type OccurrenceKey,
   type OccurrenceRead,
   obligationOf,
   obligationRests,
+  stateKnownOn,
 } from "@civicsmith/substrate-obligations";
 import {
   datedFactOf,
@@ -39,7 +42,7 @@ import {
   isDayUnfound,
 } from "@civicsmith/substrate-time";
 import { boundOver, type Span, turnsOn } from "./bound.ts";
-import { dueTo, dutyApart, endedStated, endKey, endOwn, setRunning } from "./ended.ts";
+import { dueTo, dutyApart, endedStated, endKey, endOwn, excusedStated, setRunning } from "./ended.ts";
 import { eventApartKept } from "./event-apart.ts";
 import type { At } from "./legs.ts";
 import type { Making, Stated } from "./making.ts";
@@ -293,8 +296,7 @@ const forceLeft = (read: Obligation["inForce"]): readonly RemovedNote[] =>
 
 /** One occurrence of an obligation, read as of the instant the case is prepared. One whose law or order ended first, by
  *  what is open to all the project, never fell due: no day is given of it, as of one whose event was canceled, and that it
- *  ended is said with what shows it. One that was excused keeps the day it was due. One
- *  that only something not open to all the project takes away, or gives another day, is stated as the project's own papers
+ *  ended is said with what shows it. One that was excused keeps the day it was due, beside that it was. One that only something not open to all the project takes away, or gives another day, is stated as the project's own papers
  *  have it (`dutyBehind` of `slice/case-evidence`), beside that conflict (`endOwn`). */
 // canon:xpbt1b — What would fall due after its source ended is no longer owed
 // canon:78563s — The complete edition has no length limit and is ordered so a reader can stop early
@@ -328,7 +330,7 @@ export async function occurrenceStated(
   // What an office may not do is never due, so no day is given of it, and the case says what it is.
   const isForbidden = modality === "prohibition";
   const duty = held.withdrawn === null ? performance.act : `${performance.act} (${WITHDRAWN})`;
-  const own = await endOwn(making, target, at, asOf, { source: held.fields.source, duty });
+  const { end: own, excuse } = await endOwn(making, target, at, asOf, { source: held.fields.source, duty });
   // An uncertain day, between several, is no one day; and one that the passage cited for it was found not to give is no
   // law's or order's, so a published case never tells it as the day on which something was due. The event it is counted
   // from is asked of the project's own papers, where they have it, as the duty is.
@@ -352,6 +354,7 @@ export async function occurrenceStated(
     heldIn,
     ...ended,
     ...(forbidden !== null && { forbidden }),
+    ...excusedStated(making, excuse, held),
   };
 }
 
@@ -564,7 +567,18 @@ export function derivedMark(
     // Of what an office may not do the case says whom that event concerns, too.
     const isForbidden = held.ok && held.value.fields.modality === "prohibition";
     const concerned = set !== null && isForbidden ? [set.concerns] : [];
-    return marked([dutyStands(obligation), over, ...its, ...concerned]);
+    // Only where it is so, as above. Of one whose law ended, or whose event was called off, nothing is owed for that.
+    const known = stateKnownOn(
+      given.obligations,
+      own,
+      obligation as ObligationId,
+      target.occurrence as OccurrenceKey,
+      today,
+    );
+    const isNothingOwed = known.ok && known.value?.state === "discharged" && known.value.cause !== "source_changed";
+    const isExcused =
+      isNothingOwed && set?.status !== "canceled" && dutyEnded(given.obligations, own, obligation, today) === null;
+    return marked([dutyStands(obligation), over, ...its, ...concerned, ...(isExcused ? ["excused"] : [])]);
   }
   const { read } = connectionOf(state, project, target);
   if (!read.ok) return read.code === "connection_underived" ? marked(null) : null;

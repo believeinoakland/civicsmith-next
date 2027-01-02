@@ -17,6 +17,8 @@ import { type InForceAnswer, inForce, type NormId, normOf, relationsAt } from "@
 import { dueAsked } from "@civicsmith/substrate-obligation-forms";
 import {
   dutyEnded,
+  type Match,
+  type Obligation,
   type ObligationFields,
   type OccurrenceKey,
   type OccurrenceRead,
@@ -134,14 +136,22 @@ export type LawApart = {
 /** A cited duty of which that is so, or a connection by its event (`event-apart.ts`): where it is cited, and what the case
  *  calls it. */
 export type EndApart = At & LawApart & { readonly duty: string };
+/** The match by which a member held a duty, or what an office may not do, to be excused by one of its exceptions, where
+ *  that governs to a sight. */
+// canon:qv9g37 — An exception that lawfully discharges a duty is held with it
+const excuseOf = ({ read }: Awaited<ReturnType<typeof dutyBehind>>): Match | null => {
+  const match = read.ok ? read.value.occurrence.match : null;
+  return match === null || match.exception === null ? null : match;
+};
 type Occurring = Extract<LegTarget, { readonly kind: "occurrence" }>;
 /** One name for a duty as it fell due once: nothing of what tells its end is in it. */
 export const endKey = ({ obligation, occurrence }: Pick<Occurring, "obligation" | "occurrence">): EndUnshown =>
   `${obligation} ${occurrence}` as EndUnshown;
-/** The end of a cited duty's law or order as the project's own sight has it, `null` for none, as the case states it whoever
- *  asks. Whatever else tells otherwise whether the duty was owed, or when, as that its law began later or that its event was
- *  on another day (`apart` of `dutyBehind`), or tells that end otherwise, is kept for `conflicts.ts`, once for a finding,
- *  since one may cite a duty in both roles and an owner acknowledges it by the finding and the duty. */
+/** The end of a cited duty's law or order as the project's own sight has it, `null` for none, and the match by which it was
+ *  excused (`excuse`), as the case states them whoever asks. Whatever else tells otherwise whether the duty was owed, or
+ *  when, as that its law began later or that its event was on another day (`apart` of `dutyBehind`), or tells that end
+ *  otherwise, or whether it was excused, is kept for `conflicts.ts`, once for a finding, since one may cite a duty in both
+ *  roles and an owner acknowledges it by the finding and the duty. */
 // canon:w6sevv — A conflict with a hidden project that remains at publication is stated and highlighted, never naming it
 // canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
 export async function endOwn(
@@ -150,18 +160,19 @@ export async function endOwn(
   at: At,
   asOf: Instant,
   { source, duty }: { readonly source: ObligationFields["source"]; readonly duty: string },
-): Promise<SourceEnded | null> {
+): Promise<{ readonly end: SourceEnded | null; readonly excuse: Match | null }> {
   const { state, project, ctx } = making;
   const { obligation, occurrence } = target;
   const asked = { obligation, occurrence, asOf };
   const { evidencing, whole: ofAll } = state.given;
   const seen = async (sight: CallContext) => {
     const read = await dutyBehind(evidencing, sight, project, asked);
-    return { end: endOf(read), apart: read.apart };
+    return { end: endOf(read), apart: read.apart, excuse: excuseOf(read) };
   };
-  const { end: own } = await seen(ownSightOfRules(state, project));
+  const { end: own, excuse } = await seen(ownSightOfRules(state, project));
   const [whole, mine] = [await seen(ofAll()), await seen(ctx)];
-  const isApart = ({ end, apart }: typeof whole): boolean => apart || isOtherwise(own, end);
+  const isApart = ({ end, apart, excuse: its }: typeof whole): boolean =>
+    apart || isOtherwise(own, end) || (its === null) !== (excuse === null);
   const key = endKey(target);
   const isKept = making.endsApart.some((one) => one.key === key && one.question === at.question);
   if (isApart(whole) && !isKept) {
@@ -172,7 +183,21 @@ export async function endOwn(
         : { day: end.lastDay, exact: end.exact, of: openedBy(endFound(making, source, end.lastDay, ctx)) };
     making.endsApart.push({ ...at, key, duty, unseen: !isApart(mine), end: { leg: at.leg, last } });
   }
-  return own === "met" ? null : own;
+  return { end: own === "met" ? null : own, excuse };
+}
+/** What a leg says of that match: the exception in the words that the version it was made by has, where the case shows the
+ *  passage cited for it, and else that it isn't shown. */
+// canon:qv9g37 — An exception that lawfully discharges a duty is held with it
+export function excusedStated(
+  making: Making,
+  excuse: Match | null,
+  { versions }: Obligation,
+): Pick<CitedOccurrence, "excused"> {
+  if (excuse === null) return {};
+  const its = versions.find(({ version }) => version === excuse.version)?.fields.exceptions[excuse.exception ?? -1];
+  const one = its === undefined ? null : making.stated(its.cites.document);
+  const isShown = its !== undefined && one !== null && standsCarried(making, one, its.cites.extent as Extent);
+  return { excused: isShown ? { exception: its.words, shownIn: [one.stated] } : { exception: null, shownIn: [] } };
 }
 const openedBy = (found: EndFound | null): Id<string> | null => found?.by ?? found?.from[0].document ?? null;
 
