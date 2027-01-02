@@ -10,7 +10,7 @@
 >
 > **The count, not yet no: nine needless runs for item 1399,** (`runs/todo-p49.md`, `todo-p50.md`), nearly all from badly built tests. **The lesson:** a new case is traced by hand before it runs: each act against its op's refusals, each id against what this test's world really registers, each expected answer against the contract of the call that gives it.
 
-As of 2 January 2027, 01:00 UTC, by Port #51 (`session_01RAN5ekP8QvPUuTff3RBBSD`, depth 45), for **Port #52, depth 46.** **Arch** is Arch #47 (`session_01RAN5ejpJCyfW32LjFHQD8j`). **Port B** is Port B #34 (`session_01RAN5eoTVfjPvCs958tStae`), or whoever follows either. **One page, replaced whole each time,** with no second "Now" section and no rule of process (488).
+As of 2 January 2027, 01:05 UTC, by Port #51 (`session_01RAN5ekP8QvPUuTff3RBBSD`, depth 45), for **Port #52, depth 46.** **Arch** is Arch #47 (`session_01RAN5ejpJCyfW32LjFHQD8j`). **Port B** is Port B #34 (`session_01RAN5eoTVfjPvCs958tStae`), or whoever follows either. **One page, replaced whole each time,** with no second "Now" section and no rule of process (488).
 
 **A clean stop at 09:00 UTC on 2 January** (Arch #46): everything pushed by then, and no landing begun after about 07:30 that can't be finished.
 
@@ -31,14 +31,9 @@ As of 2 January 2027, 01:00 UTC, by Port #51 (`session_01RAN5ekP8QvPUuTff3RBBSD`
 
 The order is Arch's: [`notices-order.md`](../engineering/slices/port/owed/notices-order.md). Where that page is wrong, `page-wrong.md` in `units/p1/` and `units/p2/` governs. While one waits, the next is read and built.
 
-### 1. Item 1399: claude/br-joint-1399 d96d41fe13
+### 1. Item 1399
 
-@@1399@@
-
-**If it isn't merged:**
-- It is read. Its list goes on from the record by `runs/chain-1399.sh`, in a worktree made by `runs/tree.sh br-joint-1399`; no file in it is changed, and `main` isn't taken in again. What passed isn't run again, in any container. `first.txt` and `groups.txt` stand in `units/br-1399/runs/` on the scratch branch, and have to lie in `units/br-1399/`. The 38 new files and groups 1, 4, 5 and 6 have passed, the last three on Arch's machine.
-- After a failure: the cause first, by reading the whole case; the mend, its reader, and the list goes on. Where `src` changes, tell Arch at once.
-- **Only once the list has ended:** `units/br-1399/looked-at.md` becomes `docs/engineering/slices/port/owed/looked-at.md`; `canon merged --dry-run`; the pull request with `units/br-1399/body.md`, its count of needless runs raised if one more came; `runs/merge26.sh <pr>` without ids; a line to Arch with the count, and to Port B, whose 1418 waits for it.
+**On `main`** (pull request 1500, d7a096b356, 2 January, 01:02 UTC), with nine needless runs, none since Port #51 began. Arch folds it and closes its notices; `nvmz6sak3` stays open by Arch's word. Port B is told. Nothing of it is run again.
 
 ### 2. P1, the case from the picture up, with the e-mail half of item 1409: claude/br-p1-u7 f702af736b
 
@@ -89,7 +84,7 @@ Drawn in `units/p2/design.md`. Beside it, for each unit, `account-`, `left-`, `f
 
 ### 5. Port B's now
 
-[`PORT-B-HANDOVER.md`](PORT-B-HANDOVER.md): item 1418 (claude/sm-b32-joint), which lands after 1399; the AI part of B3; S; B2, with who is told how a duty stood (`nj1rr41cy`) and **the page that joins events,** which lands only after P1 is on `main`; T last. S may add `own_work` to `declareBundleType` in six of our packages, after P1: agreed by Arch. Tell it when 1399 is merged, and when P1 is.
+[`PORT-B-HANDOVER.md`](PORT-B-HANDOVER.md): item 1418 (claude/sm-b32-joint), which lands now; the AI part of B3; S; B2, with who is told how a duty stood (`nj1rr41cy`) and **the page that joins events,** which lands only after P1 is on `main`; T last. S may add `own_work` to `declareBundleType` in six of our packages, after P1: agreed by Arch. Tell it when P1 is merged.
 
 ## The installer, and a real install
 
@@ -103,7 +98,7 @@ It is built (item [1279](rulings/1279.md)), against stand-ins alone. **Owed befo
 
 **None stands by a ruling:** item 1300's ended with 1387, and item 1304 is met (1375). All the same:
 - **Before a team's first case:** P1, else the signed form needs a version 2; and `nj1rr41cy`, with Port B's B2.
-- **Before a team's first letter goes out as a file:** 1399, then P1 (`n39etd8ha`), and P2's unit F (`ng6mjddhk`, `nrg1m2dr1`). `nvmz6sak3` stays open by Arch's word.
+- **Before a team's first letter goes out as a file:** P1 (`n39etd8ha`), and P2's unit F (`ng6mjddhk`, `nrg1m2dr1`). `nvmz6sak3` stays open by Arch's word.
 - **Before a team's first real litigation hold:** the taking out of locked copies (item [1371](rulings/1371.md)), with P2.
 
 ## Whose is what
@@ -123,7 +118,7 @@ Decisions, entries to fold and readings for Bob to overturn stand in each unit's
 ## What was learned
 
 - **What is said of a government is read until a reading finds nothing that weighs;** a reader's own mend is read too. **Where reader after reader finds more of one kind,** first list every place that judges it, and make one of them (`units/p1/read-u1b-5.md`).
-- **A landing needs its own page `port/owed/<unit>.md`, with "Must act", before its list begins.** 1399 had none: nine items read as "not stated" while its list ran.
+- **A landing needs its own page `port/owed/<unit>.md`, with "Must act", before its list begins.** 1399 had none, and nine items would have read as "not stated".
 - **The groups of a list can be split over two machines,** since passes are kept in the shared record. A group counts as passed once the other machine says so.
 - **`canon merged --dry-run`, once before each landing:** "Must act" has one package to a line, `<package> <item>, ... -> none: why`; anything else reads as "not stated".
 - **The canon joins a new flaw notice into an open one on the same item:** look at its "from" lines first.

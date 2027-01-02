@@ -87,7 +87,7 @@ Begin:
 6. Tell Bob in two or three lines where things stand and what you do first. Then do it.
 
 The order of work is Bob's: item 1255, and item 1401 with the words above; within it Arch's. The handoff's "What is open" says where each thing stands, and its order is this:
-1. Item 1399, if it isn't merged: its one list goes on from the record, and what has passed isn't run again, in your container either, since passes are kept for everyone. Once the list has ended, its owed page goes in, then its landing, with a line to Arch and to Port B, whose item 1418 waits for it.
+1. Item 1399 is on main (pull request 1500): nothing of it is run or landed again.
 2. P1 with the e-mail half of item 1409, on claude/br-p1-u7: built and wholly read. It waits for 1418 on main. Then main is taken in once, the types, the list of suites due, the files that never ran first, and one list. Its description, folds and closings are written.
 3. P2. While 1399 and 1418 are waited for, its readings come first: the second of L1, the first of B with the question of the seven cases that it overturned, the second of F, and the newest two commits of L2. Then what Arch decided on F and on the file's fingerprint, then L3, J and A, each read by somebody else; then the joint, its reader, and one list, after P1 is on main. The door to the lawyer's file isn't opened before L3 is in.
 4. Landing Y, step 5 of contact-details.md, and what the handoff names after P2: only on a word from Arch. The report of a fault waits by Bob's item 1113. Before the trial installation, a real install, or anything of money or accounts, Bob is told (item 1160, reading 4); before the trial installation he also sees the list of acts that no screen asks for (units/walk/later.md).
