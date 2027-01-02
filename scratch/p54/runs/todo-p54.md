@@ -11,3 +11,6 @@
 - 14:33 P1: success-records withdrawn FAILED by the order of two lines (test alone wrong since 6c23d97152); mended, goes by once; then list.sh again (group 1 on). NEEDLESS: none.
 - B2 judge a25e28a1d5 read, holds; b86e3abf80 (expunged paper behind restsOn) read by me: clean. JUDGE SETTLED b86e3abf80. Notice ng65nex4d; Arch told. Doubt left: couldSee drops keys and "!" (read-judge-5.md).
 - B2 joint read, df44f6f5cc; a52879a48c cuts what an AI is told (13 packages): needs a reader + Arch's look at units/b2/told-cut.md. nkzcjq4c2, nh4n3902f STAY OPEN.
+- ARCH: yes to the plain rule (folds: say the way round by removing others). P1 passed there: the 11 incl. determinations, action, litigation-holds, action-dates, filing-facts; running there edge/words, app/plane, ui/*, dist/installer. Asked Arch: told-cut.md + search option.
+- ARCH: yes to told-cut whole and to search's two options out (joiner does it). P1's needless count: TWO (act-gone; withdrawn's first run, by Arch's word).
+- 14:55 B2 HEADINGS SETTLED b80bc291dd (read by me); joiner afd9 takes judge b86e3abf80, acts 7b80c743eb, headings. P2 traps reader runs (units/p2/traps.md). Port B's 1517 on main (take in after P1's list). RUNNING: P1 group 1.
