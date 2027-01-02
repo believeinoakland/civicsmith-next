@@ -2,7 +2,7 @@
 // AI gave for what nothing was found on, and among the pages that the first search found and had no room for. It hands over new pages
 // alone, and says of each word whether it was searched.
 import { type Answered, pagesBeside } from "./pages-beside.ts";
-import { byPage, farFrom, type LooksLeft, othersThan, paperPages } from "./paper-pages.ts";
+import { byPage, farFrom, type LooksLeft, othersThan, pageAt, paperPages } from "./paper-pages.ts";
 import { soughtAs, soughtInBoth } from "./question-words.ts";
 import {
   fills,
@@ -27,6 +27,8 @@ export type Left = {
    *  the last page of each paper that a look read to its end. An older release kept neither. */
   readonly copies?: readonly Hit[];
   readonly ends?: readonly { readonly document: string; readonly page: number }[];
+  /** The nearest page of each paper that bears a name of the question, as `Searched` has them. An older release kept none. */
+  readonly named?: readonly (Hit & { readonly title: string })[];
 };
 export type Further = {
   /** New pages alone; none where there is nothing more to ask of. */
@@ -46,11 +48,15 @@ const BESIDE = 2 / 3;
 /** How many characters come from pages near to those read, in the papers of which a line was named; and how many at a time to one side. */
 const NEAR = 20_000;
 const STEP = 3;
+/** From how many pages on a paper is no longer hardly read, as many as come of it in a row, and of how many such papers they come. */
+const ROW = 3;
+const HARDLY = 4;
 
 /** Looks once more, as long as `mayLook` says that the run may: a word that has no look left isn't searched, and is no bound met.
  *  `former` is the question before this one, with which it was searched at first, and `had` an AI's words that were searched then. The
- *  pages beside what the `first` answer named and read go in before those by the words, and behind them others of the same papers, for
- *  which enough of the run has to be `left`. */
+ *  pages beside what the `first` answer named go in first, then some of each paper that bears the question's names and was hardly read,
+ *  then what lies between pages read and others of the same papers, for which enough of the run has to be `left`, and then those by the
+ *  words. */
 // canon:kpwtmx — The program does all that code can do, and an AI is asked only to read, judge and word
 export async function searchedFurther<Within>(
   question: string,
@@ -78,14 +84,16 @@ export async function searchedFurther<Within>(
   for (const { document, page } of found.ends ?? []) reader.ends.set(document, page);
   const beside = await pagesBeside(found.read, first, reader.around);
   const message = new Message({ ...room, own: Math.floor(room.text * BESIDE) });
-  const putBeside = (): void => {
-    for (const { document, title, page } of beside) message.takes(document, title, [page]);
+  const puts = (some: typeof beside): void => {
+    for (const { document, title, page } of some) message.takes(document, title, [page]);
   };
-  putBeside();
+  puts(beside.filter(({ isBetween }) => !isBetween));
+  await takesUp(message, found.named ?? [], read, reader);
+  puts(beside);
   await readsOn(message, found, first, paperPages(looks, left, reader.ends));
   message.widens(room.documents);
   await fills(message, [...pages.values()], titles, reader, { before: read });
-  putBeside();
+  puts(beside);
   return {
     papers: message.given("by_place").papers,
     words: lists.map(({ one }) => one.says),
@@ -93,6 +101,38 @@ export async function searchedFurther<Within>(
     isMore: lists.some(({ isMore }) => isMore),
     ...{ isCut, isUnread },
   };
+}
+
+/** Reads some pages in a row of papers that bear the question's names and of which fewer were read, each about the page that is nearest to
+ *  the question: what else such a paper says is worth more than another page of one that was read at length. */
+async function takesUp(
+  message: Message,
+  named: NonNullable<Left["named"]>,
+  read: ReadonlySet<string>,
+  reader: ReturnType<typeof readerOf>,
+): Promise<void> {
+  const had = new Map<string, Set<number | string>>();
+  for (const key of read) {
+    const { document, place } = hitOf(key);
+    had.set(document, (had.get(document) ?? new Set()).add(place.page ?? key));
+  }
+  let many = 0;
+  for (const { document, place, title } of named) {
+    if (many === HARDLY) break;
+    const count = had.get(document)?.size ?? 0;
+    const end = reader.ends.get(document) ?? Number.POSITIVE_INFINITY;
+    if (count >= ROW || count > end) continue;
+    // About the second page where the nearest is the first, and about the last but one where it is the last.
+    const about = place.page === undefined ? place : pageAt(Math.max(1, Math.min(place.page, end - 1)));
+    const row = (await reader.around({ document, place: about })).filter((page) => {
+      const hit = { document, place: page.place };
+      return !read.has(keyOf(hit)) && !message.has(hit) && !message.repeats(page);
+    });
+    if (row.length === 0) continue;
+    // One that has no room counts too: else a full message would cost a look at each other paper, and leave none to the words.
+    many += 1;
+    message.takes(document, title, row);
+  }
 }
 
 /** Reads on in the papers that a question has already, where the page that answers is often some pages from one that was found: first
