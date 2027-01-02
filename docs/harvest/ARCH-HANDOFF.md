@@ -22,6 +22,9 @@ As of 2 January 2027, 14:20 UTC, by **Arch #48**, for **Arch #49**, on the same 
 | **1437** | The stronger AI's look when an answer goes into a case or a letter: [`ai-look-at-use.md`](../engineering/slices/port/owed/ai-look-at-use.md) | On paper; after the flow. Who of Port builds it is to be agreed | |
 | **B2** | Notices | Port; its joint bc9c788d7f, three commits unread. What `ask` and `check` are told stands at 78 hundredths, over the 75 that `tools.ts` sets (`main` has 77): to be cut in B2. Answered for Port #54: two members who both wrote a letter, with nobody else to approve it, may say "Anybody can get it"; the history says so | |
 | **1435, 1436** | PDF pages; the docket | Port B: 1435 is being built, 1436 drawn | Fold `jnzxdh` with 1435 (text in `b35-pdf/paper-read.md`); three folds with 1436 |
+| **The joint** (1441) | 1426, P2, B2, S, item 1421's cases (`claude/sm-b34-cases`), and `nascd1dx1` and `nvcdx4787` if they are settled | Port #54 makes it once P1 is on `main`; two readers; then the list over three machines, with the runner of 1442 | All their folds, after it |
+| **L** | The lower contracts still to change, before any other job on a slice or screen (1442): `time`, `entities`, `obligations`, `analysis`, `money-sums`; the table of every low notice is `scratch/arch49/low-notices.md` on `claude/arch49-scratch` | Port draws it on paper now | |
+| **The runner** (1442) | `claude/arch49-reach`, `tools/build-cache`: only the tests that a change reaches | Being built by a worker of Arch | Read, land, fold `6arkxn` |
 
 **The trial with Opus is done** ([1432](rulings/1432.md)): 77 of 78 right, none misleading. Run and reading are in the store (digests there).
 
@@ -50,7 +53,7 @@ As of 2 January 2027, 14:20 UTC, by **Arch #48**, for **Arch #49**, on the same 
 
 **From item [1408](rulings/1408.md) on a fold names who still owes something,** else it is refused. **Ask the store one call at a time.**
 
-**A notice closed under the wrong number:** `nm18gg87b` says 1482; the code came with 1395's landing.
+**A notice closed under the wrong number:** `nm18gg87b` says 1482; the code came with 1395's landing. `ng31cwckv` says 1390 by a slip of Arch #49; the code came with pull request 1457.
 
 **The work on AI,** for when it goes on. Bob's decisions: [1362](rulings/1362.md), [1368](rulings/1368.md), [1369](rulings/1369.md), [1373](rulings/1373.md) to [1377](rulings/1377.md), [1380](rulings/1380.md) to [1382](rulings/1382.md). The plan: [`ai-areas.md`](../engineering/slices/port/owed/ai-areas.md); the design: [`ai-exchange-design.md`](../engineering/slices/port/owed/ai-exchange-design.md), §26 to §32, the last before the others.
 - **Tables and editions** are built (item [1386](rulings/1386.md)) and offered to nobody. 300 fresh questions are in the store, `bde3f668995dbfe65416fd8690f8bd0e6780af9d7258ecedffe3944d79b6674f`, asked of no AI. Before any is: the gate's `check`, somebody who didn't write them answers a sample blind, then Opus, then Bob's yes with the cost for Luna and Haiku. They aren't 300 separate questions (§32): spread them wider or tell him. **To put to him with that request:** whether a line on two editions that leaves out the change that matters counts as misleading; the gate counts `shownWrong` and `short` side by side and calls neither so.
