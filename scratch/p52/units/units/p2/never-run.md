@@ -4,7 +4,7 @@
 # Not here, left to ci (CHECK_HOST): dist/bundler lawyers-page, ui/shell bearing.
 # Traced by: B read-b-2, -3, -4; F read-f, -2, -3, -5; H read-h; S read-s; L1 read-l1, -2, -3; L2 read-l2-2, -3; L3 read-l3; A read-a; J read-j; "joint" read-joint.md.
 # WRITER ALONE: none but what the next line names. read-joint-2.md: the second case of ui/action packet-to-do traced; case-checks outcome-over, and slice/held-copies own-file, two-members, fingerprint and cleared-knock's third case, against the code as it is at 1acc0b7e44; and of the others only what another unit changed beneath them since their own reader (breach-effects joined-own, withdrawn-removed; success-records withdrawn, -holds, -since; filings withdrawn-alike; ui/matter withdrawn-head; edge/words bound and say): nothing turns. Not proven by reading, as F says: where detailFinder cuts "412 Elm Street" (filings details-asked, name-left-out); as L1 says: the capture family's locked rows in goes-in.
-# WRITER ALONE, of claude/br-p2-m (account-m.md): slice/held-copies team-told (new), the third case of cleared-knock ("who joined only after"), and a line in the first of two-members (fay administers too).
+# WRITER ALONE, of claude/br-p2-m (account-m.md): nothing of its first three commits: slice/held-copies team-told's first case, the third of cleared-knock and the line in the first of two-members are traced by read-m.md. By its writer alone, traced in read-m.md: team-told's second case (the stop), and the second case of ui/action own-file, which now gives `toldFiles`. ui/action action ("each op is asked for by its own name") would have failed on the joint: two reads of slice/held-copies had wrong names, mended in 28a4dc2e4d.
 # L2, with the mends of byhand.md
 found/lawyer-file opens
 # H
