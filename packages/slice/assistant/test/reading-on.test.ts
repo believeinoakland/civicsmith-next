@@ -81,6 +81,13 @@ test("a page has a share of what its paper's title and its other pages tell, and
   const [, ...words] = lists;
   const nowhere = inOrder(words, titles, [...words, listed("name", "Bly & Cole", [])]);
   assert.equal(nowhere[0]?.hit, titled);
+  // A page that has the name itself gets nothing more for its title: one that has the name and a word of the question comes first.
+  const [named, both] = [at("titled", 0), at("other", 0)];
+  const itself = inOrder([listed("name", "Bly & Cole", [named, both]), common("roof", both)], titles);
+  assert.deepEqual(
+    itself.map(({ hit }) => hit),
+    [both, named],
+  );
 });
 
 // canon:kpwtmx — The program does all that code can do, and an AI is asked only to read, judge and word

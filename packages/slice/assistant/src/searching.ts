@@ -868,7 +868,9 @@ export function inOrder(
     const words = plainWords(listed.one.says);
     for (const page of all) {
       const title = wordsIn.get(page.hit.document);
-      if (papers.has(page.hit.document) && !on.has(keyOf(page.hit))) page.weight += ELSEWHERE * weightOf(listed);
+      // What stands on the page itself counts once, whatever its paper tells of it besides.
+      if (on.has(keyOf(page.hit))) continue;
+      if (papers.has(page.hit.document)) page.weight += ELSEWHERE * weightOf(listed);
       if (words.length > 0 && words.every((word) => title?.has(word))) page.weight += IN_TITLE * weightOf(listed);
     }
   }
