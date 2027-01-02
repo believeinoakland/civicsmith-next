@@ -39,3 +39,16 @@ export function lineOf(value: string, most: number): string | null {
 }
 /** A column's text, or `null`. */
 export const textOf = (value: unknown): string | null => (value === null || value === undefined ? null : String(value));
+
+const isShape =
+  (fields: Readonly<Record<string, Check>>): Check =>
+  (value) =>
+    parser(fields)(value).ok;
+/** One of the four grounds on which something is removed for good. */
+// canon:9vk4q9 — Expunging is a named member's act on one of four grounds
+export const ground: Check = (value) =>
+  [
+    { ground: (one: unknown) => one === "unlawful_to_hold" || one === "confidential" },
+    { ground: (one: unknown) => one === "court_order", order: text },
+    { ground: (one: unknown) => one === "lawful_demand", demandKind: text, demand: text },
+  ].some((fields) => isShape(fields)(value));

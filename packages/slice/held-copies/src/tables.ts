@@ -73,6 +73,28 @@ export const LOCK = table(
   (t) => [sql`CREATE TABLE ${t} (taking TEXT PRIMARY KEY, hold TEXT NOT NULL, lock TEXT NOT NULL)`],
   { mode: "mutable", exportClass: "never" },
 );
+/** A file of a member's own, by its id: which taking it stands beside, whose it is, and since when they were told that they
+ *  can make one; and the lock that their browser made for the last they made. Who is in here may see a source, so a row is
+ *  read for that member alone, and leaves the team in no copy. */
+// canon:m99y27 — A source's records leave the team only in a complete copy, locked with the passphrases of the members who may see them
+export const OWN = table(
+  "own",
+  (t) => [
+    sql`CREATE TABLE ${t} (file TEXT PRIMARY KEY, taking TEXT NOT NULL, hold TEXT NOT NULL, member TEXT NOT NULL, told_at TEXT NOT NULL, lock TEXT, UNIQUE (taking, member))`,
+    sql`CREATE INDEX ${t}_by_member ON ${t} (member)`,
+  ],
+  { mode: "mutable", exportClass: "never" },
+);
+/** What that member did with it, in the order done (`OwnDid` of `own.ts`): of a download which part it was, and the
+ *  fingerprint of the file once all of it was made. */
+export const OWN_DEED = table(
+  "own_deed",
+  (t) => [
+    sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY AUTOINCREMENT, act TEXT NOT NULL UNIQUE, file TEXT NOT NULL, hold TEXT NOT NULL, did TEXT NOT NULL, at TEXT NOT NULL, part INTEGER, digest TEXT)`,
+    sql`CREATE INDEX ${t}_by_file ON ${t} (file)`,
+  ],
+  { mode: "mutable", exportClass: "never", key: ["act"] },
+);
 /** Since when this is a copy put back. */
 export const KEPT = table("kept", (t) => [sql`CREATE TABLE ${t} (name TEXT PRIMARY KEY, value TEXT NOT NULL)`], {
   mode: "mutable",
@@ -80,4 +102,13 @@ export const KEPT = table("kept", (t) => [sql`CREATE TABLE ${t} (name TEXT PRIMA
   bundleColumn: null,
 });
 
-export const TABLES: readonly TableDeclaration[] = Object.freeze([TAKING, DEED, FINGERPRINT, REASON, LOCK, KEPT]);
+export const TABLES: readonly TableDeclaration[] = Object.freeze([
+  TAKING,
+  DEED,
+  FINGERPRINT,
+  REASON,
+  LOCK,
+  OWN,
+  OWN_DEED,
+  KEPT,
+]);

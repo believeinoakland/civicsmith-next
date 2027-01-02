@@ -269,6 +269,7 @@ type OfOthers = Codes<
   | HeldCopies.NotYoursToDownload
   | HeldCopies.TakingNotOpen
   | HeldCopies.FilePartUnknown
+  | HeldCopies.OwnFileNotReady
   | PublicRead.NothingPublished
   | PublicRead.AddressUnknown
   | PublicRead.ProgramUnavailable

@@ -414,6 +414,7 @@ test("a sentence of an item asks only for the values its package gives with that
     hold_told: ["by"],
     locked_copies_wanted: ["by"],
     locked_copies_told: ["by"],
+    own_lawyers_file: [],
     asked_to_keep: ["about", "by", "since"],
     dispute_over: ["about"],
     action_date_passed: ["day", "came", "from", "citation"],

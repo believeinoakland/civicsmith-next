@@ -38,11 +38,12 @@ export const factsIn = (hold: LitigationHold | null): Facts => ({
 });
 /** What of a taking lies outside its rows, asked only where it decides. */
 export async function factsOf(state: State, held: Held): Promise<Facts> {
-  const { asked, stopped, isNewest } = held;
-  if (stopped !== null || !isNewest || !state.given.activeMember(asked.by))
-    return { askerSeesIt: false, isReleased: false };
-  return factsIn(await state.given.holdFor(asked.by, held.hold));
+  const { stopped, isNewest } = held;
+  return stopped !== null || !isNewest ? { askerSeesIt: false, isReleased: false } : factsAnew(state, held);
 }
+/** The same of one that is over too, beside which a member's own file may go on. */
+export const factsAnew = async (state: State, { asked, hold }: Held): Promise<Facts> =>
+  factsIn(state.given.activeMember(asked.by) ? await state.given.holdFor(asked.by, hold) : null);
 
 /** A taking as the call reads it. */
 export function shown(state: State, ctx: CallContext, held: Held, facts: Facts): C.Taking {

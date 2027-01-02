@@ -3,6 +3,9 @@
 // who asked can download one locked file. Whoever placed the hold and every administrator are told at each step, and each
 // of them, and the one who asked, can stop it. The record keeps who did what and when, and why it was asked.
 //
+// What tells who a source is stays out of that file. Each member who may see something of it is told that a file was made,
+// and can make a locked file of their own, of what they may see.
+//
 // It judges who may do what, and chooses what goes into the file and what stays out of it. Which holds stand, and who sees
 // one, is `slice/litigation-holds`'s; the locked copies are `kernel/store`'s; the form of the file, and the page by which
 // a lawyer opens it, `found/lawyer-file`'s. It shows nobody a locked copy, and keeps no word, number, id or digest of one,
@@ -27,6 +30,10 @@
 // stayed out: every answer is the same where there is nothing at all. Only in the sealed file are any of these told. One
 // thing alone can be gathered, and only by who may see the hold: where a part after the first was downloaded, that there is
 // more than one part holds. To whoever may not see it, a download doesn't say which part it was.
+
+//
+// One thing is told beside: that something stayed out which tells of a source, to each member who may see that, by the next
+// rule but one. One who has a part in the taking is told it as any other member is, of what they may see and no more.
 
 // Rule: how a taking stands.
 //
@@ -70,18 +77,64 @@
 // whole taking. A file that is no longer held is told of as gone, and one too large to go in as such, with its size. No
 // call tells any of this; it stands in the entries that are sealed.
 
+// Rule: a member's own file. With the first download of a taking, before its first byte, every member active then is asked
+// of, as if in a session of theirs: whether they may see something of what stayed out of the file because it tells of a
+// source. Each who may is told that a file was made and that they can hand it to the lawyer themselves, and for which hold
+// only where they may see that. Whoever can't is told nothing, and no answer, item, refusal or record tells anybody else
+// that they weren't, that somebody was, or that anything of a source was there. That a member was told, and what they did,
+// is kept for them alone, in a table that leaves the team in no copy.
+//
+// | It reads | From | Until |
+// |---|---|---|
+// | `offered` | the first download of the taking | the member makes one; else `over`, once the taking isn't `open` any more |
+// | `waiting` | `makeMyLawyersFile`, with their password | 24 hours after that, when it is `ready` |
+// | `ready` | by itself | `over`, 7 days later. Meanwhile they can download it |
+// | `suspended` | any of the three above, while the taking lacks who asked for it or who agreed to it, as its own rule has it | that is so no more; else `over`, as the time runs on |
+// | `over` | the times above; the taking was stopped; its hold was released; a copy was put back | for good |
+//
+// Of each step the member is told, as one may have been made in their name, and they can stop it (`stopMyLawyersFile`):
+// then it is `offered` again while the taking is `open`. Whoever placed the hold and the administrators aren't told of it,
+// as that would tell them who may see a source; but whoever stops the taking ends each such file with it. Once one was
+// made, it isn't ended by the taking's own time, nor by another asking.
+//
+// What goes into it, of the locked copies of the taking's stretch of time, as it is when it is downloaded:
+//
+// | The row was of | It goes in for | But for |
+// |---|---|---|
+// | a document that a person gave, or that was made from one: the document with its file, its text and how it arrived | who could see the document last, and sees by a statement or an item that is kept who gave it or what it was made from | an arrival whose receipt is of a project that they don't see |
+// | what a stranger or the giver wrote with a document, and what shows it genuine | who could see the document last, and what it was made from | the same |
+// | a detail of a source, or the evidence of a consent | the members named to read it | of its evidence, what it cites that they may not see |
+// | an item of the inbox and what its sender gave | who sees the item; every member, of one cleared from the discarded knocks | |
+// | the link from a source to a person | the members named to read it | |
+// | anything else | nobody | |
+//
+// A row that names a source, an item or a document which the member may not see is in no file of theirs, and where what
+// went no longer shows who could see it, it is nobody's. Neither the file nor an answer says that there was such a one, nor
+// how much: its last entry has no counts. No column names who brought a thing in, and none holds a secret or its digest.
+
 import type { PartLock } from "@civicsmith/found-part-locks";
 import type { ArgumentsMalformed, NotASession } from "@civicsmith/kernel-authority";
 import type { Branded, Id, IdKind, Instant, Outcome, Sha256Hex } from "@civicsmith/kernel-grammar";
-import type { ActiveMemberReader, CustodyReader } from "@civicsmith/kernel-members";
+import type {
+  ActiveMemberReader,
+  ActiveMembersReader,
+  CustodyReader,
+  DemandKindUnlisted,
+} from "@civicsmith/kernel-members";
 import type { ItemHold, ItemKind } from "@civicsmith/kernel-notice";
 import type { CallContext, DryRunMismatch, Op, OpNameTaken, OpNotOwned, PackageOps } from "@civicsmith/kernel-ops";
 import type { RecordHold } from "@civicsmith/kernel-record";
 import type {
   Actor,
   Clock,
+  ExpungeGround,
+  GroundIncomplete,
+  HoldInPlace,
+  HoldUnknown,
   LockedReader,
   MeaningScope,
+  OwnerGiven,
+  OwnerLocked,
   OwnerReadings,
   OwnerRebuild,
   PackageDeclaration,
@@ -91,17 +144,25 @@ import type {
 } from "@civicsmith/kernel-store";
 import type { Actions } from "@civicsmith/slice-action";
 import type { LitigationHold, LitigationHolds, LitigationHoldUnknown } from "@civicsmith/slice-litigation-holds";
-import type { ProjectStances } from "@civicsmith/slice-project-stances";
+import type { DemandKindReader, ProjectStances } from "@civicsmith/slice-project-stances";
 import {
   agreeToLockedCopies as agreeToLockedCopiesImpl,
   askForLockedCopies as askForLockedCopiesImpl,
+  expungeFromTaking as expungeFromTakingImpl,
   HELD_COPIES_PACKAGE as HELD_COPIES_PACKAGEImpl,
+  makeMyLawyersFile as makeMyLawyersFileImpl,
+  myLawyersFiles as myLawyersFilesImpl,
   openTakings as openTakingsImpl,
   stopLockedCopies as stopLockedCopiesImpl,
+  stopMyLawyersFile as stopMyLawyersFileImpl,
   TAKING_ID as TAKING_IDImpl,
   takingsOf as takingsOfImpl,
 } from "./src/declare.ts";
-import { gaveWhole as gaveWholeImpl, lawyersFile as lawyersFileImpl } from "./src/giving.ts";
+import {
+  gaveWhole as gaveWholeImpl,
+  lawyersFile as lawyersFileImpl,
+  myLawyersFile as myLawyersFileImpl,
+} from "./src/giving.ts";
 import { HELD_COPIES_ITEMS as HELD_COPIES_ITEMSImpl } from "./src/items.ts";
 import {
   HELD_COPIES_READINGS as HELD_COPIES_READINGSImpl,
@@ -120,9 +181,10 @@ export const HELD_COPIES_PACKAGE: PackageDeclaration<MeaningScope> = HELD_COPIES
 /** What its rows name, for an export: no file, text or history. */
 export const HELD_COPIES_READINGS: OwnerReadings = HELD_COPIES_READINGSImpl;
 
-/** The id kind of a taking: prefix `LTAKE`, opaque, and a kind of row of the record. */
+/** The id kind of a taking, and of a member's own file beside one, which has an id of its own that names no taking: prefix
+ *  `LTAKE`, opaque, and a kind of row of the record. */
 export const TAKING_ID: IdKind<"LTAKE"> = TAKING_IDImpl;
-/** A taking's id. */
+/** A taking's id, or that of a member's own file. */
 export type TakingId = Id<"LTAKE">;
 
 /** The tables that never leave the team and hold people's words or an AI's, and no secret: those the composition root
@@ -144,8 +206,11 @@ export type HeldFiles = {
 
 /** What this package is given at startup: its store handle; its holds on ops, the record and the catalog of items, bound
  *  with `HELD_COPIES_ITEMS`; the handles of litigation holds, actions and projects' stances; the reader of locked copies;
- *  whether a person gave a document, as the inbox and sources each answer it (`givenBy` of `OwnerGiven`); the files;
- *  `holdFor`, a hold as a member would see it in a session of their own, or `null`; who administers and who is active; the
+ *  `givers`, what the inbox and sources each offer of their locked tables, by which it is told whether a person gave a
+ *  document and what a member may see of a source; `linked`, what people offers so, by which it is told who reads a link;
+ *  the files; `holdFor`, a hold as a member would see it in a session of their own, or `null`; `asMember`, the context of
+ *  a member who is away, by which it is asked what they may see and nothing else, `null` for one who isn't admitted; who
+ *  administers and who is active; the kinds of lawful demand that the team's jurisdiction lists; the
  *  zone the team is in, `null` where none is stated, and days are then those of UTC; the clock and the randomness. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 export type HeldCopiesStart = {
@@ -157,11 +222,15 @@ export type HeldCopiesStart = {
   readonly actions: Actions;
   readonly stances: ProjectStances;
   readonly copies: LockedReader;
-  readonly givers: readonly ((document: Id<string>) => boolean)[];
+  readonly givers: readonly OwnerGiven<CallContext>[];
+  readonly linked: readonly OwnerLocked<CallContext>[];
   readonly files: HeldFiles;
   readonly holdFor: (member: Actor, hold: string) => Promise<LitigationHold | null>;
+  readonly asMember: (member: Actor) => Promise<CallContext | null>;
   readonly custody: CustodyReader;
   readonly activeMember: ActiveMemberReader;
+  readonly activeMembers: ActiveMembersReader;
+  readonly demandKinds: DemandKindReader;
   readonly zone: () => string | null;
   readonly clock: Clock;
   readonly randomness: Randomness;
@@ -312,29 +381,119 @@ export const openTakings: Op<
   "look"
 > = openTakingsImpl;
 
-// ---- the file, for the door that gives it out ----
+/** The caller sees the taking, and neither has a part in it nor may act on what its hold is on. */
+export type NotYoursToRemove = "not_yours_to_remove";
+
+/** Takes a taking and a ground, and removes for good why it was asked for, wherever that shows, leaving a tombstone. That
+ *  it was asked for, by whom and when, stays, and the taking goes on. For whoever may stop it, and for a member who may
+ *  act on what the hold is on. While the hold stands, the confidential ground waits, and the other three go on. What is
+ *  gone already is passed over. It asks for the member's password. Rung: terminal, and never undone. */
+// canon:9vk4q9 — Expunging is a named member's act on one of four grounds
+// canon:d5kpaf — An expunging leaves a tombstone, never the content
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+export const expungeFromTaking: Op<
+  { readonly taking: string; readonly ground: ExpungeGround },
+  { readonly expunged: true },
+  | ArgumentsMalformed
+  | NotASession
+  | TakingUnknown
+  | NotYoursToRemove
+  | GroundIncomplete
+  | DemandKindUnlisted
+  | HoldInPlace
+  | HoldUnknown,
+  "authored"
+> = expungeFromTakingImpl;
+
+// ---- a member's own file ----
+
+/** How a member's own file stands (rule: a member's own file). */
+export type OwnFileStands = "offered" | "waiting" | "ready" | "suspended" | "over";
+
+/** A member's own file, as they alone read it: its id, which is no taking's; the hold, `null` where they may not see that;
+ *  since when they were told that they can make one; when they made it, `null` where they haven't, or stopped it since; how
+ *  it stands, and until when by itself, `null` for one that is suspended or over; each download of theirs; and what they
+ *  may do with it now. */
+// canon:m99y27 — A source's records leave the team only in a complete copy, locked with the passphrases of the members who may see them
+export type OwnFile = {
+  readonly file: TakingId;
+  readonly hold: string | null;
+  readonly told: Instant;
+  readonly made: Instant | null;
+  readonly stands: OwnFileStands;
+  readonly until: Instant | null;
+  readonly downloads: readonly Download[];
+  readonly may: { readonly make: boolean; readonly stop: boolean; readonly download: boolean };
+};
+
+/** The caller has no such file: nor do they where another member has. */
+export type OwnFileUnknown = "own_file_unknown";
+/** It can't go on: its time ran out, or the team's file was stopped, or lacks somebody it needs. */
+export type OwnFileOver = "own_file_over";
+/** They made it already. */
+export type OwnFileMade = "own_file_made";
+/** It isn't made yet, or the 24 hours since aren't over. */
+export type OwnFileNotReady = "own_file_not_ready";
+
+/** Takes nothing, and answers the caller's own files, the one they were told of last first; to whoever was told of none, an
+ *  empty list, which says nothing of whether anything stayed out of a file. */
+export const myLawyersFiles: Op<
+  Record<never, never>,
+  { readonly files: readonly OwnFile[] },
+  ArgumentsMalformed | NotASession,
+  "look"
+> = myLawyersFilesImpl;
+
+/** Takes the id of a file that the caller was offered, and the lock that their browser made of a passphrase, for that id
+ *  and the handle `lawyer`, as of a taking (`agreeToLockedCopies`); and has it made: they can download it from 24 hours
+ *  later on. It asks for their password. Rung: terminal. */
+// canon:m99y27 — A source's records leave the team only in a complete copy, locked with the passphrases of the members who may see them
+export const makeMyLawyersFile: Op<
+  { readonly file: string; readonly lock: string },
+  { readonly file: OwnFile },
+  ArgumentsMalformed | NotASession | OwnFileUnknown | OwnFileOver | OwnFileMade | PartLockMalformed,
+  "authored"
+> = makeMyLawyersFileImpl;
+
+/** Takes the id of a file that the caller made, and stops it: nothing of it can be downloaded from then on, and a download
+ *  under way breaks off. What was downloaded before isn't called back. Rung: reversible, since another can be made while
+ *  the taking is `open`. */
+export const stopMyLawyersFile: Op<
+  { readonly file: string },
+  { readonly file: OwnFile },
+  ArgumentsMalformed | NotASession | OwnFileUnknown | OwnFileOver,
+  "authored"
+> = stopMyLawyersFileImpl;
+
+// ---- the files, for the door that gives them out ----
 
 /** A day, `YYYY-MM-DD`, in the zone told beside it. */
 export type HeldDay = string;
-/** What a part is, for its first sealed page: the zone its days are in; how many parts the taking has; `making`, which is
+/** What a part is, for its first sealed page: the zone its days are in; how many parts the file has; `making`, which is
  *  one text in all parts that were made of the same copies, in the same order, and another where anything was destroyed,
- *  or told, between two downloads, so that things moved from one part to another; what the dispute is about, `null` where
- *  that was never written down, as for a hold from before it was asked for, or was removed, or whoever asked can't read
- *  it; why the hold was placed, `null` where that was removed or can't be read; the day the hold was placed; the day from
- *  which on copies were taken, which in a copy put back is later; and who asked and who agreed, until when they were
- *  taken. */
+ *  or told, between two downloads, so that things moved from one part to another; and what the dispute is about, `null`
+ *  where that was never written down, as for a hold from before it was asked for, or was removed, or whoever downloads
+ *  can't read it.
+ *
+ *  Of the file that two members make: why the hold was placed, `null` where that was removed or can't be read; the day the
+ *  hold was placed; the day from which on copies were taken, which in a copy put back is later; and who asked and who
+ *  agreed, until when they were taken. Of a member's own: who made it, and when. */
 export type HeldAbout = {
   readonly zone: string;
   readonly parts: number;
   readonly making: string;
-  readonly of: "hold";
   readonly dispute: string | null;
-  readonly reason: string | null;
-  readonly placed: HeldDay;
-  readonly from: HeldDay;
-  readonly asked: { readonly by: string; readonly on: HeldDay };
-  readonly agreed: { readonly by: string; readonly on: HeldDay };
-};
+} & (
+  | {
+      readonly of: "hold";
+      readonly reason: string | null;
+      readonly placed: HeldDay;
+      readonly from: HeldDay;
+      readonly asked: { readonly by: string; readonly on: HeldDay };
+      readonly agreed: { readonly by: string; readonly on: HeldDay };
+    }
+  | { readonly of: "member"; readonly made: { readonly by: string; readonly on: HeldDay } }
+);
 /** One locked copy: the day it was made; the table it was in, as `<owner>/<table>`; the row as it was; and the files
  *  that went with it, each by its digest and a name to save it by. Under the name `files`, with an empty row, stand files
  *  that no row names which goes in, and a file whose row stands in the part before: so each file of a part is named by a
@@ -356,7 +515,8 @@ export type HeldFileBytes = {
 /** The last entry: of the files that copies of this part name, those too large to be in any and those in another part; one
  *  named and neither given nor told of is no longer held. And the counts, for the whole taking: `stayedOut`, the things
  *  that stayed out; `giverUnknown`, the documents of which it isn't shown that no person gave them, whose rows are in but
- *  for what tells how they came; `unread`, whether a row stayed out that couldn't be read. */
+ *  for what tells how they came; `unread`, whether a row stayed out that couldn't be read. A member's own file has `null`
+ *  in their place. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 export type HeldLeft = {
   readonly is: "left";
@@ -364,11 +524,11 @@ export type HeldLeft = {
     | { readonly digest: string; readonly why: "too_large"; readonly size: number }
     | { readonly digest: string; readonly why: "other_part"; readonly part: number }
   )[];
-  readonly counts: { readonly stayedOut: number; readonly giverUnknown: number; readonly unread: boolean };
+  readonly counts: { readonly stayedOut: number; readonly giverUnknown: number; readonly unread: boolean } | null;
 };
 export type HeldEntry = HeldCopy | HeldFileBytes | HeldLeft;
 
-/** A part of a file, for the door to seal and give out: the taking and the part, from 1; `download`, by which the door
+/** A part of a file, for the door to seal and give out: the taking, or a member's own file, and the part, from 1; `download`, by which the door
  *  says that it gave it whole (`gaveWhole`); the lock to seal each page under (`PartLocks.seal` of `found/part-locks`);
  *  what it is; and what it holds, once. What it is and what it holds go into sealed pages alone: the door shows, sends and
  *  logs none of it otherwise, nor the lock. */
@@ -392,7 +552,10 @@ export type FilePartUnknown = "file_part_unknown";
  *  refuses. Only whoever asked is given it, in their own session, while the taking is `open`; that they were is recorded,
  *  and told, before this returns. A part has up to 200 MB of files and rows, and a file larger than that is in none.
  *
- *  Rejects where a file's size can't be told now, and nothing is recorded then. Reading the entries throws where a file
+ *  With the first of a taking, the members who may see something of a source that stays out are told (rule: a member's own
+ *  file); the answer is the same whether or not there is one.
+ *
+ *  Rejects where a file's size, or what the members may see, can't be told now, and nothing is recorded then. Reading the entries throws where a file
  *  can't be read; once the taking was stopped or suspended, another asked for since, or the hold released; and where
  *  something that goes in was destroyed since this returned. What was given by then is a file that isn't whole, and a
  *  part asked for anew has nothing of what was destroyed. */
@@ -409,6 +572,24 @@ export const lawyersFile: (
   >
 > = lawyersFileImpl;
 
+/** Takes the handle, the call's context, and a member's own file and the number of a part from outside, and returns that
+ *  part, or refuses. Only the member whose it is is given it, in their own session, while it is `ready`; that they were is
+ *  recorded, and told to them alone, before this returns. What goes in is asked as it is then, and again before the last
+ *  entry: reading the entries throws as those of `lawyersFile` do, and where the member stopped it or may see something
+ *  less or more by then. */
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+// canon:m99y27 — A source's records leave the team only in a complete copy, locked with the passphrases of the members who may see them
+export const myLawyersFile: (
+  held: HeldCopies,
+  ctx: CallContext,
+  asked: { readonly file: unknown; readonly part: unknown },
+) => Promise<
+  Outcome<
+    LawyersPart,
+    ArgumentsMalformed | NotASession | OwnFileUnknown | OwnFileNotReady | OwnFileOver | FilePartUnknown
+  >
+> = myLawyersFileImpl;
+
 /** There is no such download. */
 export type DownloadUnknown = "download_unknown";
 /** A fingerprint is 64 characters, in lower-case hexadecimal. */
@@ -416,9 +597,9 @@ export type FingerprintMalformed = "fingerprint_malformed";
 /** One is kept of that download already, and stays. */
 export type FingerprintKept = "fingerprint_kept";
 
-/** Takes the handle, a download that `lawyersFile` began, and the SHA-256 digest of every byte that `writeLawyersFile` of
- *  `found/lawyer-file` yielded for it; and keeps that as the download's fingerprint, once. Where the taking was stopped, or
- *  another asked for, since the last entry was given, it keeps none and refuses. The door holds the last bytes back until
+/** Takes the handle, a download that `lawyersFile` or `myLawyersFile` began, and the SHA-256 digest of every byte that `writeLawyersFile` of
+ *  `found/lawyer-file` yielded for it; and keeps that as the download's fingerprint, once. Where it was stopped, or
+ *  another asked for of the same hold, since the last entry was given, it keeps none and refuses. The door holds the last bytes back until
  *  this has answered, and breaks the file off where it refuses: so nobody has a whole file without a fingerprint, or one
  *  whose end came after a stop. It asks for no member: whoever calls it gave the file out. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
@@ -435,13 +616,24 @@ export type CopiesWantedCode = "copies_wanted";
  *  was. */
 export type CopiesToldCode = "copies_asked" | "copies_agreed" | "copies_downloaded" | "copies_stopped";
 
+/** What a Status says to one member alone of a file of their own: that a file was made for a lawyer from which something
+ *  that they may see stayed out, so that they can hand it over themselves; that they made one, downloaded it, or stopped
+ *  it. */
+export type OwnFileToldCode = "own_file_offered" | "own_file_made" | "own_file_downloaded" | "own_file_stopped";
+
 /** The kinds of item this package puts before members, for the composition root to bind to the catalog.
  *
  *  A To-do to the administrators, but not to whoever asked, while a taking is `asked`. And a Status for each asking,
  *  agreement, download and stop, to whoever placed the hold, every administrator and whoever asked, the one whose act it
  *  was too, so that an act made in somebody's name is seen by them. Each has the taking as its subject, leads to stopping
  *  it while it can be stopped, and stands under the hold's project only where the reader may see the hold and name the
- *  project: to any other it says only that it is for a legal dispute. */
+ *  project: to any other it says only that it is for a legal dispute.
+ *
+ *  And a Status to a member of their own file, and of each step of it, for nobody else (rule: a member's own file). */
 // canon:y830vm — An administrator's powers beyond membership, and nothing else
 // canon:7vkb7r — Litigation hold
-export const HELD_COPIES_ITEMS: readonly [ItemKind<CopiesWantedCode>, ItemKind<CopiesToldCode>] = HELD_COPIES_ITEMSImpl;
+export const HELD_COPIES_ITEMS: readonly [
+  ItemKind<CopiesWantedCode>,
+  ItemKind<CopiesToldCode>,
+  ItemKind<OwnFileToldCode>,
+] = HELD_COPIES_ITEMSImpl;

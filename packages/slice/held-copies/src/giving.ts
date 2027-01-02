@@ -1,18 +1,20 @@
-// Giving a part of the file to whoever asked for it: what each part holds, worked out anew for each; that it was given,
+// Giving a part of a file to whom it is for, the team's or a member's own: what each part holds, worked out anew for each; that it was given,
 // recorded before the first byte; and its entries, made as they are read. Nothing of what is in it is written or logged.
 import { partLocks } from "@civicsmith/found-part-locks";
 import { type Instant, parseSha256, type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
 import { call } from "@civicsmith/kernel-ops";
-import { sql } from "@civicsmith/kernel-store";
+import { type Actor, sql, type Transaction } from "@civicsmith/kernel-store";
 import { holdDispute } from "@civicsmith/slice-litigation-holds";
 import type * as C from "../contract.ts";
 import { dayOf, zoneOf } from "./acts.ts";
 import { PARSE } from "./declare.ts";
-import { type Copied, countsOf, FILES_ALONE, goesIn, newTally, type Tally } from "./goes-in.ts";
-import { factsIn, factsOf, holdSeen, takingFor } from "./sight.ts";
-import { add, deed, State, sessionRefused } from "./state.ts";
-import { type Held, standsNow, takingsHeld } from "./states.ts";
-import { DEED, FINGERPRINT } from "./tables.ts";
+import { goesToMember, Sight } from "./for-member.ts";
+import { type Copied, countsOf, FILES_ALONE, goesIn, newTally } from "./goes-in.ts";
+import { ownDeed, ownFor, ownOf, ownStands, tellThem, whoIsTold } from "./own.ts";
+import { factsAnew, factsIn, factsOf, holdSeen, takingFor } from "./sight.ts";
+import { add, deed, runIn, State, sessionRefused } from "./state.ts";
+import { areBothThere, type Facts, type Held, standsNow, takingsHeld } from "./states.ts";
+import { DEED, FINGERPRINT, OWN, OWN_DEED } from "./tables.ts";
 import { accept, refuse } from "./values.ts";
 
 /** As much as a part holds, in bytes. A file larger than that is in none. */
@@ -50,23 +52,17 @@ type Placed =
 /** Where a file is, by its digest: its part, or that it is too large. One in neither is no longer held. */
 type Where = Map<Sha256Hex, { readonly part: number } | { readonly size: number }>;
 
-/** Everything of a taking in order, with the part each is in: one is full before the next begins. Each file comes once,
+/** Everything of a file in order, with the part each is in: one is full before the next begins. Each file comes once,
  *  right after the first copy that names it. Where that copy still went into the part before, one that names the file alone
  *  comes ahead of it: a lawyer finds a file only by a copy of its own part. */
-async function* placed(
-  state: State,
-  { from, until }: { readonly from: Instant; readonly until: Instant },
-  sizes: Sizes,
-  tally: Tally,
-  where: Where,
-): AsyncGenerator<Placed> {
+async function* placed(copies: Iterable<Copied>, sizes: Sizes, where: Where): AsyncGenerator<Placed> {
   let [part, filled] = [1, 0];
   const placeOf = (weight: number): number => {
     if (filled > 0 && filled + weight > PART_MOST) [part, filled] = [part + 1, 0];
     filled += weight;
     return part;
   };
-  for (const copy of goesIn(state, from, until, tally)) {
+  for (const copy of copies) {
     const its = placeOf(weighed(copy));
     yield { is: "copy", part: its, copy };
     const digests = copy.files.map(({ digest }) => digest);
@@ -88,8 +84,8 @@ async function* placed(
 }
 
 /** Gathers the text that the parts of one making have alike: what goes in, in its order, and the part of each. */
-function making(taking: string) {
-  let sum = sha256(taking);
+function making(file: string) {
+  let sum = sha256(file);
   return {
     add: (one: Placed): void => {
       sum = sha256(`${sum} ${one.part} ${one.is === "copy" ? one.copy.key : one.digest}`);
@@ -98,10 +94,11 @@ function making(taking: string) {
   };
 }
 /** How many parts there are, and that text. */
-async function planned(state: State, held: Held, window: Parameters<typeof placed>[1], sizes: Sizes) {
+type Plan = { readonly parts: number; readonly making: string };
+async function planned(file: string, copies: Iterable<Copied>, sizes: Sizes): Promise<Plan> {
   let parts = 1;
-  const made = making(held.taking);
-  for await (const one of placed(state, window, sizes, newTally(), new Map())) {
+  const made = making(file);
+  for await (const one of placed(copies, sizes, new Map())) {
     made.add(one);
     parts = one.part;
   }
@@ -120,33 +117,31 @@ async function* bytesOf(state: State, digest: Sha256Hex, size: number, check: ()
   }
 }
 
-/** The entries of one part. Before each the taking is looked at again: once it was stopped, the hold released, another
- *  asked for while it was suspended, or one of the two is gone, it breaks off. Without the last entry a file opens to
- *  nothing, so before that all is asked anew: the hold by the sight of whoever asked as it is by then, and whether this was
- *  the making that the first page names. */
+/** One part of a file to be given: the file's id; which part, by what plan; what the file holds, walked anew; what throws
+ *  once it may go on no more, asked before each entry and each piece; the same asked anew, before the last; and the counts
+ *  that this tells, once all was walked. */
+type Giving = {
+  readonly file: string;
+  readonly part: number;
+  readonly plan: Plan;
+  readonly sizes: Sizes;
+  readonly copies: () => Iterable<Copied>;
+  readonly check: () => void;
+  readonly checkAnew: () => Promise<void>;
+  readonly counts: () => C.HeldLeft["counts"];
+};
+/** The entries of one part. Before each it is looked at whether it goes on: once the taking was stopped, the hold released,
+ *  another asked for while it was suspended, or one of the two is gone, it breaks off. Without the last entry a file opens
+ *  to nothing, so before that all is asked anew: who sees what by then, and whether this was the making that the first page
+ *  names. */
 async function* entriesOf(
   state: State,
-  {
-    held,
-    part,
-    plan,
-    sizes,
-    window,
-    check,
-  }: {
-    held: Held;
-    part: number;
-    plan: Awaited<ReturnType<typeof planned>>;
-    sizes: Sizes;
-    window: Parameters<typeof placed>[1];
-    check: () => void;
-  },
+  { file, part, plan, sizes, copies, check, checkAnew, counts }: Giving,
 ): AsyncGenerator<C.HeldEntry> {
-  const tally = newTally();
   const where: Where = new Map();
   const named = new Set<Sha256Hex>();
-  const made = making(held.taking);
-  for await (const one of placed(state, window, sizes, tally, where)) {
+  const made = making(file);
+  for await (const one of placed(copies(), sizes, where)) {
     made.add(one);
     if (one.part !== part) continue;
     check();
@@ -158,9 +153,8 @@ async function* entriesOf(
     for (const { digest } of files) named.add(digest);
     yield { is: "copy", day: dayOf(state, at), table, row, files };
   }
-  const { askerSeesIt, isReleased } = await factsOf(state, held);
+  await checkAnew();
   check();
-  if (!askerSeesIt || isReleased) throw new Error(ENDED);
   if (made.text() !== plan.making) throw new Error("held-copies: a copy went while the file was given");
   yield {
     is: "left",
@@ -170,7 +164,7 @@ async function* entriesOf(
       if ("size" in at) return [{ digest, why: "too_large", size: at.size }];
       return at.part === part ? [] : [{ digest, why: "other_part", part: at.part }];
     }),
-    counts: countsOf(tally),
+    counts: counts(),
   };
 }
 
@@ -210,11 +204,14 @@ export const lawyersFile: typeof C.lawyersFile = async (handle, ctx, asked) => {
   const dispute = await call(state.given.ops, ctx, holdDispute, { hold: held.hold });
   const window = { from: agreed.from, until: agreed.at };
   const sizes = sizesOf(state);
-  const plan = await planned(state, held, window, sizes);
+  const plan = await planned(held.taking, goesIn(state, window.from, window.until, newTally()), sizes);
   if (args.value.part > plan.parts) return refuse("file_part_unknown");
+  // Who may see something of what stays out is told that a file was made, once: with the first download of it.
+  const told = held.downloads.length === 0 ? await whoIsTold(state, window) : [];
   const given = state.transact(ctx, (tx) => {
     const one = open();
     if (!one.ok) return one;
+    tellThem(state, tx, one.value.held, told);
     const download = deed(state, tx, ctx, one.value.held, "downloaded", { part: args.value.part });
     return accept({ ...one.value, download });
   });
@@ -231,10 +228,10 @@ export const lawyersFile: typeof C.lawyersFile = async (handle, ctx, asked) => {
       now.isNewest &&
       facts?.askerSeesIt === true &&
       !facts.isReleased &&
-      state.given.activeMember(now.asked.by) &&
-      state.given.custody().administrators.includes(agreed.by);
+      areBothThere(state, now);
     if (!isOn) throw new Error(ENDED);
   };
+  const tally = newTally();
   return accept({
     taking: held.taking,
     part: args.value.part,
@@ -248,10 +245,114 @@ export const lawyersFile: typeof C.lawyersFile = async (handle, ctx, asked) => {
       asked: { by: held.asked.by, on: day(held.asked.at) },
       agreed: { by: agreed.by, on: day(agreed.at) },
     },
-    entries: entriesOf(state, { held, part: args.value.part, plan, sizes, window, check }),
+    entries: entriesOf(state, {
+      ...{ file: held.taking, part: args.value.part, plan, sizes, check },
+      copies: () => goesIn(state, window.from, window.until, tally),
+      checkAnew: async () => {
+        const { askerSeesIt, isReleased } = await factsOf(state, held);
+        if (!askerSeesIt || isReleased) throw new Error(ENDED);
+      },
+      counts: () => countsOf(tally),
+    }),
   });
 };
 
+// canon:m99y27 — A source's records leave the team only in a complete copy, locked with the passphrases of the members who may see them
+export const myLawyersFile: typeof C.myLawyersFile = async (handle, ctx, asked) => {
+  const state = State.of(handle);
+  const args = PARSE.ownPart(asked);
+  if (!args.ok) return args;
+  const { file, part } = args.value;
+  const open = (facts: Facts) => {
+    const none = sessionRefused(ctx);
+    if (none !== null) return refuse(none);
+    const own = ownFor(state, ctx, file);
+    if (own === null) return refuse("own_file_unknown");
+    const { stands } = ownStands(state, own, facts);
+    if (stands === "offered" || stands === "waiting") return refuse("own_file_not_ready");
+    const { made, held } = own;
+    const lock = partLocks(state.given.randomness).lockOf(own.lock);
+    if (stands !== "ready" || made === null || held.agreed === null || lock === null) return refuse("own_file_over");
+    return accept({ own, made, held, lock, window: { from: held.agreed.from, until: held.agreed.at } });
+  };
+  const none = sessionRefused(ctx);
+  if (none !== null) return refuse(none);
+  const mine = ownFor(state, ctx, file);
+  if (mine === null) return refuse("own_file_unknown");
+  const facts = await factsAnew(state, mine.held);
+  const first = open(facts);
+  if (!first.ok) return first;
+  const { own, made, held, window } = first.value;
+  /** What they may see, as it is now, by the same context by which they were told. */
+  const copiesNow = async () => {
+    const away = await state.given.asMember(ctx.caller);
+    if (away === null) throw new Error(ENDED);
+    const sight = new Sight(state, away);
+    return () => goesToMember(state, sight, window.from, window.until);
+  };
+  const copies = await copiesNow();
+  const sizes = sizesOf(state);
+  const plan = await planned(own.file, copies(), sizes);
+  if (part > plan.parts) return refuse("file_part_unknown");
+  const hold = holdSeen(state, ctx, held.hold);
+  const dispute = hold === null ? null : await call(state.given.ops, ctx, holdDispute, { hold: held.hold });
+  const given = state.transact(ctx, (tx) => {
+    const one = open(facts);
+    if (!one.ok) return one;
+    return accept({ ...one.value, download: ownDeed(state, tx, one.value.own, "downloaded", part) });
+  });
+  if (!given.ok) return given;
+  const { lock, download } = given.value;
+  const check = () => {
+    const now = ownFor(state, ctx, own.file);
+    const isOn =
+      now?.made?.act === made.act &&
+      now.held.stopped === null &&
+      state.given.activeMember(own.member) &&
+      areBothThere(state, now.held);
+    if (!isOn) throw new Error(ENDED);
+  };
+  return accept({
+    taking: own.file,
+    part,
+    download,
+    lock,
+    about: {
+      ...{ zone: zoneOf(state), parts: plan.parts, making: plan.making, of: "member" },
+      dispute: dispute?.ok ? (dispute.value.dispute?.words ?? null) : null,
+      made: { by: own.member, on: dayOf(state, made.at) },
+    },
+    entries: entriesOf(state, {
+      ...{ file: own.file, part, plan, sizes, copies, check },
+      // What they may see is asked anew: a file is ended only as the same is theirs still.
+      checkAnew: async () => {
+        const { askerSeesIt, isReleased } = await factsAnew(state, held);
+        if (!askerSeesIt || isReleased) throw new Error(ENDED);
+        const still = await planned(own.file, (await copiesNow())(), sizes);
+        if (still.making !== plan.making) throw new Error("held-copies: what the member may see changed");
+      },
+      counts: () => null,
+    }),
+  });
+};
+
+/** The same of a member's own file, whose fingerprint stands with the download, as it is read by them alone. */
+function gaveOwn(state: State, tx: Transaction, download: string, digest: Sha256Hex): ReturnType<typeof C.gaveWhole> {
+  const [row] = state.rows(
+    sql`SELECT d.digest, o.file, o.member FROM ${OWN_DEED} d JOIN ${OWN} o ON o.file = d.file WHERE d.act = ${download} AND d.did = 'downloaded'`,
+  );
+  if (row === undefined) return refuse("download_unknown");
+  if (row.digest !== null) return refuse("fingerprint_kept");
+  const [own] = ownOf(state, String(row.member) as Actor, String(row.file));
+  // One made since a stop is another, and so this is ended too.
+  const last = own?.deeds.findLast(({ did }) => did !== "downloaded");
+  const began = own?.deeds.findIndex(({ act }) => act === download) ?? -1;
+  const isOn =
+    own !== undefined && own.held.stopped === null && last?.did === "made" && own.deeds.indexOf(last) < began;
+  if (!isOn) return refuse("taking_over");
+  runIn(tx, sql`UPDATE ${OWN_DEED} SET digest = ${digest} WHERE act = ${download}`);
+  return accept(true as const);
+}
 export const gaveWhole: typeof C.gaveWhole = (handle, { download, fingerprint }) => {
   const state = State.of(handle);
   const read = parseSha256(fingerprint);
@@ -260,7 +361,7 @@ export const gaveWhole: typeof C.gaveWhole = (handle, { download, fingerprint })
     const [row] = state.rows(
       sql`SELECT d.taking, d.hold, f.digest FROM ${DEED} d LEFT JOIN ${FINGERPRINT} f ON f.download = d.act WHERE d.act = ${download} AND d.did = 'downloaded'`,
     );
-    if (row === undefined) return refuse("download_unknown");
+    if (row === undefined) return gaveOwn(state, tx, download, read.value);
     if (row.digest !== null) return refuse("fingerprint_kept");
     // Stopped while the last page was sealed: the end of the file isn't given out any more.
     const [held] = takingsHeld(state, { taking: String(row.taking) });
