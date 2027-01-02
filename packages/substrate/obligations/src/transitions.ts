@@ -331,13 +331,15 @@ function entriesOf(
       evidenceHeld.flatMap((one) => {
         if (!sees(named(one), set)) return [];
         const withdrawn = withdrawnFor(one, set);
-        if (withdrawn.length > 0) return [{ ...one, meets: null, withdrawn }];
+        // It takes from the reading that the duty was met, and never makes the calculation stale to it: who is told of no cause
+        // of that reads it as current.
+        const lost = withdrawn.length > 0 ? { meets: null, withdrawn } : {};
         const all = staling.get(named(one));
-        if (all === undefined) return [one];
+        if (all === undefined) return [{ ...one, ...lost }];
         const its = all.filter((by) => by.by === null || keyOf(one, by).some((key) => set.includes(key)));
         const said = all.find(isDoubt)?.meets;
         const meets = its.some(isDoubt) ? null : said === undefined ? one.meets : said;
-        return [{ ...one, current: its.every(isDoubt), meets }];
+        return [{ ...one, current: its.every(isDoubt), meets, ...lost }];
       }),
     /** Whether a reading sees the calculation that a change rests on, stale to it or not. */
     isSeen: (one: Rests["evidence"], set: readonly string[]): boolean => one === null || sees(named(one), set),

@@ -953,8 +953,13 @@ export function occurrenceEvidence(state: AnalysisState): OccurrenceEvidence {
       if (row === null || ask.occurrence === null) continue;
       const isWithheld = whole === null;
       const judged = meetsRule(row, ask.rule);
-      // By a figure that its source doesn't have, nobody is told to have met the duty, nor to be overdue beside it.
-      const meets = judged !== null && countsUnfound(state, ctx, text(row.id)) ? null : judged;
+      // By a figure that its source doesn't have, or a limit that the rule's own words don't, nobody is told to have met the
+      // duty, nor to be overdue beside it.
+      // canon:s9p9w3 — Words or a day that a member enters from a passage are held against its text, and told as the document's own only where they were found there
+      const isUnfound = () =>
+        targetInText(state, ctx, json<Threshold | null>(row.threshold)).targetInText === false ||
+        countsUnfound(state, ctx, text(row.id));
+      const meets = judged !== null && isUnfound() ? null : judged;
       // One by which the rule wasn't met leaves the duty as without it, and a doubt about the rule takes nothing from that.
       const stale = staleBy(state, ctx, text(row.id), isWithheld);
       // That its figures read otherwise since an event was withdrawn is such a doubt: nobody is late for that.
