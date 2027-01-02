@@ -300,6 +300,18 @@ export function seesRecommendation(eyes: Eyes, held: Row): boolean {
   );
 }
 
+/** Whether a member set a recommendation aside, by an act through nothing that the call may not see and in no hidden
+ *  project but one that it sees, whether or not the call is told of the recommendation. */
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+export const isSetAside = (eyes: Eyes, held: Row): boolean =>
+  (!bit(held.hides) || seesRunOf(eyes, String(held.proposal))) &&
+  actsOn(eyes.state, String(held.candidate)).some(
+    (act) =>
+      act.did === "recommendation_set_aside" &&
+      act.recommendation === String(held.proposal) &&
+      isThroughSeen(eyes, act),
+  );
+
 /** What was done on a candidate, the newest first. An act through a question the call may not see, or on a
  *  recommendation it may not, is left out, so that everything worked out from these is as if it had not been done. That
  *  one of a run over a hidden project was set aside is told in that project alone, also once a respect taken from it

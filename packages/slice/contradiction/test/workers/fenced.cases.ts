@@ -51,6 +51,9 @@ export const Cases = casesObject({
       await setAside(scope, "Zanzibar did not.", "ann");
       const his = ["recommendation_set_aside", "raised"];
       assert.deepEqual([await did("ann"), await did("bo")], [["recommendation_set_aside", ...his], his]);
+      // What a member set aside isn't recommended again by a run that isn't told of it.
+      w.here.blind.add("ai-1");
+      assert.equal(await w.recommend(candidate, "scope", "It counts one pier.", "run"), scope);
       // It stands in the way of nothing that he says himself.
       const own = await w.recommend(candidate, "scope", "It is of one pier.", "bo");
       assert.notEqual(own, scope);

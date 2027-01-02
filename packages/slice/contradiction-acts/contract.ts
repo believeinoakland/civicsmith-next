@@ -644,8 +644,8 @@ export const mayHandOver: (
 ) => Promise<boolean> = mayHandOverImpl;
 /** Takes a recommendation, and holds it on its candidate until a member decides, marked as the machine's. The same
  *  respects recommended again for one candidate are held once, of those that the call is told of; where a member
- *  recommended them, or has decided on them, and the call is told of it, the assistant is answered `null`, since nothing
- *  is held of it. The assistant's is held only where its AI has
+ *  recommended them, or has decided on them, and the call is told of it, or set them aside, told or not, the assistant is
+ *  answered `null`, since nothing is held of it. The assistant's is held only where its AI has
  *  passed the test for it. */
 // canon:74bbh4 — The machine recommends only which coordinates may differ
 // canon:fz5105 — Nothing the assistant sends becomes record state until a member acts

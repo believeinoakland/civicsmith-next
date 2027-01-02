@@ -1119,8 +1119,8 @@ export const takenUpAs: (
 
 /** Takes the hold, the open transaction, the call's context, a new proposal's id, the request it answers, or `null`, a
  *  candidate, and for each respect one sentence of reason, or nothing from a machine; and holds them until a member
- *  decides, marked as the machine's or the member's who sent them; or refuses. The same respects again are held once, the
- *  first proposal answered. It is no act on the candidate, opens it to none and is in no feed. */
+ *  decides, marked as the machine's or the member's who sent them; or refuses. Of the same respects that first is
+ *  answered which it is told of or, to a machine, was set aside. It is no act, opens it to none and is in no feed. */
 // canon:74bbh4 — The machine recommends only which coordinates may differ
 export const holdRecommendation: (
   acting: CandidatesHold,

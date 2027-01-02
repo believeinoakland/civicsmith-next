@@ -20,6 +20,7 @@ import {
   candidateHeld,
   candidateSeen,
   isMembersOnly,
+  isSetAside,
   seesRecommendation,
   standingOf,
   takes,
@@ -153,11 +154,13 @@ export function holdRecommendation(
   const run = runOf(state, ctx);
   const beside = ctx.class === "interface" ? [] : [...eyes.settledIn(one.a), ...eyes.settledIn(one.b)];
   // One that only a hidden project sees gives no answer to a call outside it, whose own is held beside it.
-  const held = state
+  const before = state
     .rows(sql`SELECT * FROM ${RECOMMENDATION} WHERE candidate = ${one.id} AND respects = ${respects} ORDER BY n`)
-    .find(
-      (row) => !isWordless(state, row) && seesRecommendation(eyes, row) && (run?.hides === true || !bit(row.hides)),
-    );
+    .filter((row) => !isWordless(state, row) && (run?.hides === true || !bit(row.hides)));
+  // What a member set aside isn't held again for a machine that isn't told of it.
+  const held =
+    before.find((row) => seesRecommendation(eyes, row)) ??
+    (ctx.class === "interface" ? undefined : before.find((row) => isSetAside(eyes, row)));
   if (held !== undefined) return accept({ proposal: String(held.proposal) as WorkProposalId });
   runIn(
     tx,
