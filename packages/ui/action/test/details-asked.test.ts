@@ -49,10 +49,10 @@ const LIST = {
   columns: [{ heading: "Race", first: ["Mayor", "Council"] }],
 };
 // canon:wg6dga — Outside the team, a person's race, ethnicity, sex, age or the like in a comparison is given only anonymized, as aggregated figures, or both, but for a person whom a case names with a reason
-test("that an exhibit lists nobody is said with why, and only where it may be", () => {
-  const open = asks([], { lists: [{ ...LIST, maySayNobody: true }] });
+test("that an exhibit is no list of people is said with why, in the words that the program offers of it, and only where it may be", () => {
+  const open = asks([], { lists: [{ ...LIST, maySay: "nobody" }] });
   const page = shown(LETTER, open, DOCUMENT);
-  assert.ok(page.says("screen.send.list-nobody") && page.text.includes("Council"));
+  assert.ok(page.says("filings.nobody") && page.says("screen.send.lists-look") && page.text.includes("Council"));
   const { fields, sends } = at(open);
   const [why = "", ...more] = fields.filter((name) => name.startsWith("nobody-why-"));
   const nobody = fields.find((name) => name.startsWith("nobody-") && name !== why) ?? "";
@@ -62,28 +62,43 @@ test("that an exhibit lists nobody is said with why, and only where it may be", 
   assert.deepEqual(sends({}, { ticked: { [nobody]: ["nobody"] } }), needed);
   assert.deepEqual(sends({ [why]: "Each row is a contest." }, { ticked: { [nobody]: ["nobody"] } }), {
     ...{ ...SENT, details: [] },
-    listsNobody: [{ document: "INFO-1", why: { words: "Each row is a contest.", drafted: null } }],
+    listsNobody: [{ document: "INFO-1", says: "nobody", why: { words: "Each row is a contest.", drafted: null } }],
   });
+
+  // Nothing said of it as the one stands at the other, once the table reads otherwise.
+  const figures = at(asks([], { lists: [{ ...LIST, maySay: "figures" }] }));
+  assert.ok(!figures.fields.includes(nobody) && !figures.fields.includes(why));
+  const [whyFigures = ""] = figures.fields.filter((name) => name.startsWith("nobody-why-"));
+  const isFigures = figures.fields.find((name) => name.startsWith("nobody-") && name !== whyFigures) ?? "";
+  assert.deepEqual(
+    figures.sends({ [whyFigures]: "Each row is a precinct." }, { ticked: { [isFigures]: ["figures"] } }),
+    {
+      ...{ ...SENT, details: [] },
+      listsNobody: [{ document: "INFO-1", says: "figures", why: { words: "Each row is a precinct.", drafted: null } }],
+    },
+  );
 
   const shut = shown(
     LETTER,
     asks([], {
       refusedFor: [{ code: "exhibit_lists_people", sentences: [], blanks: [], documents: [LIST.document] }],
-      lists: [{ ...LIST, maySayNobody: false }],
+      lists: [{ ...LIST, maySay: null }],
     }),
     DOCUMENT,
   );
   assert.ok(shut.says("refusal.exhibit_lists_people.says") && shut.text.includes("contests.csv"));
-  assert.ok(!shut.says("screen.send.list-nobody") && !shut.acts.includes("approve_text"));
+  assert.ok(!shut.says("filings.nobody") && !shut.says("filings.figures") && !shut.acts.includes("approve_text"));
 });
 
 test("what an approver said of such an exhibit stands beside their approval", () => {
-  const listsNobody = [{ document: LIST.document, why: WHY }];
+  const listsNobody = [{ document: LIST.document, says: "figures" as const, why: WHY }];
   const approved = {
     ...LETTER,
     approvedBy: [as<typeof APPROVAL.by>("ana")],
     approvals: [{ ...APPROVAL, listsNobody }],
   };
   const page = shown(approved, undefined, DOCUMENT);
-  assert.ok(page.says("screen.send.listed-nobody") && page.text.includes("contests.csv"));
+  assert.ok(
+    page.says("screen.send.listed-nobody") && page.says("filings.figures") && page.text.includes("contests.csv"),
+  );
 });

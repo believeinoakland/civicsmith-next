@@ -37,24 +37,27 @@ export const APPROVING_SCREEN_WORDS = {
   "screen.send.list-first": { en: "The first values under it:" },
   "screen.send.list-heading": { en: "A column is headed:" },
   "screen.send.list-marked": { en: "A member said of this photo that it lists private persons." },
-  "screen.send.list-nobody": { en: "It lists nobody" },
   "screen.send.list-says": { en: "What this document is" },
   "screen.send.list-unread": { en: "What stands under it couldn't be read." },
-  "screen.send.list-why": { en: "Why you say that it lists nobody" },
+  "screen.send.list-why": { en: "Why you say so" },
   "screen.send.list-why-help": {
     en: "Such as: each row is a contest of the election, and no row is a person.",
   },
+  "screen.send.list-why-help-figures": { en: "Such as: each row is a precinct, and no row is a person." },
   "screen.send.list-why-said": { en: "Why:" },
-  "screen.send.listed-nobody": { en: "{member} said that these exhibits list nobody" },
+  "screen.send.listed-nobody": { en: "{member} said that these exhibits are no lists of people" },
   "screen.send.lists": { en: "Before you approve: exhibits that read as lists of people" },
+  "screen.send.lists-figures": {
+    en: "In these the headings about people's race, sex, age or the like seem to stand over groups, and the rest of the table seems to count. Look whether any row is one person. Numbers under ten in them aren't looked for: outside your team say “fewer than ten”.",
+  },
   "screen.send.lists-look": {
-    en: "Look whether the values stand for people's race, sex, age or the like. They can be codes, such as “1” or “W”. If they do, don't send this document: use a list that was public, or give figures.",
+    en: "Look whether the values in these stand for people's race, sex, age or the like. They can be codes, such as “1” or “W”. If they do, don't send this document: use a list that was public, or give figures.",
   },
   "screen.send.lists-needed": {
-    en: "Say of each exhibit that reads as a list of people that it lists nobody, and why, first. If it does list people, don't send it.",
+    en: "Say of each exhibit that reads as a list of people what it is instead, and why, first. If it does list people, don't send it.",
   },
   "screen.send.lists-say": {
-    en: "The heading of a column reads as if people were listed here by race, sex, age or the like. Only if the document lists nobody can it go along. What you say is kept with your name for your team, and isn't in the file you send. Each member who approves the letter is asked.",
+    en: "The heading of a column reads as if people were listed here by race, sex, age or the like. Only if the document is no list of people can it go along. What you say is kept with your name for your team, and isn't in the file you send. Each member who approves the letter is asked.",
     protected: true,
   },
 } as const satisfies Readonly<Record<string, ScreenWord>>;

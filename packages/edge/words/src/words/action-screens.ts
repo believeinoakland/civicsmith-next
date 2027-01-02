@@ -602,6 +602,7 @@ export const ACTION_SCREEN_WORDS = {
   "screen.actions.none-such": { en: "None of the actions you can see is like that." },
   "screen.actions.open-action": { en: "Open the action" },
   "screen.actions.open-hold": { en: "Open Litigation hold" },
+  "screen.actions.open-packet": { en: "Open the packet" },
   "screen.actions.open-text": { en: "Read what you approved" },
   "screen.actions.part-withheld": { en: "Part of it is kept back from you" },
   "screen.actions.passed-many": {

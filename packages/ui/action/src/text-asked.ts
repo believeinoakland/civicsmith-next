@@ -1,5 +1,5 @@
 // What whoever approves a letter is asked besides its sentences: whether each address, phone number and e-mail address in
-// it stays, and that an exhibit which reads as a list of people lists nobody. And what they answered of both, as their
+// it stays, and that an exhibit which reads as a list of people is none. And what they answered of both, as their
 // approval has it, with what the file calls "a document" in place of its name.
 import { codeWord } from "@civicsmith/edge-words";
 import {
@@ -120,9 +120,18 @@ export function detailsGiven(
 
 // ---- exhibits that read as lists of people ----
 
-const NOBODY = "nobody";
-const nobodyField = (of: "nobody" | "nobody-why", text: Text, { document }: List): string =>
-  fieldOf(of, text, [String(document)]);
+/** One of which its approver may say that it is no list of people, in the words that the program has for it. */
+type Sayable = List & { readonly maySay: NonNullable<List["maySay"]> };
+const sayable = (lists: readonly List[]): readonly Sayable[] =>
+  lists.filter((one): one is Sayable => one.maySay !== null);
+/** Named by what may be said too, so that no word stands under another once the document reads otherwise. */
+const noneField = (of: "nobody" | "nobody-why", text: Text, { document, maySay }: Sayable): string =>
+  fieldOf(of, text, [String(document), maySay]);
+/** What is said before each of the two, and what helps with why. */
+const BEFORE_SAYING = {
+  nobody: { look: "screen.send.lists-look", help: "screen.send.list-why-help" },
+  figures: { look: "screen.send.lists-figures", help: "screen.send.list-why-help-figures" },
+} as const;
 
 /** What tells that an exhibit reads so: what a member said of a photo; and each heading, with the first few values read
  *  beneath it. */
@@ -158,43 +167,45 @@ export const listsNamed = (view: TextView, documents: readonly unknown[], lists:
           });
         }),
       );
-/** Each exhibit of which its approver may say that it lists nobody, and has to before they approve, with why. */
+/** Each exhibit of which its approver may say that it is no list of people, and has to before they approve, with why: that
+ *  it lists nobody, or that it holds figures, whichever the program offers of it, and never both. */
 // canon:jszacq — Nothing is preselected, and no reason or justification is ever prefilled
 export function listsAsked(view: TextView, text: Text, lists: readonly List[]): View | null {
-  const open = lists.filter(({ maySayNobody }) => maySayNobody);
+  const open = sayable(lists);
+  const asked = (one: Sayable): View =>
+    row({
+      key: `list-${one.document}`,
+      words: documentHere(view, String(one.document)),
+      beneath: readsSo(one),
+      says: together(
+        field({
+          name: noneField("nobody", text, one),
+          label: "screen.send.list-says",
+          takes: { any: [{ value: one.maySay, words: said(codeWord("filings", one.maySay)) }] },
+          choices: "plain",
+        }),
+        field({
+          name: noneField("nobody-why", text, one),
+          label: "screen.send.list-why",
+          help: BEFORE_SAYING[one.maySay].help,
+          takes: "lines",
+          most: 2_000,
+          ownWords: true,
+        }),
+      ),
+    });
   return open.length === 0
     ? null
     : layout(
         "stack",
         strong(said("screen.send.lists")),
         small(said("screen.send.lists-say")),
-        small(said("screen.send.lists-look")),
-        layout(
-          "sheet",
-          ...open.map((one) =>
-            row({
-              key: `list-${one.document}`,
-              words: documentHere(view, String(one.document)),
-              beneath: readsSo(one),
-              says: together(
-                field({
-                  name: nobodyField("nobody", text, one),
-                  label: "screen.send.list-says",
-                  takes: { any: [{ value: NOBODY, words: said("screen.send.list-nobody") }] },
-                  choices: "plain",
-                }),
-                field({
-                  name: nobodyField("nobody-why", text, one),
-                  label: "screen.send.list-why",
-                  help: "screen.send.list-why-help",
-                  takes: "lines",
-                  most: 2_000,
-                  ownWords: true,
-                }),
-              ),
-            }),
-          ),
-        ),
+        ...(["nobody", "figures"] as const).map((says) => {
+          const its = open.filter(({ maySay }) => maySay === says);
+          return its.length === 0
+            ? null
+            : together(small(said(BEFORE_SAYING[says].look)), layout("sheet", ...its.map(asked)));
+        }),
       );
 }
 /** What was said of each, as `approve_text` takes it, or that it is still missing. */
@@ -203,16 +214,23 @@ export function listsGiven(
   lists: readonly List[],
   { ticked, typed }: Given,
 ): Missing | Pick<Approving, "listsNobody"> {
-  const open = lists.filter(({ maySayNobody }) => maySayNobody);
-  const why = (one: List): string => typed(nobodyField("nobody-why", text, one)).trim();
-  return open.some((one) => !ticked(nobodyField("nobody", text, one)).includes(NOBODY) || why(one) === "")
+  const open = sayable(lists);
+  const why = (one: Sayable): string => typed(noneField("nobody-why", text, one)).trim();
+  return open.some((one) => !ticked(noneField("nobody", text, one)).includes(one.maySay) || why(one) === "")
     ? { missing: "screen.send.lists-needed" }
-    : { listsNobody: open.map((one) => ({ document: String(one.document), why: worded(why(one)) })) };
+    : {
+        listsNobody: open.map((one) => ({
+          document: String(one.document),
+          says: one.maySay,
+          why: worded(why(one)),
+        })),
+      };
 }
 
 // ---- as it was approved ----
 
-/** Which exhibits its approver said list nobody, and why, for whoever reads this page; nothing of it is in the file. */
+/** Which exhibits its approver said are no lists of people, in which of the two words, and why, for whoever reads this page;
+ *  nothing of it is in the file. */
 export const nobodyListed = (view: TextView, { by, listsNobody }: Approval): View | null =>
   listsNobody.length === 0
     ? null
@@ -221,10 +239,11 @@ export const nobodyListed = (view: TextView, { by, listsNobody }: Approval): Vie
         strong(said({ key: "screen.send.listed-nobody", values: { member: String(by) } })),
         layout(
           "sheet",
-          ...listsNobody.map(({ document, why }) =>
+          ...listsNobody.map(({ document, says, why }) =>
             row({
               key: `nobody-${document}`,
               words: documentHere(view, String(document)),
+              beneath: small(said(codeWord("filings", says))),
               says: small(said("screen.send.list-why-said"), space, wordsOf(why)),
             }),
           ),

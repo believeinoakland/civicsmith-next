@@ -36,6 +36,8 @@ const OURS: readonly string[] = [
   // `slice/filings`
   "approved_told_otherwise",
   "approved_unsent",
+  // `slice/counsel-packets`
+  "packet_small_count",
   // `slice/litigation-holds`
   "hold_told",
   "hold_unsaid",
@@ -129,23 +131,30 @@ function actsOf(view: DashboardView, item: Item): View {
   const reminded = remindedOf(item);
   const isHold = ON_HOLD.includes(String(item.kind));
   const action = actionOf(item);
+  // It is about the packet alone, and leads to no letter of its action.
+  const packet = String(item.kind) === "packet_small_count" ? String(item.subject.id) : null;
   const isText = ["approved_told_otherwise", "approved_unsent"].includes(String(item.kind));
   return layout(
     "stack",
     reminded === null ? null : answering(view, reminded),
-    action === null && !isHold
-      ? null
-      : layout(
+    packet !== null
+      ? layout(
           "acts",
-          isHold ? link(holdOf(item), said("screen.actions.open-hold"), { as: "button" }) : null,
-          action === null
-            ? null
-            : link(
-                screenAddress(isText ? AT.startAndSend : AT.action, { subject: String(action) }),
-                said(isText ? "screen.actions.open-text" : "screen.actions.open-action"),
-                { as: "button" },
-              ),
-        ),
+          link(screenAddress(AT.counsel, { subject: packet }), said("screen.actions.open-packet"), { as: "button" }),
+        )
+      : action === null && !isHold
+        ? null
+        : layout(
+            "acts",
+            isHold ? link(holdOf(item), said("screen.actions.open-hold"), { as: "button" }) : null,
+            action === null
+              ? null
+              : link(
+                  screenAddress(isText ? AT.startAndSend : AT.action, { subject: String(action) }),
+                  said(isText ? "screen.actions.open-text" : "screen.actions.open-action"),
+                  { as: "button" },
+                ),
+          ),
   );
 }
 
