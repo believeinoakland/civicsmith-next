@@ -105,8 +105,9 @@ export type ProposedAs =
  *  - `reads`: everything that some of the answer's words are of (`WordsOf`): of a project's own work, such as its
  *    stances, its journal, its steps or a hypothesis, the project too, whether or not a document is named; a document's
  *    own words, each stretch with the address of its place, where the op gives them, as only `readText` and
- *    `besideText` of `intake/text`, `linksOf` of `intake/review` and `readContent` of `slice/content` do; and the look
- *    it was, for the log, `null` for a plain read.
+ *    `besideText` of `intake/text`, `linksOf` of `intake/review` and `readContent` of `slice/content` do, and
+ *    `readCaseWords` of `slice/public-read` for an edition of a published case that isn't withdrawn, which is named by its
+ *    `id`; and the look it was, for the log, `null` for a plain read.
  *  - `proposes`: what was proposed; everything that what was sent names; and by which look of its owner's one of the
  *    same content that this run sent before a stop is found, `null` only where the owner, given the same again, makes
  *    no second one. An op whose owner does neither is given as no tool until it does. `same` asks `isOurs` of each
