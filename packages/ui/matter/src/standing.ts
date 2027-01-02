@@ -42,8 +42,8 @@ export const ruleOf = (things: Things, { norm, portion }: Pick<Rule, "norm" | "p
 
 // ---- the heading ----
 
-/** What stands in the place of something that a withdrawal keeps from the reader, how a rule reads, its day, whom it binds
- *  and an ending: that it is withheld; or, of an act whose event was withdrawn for them, that. Whether something else is
+/** What stands in the place of something that a withdrawal keeps from the reader, how a rule reads, its day, whom it binds,
+ *  an ending, and the event itself once another was joined into it: that it is withheld; or, of an act whose event was withdrawn for them, that. Whether something else is
  *  hidden as well is told by neither: it goes by what the call is told of the event alone. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export const untoldOf = ({ withdrawn }: Pick<Judged["act"], "withdrawn">): View =>
@@ -61,7 +61,7 @@ export const actNamed = ({ judged: { act }, things }: Known): View => {
   const event = act.event === null ? null : things.read("event", String(act.event));
   return line(
     act.event === null
-      ? gap("withheld")
+      ? untoldOf(act)
       : act.withdrawn === true
         ? eventAt(String(act.event), "screen.explore.an-event")
         : eventNamed(things, String(act.event), String(act.office)),
@@ -226,7 +226,7 @@ export function theActShown(view: MatterView, { judged: { act, norms }, things }
         [
           "screen.matter.which-event",
           event === null
-            ? gap("withheld")
+            ? untoldOf(act)
             : withdrawn === true
               ? sentences(eventAt(String(event), "screen.explore.an-event"), said("screen.matter.event-withdrawn"))
               : line(
