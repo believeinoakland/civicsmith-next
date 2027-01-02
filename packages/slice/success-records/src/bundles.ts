@@ -35,13 +35,18 @@ const TYPE = "success_record" as ObjectTypeName;
 const STATE = "recorded";
 export const SUCCESS_RECORDS_TYPES: readonly BundleType[] = Object.freeze([
   must(
-    declareBundleType(TYPE, SUCCESS_ID, [
-      {
-        version: 1,
-        headings: [],
-        machine: { states: [STATE], legacyStates: [], transitions: [], retired: [], lowest: STATE },
-      },
-    ]),
+    declareBundleType(
+      TYPE,
+      SUCCESS_ID,
+      [
+        {
+          version: 1,
+          headings: [],
+          machine: { states: [STATE], legacyStates: [], transitions: [], retired: [], lowest: STATE },
+        },
+      ],
+      "own_work",
+    ),
     "the type of a success",
   ),
 ]);

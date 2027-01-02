@@ -46,9 +46,12 @@ const typeOf = (
   machine: Parameters<typeof declareBundleType>[2][number]["machine"],
 ) =>
   must(
-    declareBundleType(must(parseObjectTypeName(name), `the type ${name}`), kind, [
-      { version: 1, headings: [ACT_HEADING], machine },
-    ]),
+    declareBundleType(
+      must(parseObjectTypeName(name), `the type ${name}`),
+      kind,
+      [{ version: 1, headings: [ACT_HEADING], machine }],
+      "own_work",
+    ),
     `the type of a ${name}`,
   );
 

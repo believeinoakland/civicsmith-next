@@ -68,7 +68,7 @@ const EARLIER_SCHEMA: Schema = {
   },
 };
 const type = (name: string, schema: Schema): BundleType =>
-  must(declareBundleType(typeName(name), INQUIRY_ID, [schema]), `the type ${name}`);
+  must(declareBundleType(typeName(name), INQUIRY_ID, [schema], "own_work"), `the type ${name}`);
 export const INQUIRY_TYPES: readonly BundleType[] = Object.freeze([
   type("inquiry", INQUIRY_SCHEMA),
   type("focus", EARLIER_SCHEMA),
