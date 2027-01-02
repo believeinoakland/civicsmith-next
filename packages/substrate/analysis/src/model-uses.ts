@@ -4,8 +4,8 @@ import { type ModelUse, type RecordShape, shapes } from "@civicsmith/kernel-ops"
 
 const { either, json, list, orNull, record, text, whole, word } = shapes;
 
-const after = orNull(text("The position the page before answered as `next`, or null for the first page."));
-const limit = (most: number) => whole("How many to answer at most.", { least: 1, most });
+const after = orNull(text("`next` of the page before; null for the first page."));
+const limit = (most: number) => whole("The most to answer.", { least: 1, most });
 const passage = (description: string) =>
   record(description, {
     document: text("The document's id."),
@@ -13,7 +13,7 @@ const passage = (description: string) =>
   });
 const dateTime = (description: string) =>
   record(description, {
-    value: text("The date-time: YYYY-MM-DD, YYYY-MM-DDTHH:MM, YYYY-MM-DDTHH:MM:SS, or an EDTF level 1 string."),
+    value: text("YYYY-MM-DD, YYYY-MM-DDTHH:MM, YYYY-MM-DDTHH:MM:SS, or an EDTF level 1 string."),
     precision: word("How finely it is held.", ["day", "minute", "second", "edtf"]),
     zone: text("The IANA zone it is read in."),
   });
@@ -156,7 +156,7 @@ export const modelUses = (lists: Lists): Readonly<Record<string, ModelUse>> => {
     },
     read_calculation: {
       purpose:
-        "Read a calculation with its stored results and trace. Where membersOnly is given, the recipe, the trace, a list of figures with its span, the words of a source or the digests are left out, since only members may read them. `targetRemoved` names a document from which something was removed that said whether the target binds or its norm was in force, and `figuresRemoved` one that said how settled a figure is or whether two are one, or that an edition of a table's dataset was read in, each with the day: say so. Where `targetInText` is given, say that it isn't known whether the target was met, whatever `target` says: false, the words cited for its limit don't have that figure, and it is its declarer's word; null, it can't be told whether they do. `inText` tells of each figure typed in whether the words cited have it: false, they don't; null, it can't be told. Where `countsUnfound` is given, the result rests on a figure that wasn't found as a member entered it: say so, and never tell the result as a fact.",
+        "Read a calculation with its stored results and trace. Where membersOnly is given, the recipe, the trace, a list of figures with its span, the words of a source or the digests are left out, since only members may read them. `targetRemoved` names a document from which something was removed that said whether the target binds or its norm was in force, and `figuresRemoved` one that said how settled a figure is or whether two are one, or that an edition of a table's dataset was read in, each with the day: say so. Where `targetInText` is given, say that it isn't known whether the target was met, whatever `target` says: false, the words cited for its limit don't have it, and it is its declarer's word; null, it can't be told. `inText` tells of each figure typed in whether the words cited have it: false, they don't; null, it can't be told. Where `countsUnfound` is given, the result rests on a figure that wasn't found as a member entered it: say so, and never tell the result as a fact.",
       args: calculation,
     },
     export_calculation: {

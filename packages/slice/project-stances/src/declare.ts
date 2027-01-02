@@ -148,8 +148,8 @@ export const PARSE = {
 const said = shapes.text;
 /** The shape of every page's own arguments. */
 export const PAGE = {
-  after: shapes.orNull(said("The position the page before answered as `next`, or null for the first page.")),
-  limit: shapes.whole("How many to answer at most.", { least: 1, most: PROJECTS_PAGE_MAX }),
+  after: shapes.orNull(said("`next` of the page before; null for the first page.")),
+  limit: shapes.whole("The most to answer.", { least: 1, most: PROJECTS_PAGE_MAX }),
 };
 export const PROJECT = said("The project's id.");
 
@@ -186,7 +186,7 @@ export const stances: typeof C.stances = look("project_stances", PARSE.stances, 
 });
 export const readStance: typeof C.readStance = look("read_project_stance", PARSE.readStance, {
   purpose:
-    "Reads where a project stands on one question: its conclusion, how strong the evidence reads under its lens, what is to be looked at again, and every act on it. `removed` of the reading names a document from which something was removed that the evidence is read by, and the day: say so, and that the answer is what is left.",
+    "Reads where a project stands on one question: its conclusion, how strong the evidence reads under its lens, what is to be looked at again, and every act on it. `removed` of the reading is as `strength_of` has it, and is told as there.",
   args: shapes.record("Which project and question.", {
     project: PROJECT,
     question: said("The question's id."),

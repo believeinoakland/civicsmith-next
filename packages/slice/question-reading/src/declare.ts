@@ -131,7 +131,7 @@ export const PARSE = {
 
 const questionAsked = shapes.text("The question's id.");
 const versionAsked = shapes.orNull(
-  shapes.text("The name of a version of it, or the id of a suggested one; null for its evidence as it stands."),
+  shapes.text("A version's name, or a suggested one's id; null for its evidence as it stands."),
 );
 export const hunchesToClear: typeof C.hunchesToClear = look("hunches_to_clear", PARSE.hunchesToClear, {
   purpose: "Lists the hunches a question leans on, its own and those of the questions beneath it.",
@@ -139,8 +139,8 @@ export const hunchesToClear: typeof C.hunchesToClear = look("hunches_to_clear", 
 });
 export const strengthOf: typeof C.strengthOf = look("strength_of", PARSE.strengthOf, {
   purpose:
-    "Says what a question's evidence is worth, one answer for how well the documents are established, one for how well they connect, and one for people's own accounts, never joined into one. `removed` names a document from which something was removed that this evidence is read by, and the day: say so, and that the answer is what is left.",
-  args: shapes.record("Which question, and for whom.", {
+    "Says what a question's evidence is worth, one answer for how well the documents are established, one for how well they connect, one for people's own accounts, never joined. `removed` names a document from which something was removed that this evidence is read by, and the day: say so, and that the answer is what is left.",
+  args: shapes.record("Which question.", {
     question: questionAsked,
     version: versionAsked,
     asPublished: shapes.flag("Whether to read it as a published case would, where an unnamed source counts for less."),
@@ -164,7 +164,7 @@ export const whatIf: typeof C.whatIf = look("what_if", PARSE.whatIf, {
     ),
   }),
 });
-const afterAsked = shapes.orNull(shapes.text("The position the last page gave; null for the first page."));
+const afterAsked = shapes.orNull(shapes.text("`next` of the page before; null for the first page."));
 const subjectAsked = shapes.either("Something a question is about.", [
   shapes.record("Somebody or something in the registry.", { entity: shapes.text("Its id.") }),
   shapes.record("A document.", { document: shapes.text("Its id.") }),
@@ -184,7 +184,7 @@ export const readQuestion: typeof C.readQuestion = look("read_question", PARSE.r
 });
 export const questions: typeof C.questions = look("questions", PARSE.questions, {
   purpose: "Lists questions, newest first, by how they stand, what they are about, or a project.",
-  args: shapes.record("Which questions, and which page.", {
+  args: shapes.record("Which ones.", {
     states: shapes.orNull(shapes.list("How they stand; null for any.", shapes.word("How a question stands.", STATES))),
     about: shapes.orNull(subjectAsked),
     project: shapes.orNull(
@@ -194,7 +194,7 @@ export const questions: typeof C.questions = look("questions", PARSE.questions, 
       }),
     ),
     after: afterAsked,
-    limit: shapes.whole("The most questions to answer, up to 200."),
+    limit: shapes.whole("The most to answer, up to 200."),
   }),
 });
 export const questionsNaming: typeof C.questionsNaming = look("questions_naming", PARSE.questionsNaming, {
@@ -212,7 +212,7 @@ export const questionHistory: typeof C.questionHistory = look("question_history"
 });
 export const restingOn: typeof C.restingOn = look("resting_on", PARSE.restingOn, {
   purpose: "Lists the questions that rest on something, such as a document or another question, and by which evidence.",
-  args: shapes.record("On what, and which page.", {
+  args: shapes.record("On what.", {
     on: shapes.text("The id of what they rest on."),
     after: afterAsked,
     limit: shapes.whole("The most to answer, up to 200."),

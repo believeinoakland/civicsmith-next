@@ -41,21 +41,21 @@ export const PARSE_LISTING = (input: unknown): ReturnType<typeof LISTING> =>
 const said = (what: string) => shapes.orNull(shapes.text(what));
 export const determinations: typeof C.determinations = look("determinations", PARSE_LISTING, {
   purpose:
-    "Lists the determinations the caller may see, newest first: which act each is of, what the evidence shows of each norm, and how it stands now. An outcome speaks of the `part` of the norm that is named beside it, or of all of it where that is null: never tell one without its part and what wasn't looked at. Each filter may be null for any.",
-  args: shapes.record("What to list by, and which page.", {
-    project: said("A project's id, or null."),
-    event: said("The id of the event that was judged, or null."),
-    office: said("The id of the office that was judged, or null."),
-    norm: said("The id of a norm it was judged against, or null."),
-    finding: said("The id of the question whose finding it rests on, or null."),
+    "Lists the determinations the caller may see, newest first: which act each is of, what the evidence shows of each norm, and how it stands now. An outcome speaks of the `part` of the norm named beside it, null for all of it: never tell one without its part and what wasn't looked at. Each filter may be null for any.",
+  args: shapes.record("Which ones.", {
+    project: said("A project's id."),
+    event: said("The id of the event judged."),
+    office: said("The id of the office judged."),
+    norm: said("The id of a norm it was judged against."),
+    finding: said("The id of the question whose finding it rests on."),
     outcome: shapes.orNull(
       shapes.word("What a determination is called for a norm.", ["compliant", "noncompliant", "unclear"]),
     ),
     reads: shapes.orNull(
-      shapes.word("How a norm reads now, not_stated where Civicsmith states no outcome; or null for any.", [...READS]),
+      shapes.word("How a norm reads now, not_stated where Civicsmith states no outcome.", [...READS]),
     ),
-    superseded: shapes.flag("Whether those another one took the place of are listed too."),
-    after: said("The position a page before this one gave, or null for the first."),
+    superseded: shapes.flag("Whether superseded ones are listed too."),
+    after: said("`next` of the page before; null for the first page."),
     limit: shapes.number("The most to answer, up to 200."),
   }),
 });

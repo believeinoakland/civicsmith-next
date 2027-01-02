@@ -5,8 +5,8 @@ import { openProposalsShape, proposedShape } from "@civicsmith/kernel-work";
 
 const { either, flag, json, list, orNull, record, text, whole, word } = shapes;
 
-const after = orNull(text("The position the page before answered as `next`, or null for the first page."));
-const limit = (most: number) => whole("How many to answer at most.", { least: 1, most });
+const after = orNull(text("`next` of the page before; null for the first page."));
+const limit = (most: number) => whole("The most to answer.", { least: 1, most });
 const day = (description: string) => text(`A day, as YYYY-MM-DD. ${description}.`);
 const passage = (description: string) =>
   record(description, {
@@ -15,7 +15,7 @@ const passage = (description: string) =>
   });
 const dateTime = (description: string) =>
   record(description, {
-    value: text("The date-time: YYYY-MM-DD, YYYY-MM-DDTHH:MM, YYYY-MM-DDTHH:MM:SS, or an EDTF level 1 string."),
+    value: text("YYYY-MM-DD, YYYY-MM-DDTHH:MM, YYYY-MM-DDTHH:MM:SS, or an EDTF level 1 string."),
     precision: word("How finely it is held.", ["day", "minute", "second", "edtf"]),
     zone: text("The IANA zone it is read in."),
   });
@@ -25,7 +25,7 @@ const period = (description: string) =>
     fiscal: orNull(
       record("The fiscal year the source names; null for none.", {
         label: text("Its label, as written."),
-        body: orNull(text("The entity id of the body whose fiscal year it is; null where the label names none.")),
+        body: orNull(text("The entity id of the body it is of; null where the label names none.")),
       }),
     ),
   });
@@ -85,7 +85,7 @@ export const modelUses = (lists: Lists): Readonly<Record<string, ModelUse>> => (
   },
   occurrences_of: {
     purpose:
-      "Read each time an obligation fell due and whether it was met, met late, or not met on what is held. `removed`, and of one time `triggerRemoved` and `matchRemoved`, name a document from which a day, or something of the event that set it running or of what met it, was removed, and when: say so. `kept_untold` marks a prohibition, which says what must not be done: nothing here shows whether it was kept. So say neither that it was, nor that it was not.",
+      "Read each time an obligation fell due and whether it was met, met late, or not met on what is held. `removed`, and of one time `triggerRemoved` and `matchRemoved`, name a document from which a day, or something of the event that set it running or of what met it, was removed, and when: say so. `kept_untold` marks a prohibition, of what must not be done: nothing here shows whether it was kept, so say neither that it was nor that it wasn't.",
     args: record("The obligation and the window.", {
       obligation,
       asOf: text("The instant it is read as of, as YYYY-MM-DDTHH:MM:SSZ."),
@@ -113,7 +113,7 @@ export const modelUses = (lists: Lists): Readonly<Record<string, ModelUse>> => (
   },
   obligations_arising_in: {
     purpose:
-      "Read the obligations arising in some documents or proceedings, each with its occurrences. `triggerRemoved` names a document from which something of the event that a day is counted from was removed, and when, and `matchRemoved` one from which something of what met a duty was: say so. `kept_untold` marks a prohibition, which says what must not be done: nothing here shows whether it was kept. So say neither that it was, nor that it was not.",
+      "Read the obligations arising in some documents or proceedings, each with its occurrences. `triggerRemoved` names a document from which something of the event that a day is counted from was removed, and when, and `matchRemoved` one from which something of what met a duty was: say so. `kept_untold` marks a prohibition, of what must not be done: nothing here shows whether it was kept, so say neither that it was nor that it wasn't.",
     args: record("The matters and the instant.", {
       matters: list(
         "The matters.",

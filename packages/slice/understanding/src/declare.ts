@@ -291,8 +291,8 @@ export const PARSE = {
 };
 
 export const pageShapes: Readonly<Record<"after" | "limit", ArgumentShape>> = {
-  after: shapes.orNull(shapes.text("The position the page before answered as `next`, or null for the first page.")),
-  limit: shapes.whole("How many to answer at most.", { least: 1, most: UNDERSTANDING_PAGE_MAX }),
+  after: shapes.orNull(shapes.text("`next` of the page before; null for the first page.")),
+  limit: shapes.whole("The most to answer.", { least: 1, most: UNDERSTANDING_PAGE_MAX }),
 };
 
 export const holdHypothesis: typeof C.holdHypothesis = act("hold_hypothesis", PARSE.holdHypothesis, "reversible");
