@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { matchOccurrence, occurrencesOf, overdueNoticed, transitionsFor } from "../../contract.ts";
+import { keySeen, matchOccurrence, occurrencesOf, overdueNoticed, standsOn, transitionsFor } from "../../contract.ts";
 import {
   at,
   captured,
@@ -96,6 +96,38 @@ export const Cases = casesObject({
         ],
       );
     },
+
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  // canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
+  "that a payment met a duty takes, of whoever is told, that they could read its figures as it was matched": async (
+    s,
+  ) => {
+    const { w, duty, ledger, matches } = await town(s);
+    const { ann, bo, scheduler } = w.ctx;
+    /** How the duty stands to a call, and who of Ann, Bo and the scheduler is in each key that whoever is told must be. */
+    const behind = async (ctx: CallContext) => {
+      const ask = { obligation: duty, asOf: "2026-03-04T18:00:00Z", from: null, to: null };
+      const [occurrence = assert.fail("it is due")] = (await looked(w, occurrencesOf, ask, ctx)).occurrences;
+      const days = { earliest: "2026-03-01", latest: "2026-03-01" };
+      const keys = standsOn(w.obligations, ctx, { obligation: duty, days, occurrence }).on.filter((id) =>
+        id.startsWith("{"),
+      );
+      return [occurrence.state, keys.map((key) => [ann, bo, scheduler].map((who) => keySeen(w.obligations, who, key)))];
+    };
+    await matches([ledger], ann);
+    at(w, "2026-03-04T16:00:00Z");
+    assert.deepEqual(
+      [await behind(ann), await behind(bo)],
+      [
+        ["met", [[true, false, true]]],
+        ["overdue", []],
+      ],
+    );
+
+    await matches([ledger], bo);
+    at(w, "2026-03-04T18:00:00Z");
+    assert.deepEqual([await behind(ann), await behind(bo)], Array(2).fill(["met", [[true, true, true]]]));
+  },
 
   // canon:nee22w — Matching an event to an occurrence is a member's act, recorded with who, when and why, and correctable by a later act that keeps the earlier one
   "a payment matched in the very second in which its figure could first be read met the duty for whoever matched it":
