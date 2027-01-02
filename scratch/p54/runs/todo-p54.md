@@ -48,3 +48,4 @@
 - 16:50 P1 LIST PASSED WHOLE; main in; PR 1527 open; merge26.sh runs; then tell Arch #49 (needless: 2) and let the joiner take main in.
 - PORT B #36 STOPS; Bob starts #37: send it the joint's head (find its id by list_sessions).
 - L designs READ BLIND, buildable (read-designs.md); L must NOT close ngmcxzp3d, n47rpg6gh, nkzcjq4c2, nh4n3902f. Building L: over claude/br-joint's head, contract commits first, lowest up (#55). HANDOFF WRITER runs (claude/p54-handover).
+- 17:10 JOINT STANDS claude/br-joint 62f0de3901 (units/joint/join.md, due.txt 166, first.txt 133). Arch told (reader; question: flag's kind and AI's reason in a lawyer's file). To do: Port B #37 told; main in after P1; the two small landings in.
