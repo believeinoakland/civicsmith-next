@@ -130,11 +130,13 @@ async function holdsOf(
 
   const challenged: Holds["challenged"][number][] = [];
   for (let n = 0; n < one.challenged; n += 1) {
-    const findings: RestsOn[] = [];
+    const findings: Holds["challenged"][number]["findings"][number][] = [];
     for (const { named, under } of of("challenged")) {
       if (named.is !== "finding" || under !== String(n)) continue;
       const now = findingStands(given.determinations, named.pin).rests;
-      findings.push(await findingShown(state, ctx, packet, named.asked, now));
+      const { movedFrom } = named;
+      const shown = await findingShown(state, ctx, packet, named.asked, now);
+      findings.push(movedFrom === undefined ? shown : { ...shown, movedFrom });
     }
     challenged.push({ statement: writtenAt(one.act, words, SLOTS.statement(n)), findings });
   }

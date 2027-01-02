@@ -35,6 +35,9 @@ export type Text = Answer<"readOutgoing">["text"];
 export type Sentence = Text["sentences"][number];
 export type Exhibit = Text["exhibits"][number];
 export type Blank = Text["blanks"][number];
+/** The place of a quotation that went with its document (`QuotedName` of `slice/filings`), which nobody fills. */
+export type QuotationGone = Extract<Blank, { readonly name: `quoted_${string}` }>;
+export const isQuotationGone = (blank: Blank): blank is QuotationGone => blank.name.startsWith("quoted_");
 export type Approval = Text["approvals"][number];
 export type Purpose = Text["purpose"];
 export type TextStates = Taken<"prepareText">["states"];

@@ -63,11 +63,16 @@ export const Cases = casesObject({
     },
 
   // canon:8ghvb1 — Undetermined is a first-class answer
-  "that the paper which showed it is gone for good says nothing of whether it holds": async (state, env) => {
+  // canon:tnxf4b — The removal of cited material is never silent
+  "that the paper which showed it was removed for good is told as that, and not that it doesn't hold": async (
+    state,
+    env,
+  ) => {
     const w = world(state, env);
-    const { document, over } = await stated(w);
+    const { its, document, carried, over } = await stated(w);
     await purge(w, document);
-    assert.deepEqual(await over(), []);
+    const gone = [[carried[0], "undone", "document_removed", its.id]];
+    assert.deepEqual([await over(), await over("bo")], [gone, gone]);
   },
 
   // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see

@@ -20,6 +20,7 @@ import {
   type ViewPart,
 } from "@civicsmith/ui-shell";
 import { chooseWhom, lookForSource, lookForWhom, NOWHERE } from "./choosing.ts";
+import { askStated } from "./edition-says.ts";
 import { OPS } from "./ops.ts";
 import {
   AT,
@@ -217,7 +218,7 @@ export const timeline: Screen<Reads, Memory> = {
           }),
           (right) => askApartOf(correctedIn(right), now),
         ),
-        ...(form === "withdraw" && { goes: askGoes(alone, now) }),
+        ...(form === "withdraw" && { goes: askGoes(alone, now), stated: askStated([alone]) }),
       }),
       ...(things.some(isEvent) &&
         isLined && { placed: named(lineOf(things, memory), (line) => ({ events: eventsOn(line) })) }),

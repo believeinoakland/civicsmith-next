@@ -2,6 +2,7 @@
 import type { JsonValue, Outcome } from "@civicsmith/kernel-grammar";
 import {
   type AuthoredNature,
+  type CallerClass,
   declareOp,
   type LookNature,
   type ModelUse,
@@ -38,10 +39,11 @@ const act = <A, T extends JsonValue, K extends string>(
 const look = <A, T extends JsonValue, K extends string>(
   name: string,
   parse: Parser<A>,
-  model: ModelUse,
+  model: ModelUse | null,
 ): Op<A, T, K, LookNature> => {
+  const classes: readonly CallerClass[] = model === null ? ["interface"] : ["interface", "assistant"];
   const parses = parse as unknown as (input: unknown) => Outcome<A, K>;
-  const spec = { ...base, name, classes: ["interface", "assistant"], nature: "look", parse: parses, model } as const;
+  const spec = { ...base, name, classes, nature: "look", parse: parses, model: model ?? undefined } as const;
   return must(declareOp<A, "one", T, K, LookNature>(spec), `the op ${name}`);
 };
 
@@ -78,6 +80,7 @@ export const PARSE = {
   }),
   withdrawCarried: parser<ArgsOf<typeof C.withdrawCarried>>({ carried: text }),
   outcomesCarried: parser<ArgsOf<typeof C.outcomesCarried>>({ case: text }),
+  rulesPublished: parser<ArgsOf<typeof C.rulesPublished>>({ things: listOf(text) }),
   expungeFromSuccessRecords: parser<ArgsOf<typeof C.expungeFromSuccessRecords>>({
     acts: listOf(text, 1),
     ground,
@@ -108,6 +111,7 @@ export const outcomesCarried: typeof C.outcomesCarried = look("outcomes_carried"
     "Lists the outcomes that wait for a published case's next edition, and whether each still holds; `past` are those that wait no more, stated by the edition it names or withdrawn. `removed` names a document from which something that the judgment beneath rests on was removed, and the day: say so, and that the answer is what is left.",
   args: shapes.record("Which case.", { case: said("The case's id.") }),
 });
+export const rulesPublished: typeof C.rulesPublished = look("rules_published", PARSE.rulesPublished, null);
 export const expungeFromSuccessRecords: typeof C.expungeFromSuccessRecords = act(
   "expunge_from_success_records",
   PARSE.expungeFromSuccessRecords,

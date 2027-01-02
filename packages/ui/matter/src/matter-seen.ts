@@ -17,6 +17,7 @@ import {
 } from "@civicsmith/ui-shell";
 import { type Attaching, type AttachRead, askAttaching, type Beside, besideIn } from "./acting-seen.ts";
 import { askSeeking, type Seeking } from "./choosing-seen.ts";
+import { askStated, type StatedRead } from "./edition-seen.ts";
 import { askOpen, type Open, type OpenReads } from "./laying-seen.ts";
 import { askMaking, askRests, type Making, type MakingReads, type Picked } from "./making-seen.ts";
 import type { Naming } from "./naming.ts";
@@ -56,7 +57,8 @@ type OfPursued =
   | { readonly of: "better"; readonly is: Better }
   | { readonly of: "waiting"; readonly is: Waiting }
   | { readonly of: "askedWork"; readonly is: AskedRead }
-  | { readonly of: "whose"; readonly is: Whose };
+  | { readonly of: "whose"; readonly is: Whose }
+  | { readonly of: "stated"; readonly is: StatedRead };
 export type Reads = {
   readonly own: Answer<"ownProjects">;
   readonly court: Answer<"courtNotice">;
@@ -67,6 +69,8 @@ export type Reads = {
   readonly whose?: Whose;
   /** The determination again, with each that took the place of the one before. */
   readonly line?: Line;
+  /** What published editions state of it, and of those before it. */
+  readonly stated?: StatedRead;
   readonly whether?: Whether;
   readonly before?: BeforeIt;
   readonly escalations?: Escalations;
@@ -249,6 +253,7 @@ export const asks = (
         harm: askHarm(id),
         line: askLine(id),
         whose: askWhose(id, now),
+        stated: askStated(id),
         whether: askWhether(id),
         before: askBefore(id),
         escalations: askEscalations(id, null),
@@ -286,6 +291,7 @@ const askPursued = (
       (is): OfPursued => ({ of: "askedWork", is }),
     ),
     taken(askWhose(String(determination), now), (is): OfPursued => ({ of: "whose", is })),
+    taken(askStated(String(determination)), (is): OfPursued => ({ of: "stated", is })),
   ]);
 
 // ---- what was read ----
@@ -303,6 +309,7 @@ const PARTS = [
   "waiting",
   "askedWork",
   "whose",
+  "stated",
 ] as const satisfies readonly OfPursued["of"][];
 type IsOf<Name extends OfPursued["of"]> = Extract<OfPursued, { readonly of: Name }>["is"];
 /** One of these, whichever of the two the address names. */

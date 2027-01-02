@@ -151,6 +151,32 @@
 // owner who sees it is told the one cause to see to first and where (`whyOut`); where that rests on something out of their
 // sight, that the case can't state it, and no more.
 //
+// Rule: what an edition says of a rule. A published edition goes on saying that a rule was followed, or not, or asked
+// nothing of the office. Once the team's record doesn't have it so, whichever way it read, each owner who may see it is told:
+// the first row that fits.
+//
+// | How it is now | Told (`OutcomeOver`) |
+// |---|---|
+// | the act's event was withdrawn, and the owner could see what was | that alone, of the act |
+// | every paper by which the owner knew that event when the determination was made was removed for good, or the file that it was read in | that it is undetermined |
+// | the call doesn't see the determination or the one in its place, or something of how the rule reads there is withheld from it | that it can't be told, whether or not anything changed |
+// | a finding that the newest determination rests on fell, by something else than that it can't be read now | that it is undetermined |
+// | the rule reads otherwise on the part stated | which way |
+// | it reads undetermined there, and something that it waits for was lost with a paper removed for good | that a document which bears on it was removed, and neither which nor the ground |
+// | it reads undetermined there by anything else, or a corrected list asks about another part | that it is undetermined |
+// | the same, only by what may come back by itself: a paper that can't be read, or is limited or out of use; or a finding that can only not be read | nothing |
+//
+// An owner knew the act by a paper that attested it by then and that they could see as it went, whoever became an owner
+// since among them. Of the second row one who didn't reads the third, before and after alike; and one who did reads no
+// otherwise, and no later, where a paper that they may not see attests the act still, or did until that was withdrawn, or
+// had it joined with another. So where none of the case's owners knew it, as where its paper was limited to another project
+// before it was removed, nobody is told. Telling all of them then would tell each that something out of their sight moved,
+// and, as owners come and go, which of them knew the act.
+//
+// So is a cure told whose later act reads undetermined, or was known to the owner by papers that are gone so; and an act
+// undone, a harm put right or a success once every paper that showed it was removed for good. An owner from whom something
+// of it is withheld is told of each of these only as undetermined.
+//
 // Rule: what no paper shows any more. A case states an act, a cause, a cure, a harm addressed or a success only while a
 // document that the record holds shows it, or a question where that is what shows it.
 //
@@ -256,7 +282,7 @@ import type { QuestionReading } from "@civicsmith/slice-question-reading";
 import type { Analysis } from "@civicsmith/substrate-analysis";
 import type { Entities } from "@civicsmith/substrate-entities";
 import type { NormBindings } from "@civicsmith/substrate-norm-binding";
-import type { Norms } from "@civicsmith/substrate-norms";
+import type { NormId, Norms } from "@civicsmith/substrate-norms";
 import type { EventId, EventUnknown, Time } from "@civicsmith/substrate-time";
 import {
   SUCCESS_RECORDS_TEAM_TEXTS as SUCCESS_RECORDS_TEAM_TEXTSImpl,
@@ -269,6 +295,7 @@ import {
   outcomesCarried as outcomesCarriedImpl,
   readSuccess as readSuccessImpl,
   recordSuccess as recordSuccessImpl,
+  rulesPublished as rulesPublishedImpl,
   successRecords as successRecordsImpl,
   withdrawCarried as withdrawCarriedImpl,
 } from "./src/declare.ts";
@@ -652,7 +679,8 @@ export const outcomesPublished: (
  *  `determinationsOnFindings` and `outcomeStands` tell both, by themselves and without asking how a prepared case
  *  stands, and nothing else that may ask it is asked here.
  *
- *  `over` goes by the outcomes that a published edition states and that no act here ends (rule: an outcome carried).
+ *  `over` goes by the outcomes that a published edition states and that no act here ends (rule: an outcome carried), and by
+ *  how it says that an act stood to a rule (rule: what an edition says of a rule).
  *
  *  `removed` answers with the documents from which something was removed that bore on when an act was, on whether a norm
  *  of the rules given was in force and binds the office, or on a calculation of what was done: what is said of these is
@@ -667,6 +695,33 @@ export const outcomesPublished: (
 // canon:4v8k5m — A held check is void as soon as anything it covered changes
 // canon:q97db6 — Endings: harm addressed part by part, an outcome on the docket, and what the team would do differently
 export const determinationsForCases: (successes: Successes) => DeterminationsForCases = determinationsForCasesImpl;
+
+/** What an edition says of a rule by one of the `thing`s asked: which determination, norm and portion; that the rule was
+ *  followed, or not, or asked nothing; and the whole of what it `says`, in public. */
+export type RulePublished = {
+  readonly thing: string;
+  readonly case: Id<"CASE">;
+  readonly edition: number;
+  readonly title: string;
+  readonly determination: DeterminationId;
+  readonly norm: NormId;
+  readonly portion: string | null;
+  readonly reads: "followed" | "not_followed" | "asked_nothing";
+  readonly says: string;
+};
+/** Takes things of the record by their ids, 50 at most: determinations, norms, events, offices; and answers each rule of
+ *  which the newest edition of a published case, where that isn't withdrawn, states an outcome that one of them bears on:
+ *  as the determination, the norm, or the event or the office of its act. So whoever takes one of them back reads first
+ *  that it is stated in public. Of a determination or a norm that the call doesn't see nothing is answered, not even that
+ *  there is one; nor by an event that the determination doesn't show it as its act. */
+// canon:ar00xf — A tension found after publication leaves the signed edition as it is
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export const rulesPublished: Op<
+  { readonly things: readonly string[] },
+  { readonly stated: readonly RulePublished[] },
+  ArgumentsMalformed | TooMany,
+  "look"
+> = rulesPublishedImpl;
 
 /** What goes with a breach that is stated outside the team and outside a case (rule: what goes with a breach outside a
  *  case): the cures that `stand`, the first linked first, as the whole record reads them; whether it is stated not at all,

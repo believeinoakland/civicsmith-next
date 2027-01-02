@@ -362,6 +362,7 @@ export const Cases = casesObject({
         [await read("ann"), await read("bo")],
         [
           ["moved", "statement_moved", true, false],
+          // Neither the file nor the statement beside it says more than that something is withheld.
           [null, "withheld", false, true],
         ],
       );

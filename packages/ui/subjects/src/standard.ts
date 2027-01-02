@@ -46,6 +46,7 @@ import {
   written,
 } from "@civicsmith/ui-shell";
 import { lookForLaw, lookForSource, lookForWhom } from "./choosing.ts";
+import { askStated, editionSays } from "./edition-says.ts";
 import { OPS } from "./ops.ts";
 import {
   AT,
@@ -1462,6 +1463,7 @@ export const standard: Screen<Reads, Memory> = {
           }
         : {
             read: askNamed(subject),
+            stated: askStated([subject]),
             words: askWords(subject),
             cited: askCited(subject),
             acts: askActs(subject, memory.turnedActs),
@@ -1536,6 +1538,8 @@ export const standard: Screen<Reads, Memory> = {
           removedSaid(wentOf(whole.given.norm), view.liking.language),
           withdrawnBehind(whole.withdrawn ?? []),
           withdrawnBehind(whole.undone ?? [], "screen.standard.undone-withdrawn"),
+          // Once, above all from which something of the rule is withdrawn.
+          editionSays(atTimes(view.readings.stated), "rule"),
           atAGlance(whole),
           itsWords(view, whole),
           provisionsOn(view, whole),

@@ -313,7 +313,7 @@ export const askInvited = (): Ask<Invited> =>
 /** The lines by which something is looked for here, and what each finds. */
 const SUBJECTS = ["whom", "said-by", "copied", "partner"] as const;
 const HELD = [
-  ["rests", ["team", "documents"]],
+  ["rests", ["question_reading", "documents"]],
   ["document", ["documents"]],
   ["cites", ["passages"]],
 ] as const;

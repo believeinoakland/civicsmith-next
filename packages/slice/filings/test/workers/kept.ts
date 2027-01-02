@@ -73,7 +73,15 @@ export function approved(
     const stamp = stampRendering(state.given.publicRead, {
       ...{ bytes: utf8(file), date: state.instant(), author: { level: "team" }, bar: null, matterStake: stake },
     });
-    const of = { text, version: latest.version, file, stamp, fingerprint: fingerprintOf(words), basis: "{}" };
+    const of = {
+      text,
+      version: latest.version,
+      file,
+      stamp,
+      fingerprint: fingerprintOf(words),
+      basis: "{}",
+      stays: [],
+    };
     return keepApproval(state, tx, ctx, of);
   });
 }
