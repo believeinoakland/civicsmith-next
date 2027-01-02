@@ -171,7 +171,7 @@ The fold is drafted for the landing; nothing is folded before.
 ## 8. Where Bob's words ask for more than this gives
 
 - **His aim (1433):** to "significantly reduce the occurrence of a wrong answer that could be corrected only by a member discovering that it's wrong - or not finding the error and a flawed publication going out". This reaches it only in part:
-  - **An answer that looks whole has no sign,** so no stronger model is called. That is the very kind that a member finds last: a later decision left out, a condition, a draft passed over for its title. Whether a stronger AI should look again when a member *takes* sentences into a case or a letter is put to him as a question of its own (on `nxra50`). It isn't in this build.
+  - **An answer that looks whole has no sign,** so no stronger model is called. That is the very kind that a member finds last: a later decision left out, a condition, a draft passed over for its title. Whether a stronger AI should look again when a member *takes* sentences into a case or a letter is put to him as a question of its own (on `nxra50`); item [1437](../../../../harvest/rulings/1437.md) answers it: it should, [drawn apart](ai-look-at-use.md). It isn't in this build.
   - **An open part already says that it is open.** So the whole question mostly turns "not found" into an answer, and less often a wrong answer into a right one.
   - **How much it brings is unknown.** Most of the faults that had this sign in the trial had causes of ours, since mended. The next trial keeps each answer before and after step 6, and tells.
 - *"asking for member's input when the situation calls"* (1429): in answering by what can be pressed, and not by a question. The question itself comes with tables.
