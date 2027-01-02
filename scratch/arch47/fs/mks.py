@@ -11,8 +11,8 @@ CLASS_APART=True
 # Two points of r1434-2.md that Arch decides; False is the code of b778199c2b. LINE_NEXT: whoever passes over a kind that they were shown
 # is told next, once, the place alone of a flag of another kind that stood there already and is kept from them. OLD_RUNS: a flag of a run
 # whose reads aren't known, as in a team's old copy, is told by its place alone to whoever sees what the run was over.
-LINE_NEXT=False
-OLD_RUNS=False
+LINE_NEXT=True
+OLD_RUNS=True
 def body(k):
     return '\n'.join(l[4:] if l.startswith('  | ') else '' for l in open(B+'now/'+k+'.txt').read().split('\n') if l.startswith('  |')).strip()
 MAP='docs/harvest/HARVEST-MAP.md'
@@ -55,7 +55,7 @@ j=body('jxjkb9')+"""
 
 An AI's flag is told whole, with what kind of detail it is and why, to whoever may see all that its run had read. A member who may cover the document, and from whom something of that is kept, is told the place alone, in one line that is the same for every such place: neither the kind, nor why, nor by which run. They can tell from the missing kind that something is kept from them, and no more. """+("Where they don't see what the run was over they are told nothing. Where nothing tells what a run had read, but it is known what it was over, its flag is told by its place alone too." if OLD_RUNS else "Where they don't see what the run was over, or nothing is known of the run, they are told nothing.")+""" Where something of it is kept from a member who may not cover the document, they are told nothing either. Where something that the run had read is gone for everybody, the kind is told without why. Each place is told once, by a flag whose kind is told where there is one.
 
-Covering a place ends every flag on it, and no machine flags it again. Passing it over ends those of the kind that the member was shown, one of that kind that they aren't told of too; a flag of another kind stands for whoever may see it. A machine doesn't flag the place again as a kind that was passed over there. One that it flags later as another kind is told like any other, so a place may come back once for each kind. A member who passes over a place told alone ends nothing for others, and isn't told it again for what stood there then. """+("Where one that is kept from them stood there beside the kind that they passed over, its place alone is told them next." if LINE_NEXT else "If one that is kept from them stood there beside the kind that they passed over, they aren't told of it.")
+Covering a place ends every flag on it, and no machine flags it again. Passing it over ends those that the member was told whole; one of which something is kept from them stands, whatever its kind, for whoever may see it. A machine doesn't flag the place again as a kind that was passed over there. One that it flags later as another kind is told like any other, so a place may come back once for each kind. A member who passes over a place told alone ends nothing for others, and isn't told it again for what stood there then. """+("Where one that is kept from them stood there beside the kind that they passed over, its place alone is told them next." if LINE_NEXT else "If one that is kept from them stood there beside the kind that they passed over, they aren't told of it.")
 CL="but for a passage that an AI marked and no member has used yet: it is told, and counted, only to whoever may see all that its run had read"
 two=rep(body('2x4bv8'),"stays in the shared record and in every count of it.","stays in the shared record and in every count of it, "+CL+".")
 pas=rep(body('jgrw4q'),"Content is team-wide. A project","Content is team-wide, "+CL+". Where several runs marked it, all that one of them had read is enough. It is the team's for good once a member marks, cites or attests its place, and it stays labeled as the AI's. Whoever has its address can open it all along. One marked before it was kept which run did is told to everybody. A project")
