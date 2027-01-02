@@ -90,7 +90,7 @@ function wrongIn(
         ? [lacks('You gave an entry in "parts" without "whole" as true or false.')]
         : []),
       ...(said.parts.some((one) => one.whole === true && one.lines.length === 0)
-        ? [lacks('You gave an entry in "parts" with "whole" as true, and no line in "lines".')]
+        ? [lacks('You gave an entry in "parts" with "whole" as true, and named no line for it.')]
         : []),
     ],
     differ: [...unknown(said.differ.flat()), ...(isOne === undefined ? [] : [clash(isOne)])],

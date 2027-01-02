@@ -226,7 +226,7 @@ test("what the program can prove wrong goes back once, and the next answer is ta
       { ...reply("all", []), parts: [{ asked: "", lines: ["P1.1"] }] },
       'You gave an entry in "parts" without "whole" as true or false.',
     ],
-    [reply("all", []), 'You gave an entry in "parts" with "whole" as true, and no line in "lines".'],
+    [reply("all", []), 'You gave an entry in "parts" with "whole" as true, and named no line for it.'],
     [
       reply("all", ["P1.1", "P1.2"], ["P1.1"]),
       `You named P1.1 alone in a group of "differ", and it gives neither two amounts nor two days. P1.1 reads: 'The roof was mended for $500.'`,
