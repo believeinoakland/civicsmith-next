@@ -18,3 +18,4 @@
 - 15:08 PIECE 3 A DONE claude/sm-b36-picks a64feab00d (flow merged to d0562326a1; pr-a.md, left-a.md). NOTICES list worker going (b36-below/list.md). Piece 1's builder after the list.
 - 15:11 PIECE 2 DONE; sm-b36-flow fast-forwarded to picks (a64feab00d = pieces 2 + 3A); its READER going (b35-flow2/read-1.md).
 - 15:11 S read-11: one leak (kind found out by flagging kind after kind); mend = b34-s/flaw11.patch, read by me, WAITS FOR ARCH'S YES; then git apply on sm-b35-s, commit, push, landing.md's four places (read-11.md), fenced.test.ts into first.txt, head to Arch + Port. CASES settled 42edf4f1ce, given to Port.
+- 15:12 ARCH'S YES: S SETTLED at 92dbc158f8 (landing.md, joint-give.md, first.txt 20). Given to Arch + Port. PIECE 3 B DONE claude/sm-b36-menus; its READER going (b35-flow3/read-1.md).

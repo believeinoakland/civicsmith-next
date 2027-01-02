@@ -17,3 +17,4 @@ packages/substrate/office-acts/test/words.test.ts
 packages/substrate/organisations/test/words.test.ts
 packages/substrate/ties/test/words.test.ts
 packages/kernel/authority/test/workers.test.ts
+packages/intake/withholding/test/fenced.test.ts
