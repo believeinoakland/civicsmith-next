@@ -1,0 +1,10 @@
+tnxf4b  rule · settled   The removal of cited material is never silent
+  in: Common ground › The record › One write path and its checks › The cascade
+  why: What rests on removed material must know it.
+  | The removal of cited material is never silent.
+  overlay: kzpkr3 Design requirements
+  overlay: jxeg92 Principles
+  because → mf8d64 Show your work
+  see ← ar00xf A tension found after publication leaves the signed edition as it is
+  group e7h6gf The cascade: The removal or change of cited material is never silent, so nothing goes on resting on what no longer holds. When something a record depends on changes, every direct dependent is flagged for re-evaluation; the flag says what set it, clears only by a recorded re-evaluation, and becomes a finding if it ages.
+  last change: cm5k74q91 2026-12-18 (delegated) Population wave 1: spec 03, rules 39-44 (Cascade), into Common ground › The record › One write path and its checks

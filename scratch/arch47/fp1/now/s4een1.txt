@@ -1,0 +1,33 @@
+s4een1  rule · settled   Wherever Civicsmith names a government act, it says exactly which one it is
+  in: The work › Action › Determinations
+  why: A reader, and another team, must be able to tell which act was judged.
+  | Wherever Civicsmith names a government act, in a case, a letter or a filing, or on a team's page, it says exactly which act it is. Beside its kind, its day and the office, it gives as far as the team's record holds them:
+  | 
+  | - what the act concerned, such as the contract, with its published number;
+  | - the other party;
+  | - the larger event it was within, such as the meeting;
+  | - the number that a public register gives it.
+  | 
+  | Outside the team each is given only where what shows it may go there. A person who is the other party, or whom the act concerned, is told there as "a person", with no name and no number. A thing or a party whose name has in it the name of a person whom the team's registry knows, or says that somebody broke a rule, is told there by its published number, or, without one, as missing. A case carries these details as data as well as in words.
+  | 
+  | Wherever Civicsmith states what the evidence shows, in a letter, a filing, a packet or a case, or on the determination's own page, it names the office by its name and its published numbers, so that it is no other office of that name. Outside the team a number is given only where the paper that gives it may go there; on the team's page, to whoever sees that paper. Where no number of the office is given, two offices of one name read alike in public, and nothing there says so.
+  | 
+  | Beside each published number of an act that was read in a document, such as the office's or a contract's, a case says which document that was, or that the number stands in a document that isn't named there. It doesn't carry a document for a number alone. Of a name or a day of the act it doesn't say which document gives it.
+  | 
+  | Inside the team a member reads what tells an office from another of its name on the act's own page and wherever they choose the office or the act: in Matter, for a case, for an action or for a packet. That this is still being read is said too.
+  | 
+  | Where what a case may say of an act would fit another act that its project can see in the team's record, whoever prepares the case is told so, with the kind of detail that is missing, which other acts it would fit, of those that they may see, and the ways on: a document that gives the detail, joining two events that are one, or taking the act out. A case that states an outcome of such an act isn't ready until it says which act it is. What they are told reads the same whether the record lacks the detail or holds it and can't publish it.
+  | 
+  | A review copy tells an act by its office alone where any detail of it was read in a document that wasn't public and that nobody has looked through.
+  overlay: kzpkr3 Design requirements
+  overlay: jxeg92 Principles
+  overlay: 338g2k The parties
+  overlay: hy0e10 The record
+  see → d35sdn A case that cites a rule and can state no outcome gives the reason, and its owners are warned first
+  see → kf1hnz An event holds its kind, status, when, where, participants, what it concerns, the larger event it is within, and its attestations
+  see → 277yj4 Every person a case names has a recorded basis, checked before publication
+  see → bcw5xd Where another team's case judges the same act by the same norm, the two sets of answers stand side by side
+  implements ← k53axc `slice/filing-facts`: what the record gives for a letter, a filing or a packet
+  meets ← 71c24g Power
+  group 2rxmp5 Determinations:  What the evidence shows of a government act, norm by norm: whether the norm was followed. The evidence decides it, and Civicsmith states what the evidence shows. What a determination rests on, and what follows when that changes.
+  last change: c9x8m3a8s 2027-01-01 (delegated) Harvest map §6 items 1396 and 1397: which office an act was of, in which document a published number of it was read, how a newer edition has a finding, why a prepared case is void, and a small number that only a figure not found would show, as built in the pull request of those items. Technical readings of sessions under Bob's delegation; none of it his words.

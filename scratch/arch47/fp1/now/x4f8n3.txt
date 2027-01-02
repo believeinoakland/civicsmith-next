@@ -1,0 +1,28 @@
+x4f8n3  rule · settled   A case isn't signed while a sentence of fact in it is unsupported, and one the record contradicts is refused in any medium
+  in: The work › Publication and import › Preparing and checking a case › The checks before signing
+  | Every sentence of the case's account is checked against the evidence it cites. A sentence of fact that isn't supported is flagged, and the case isn't signed until the member ties it to evidence or removes it. A sentence the record contradicts is refused outright. The refusal is final: no act sends it anyway, because the evidence check is final for statements of fact in any medium. A sentence marked as opinion needs no evidence and makes no claim, and it never says that somebody broke a rule.
+  | 
+  | An owner is told which word, name, number or day stands in nothing that the case gives for the sentence, one at a time for each sentence, and what to do. It is said alike whether or not the team holds a paper that has the word. Nobody outside the team is told which word it is.
+  | 
+  | The day that a document gives of itself bears out a sentence however the document writes it, such as "this 14th day of December, 2026", where the case states that day of a document by which a rule was judged or an act is shown undone. A day that a machine alone read bears out none.
+  | 
+  | What is asked shows nothing that happened: the questions that a determination leaves open, those of a rule's list, the question of a calculation, and what a search asked bear out no fact and no opinion in a case. A sentence given as a question may ask them again, and what it states beside needs its own evidence. The words of the rule that such a question quotes still bear a sentence out.
+  | 
+  | A sentence may say that the team asked or looked for such a thing, as in "We asked whether 12 boats left", and, of what a search asked, that the search didn't find it. That counts only where the whole sentence is such a report: what was asked, looked for or not found, what the team did to ask, and that no answer came. Where any part of it says more, all of it is held to what shows it, so "We asked whether 12 boats left, and they did" is refused. That there is no such thing is a statement too, and a search doesn't bear it out. Such reports are known by lists of English words. So a true one in other words can be refused, and the refusal says how to go on; and one that takes a thing as so by a word that the lists lack, such as "proof of Ana's theft", can pass.
+  overlay: kzpkr3 Design requirements
+  overlay: jxeg92 Principles
+  overlay: 338g2k The parties
+  overlay: hy0e10 The record
+  because → xb5e4b A supported case is easy, an unsupported one hard
+  see → brt1ka Before publication every sentence of the account is checked against the evidence it cites
+  see → 3f3twv Only what evidence supports through sound reasoning goes into a work product
+  implements ← f2amss `slice/case-document`: the form of a published case
+  implements ← 2cpmkk `slice/case-judging`: the checks of a case and of its sentences
+  see ← c5ryvs A published case holds two kinds of content, each marked as what it is: what is based on facts, and opinion
+  see ← wh5t51 A statement of fact the record contradicts is not sent, and a member's own opinion or question is never flagged
+  see ← 1ps0f1 Civicsmith checks the marking of facts and opinions in a case, and then its publisher confirms it
+  see ← 33kt9c Every filing and communication gets the sentence-by-sentence check a case's account gets
+  see ← q0306b Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
+  see ← jtc6hm The number of a thing before a month is no day
+  group 36t8tj The checks before signing:  The publication checks run in full before the first step of signing, so an owner learns of a blocker before beginning. Several are stated where their subject lives: a hunch cleared (Common ground › The record › Hunches and declared bias), the bar, the case's statements about itself and its account, a person named, an unresolved contradiction disclosed (The work › Understanding).
+  last change: ctbrehr4n 2027-01-01 (delegated) Harvest map §6 item 1396: what was only asked or searched for bears out only that the team asked or looked for it, in a case and in a letter, as built in the pull request of that item. Technical readings of sessions under Bob's delegation; none of it his words.

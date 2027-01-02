@@ -1,0 +1,19 @@
+2scjq0  rule · provisional   A document's name or web address in which a street address or a telephone number stands isn't given outside the team, unless it was itself public
+  in: The dimensions › Organizations and people › Naming people in a published case › What a published case carries about people
+  | A file can be called "Complaint 412 Elm Street.pdf", and a web address can hold the same. In a case, a docket entry, a letter and a counsel packet, a file's name or a document's web address in which a street address or a telephone number stands isn't given, unless that name or address was itself public. That the document was public says nothing of a name that somebody gave its file.
+  | 
+  | Of such a web address, a case and a docket entry give the site alone, and say that the rest isn't given, and why. So it is of the address of its copy in a public archive, which holds the same. It is given whole where a member says that anybody can get the document there. In a case an address that the draft names as an office's stands. Where somebody typed in their own words where a docket's document came from, that stays, and the owner who signs is told what was found in it.
+  | 
+  | The file of a letter or of a packet gives the document's web address in place of its name where that may stand, else "a document", or in a packet its id, and says nothing of what was left out. Above it the member reads which documents it doesn't call by their names, and why, and can describe one in their own words. A letter has no place to say that an address is an office's, so an office's is left out there too.
+  | 
+  | A program looks for these, however the words are parted or run together. A street with no street word, as in "1423 Broadway", is found only where Civicsmith holds the list of that town's addresses. It can miss one, and can leave out a harmless one.
+  overlay: kzpkr3 Design requirements
+  overlay: jxeg92 Principles
+  overlay: p3t6zb Shared rules
+  overlay: 338g2k The parties
+  overlay: hy0e10 The record
+  see → vkn739 No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
+  see → bas156 Published case
+  see → vdyj3p The documents a case relies on travel whole and unredacted, but for a person's home address in one that wasn't public
+  group vsa5rk What a published case carries about people: A case names people by what the evidence shows, and the documents it rests on stand as they are; the filter is on Civicsmith's own voice, not on the record. The documents a case relies on, overlaps and harmed persons in a published case, whose voice the rule on naming individuals binds, and third parties' names and words.
+  last change: ca3gsye53 2027-01-01 (delegated) Harvest map §6 item 1394: a document's name or web address in which a street address or a telephone number stands isn't given outside the team. That a web address is cut, in a case and on a docket, is decided by a session while Bob is away, and is provisional until he answers the question qrw2wda6x, as built in the pull request of that item. Technical readings of sessions under Bob's delegation; none of it his words.

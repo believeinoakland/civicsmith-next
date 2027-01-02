@@ -1,0 +1,60 @@
+{
+ "reason": "Harvest map §6 item <N>: how days, places and papers read in a published case, and what its owners read as they prepare it, as built in the pull request of that item. Technical readings of sessions under Bob's delegation; none of it his words.",
+ "source": "docs/harvest/HARVEST-MAP.md §6 item <N>",
+ "owes": {
+  "s4een1": [],
+  "78563s": [],
+  "bas156": [],
+  "1xppq4": []
+ },
+ "ops": [
+  {
+   "op": "edit",
+   "key": "s4een1",
+   "body": "Wherever Civicsmith names a government act, in a case, a letter or a filing, or on a team's page, it says exactly which act it is. Beside its kind, its day and the office, it gives as far as the team's record holds them:\n\n- what the act concerned, such as the contract, with its published number;\n- the other party;\n- the larger event it was within, such as the meeting;\n- the number that a public register gives it.\n\nOutside the team each is given only where what shows it may go there. A person who is the other party, or whom the act concerned, is told there as \"a person\", with no name and no number. A thing or a party whose name has in it the name of a person whom the team's registry knows, or says that somebody broke a rule, is told there by its published number, or, without one, as missing. A case carries these details as data as well as in words.\n\nWherever Civicsmith states what the evidence shows, in a letter, a filing, a packet or a case, or on the determination's own page, it names the office by its name and its published numbers, so that it is no other office of that name. Outside the team a number is given only where the paper that gives it may go there; on the team's page, to whoever sees that paper. Where no number of the office is given, two offices of one name read alike in public, and nothing there says so. A case's owners are told so before they prepare it and before they sign: that the team's registry has another office of this name, and that the case gives no published number of this one. It holds nothing back. (Not built yet: no page records a published number of an office, so an owner who is told can't add one.)\n\nBeside each published number of an act that was read in a document, such as the office's or a contract's, a case says which document that was, or that the number stands in a document that isn't named there. It doesn't carry a document for a number alone. Of a name or a day of the act it doesn't say which document gives it.\n\nInside the team a member reads what tells an office from another of its name on the act's own page and wherever they choose the office or the act: in Matter, for a case, for an action or for a packet. That this is still being read is said too.\n\nWhere what a case may say of an act would fit another act that its project can see in the team's record, whoever prepares the case is told so, with the kind of detail that is missing, which other acts it would fit, of those that they may see, and the ways on: a document that gives the detail, joining two events that are one, or taking the act out. A case that states an outcome of such an act isn't ready until it says which act it is. What they are told reads the same whether the record lacks the detail or holds it and can't publish it.\n\nA review copy tells an act by its office alone where any detail of it was read in a document that wasn't public and that nobody has looked through.",
+   "note": "Two offices of one name read alike in public, and the owners weren't told as they signed. (item <N>)"
+  },
+  {
+   "op": "source",
+   "key": "s4een1",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item <N>"
+  },
+  {
+   "op": "edit",
+   "key": "78563s",
+   "body": "The complete edition has no length limit and is ordered so a reader can stop early: the claims; each finding's chain down to the exact passages relied on, quoted with their location, and each one by which a rule was judged named by its page, with the exact place for a checker beneath it; every document with its fingerprint, origin and archived copy; what was searched; what was left out, with the evidence that points the other way; the declared bias; disclosed contradictions; the grading method, \"so a grade can be recomputed by hand\"; and \"How to check this case yourself\", in plain language.",
+   "note": "A program's numbers stood in a reader's sentence. (item <N>)"
+  },
+  {
+   "op": "source",
+   "key": "78563s",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item <N>"
+  },
+  {
+   "op": "edit",
+   "key": "bas156",
+   "body": "The public page: findings, strengths, timeline, people named, evidence; checkable without the team.\n\n**Acts:** Check the signature; Read the case; Show only findings this strong; Back to the whole case; Print the case; Details of this work.\n\n**It must show:**\n- Each finding's frozen pair per axis and role (load-bearing or supporting); where cases disagree, each case's own pair.\n- The exclusion statement, its writer, its acknowledgments (list / nobody but the author / document silent: three states).\n- The bias manifest and authored acknowledgment.\n- Each opinion marked as its author's, and never to be taken for what the evidence shows.\n- The evidence left out that points the other way, named, or only that something was left out.\n- Each suggestion against a claim that was set aside, as a suggestion and never as evidence, with the reason where one was given; or only that something was set aside, where naming it would expose a source or what can't be published, or its words say that somebody broke or followed a rule, or call a person or an office corrupt, a liar or the like.\n- With each outcome of a rule, the part of the rule it speaks of and what wasn't looked at.\n- The reason, where no outcome is stated of a rule.\n- Signer and deliverer; deliverer undetermined stated for older records.\n- Edition and supersession, surfaced not followed.\n- The team's identity: display name with short name; its web domain only while verified, with the date.\n- Evidence package risk classification.\n- Visuals that open layer by layer on screen, and a print version that carries the whole case.\n- Each document's capture grade and whether it is co-attested, or 'self-attested only' with the acknowledgment and the capturing member's signed accounts, verifiable from the document alone.\n- A document with no title by the address that the case gives of it, and when the team took it in, within a sentence by the day, by UTC, which it says; where the case gives no address, that it has no title.\n- Each unresolved record contradiction, disclosed and attributed, reaching one level and saying so; one whose other side was not seen, highlighted without naming that record.\n- For a finding against an office: Criteria, Condition, Cause or 'cause not established', Effect, Recommendation.\n- The origin mark on work from other teams.\n- A source only as the source consented or as already public; otherwise 'an unnamed source' with the receipt's fingerprint and the day it came in, never the time. A timestamp on their material is the one asked after that day had ended; the case says that an earlier one is held and left out because it would tell the hour, or that it has no timestamp it can show.\n- Each day written out, within a sentence too, such as September 3, 2026; the signed text holds it as 2026-09-03.\n- A passage by which a rule was judged by its page, with the exact place beneath it.\n- Of a paper for which no day counts, that no day is given here as its own, and never that it has none.\n- Beside an amount in a contradiction, that it, or the figure it rests on, wasn't found in the words cited for it.\n\n**It must never show or do:**\n- Never show working material, but for the suggestions set aside that the case names, or that a fence exists.\n- Never tell that a suggestion was set aside that rests on something limited in the project.\n- Never compose a case score.\n- Never drop qualifiers when compressing ('records suggest' never becomes 'the city did').",
+   "note": "A page said of a paper that it gives no day, though nobody had pointed at one, and an evening in California read as the next day. (item <N>)"
+  },
+  {
+   "op": "source",
+   "key": "bas156",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item <N>"
+  },
+  {
+   "op": "edit",
+   "key": "1xppq4",
+   "body": "Prepare the case: scope, statement, what it leaves out, bias, timeline, people named.\n\n**Acts:** Prepare the draft; Which draft; Draft \"what changed\"; Acknowledge what it leaves out; Name a person with the reason; Help me write this; Draft the account with the assistant; See its earlier drafts; Remove a citation; Reinstate; Put a rule into the case, or take it out; Save this detail; Details of this work.\n\n**It must show:**\n- Each load-bearing finding's pair against the project bar, and which fall short by axis.\n- The computed searched section and citations pinned (or only-capture, or undetermined).\n- Acknowledgments of the statement, or that nobody but its author acknowledged it.\n- Which acts are set beside which rules, and whole what the case says of each: the outcome, or the kind of reason why none is stated.\n- To an owner alone: what else may be put in, from acts on the case's findings and from the last edition; what they are warned of, beside each rule; and that a rule they can't see is in the case. A member who is no owner is shown only the rules chosen, without the warnings, and isn't told of one out of their sight.\n- To an owner alone: what keeps a rule out, with the way to the paper, the rule or the act where it is seen to; and that the office judged has another of its name.\n- What may be cited, each by what it is of: a calculation by its question, a search by its words, or that it has none here, and why.\n- What is marked as fact and what as opinion, in every part a member writes.\n- What the record holds against each claim: to whoever takes part, what is connected against it; to an owner alone, what of that the case leaves out, and where suggestions are decided on.\n- Each event of the timeline, for the owners to keep or leave out, and which bear on a claim.\n- Who wrote the statement as it now stands, apart from who prepares the case.\n- Observations reached and whether each author chose an attribution level.\n- The disclosure of each unresolved record contradiction on the case's basis, authored and acknowledged here.\n\n**It must never show or do:**\n- Never draft the statement, exclusions or bias acknowledgment; each is written or confirmed by its author, anew for each edition.\n- Never compose a case-level strength.\n- Never present a supporting finding as load-bearing.",
+   "note": "Two searches or calculations couldn't be told apart as one was picked. (item <N>)"
+  },
+  {
+   "op": "source",
+   "key": "1xppq4",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item <N>"
+  }
+ ]
+}

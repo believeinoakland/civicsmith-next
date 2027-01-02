@@ -1,0 +1,9 @@
+g13t55  rule · settled   A review copy is taken from a draft, and the checks' refusals become its list of what is missing
+  in: The work › Publication and import › The review copy › What a review copy is
+  | A review copy is taken from a draft of the case, identified before any publication check runs. The checks' refusals become the draft's list of what is missing, in the same words, shown as gaps and never applied as a wall.
+  overlay: kzpkr3 Design requirements
+  overlay: jxeg92 Principles
+  overlay: 338g2k The parties
+  overlay: hy0e10 The record
+  group k8ajv9 What a review copy is:  A review copy stands beside publication: marked as what it is, as complete as a publication can be, taken from a draft, and led by the statement of what was left out.
+  last change: cp8x6ys8h 2026-12-19 (delegated) Population wave 2: spec 13, rules 95-98 (The review copy), the term Review copy, and How it works: The review copy, into The work › Publication and import

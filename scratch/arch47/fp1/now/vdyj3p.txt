@@ -1,0 +1,26 @@
+vdyj3p  rule · settled   The documents a case relies on travel whole and unredacted, but for a person's home address in one that wasn't public
+  in: The dimensions › Organizations and people › Naming people in a published case › What a published case carries about people
+  | The documents a case relies on travel whole and unredacted, with one exception for what a document says of a person: a home address and a phone number in a document that wasn't public. Nothing is covered because a document lists private persons with their race, ethnicity, sex, age or the like: one that was public travels as it is, and one that wasn't doesn't travel. In a document that was public, a home address or phone number that it prints stays in sight, with nothing for a member to do; a member may still cover a place by a mark of their own. So it is too where a document isn't found to have been public and a member says where anybody can get it. Where any other has a person's home address or phone number printed in it, the house number and street, or the number, are covered in the copy the case carries, and the case says that something is covered and why. No member leaves one visible there. A member checks each covered copy, since finding addresses automatically misses some, and may say of one found that it is no person's; it then stays. The team keeps the whole original.
+  | 
+  | The case's own words never give a person's home address or phone number, also where a public document prints it. One in them, or in a member's observation or signed account that the case carries, isn't covered but holds the case back, until it is taken out or a member says that it is no person's.
+  | 
+  | The town, the ZIP code and the neighborhood stay visible, and so does the address of an office, an organization or a place that is nobody's home.
+  | 
+  | Of a document that wasn't public and that the case doesn't show whole, no private link is given, one that holds a key or by which somebody shares a file of theirs, since whoever has the link could open the whole. The case or its docket names the site alone, and says so.
+  overlay: kzpkr3 Design requirements
+  overlay: jxeg92 Principles
+  overlay: p3t6zb Shared rules
+  overlay: 338g2k The parties
+  overlay: hy0e10 The record
+  see → k8jkfx A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
+  see → vkn739 No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
+  see → 8rmqvz The unredacted original stays in the team as it is, and only the redacted copy leaves
+  see → rjqgja What a relied-on finding rests on travels whole in the case file, with its text and fingerprints
+  see ← 8b69f1 A case published from that project carries whole every policy document a relied-on finding rests on, the source withheld
+  see ← 6mfsp9 A document that lists private persons by race, ethnicity, sex, age or the like is published with a case where it was public, and not at all where it wasn't
+  see ← 2scjq0 A document's name or web address in which a street address or a telephone number stands isn't given outside the team, unless it was itself public
+  see ← 0wm9wa A person materially involved in what a work product documents is told of in it, by name or by title as its owners choose
+  see ← 23w6jr A person named for what they did is named without their race, ethnicity, sex, age or the like, unless it is material to the case and the words a finding rests on state it
+  see ← wg6dga Outside the team, a person's race, ethnicity, sex, age or the like in a comparison is given only anonymized, as aggregated figures, or both, but for a person whom a case names with a reason
+  group vsa5rk What a published case carries about people: A case names people by what the evidence shows, and the documents it rests on stand as they are; the filter is on Civicsmith's own voice, not on the record. The documents a case relies on, overlaps and harmed persons in a published case, whose voice the rule on naming individuals binds, and third parties' names and words.
+  last change: c86yc4732 2026-12-30 (delegated) Harvest map §6 items 1180 and 1185 (Bob, 29 December 2026), as unit material-trait built them (pull request 1288, 30 December 2026): how a case's own words are held to them. How it works is decided by sessions under Bob's delegation, for him to overturn.

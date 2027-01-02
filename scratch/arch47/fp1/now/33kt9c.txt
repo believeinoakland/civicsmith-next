@@ -1,0 +1,18 @@
+33kt9c  rule · settled   Every filing and communication gets the sentence-by-sentence check a case's account gets
+  in: The work › Action › The gate at the outward act › The check against the record
+  | Every filing and communication gets the same sentence-by-sentence check that a case's account gets.
+  | 
+  | What a member asked shows nothing that happened. The question of a finding or a calculation, a calculation's terms, what a determination still waits on, a note beside a rule whose outcome isn't known, and why the size of a harm isn't known bear out no statement of fact. So "Were 90,000 permits given?" doesn't show that 90,000 permits were given, and such a sentence is pointed out as in nothing that it cites. An opinion or a question may say it again. Of what was only asked, a statement of fact, or of what the team itself did, may say no more than that the team asked or looked for it, in a sentence that reports nothing else, as in a case. A letter begun from the record states what is still open as a question.
+  | 
+  | The page of a letter never says that a sentence is borne out. Where nothing was found missing, it says that the figures, days, names and quotations in it were looked for in what it cites, and that the rest is the member's to read.
+  overlay: kzpkr3 Design requirements
+  overlay: jxeg92 Principles
+  overlay: 338g2k The parties
+  overlay: hy0e10 The record
+  see → x4f8n3 A case isn't signed while a sentence of fact in it is unsupported, and one the record contradicts is refused in any medium
+  see → wh5t51 A statement of fact the record contradicts is not sent, and a member's own opinion or question is never flagged
+  see → 3f3twv Only what evidence supports through sound reasoning goes into a work product
+  see → v0sc9r The member resolves each sentence pointed out; one that says whether a rule was followed, accuses a person or an office, or gives itself out as Civicsmith's is refused until it is rewritten
+  implements ← k53axc `slice/filing-facts`: what the record gives for a letter, a filing or a packet
+  group hpvkta The check against the record:  Every filing and communication gets the sentence-by-sentence check a case's account gets, and says what findings it rests on.
+  last change: c16pcpvte 2027-01-02 (delegated) Harvest map §6 item 1399: what a member is asked and told before a letter goes out and when something beneath it changes, what goes from it with a document, and that an opinion goes out as one, as built in the pull request of that item. Technical readings of sessions under Bob's delegation; none of it his words.

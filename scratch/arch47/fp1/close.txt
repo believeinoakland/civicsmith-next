@@ -1,0 +1,32 @@
+nak7qjn3r,n39etd8ha,n2r9zd00w,n1xy9wm8w,nm1svmrq5,n2a95kbv7,n7pnp0178,nym3gzt75,nmmpxp948,nxm5d7z1r,nbn2tmtjf,ns17s3gag,nre2ge7at,n5p8w0b1d,npgaz2y28,nt9q6bh59,n8ac9xgrx,nvxzztmsy,nhac29emv,n675v3cwq,nv7hw1rr3,n8kzxc041,nw0pn2wtw,ny1y39v5v,nw8en5kxb,napz5fc8f,nf9ghac3k,n90stz729,n4w7cdn0m
+
+# The first line is for `canon notices-done`: the 29 of the description, all to close. Each was read in the canon on 2 January 2027 with its newest part (none is newer than 1 January, 23:41 UTC) against f702af736b; nothing was run. Paths under packages/. "By Port" marks a part that an earlier landing met and that wasn't looked at again here.
+nak7qjn3r: slice/success-records src/once.ts heldFor, src/for-cases.ts isActUnknown, src/stating.ts isKeptOf: a case goes by the project's sight. Its first five reports by items 1393 to 1399 (by Port).
+n39etd8ha: slice/filing-facts src/rests.ts determinationFor and isActKept, src/points.ts, src/evidence.ts beneathDetermination, src/blanks.ts actDay.
+n2r9zd00w: slice/determinations src/reading.ts mayHaveTold, src/acts.ts endNotes, src/consumer.ts noteStanding, src/spelling.ts knewUntil.
+n1xy9wm8w: slice/breach-effects src/undoing.ts dateSeen (isDayUnfound), src/curing.ts isStated; src/eyes.ts actsBecame. 1418.md names it as left for B2: it isn't.
+nm1svmrq5: slice/docket-signing src/owed.ts othersOf, src/items.ts lateWords; slice/case-checks src/late.ts outcomeBorneOut; slice/success-records src/over.ts; ui/case src/docket-owed.ts borneOut; ui/projects src/project-cases.ts entriesUntrue.
+n2a95kbv7: slice/success-records src/successes.ts eventKnown.
+n7pnp0178: slice/determinations src/eyes.ts seesEvent, src/comparing.ts runAsk; slice/case-checks src/seen.ts eventLost.
+nym3gzt75: slice/breach-effects src/line.ts withdrawnAt (eventWithdrawnAt); slice/success-records src/withdrawn.ts.
+nmmpxp948, nw8en5kxb: substrate/time eventLost and knownByEach (1418), asked in determinations src/spelling.ts lostBy, norm-answers src/known.ts isEventLost, breach-effects src/line.ts, case-checks src/seen.ts, counsel-packets src/eyes.ts, filing-facts src/blanks.ts; filings src/basis.ts isWithdrawnSince. Only once both 1418 and P1 are on main; 1418's close.txt closes nmmpxp948 already.
+nxm5d7z1r: slice/norm-answers src/before.ts, src/known.ts knewPair (`as`).
+nbn2tmtjf: slice/case-checks src/bound.ts (eventBehind). Its second part by 1399 (by Port).
+ns17s3gag: slice/norm-answers src/list.ts eventPapers, lineCounts.
+nre2ge7at: slice/filing-facts src/evidence.ts laid.
+n5p8w0b1d: slice/determinations src/determining.ts and contract.ts, "reversible". The act adds and ends nothing, which 21ce86 calls so.
+npgaz2y28: slice/case-words src/words.ts (undated, copy_taken, exact_place, place_page_alone, against.*); slice/case-document src/rules.ts readAt; ui/published src/rules.ts. Say as it is closed: in the signed text the days stay as they are held.
+nt9q6bh59: slice/case-judging src/untold.ts, src/checks.ts; ui/case src/case-needs.ts whichWords.
+n8ac9xgrx: slice/contradiction src/shown.ts, src/disclosing.ts; slice/case-document src/content.ts notInText; ui/published src/about.ts.
+nvxzztmsy: slice/contradiction-acts src/pairing.ts yearsUnfound. Say as it is closed: no page shows a pair of amounts.
+nhac29emv: slice/export src/render-money.ts beneathOf, src/render-others.ts; contract.ts says it.
+n675v3cwq: slice/review-copies src/cover.ts stated, src/copy.ts coveredEvidence; slice/case-checks src/own-words.ts. `covered` doesn't list it; `missing` does, and the contract says so.
+nv7hw1rr3: ui/published src/cites.ts materialCalled (the moment), materialTitle (within a sentence the day by UTC, said).
+n8kzxc041: ui/case src/case-citing.ts calculationCited, lookedFor; src/rules-told.ts behind. Its first four reports by earlier landings (by Port). Left: ngjvy04w3.
+nw0pn2wtw: slice/docket src/judge.ts edition_names_nobody; ui/case src/docket-sign.ts preparing, src/docket-filing.ts, src/docket-stating.ts; slice/docket-signing src/prepare.ts listedBefore.
+ny1y39v5v: slice/case-checks src/notices.ts officesAlike; ui/case src/rules-told.ts, on Case and as it is signed (src/ceremony-rules.ts). Its second part by item 1398 (by Port).
+napz5fc8f, nf9ghac3k, n90stz729, n4w7cdn0m: comments of slice/contradiction, case-evidence (by Port), determinations and review-copies, which leave it to slice/litigation-holds; the three askings in case-evidence, case-preparation and case-checks name their ground now.
+
+# Raised by 1418 and met by P1: close them with it.
+- what 1418's fold of 8vc2p7 asks of slice/norm-answers ("what was laid before a norm for an event that is still another one to the caller ..., knewPair asks knownBy with `as`"): slice/norm-answers src/known.ts knewPair and knowsAll, src/leaving.ts leavingOf. Or leave that sentence out of 1418's `owes`, if it isn't folded yet.
+- what 1418's owed page asks of slice/determinations (`knownByEach`): src/spelling.ts papersKnown.

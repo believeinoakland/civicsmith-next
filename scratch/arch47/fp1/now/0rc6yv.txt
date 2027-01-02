@@ -1,0 +1,9 @@
+0rc6yv  rule · settled   A To-do is addressed to somebody or honestly unassigned, and its refusal says who it is with
+  in: Experience › Frames and navigation › The queue › Who resolves, and what a member sees resolved
+  | A To-do is addressed to somebody or is honestly unassigned, never to a phantom. Its refusal reads: this is not yours to resolve, and here is who it is with.
+  overlay: kzpkr3 Design requirements
+  overlay: jxeg92 Principles
+  overlay: 338g2k The parties
+  overlay: hy0e10 The record
+  group 7sm5st Who resolves, and what a member sees resolved:  Who may resolve or decide each kind of item, how resolution is shown, what a member can ask about their own answers, and why nothing is silently dropped.
+  last change: c6f9r6122 2026-12-19 (delegated) Population wave 4: spec 12, rules 13, 13a, 15, 26, 27 and 36 (who resolves, and what is seen resolved), into Experience › Frames and navigation › The queue

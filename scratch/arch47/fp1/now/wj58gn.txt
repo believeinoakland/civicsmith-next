@@ -1,0 +1,9 @@
+wj58gn  rule · settled   The export can be rendered in open standards, each item citing its record, never filling a field or rendering a home address
+  in: Common ground › The parties › Teams › Export and leaving › What an export carries, and how it is checked
+  | The export can also be rendered in open standards for events, people and money. Each rendered item carries the record id and citation it comes from. A field the record does not hold is omitted, never filled. Home addresses and phone numbers are never rendered.
+  overlay: kzpkr3 Design requirements
+  overlay: jxeg92 Principles
+  see → vkn739 No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
+  see ← 7bexns Structure and people are exported in Popolo and in FollowTheMoney
+  group k3t5xz What an export carries, and how it is checked:  What a full export of the working record takes and leaves out, how it travels in pages with its own manifest, how each side checks it, and how it can be rendered in open standards.
+  last change: cwdfxmmvb 2026-12-23 (delegated) No phone number of a person is kept, and a home address only where a matter turns on it (Bob, harvest map §6 item 400).

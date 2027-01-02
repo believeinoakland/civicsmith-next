@@ -1,0 +1,12 @@
+78563s  rule · settled   The complete edition has no length limit and is ordered so a reader can stop early
+  in: The work › Publication and import › The published case and its readers › The three forms of a published case
+  | The complete edition has no length limit and is ordered so a reader can stop early: the claims; each finding's chain down to the exact passages relied on, quoted with their location; every document with its fingerprint, origin and archived copy; what was searched; what was left out, with the evidence that points the other way; the declared bias; disclosed contradictions; the grading method, "so a grade can be recomputed by hand"; and "How to check this case yourself", in plain language.
+  overlay: kzpkr3 Design requirements
+  overlay: jxeg92 Principles
+  overlay: 338g2k The parties
+  overlay: hy0e10 The record
+  implements ← f2amss `slice/case-document`: the form of a published case
+  implements ← ds2vj8 `slice/case-facts`: what a finding in a case rests on
+  implements ← jy9404 `slice/case-words`: the fixed words of a published case
+  group 0htb0r The three forms of a published case:  The public page is for reading. The complete edition is for reading, checking and recreating with nothing installed. The case file is the full structured record and contains the complete edition. All three are headed by the team.
+  last change: c4vvtw97s 2026-12-28 (delegated) Harvest map §6 item 1089 (Bob, 28 December 2026, 00:40 UTC on qdr0pw2f7 and 00:56 UTC on qp30742d4, typed in chat): evidence that points the other way may be left out of a case if the case says so, and the case's conclusions can't conflict with what was left out.

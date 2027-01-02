@@ -1,0 +1,29 @@
+ar00xf  rule · settled   A tension found after publication leaves the signed edition as it is
+  in: The work › Understanding › Contradiction: finding, presenting and resolving › Contradiction at publication
+  | A tension found after publication leaves the signed edition as it is. The owning project is notified, and a later edition discloses or resolves it.
+  | 
+  | So it is where the newest edition that stands states an outcome that the team stands by no longer: that a rule was followed, wasn't followed, or asked nothing, where the record shows otherwise now or leaves it undetermined, as after a member's act, a corrected list of questions or a finding that fell; a cure whose link was ended or that doesn't show the breach put right any more, a harm since said not to be addressed, a success that only the team's own acts show, or a harm or a success that was replaced. The docket owes a word of it. The owners read which outcome it is, by the words of the published edition, whether the team stands by it no more or its record leaves it undetermined, why, and where the act is, and that they can say so on the docket, publish a next edition or withdraw. Until they do, nothing in public says it. Where the record doesn't keep since when it is over, the edition's own day is given. An outcome that was told as undetermined, then reads otherwise, and then is undetermined again is owed a word each time. (Not built yet: nobody is told that an entry on the docket is no longer true once the record bears the outcome out again.)
+  | 
+  | Whoever takes back or says anew a word on a paper, leaves something out of what is laid before a rule, or withdraws an event, a fact of a rule or an office's place in a body, reads first what the newest edition of a case says of a rule by it. Nothing is held back. It isn't said before a document is removed for good, a link to a cure is ended, or a harm is said not to be put right; the owners are told afterward.
+  | 
+  | So it is too where the event of an act that the edition sets beside a rule was withdrawn as recorded by mistake, or the one by which a document that shows an act undone was told to be the office's own, unless what the whole project may see still holds it. The owners are told so on the docket's page and by a To-do. They can bring the event back, which ends it, or do as above. Each who could see what was withdrawn is told alike, and nobody that a paper which not every owner sees still holds the event. Whoever couldn't see it reads only that something couldn't be told. No notice goes out as the event is withdrawn.
+  | 
+  | Where an outcome reads undetermined since a document was removed for good, an owner who could see it reads that a document which bears on the outcome was removed, and neither which nor why. Of a cure by the office's own document, a harm put right or a success this is told once nothing that showed it is left. Nobody is told while an outcome is undetermined only because a paper can't be read, or is limited or out of use, since that may come back by itself.
+  | 
+  | Once every paper by which an owner knew an act was removed for good, they read that what the edition states of it is undetermined, and no otherwise, and no later, where a paper that they can't see still shows the act. An owner who never knew the act reads, before and after alike, that it couldn't be looked for. So where none of the owners knew it, nobody is told.
+  | 
+  | An owner who can't see all that an outcome rests on reads that it is over, and not why; or only that it is undetermined, where that is all that is left of it. Of a cure, a harm put right or a success they can tell by this that something out of their sight changed. Where it holds again only by a paper that they can't see, they go on reading that it is over. Where an owner can't see one of the edition's outcomes at all, or not all of how a rule reads, they read of that one alone that it couldn't be looked for, whether it is over or not, and are told of the others.
+  overlay: kzpkr3 Design requirements
+  overlay: jxeg92 Principles
+  overlay: 338g2k The parties
+  overlay: hy0e10 The record
+  because → 17htym Publication is one-way
+  see → 5zc3q9 A docket entry is taken back by a later entry with a reason, never deleted
+  see → qd3qzv An event recorded by mistake is withdrawn by a member, with a reason, and can be brought back
+  see → 8vc2p7 Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  see → tnxf4b The removal of cited material is never silent
+  implements ← we8618 `slice/reevaluation`: what moved under a finding
+  meets ← e7r034 Project
+  see ← bcw5xd Where another team's case judges the same act by the same norm, the two sets of answers stand side by side
+  group dzt7vn Contradiction at publication:  Publication discloses an unresolved contradiction and never blocks on it; what the disclosure says, and what happens to a tension found after publication.
+  last change: c9bxdsprp 2027-01-02 (delegated) Harvest map §6 item 1399: what the owners of a case are told of a published outcome that the team stands by no longer, or that is undetermined, and what nobody learns by it of a paper hidden from them, as built in the pull request of that item. Technical readings of sessions under Bob's delegation; none of it his words.

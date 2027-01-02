@@ -1,0 +1,18 @@
+21ce86  rule · settled   The rungs, in order: reversible, reasoned, terminal, attested, irreversible
+  in: Experience › Frames and navigation › Acts and their weight › The rung ladder
+  | The rungs, in order:
+  | 
+  | | Rung | What it means |
+  | |---|---|
+  | | Reversible | The system offers an act that takes the result back, or the act adds something to the record and ends nothing |
+  | | Reasoned | A reason is required and never prefilled |
+  | | Terminal | Internal, and cannot be walked back: the target state has no way out |
+  | | Attested | Public, and requires the member's key. Cannot be undone silently. Members read it as "Signed" |
+  | | Irreversible | Publishing. What was published never stops answering, and correction always moves forward |
+  overlay: kzpkr3 Design requirements
+  overlay: jxeg92 Principles
+  overlay: 338g2k The parties
+  overlay: hy0e10 The record
+  see → 17htym Publication is one-way
+  group 534xtr The rung ladder:  How much an act weighs. The rung is read off what the system enforces, and runs from reversible to irreversible; publishing alone sits at the top. The rung is not the path to publication: the path says where material stands, the rung what an act weighs.
+  last change: chhqthcme 2027-01-01 (delegated) Harvest map §6 item 1398: which acts carry no mark, as built in the pull request of that item. Technical readings of sessions under Bob's delegation; none of it his words.

@@ -1,0 +1,1 @@
+- **<N>** [A case, a letter and the docket say no more, and no less, than each reader may know; an entry on a docket that is untrue again is told; and somebody's email address is found in a case's own words](rulings/<N>.md). <DATE>, a session, under Bob's delegation

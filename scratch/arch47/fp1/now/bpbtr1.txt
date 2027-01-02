@@ -1,0 +1,15 @@
+bpbtr1  screen · settled   Docket
+  in: Experience › Screens › Working frame › Preparing and publishing a case
+  | The case's public docket: corrections and withdrawals.
+  | 
+  | **Acts:** File a docket entry; Post it; Start the next edition; Help me write this.
+  overlay: kzpkr3 Design requirements
+  overlay: jxeg92 Principles
+  overlay: 338g2k The parties
+  overlay: hy0e10 The record
+  meets → 4b2epr A withdrawal is an owner's signed docket entry, naming one edition or all, with a published reason
+  meets → 8z96g9 Every docket entry is dated, attributed, names its edition and has a captured copy; checks are on form, never merit
+  implements ← h0j44b `ui/case`: the screens by which a project prepares and publishes a case, and meets another team's
+  part_of ← 2abb80 The owner signs a docket entry naming it
+  group tgd0zy Preparing and publishing a case:  Preparing a case, sharing it for review, the publication ceremony, and the case's docket inside the team.
+  last change: cwcwtb2rq 2026-12-25 (delegated) Harvest map §6 items 727, 731 and 734 (Bob, 25 December 2026, "There's no need for Civicsmith to support this situation."): Civicsmith has no way to carry out a court order about something published. Folded now is what no code on main carries out: the journey, its mentions, and the words of the two packages of the published record that waited for his answer. The rules that code on main still carries out go with that code (fold-734-court-orders-code-WAITS.json); until then one open entry says so.

@@ -1,0 +1,10 @@
+n32n8k  rule · settled   In testimony prepared as the team's act, a sentence stating a policy position is pointed out for removal
+  in: The work › Action › What Civicsmith never judges: significance, scores and policy
+  | In testimony prepared as the team's act, a sentence stating a policy position is pointed out for the member to remove.
+  overlay: kzpkr3 Design requirements
+  overlay: jxeg92 Principles
+  overlay: 338g2k The parties
+  overlay: hy0e10 The record
+  implements ← g137f4 `slice/filings`: filings and communications
+  group 5z7c5j What Civicsmith never judges: significance, scores and policy:  Whether a matter warrants action is the members' judgment, never a field or a score; and Civicsmith takes no position on policy, in anything it prepares or suggests.
+  last change: cgpa49rqq 2026-12-19 (delegated) Population wave 2: spec 16 (Action), rules 29-31, 82-89 and 91 (no significance, no score; the doctrine's limits), into The work › Action

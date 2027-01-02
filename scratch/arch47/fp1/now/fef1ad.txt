@@ -1,0 +1,17 @@
+fef1ad  audience · settled   The outside reviewer
+  in: Experience › Audiences and use cases › Invited in, and outside the team
+  | Invited in. Someone outside the team given a scoped, revocable grant to read a project's review copy before the case is published, comment on it, and acknowledge what it leaves out.
+  | 
+  | - They read the draft as complete as a publication can be, see what is missing, comment, and read and acknowledge (or attack) the statement of what was left out first.
+  | - They hold only the grant's secret: no account and no session.
+  | - They know the copy can change after they read it; the copy states its latest change. It is marked as not a publication, is unsigned, and never leaves the instance. It is called a "review copy" or an "advance copy", never "pre-publish".
+  | - They never see anything the draft's last editor could not see (absent findings keep only their role), and never see the copy after revocation or publication. The grant dies on revocation, when the draft moves to another case identity, or when the draft is gone.
+  | - Once something the draft cites may be shown no more, a sentence that rests on it is covered whole for them, at once, and so is one of which that can't be told. Members are told which, and reword them. While a sentence of the statement of what was left out is covered this way, nobody outside can acknowledge it.
+  | - Reviews are occasional, one per grant.
+  overlay: kzpkr3 Design requirements
+  overlay: jxeg92 Principles
+  overlay: 338g2k The parties
+  overlay: hy0e10 The record
+  see → smf146 The review copy
+  group j2nj9k Invited in, and outside the team:  Invited in: people outside the team given a named, revocable view of something. Outside: people who meet the team's work without an account. Across both, and inside: members who read in another language, screen-reader and keyboard users, and people working from a phone; every journey must work for them.
+  last change: ca9d50ss7 2026-12-25 (delegated) Harvest map §6 item 761 (Bob, 25 December 2026, "As recommended." to eight questions that sessions had decided while he was away): what was decided is now said in the canon.

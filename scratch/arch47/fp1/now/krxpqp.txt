@@ -1,0 +1,15 @@
+krxpqp  screen · settled   A review copy, from outside
+  in: Experience › Screens › Published frame
+  | What an outside reviewer sees from a review link: the draft, how long the link works, and their comment.
+  | 
+  | **Acts:** Send your comment; Acknowledge what the case does not cover.
+  overlay: kzpkr3 Design requirements
+  overlay: jxeg92 Principles
+  overlay: 338g2k The parties
+  overlay: hy0e10 The record
+  meets → 76rzsk How a review copy works
+  meets → zds795 The statement of what was left out leads the review copy
+  implements ← n5rbt9 `ui/published`: the screens read by people outside the team, with no account
+  part_of ← 58p8tr The reviewer reads, comments, and acknowledges what the case leaves out
+  group wx0txe Published frame:  Screens of the published frame, read by people outside the team: a review copy opened from its link, the list of published cases, the published case, and a case's docket.
+  last change: c5s5hk5qn 2026-12-19 (delegated) Population wave 4: the screen registry, screens review-outside, published, docket-public, with their surface rules, into Experience › Screens

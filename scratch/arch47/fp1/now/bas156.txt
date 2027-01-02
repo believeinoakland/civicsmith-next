@@ -1,0 +1,78 @@
+bas156  screen · settled   Published case
+  in: Experience › Screens › Published frame
+  | The public page: findings, strengths, timeline, people named, evidence; checkable without the team.
+  | 
+  | **Acts:** Check the signature; Read the case; Show only findings this strong; Back to the whole case; Print the case; Details of this work.
+  | 
+  | **It must show:**
+  | - Each finding's frozen pair per axis and role (load-bearing or supporting); where cases disagree, each case's own pair.
+  | - The exclusion statement, its writer, its acknowledgments (list / nobody but the author / document silent: three states).
+  | - The bias manifest and authored acknowledgment.
+  | - Each opinion marked as its author's, and never to be taken for what the evidence shows.
+  | - The evidence left out that points the other way, named, or only that something was left out.
+  | - Each suggestion against a claim that was set aside, as a suggestion and never as evidence, with the reason where one was given; or only that something was set aside, where naming it would expose a source or what can't be published, or its words say that somebody broke or followed a rule, or call a person or an office corrupt, a liar or the like.
+  | - With each outcome of a rule, the part of the rule it speaks of and what wasn't looked at.
+  | - The reason, where no outcome is stated of a rule.
+  | - Signer and deliverer; deliverer undetermined stated for older records.
+  | - Edition and supersession, surfaced not followed.
+  | - The team's identity: display name with short name; its web domain only while verified, with the date.
+  | - Evidence package risk classification.
+  | - Visuals that open layer by layer on screen, and a print version that carries the whole case.
+  | - Each document's capture grade and whether it is co-attested, or 'self-attested only' with the acknowledgment and the capturing member's signed accounts, verifiable from the document alone.
+  | - A document with no title by the address that the case gives of it, and the day on which the team took it in; where the case gives no address, that it has no title.
+  | - Each unresolved record contradiction, disclosed and attributed, reaching one level and saying so; one whose other side was not seen, highlighted without naming that record.
+  | - For a finding against an office: Criteria, Condition, Cause or 'cause not established', Effect, Recommendation.
+  | - The origin mark on work from other teams.
+  | - A source only as the source consented or as already public; otherwise 'an unnamed source' with the receipt's fingerprint and the day it came in, never the time. A timestamp on their material is the one asked after that day had ended; the case says that an earlier one is held and left out because it would tell the hour, or that it has no timestamp it can show.
+  | 
+  | **It must never show or do:**
+  | - Never show working material, but for the suggestions set aside that the case names, or that a fence exists.
+  | - Never tell that a suggestion was set aside that rests on something limited in the project.
+  | - Never compose a case score.
+  | - Never drop qualifiers when compressing ('records suggest' never becomes 'the city did').
+  overlay: kzpkr3 Design requirements
+  overlay: jxeg92 Principles
+  overlay: 338g2k The parties
+  overlay: hy0e10 The record
+  meets → jy8w2s A case has at least one load-bearing finding
+  meets → 5ph26k A case has no strength of its own
+  meets → d35sdn A case that cites a rule and can state no outcome gives the reason, and its owners are warned first
+  meets → trshaz A case with an unnamed source carries only the timestamp asked after the day had ended
+  meets → jnt858 A co-attested Grade B is sufficient to publish
+  meets → w6sevv A conflict with a hidden project that remains at publication is stated and highlighted, never naming it
+  meets → yt47r5 A detail about a source is shown only by consent or if already public
+  meets → j4vjy6 A display name is the team's own words, never in signed material, always shown with the slug
+  meets → 1a89rd A finding with an unresolved record contradiction may be published; publication discloses and never blocks
+  meets → mxjzg3 A load-bearing Grade B whose co-attestation failed is never refused outright
+  meets → c5ryvs A published case holds two kinds of content, each marked as what it is: what is based on facts, and opinion
+  meets → 5ybmez A pulled knock's source is "an unnamed knocker", identified by the knock's receipt
+  meets → j9bded A web domain is shown publicly only while its latest verdict is verified
+  meets → d738cc An outcome names the part of the norm it speaks of, and what wasn't looked at stands beside it
+  meets → e7763z Another team's work is marked wherever it appears, and a finding not recreated never looks like one that was
+  meets → k1dpv8 Every load-bearing finding of a case meets the project's bar
+  meets → q0306b Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
+  meets → sp591w Manifest
+  meets → hrv309 Material between the two spaces is shown as working material, with a band saying what it is and who can see it
+  meets → tk2hrm Nothing in a case with an unnamed source tells the hour their material came in
+  meets → w0jrwn Strength is shown on three axes side by side, never merged into one score
+  meets → 1m777p The acknowledgment is authored by the publisher, never prefilled
+  meets → jwzyms The document states the acknowledgments of the statement, or that only its author acknowledged it
+  meets → yqe3tz The origin family: the team's own work carries no mark, and everything else says who made it
+  meets → nh6ewp The published form of an obligation-against-act finding
+  meets → 2dg6xp The record states both the signer and the session that delivered an attested act
+  meets → 11j3g7 The risk classification is included in the evidence package's metadata
+  meets → 16eptb The signature is in a standard form a stranger verifies with ordinary tools
+  meets → ac84h9 The statement's writer and the case's publisher are two acts and two names
+  meets → ff60cc The team leads on the public face; Civicsmith is never presented as the publisher
+  meets → ce2bdn Where a new edition states another outcome of a norm than an earlier edition, Civicsmith says so beside it
+  implements ← n5rbt9 `ui/published`: the screens read by people outside the team, with no account
+  part_of ← h9w5fj Another team imports and checks this team's published case the same way
+  part_of ← 3tyktc Anyone reads the case and checks it
+  part_of ← xkq190 The reader checks the signature, or recreates the case, without the team's help
+  part_of ← wcdzb6 The reader opens the evidence behind any finding
+  part_of ← faem62 The reader opens the public page: the team's name at the head, "Made with Civicsmith" at the foot
+  part_of ← bm5j8g The reader reads each finding and its two strengths in plain words, opening layers as they want
+  see ← 2scjq0 A document's name or web address in which a street address or a telephone number stands isn't given outside the team, unless it was itself public
+  see ← 5c6yd3 Published cases
+  group wx0txe Published frame:  Screens of the published frame, read by people outside the team: a review copy opened from its link, the list of published cases, the published case, and a case's docket.
+  last change: c8bdnyzkh 2027-01-01 (delegated) Harvest map §6 item 1394: what the owners read of an outcome that a case leaves out, by which reading an undoing has its day, a copy that nobody vouched for, which word of a sentence is refused, the number of a thing that is no day, and what a document with no title is called, as built in the pull request of that item. Technical readings of sessions under Bob's delegation; none of it his words.

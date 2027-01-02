@@ -1,0 +1,14 @@
+5zc3q9  rule · settled   A docket entry is taken back by a later entry with a reason, never deleted
+  in: The work › Publication and import › After publication › What the docket must list, and how it travels
+  | An entry is taken back by a later entry with a reason. It is never deleted. An entry that says how an outcome of an edition stands now answers for it only while it is the docket's last word on that outcome: once a later one says otherwise and stands, the earlier way is owed again if it comes back.
+  overlay: kzpkr3 Design requirements
+  overlay: jxeg92 Principles
+  overlay: 338g2k The parties
+  overlay: hy0e10 The record
+  see ← h8z6wy A court order's hold ends only by a later order's signed docket entry, which names the order it ends and what it ends it for
+  see ← 693q64 A document in a published case that must be destroyed is destroyed alone, and the edition stays, with a note of what was done and why
+  see ← mtb4xp A published edition is deleted whole only where a court order names the whole edition, and a later edition can say why
+  see ← ar00xf A tension found after publication leaves the signed edition as it is
+  see ← w6n9eb History is the record: nothing on screen implies deletion where the system corrects by adding
+  group r23y9v What the docket must list, and how it travels:  The first shelf's required core, who files and who places an entry in public, how an outside response is captured and shown, and how the docket reaches readers and citing teams.
+  last change: c9bxdsprp 2027-01-02 (delegated) Harvest map §6 item 1399: what the owners of a case are told of a published outcome that the team stands by no longer, or that is undetermined, and what nobody learns by it of a paper hidden from them, as built in the pull request of that item. Technical readings of sessions under Bob's delegation; none of it his words.

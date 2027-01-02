@@ -1,0 +1,11 @@
+8ja28f  rule · settled   An outside response is captured with its grade and an archive copy, and a member chooses where it goes, with a reason
+  in: The work › Publication and import › After publication › What the docket must list, and how it travels
+  | An outside response is captured with its grade and an independent archive copy and linked to the edition it responds to. Where no public archive can hold a copy, as of a letter or an email, it is listed all the same and says that there is none. A member then chooses, with a reason: record only, public, or both. Where the member who filed a response or a statement said that it contests the edition, its public entry says that the team filed it so, unless the entry only lists it as received. That is the team's word, and not Civicsmith's judgement. Of a reaction elsewhere nothing of it is said in public.
+  overlay: kzpkr3 Design requirements
+  overlay: jxeg92 Principles
+  overlay: 338g2k The parties
+  overlay: hy0e10 The record
+  see → 8p0q9n The first shelf has a required core, each item a task for the project's owner until done
+  see → 2vvmf0 Wherever the source permits, the system requests two co-attestations at capture
+  group r23y9v What the docket must list, and how it travels:  The first shelf's required core, who files and who places an entry in public, how an outside response is captured and shown, and how the docket reaches readers and citing teams.
+  last change: ccf2k0h3h 2027-01-01 (delegated) Harvest map §6 item 1396: what an owner is told before they sign a docket entry, what the entry says of its file, and what is owed and can't be told, as built in the pull request of that item. Technical readings of sessions under Bob's delegation; none of it his words.
