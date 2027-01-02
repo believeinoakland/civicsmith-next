@@ -5,7 +5,7 @@ import type { Id, Instant, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, PackageOps } from "@civicsmith/kernel-ops";
 import {
   type Actor,
-  askHold,
+  askHoldOf,
   type ExpungeGround,
   expunge,
   type HoldAnswer,
@@ -238,6 +238,7 @@ export const provideExpunging = (auth: Authority, pkg: PackageOps): Unprovided |
     const seen = asking.ok ? seenBy(auth, asking.value.member, project) : null;
     const isInFull = asking.ok && seen !== null && inFull(asking.value.member, seen);
     const over = isInFull ? ({ form: "bundle", bundle: project } as const) : ({ form: "whole" } as const);
+    const saying = { over, ground: ground.ground };
     /** Whether the act may go on now, by whom and over what. */
     const judged = ({ stands }: HoldAnswer) => {
       const session = auth.session(ctx);
@@ -255,13 +256,13 @@ export const provideExpunging = (auth: Authority, pkg: PackageOps): Unprovided |
     const empty = (since: Instant) => emptyCopies(auth, ctx, project, since, ground);
 
     if (auth.stakeCopies.size > 0) {
-      const may = await askHold(auth.store, over, judged);
+      const may = await askHoldOf(auth.store, saying, judged);
       if (!may.ok) return may;
       const { stake } = may.value.found;
       const emptied = stake === null ? accept(true) : await empty(stake);
       if (!emptied.ok) return emptied;
     }
-    const done = await askHold(auth.store, over, (hold) => {
+    const done = await askHoldOf(auth.store, saying, (hold) => {
       // Everything is judged in the turn that writes, since asking for the hold waits, and so does emptying the copies.
       const may = judged(hold);
       if (!may.ok) return may;

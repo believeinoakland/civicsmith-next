@@ -188,7 +188,9 @@ export async function removeAsking<J extends Refused<string, object>>(
     const what =
       over === null ? ({ form: "whole" } as const) : ({ form: "bundle", bundle: over as Id<string> } as const);
     const follows = as.follows === undefined ? {} : { follows: as.follows };
-    const done = await askHoldOf(state.given.store, { over: what, ground: as.ground.ground, ...follows }, (hold) =>
+    // Of what a stop had left nobody is there to be asked whether it bears on a dispute: it goes as on a schedule.
+    const ground = ctx === null && as.follows === undefined ? {} : { ground: as.ground.ground };
+    const done = await askHoldOf(state.given.store, { over: what, ...ground, ...follows }, (hold) =>
       state.transact(ctx, (tx) => {
         const now = judge();
         if (!now.ok) return now;

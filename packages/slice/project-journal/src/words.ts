@@ -3,7 +3,15 @@
 import type { Id, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { bundleHistory, expungeHistory, purgedBundle, type VersionKey } from "@civicsmith/kernel-record";
-import { askHold, type ExpungeGround, expunge, type HoldAnswer, sql, type Transaction } from "@civicsmith/kernel-store";
+import {
+  askHoldOf,
+  type ExpungeGround,
+  expunge,
+  type HoldAnswer,
+  type HoldAsking,
+  sql,
+  type Transaction,
+} from "@civicsmith/kernel-store";
 import {
   type ActId,
   type FlagLookSeen,
@@ -246,9 +254,20 @@ const stopped = (hold: HoldAnswer, { ground }: ExpungeGround): HoldRefused | nul
 /** What a refusal names: the account or the document that has the words, or the act, for words that are in none. */
 const nameOf = (target: Target | null, act: ActId): OffendingItems =>
   target === null ? { facts: [{ name: "act", value: act }] } : { items: [target.bundle] };
-/** What the hold's check is asked of: a member's own words are of no bundle, so any hold in the team covers them. */
-const overOf = (target: Target | null) =>
-  target === null ? ({ form: "whole" } as const) : ({ form: "bundle", bundle: target.bundle } as const);
+/** What the hold's check is asked of: a member's own words are of no bundle, so any hold in the team covers them. Of
+ *  words that nobody can be shown any more the member isn't asked whether they bear on a dispute, and no answer says that
+ *  they stood here: they go as on a schedule. */
+const asking = (target: Target | null, { ground }: ExpungeGround, isShown: boolean): HoldAsking => ({
+  over: target === null ? { form: "whole" } : { form: "bundle", bundle: target.bundle },
+  ...(isShown ? { ground } : {}),
+});
+/** Whether a call may be shown any word of these acts, before it waits for anything. */
+// canon:arfayn — Purging one record item leaves its observations, withheld from every member
+function areShown(eyes: Eyes, target: Target, acts: ReadonlySet<string>): boolean {
+  const all = held(eyes.state, eyes.project, target.bundle)?.acts ?? [];
+  const on = onOf(target.bundle, all);
+  return all.some((one) => acts.has(one.act) && textsTold(eyes, one, on, new Left()).length > 0);
+}
 
 export const askJournalWords: typeof C.askJournalWords = async (
   joining,
@@ -263,8 +282,10 @@ export const askJournalWords: typeof C.askJournalWords = async (
   const found = wordsFound(eyes.value, words);
   const here = found.filter(({ is }) => is === "held");
   const places = new Map(here.map((one) => [one.target?.bundle ?? null, one]));
+  const acts = new Set<string>(here.map(({ act }) => act));
   for (const { target, act } of places.values()) {
-    const refused = await askHold(state.store(project), overOf(target), (hold) => stopped(hold, ground));
+    const saying = asking(target, ground, target === null || areShown(eyes.value, target, acts));
+    const refused = await askHoldOf(state.store(project), saying, (hold) => stopped(hold, ground));
     if (refused !== null) return refuse(refused, nameOf(target, act));
   }
   return accept({
@@ -390,8 +411,11 @@ export const expungeJournalWords: typeof C.expungeJournalWords = async (
   const own = ([...all] as ActId[]).filter((_, i) => targets[i] === null);
   // A quotation goes before what it was taken from.
   const inOrder = [...places.values()].sort((a, b) => Number(b.isClaim) - Number(a.isClaim));
-  const empty = (one: Target) =>
-    askHold(state.store(project), overOf(one), (hold) => takeOut(going, one, all, reason, hold));
+  const eyes = eyesOf(state, ctx, project);
+  const empty = (one: Target) => {
+    const saying = asking(one, ground, eyes.ok && areShown(eyes.value, one, all));
+    return askHoldOf(state.store(project), saying, (hold) => takeOut(going, one, all, reason, hold));
+  };
   /** Empties one bundle; and before an account, each claim somebody quoted from it since the words were asked for. */
   const emptied = async (one: Target): Promise<Outcome<true, HoldRefused, OffendingItems>> => {
     for (;;) {
@@ -406,7 +430,9 @@ export const expungeJournalWords: typeof C.expungeJournalWords = async (
     }
   };
   const steps: readonly (() => Promise<Outcome<true, HoldRefused, OffendingItems>>)[] = [
-    ...own.map((act) => () => askHold(state.store(project), overOf(null), (hold) => takeAway(going, act, hold))),
+    ...own.map(
+      (act) => () => askHoldOf(state.store(project), asking(null, ground, true), (hold) => takeAway(going, act, hold)),
+    ),
     ...inOrder.map((one) => () => emptied(one)),
   ];
   for (const step of steps) {

@@ -1,7 +1,7 @@
 // Removing for good what may not be held: the words of a reason, wherever they show, and nothing else.
 import type { Instant, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
-import { type Actor, askHold, type ExpungeGround, expunge, type HoldAnswer, sql } from "@civicsmith/kernel-store";
+import { type Actor, askHoldOf, type ExpungeGround, expunge, type HoldAnswer, sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { actorRefused, keepAct, placeRefused } from "./acts.ts";
 import { type ArgsOf, act, type RunOf } from "./declare.ts";
@@ -83,14 +83,14 @@ export const runExpunge: RunOf<typeof C.expungeFromEscalation> = async (state, c
   if (!first.ok) return first;
   const { store } = state.given;
   const on = args.ground as ExpungeGround;
-  const asked = (over: string) => ({ form: "bundle", bundle: idOf(over) }) as const;
+  const asked = (over: string) => ({ over: { form: "bundle", bundle: idOf(over) }, ground: on.ground }) as const;
   const left = first.value.groups.filter((group) => leftOf(state, group).length > 0);
   for (const { over } of left) {
-    const kept = await askHold(store, asked(over), (hold) => keptBy(hold, on.ground, over));
+    const kept = await askHoldOf(store, asked(over), (hold) => keptBy(hold, on.ground, over));
     if (kept !== null) return kept;
   }
   for (const { over } of left) {
-    const gone = await askHold(store, asked(over), (hold) =>
+    const gone = await askHoldOf(store, asked(over), (hold) =>
       state.transact(ctx, (tx): Outcome<true, Refused, OffendingItems> => {
         const now = judged(state, ctx, args);
         if (!now.ok) return now;

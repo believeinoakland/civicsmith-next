@@ -6,7 +6,7 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import { deleteBundle, expungeHistory, readBundle } from "@civicsmith/kernel-record";
 import {
   type Actor,
-  askHold,
+  askHoldOf,
   type ExpungeGround,
   type GroundIncomplete,
   type HoldAnswer,
@@ -88,7 +88,8 @@ export async function expungeObservation(
   if (refused !== null) return refuse(refused);
   if (!isRecordReason(reason)) return refuse("words_malformed");
   const id = observation as ObservationId;
-  return askHold(state.given.store, { form: "bundle", bundle: id }, (hold) =>
+  const over = { form: "bundle", bundle: id } as const;
+  return askHoldOf(state.given.store, { over, ground: ground.ground }, (hold) =>
     state.commit(ctx.caller, (tx) => expungeIn(state, tx, ctx, { id, ground, reason, hold, forgetters })),
   );
 }

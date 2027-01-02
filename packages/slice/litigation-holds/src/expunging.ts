@@ -5,7 +5,7 @@ import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { arm } from "@civicsmith/kernel-scheduler";
 import {
   type Actor,
-  askHold,
+  askHoldOf,
   type ExpungeGround,
   expunge,
   type HoldAnswer,
@@ -104,21 +104,21 @@ export async function expungeRun(state: State, ctx: CallContext, args: ArgsOf<ty
   if (ground.ground === "lawful_demand" && !state.given.demandKinds().includes(ground.demandKind))
     return refuse("demand_kind_unlisted");
   if (ground.ground === "confidential") {
-    const held = all.find(
-      (one) =>
-        wordsOf(state, one).length > 0 &&
-        judged(state, {
-          over: { form: "bundle", bundle: one.thing },
-          ...{ about: [], own: null, ground: ground.ground },
-        }) === "covered",
-    );
-    if (held !== undefined) return refuse("hold_in_place", concerning(held.thing));
+    // One that a member is still to be asked of bars the others too, so that nothing goes before they answered.
+    for (const one of all) {
+      if (wordsOf(state, one).length === 0) continue;
+      const over = { form: "bundle", bundle: one.thing } as const;
+      const is = judged(state, { over, about: [], own: null, ground: ground.ground });
+      if (is === "covered" || is === "unknown")
+        return refuse(is === "covered" ? "hold_in_place" : "hold_unknown", concerning(one.thing));
+    }
   }
   const by = { act: drawnId(state), by: ctx.caller, ground, reason: reason.value };
   // One thing may be named twice, as pressure and why no hold was needed for it: it goes once, with all that was named.
   for (const over of new Set(all.map(({ thing }) => thing))) {
     const named = args.what.filter((_, i) => all[i]?.thing === over);
-    const done = await askHold(state.given.store, { form: "bundle", bundle: over }, (hold) =>
+    const asking = { over: { form: "bundle", bundle: over }, ground: ground.ground } as const;
+    const done = await askHoldOf(state.given.store, asking, (hold) =>
       state.transact(ctx, (tx) => {
         const refused = workRefused(state, ctx);
         if (refused !== null) return refuse(refused);

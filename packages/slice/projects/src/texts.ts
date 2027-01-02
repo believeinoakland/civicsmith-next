@@ -5,7 +5,7 @@
 import { compareInstants, type Id, type Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { bundleHistory, expungeHistory, readBundle, type VersionKey } from "@civicsmith/kernel-record";
-import { askHold, type ExpungeGround, type HoldAnswer } from "@civicsmith/kernel-store";
+import { askHoldOf, type ExpungeGround, type HoldAnswer, type HoldAsking } from "@civicsmith/kernel-store";
 import { type ActId, flagLookPurged, flagLookSeen, type WordsNamed } from "@civicsmith/slice-project-stances";
 import type * as C from "../contract.ts";
 import type { Body, Held } from "./acts.ts";
@@ -119,7 +119,12 @@ const hasWords = (held: Held): boolean => textsOf(held.body).some(({ text }) => 
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 const keptBy = (hold: HoldAnswer, { ground }: ExpungeGround) =>
   ground !== "confidential" || hold.stands === false ? null : refuse(hold.stands ? "hold_in_place" : "hold_unknown");
-const overBundle = (bundle: Id<string>) => ({ form: "bundle", bundle }) as const;
+/** What a hold is asked. Of words that nobody can be shown any more the member isn't asked whether they bear on a dispute,
+ *  and no answer says that they stood here: they go as on a schedule. */
+const asking = (bundle: Id<string>, { ground }: ExpungeGround, isShown: boolean): HoldAsking => ({
+  over: { form: "bundle", bundle },
+  ...(isShown ? { ground } : {}),
+});
 
 /** Whether an act is a look at the flag on the work whose words nobody can be shown since something was purged. */
 // canon:arfayn — Purging one record item leaves its observations, withheld from every member
@@ -150,7 +155,9 @@ export async function askWorkWords(
   const held = acts.filter(hasWords).map(({ act }) => act);
   const bundle = bundleOf(state, project);
   if (held.length > 0 && bundle !== null) {
-    const kept = await askHold(state.store(project), overBundle(bundle), (hold) => keptBy(hold, ground));
+    const kept = await askHoldOf(state.store(project), asking(bundle, ground, "acts" in words), (hold) =>
+      keptBy(hold, ground),
+    );
     if (kept !== null) return kept;
   }
   return accept({ held, gone: acts.filter((one) => !hasWords(one)).map(({ act }) => act) });
@@ -185,10 +192,11 @@ export async function expungeWorkWords(
   acts: readonly ActId[],
   ground: ExpungeGround,
   why: Text,
+  isShown: boolean,
 ) {
   const bundle = bundleOf(state, project);
   if (acts.length === 0 || bundle === null) return accept(true);
-  return askHold(state.store(project), overBundle(bundle), (hold) =>
+  return askHoldOf(state.store(project), asking(bundle, ground, isShown), (hold) =>
     state.transact(ctx, project, (tx) => {
       const eyes = actingIn(state, ctx, project);
       if (!eyes.ok) return eyes;

@@ -270,7 +270,8 @@ export async function expungeRun(
     });
     if (done !== null) return done;
   }
-  return askHold(state.given.store, { form: "bundle", bundle: bundle as Id<string> }, removing(isConfidential));
+  const over = { form: "bundle", bundle: bundle as Id<string> } as const;
+  return askHoldOf(state.given.store, { over, ground: ground.ground }, removing(isConfidential));
 }
 
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds

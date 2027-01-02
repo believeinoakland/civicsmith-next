@@ -6,7 +6,7 @@ import { beginsWithAddress } from "@civicsmith/kernel-provenance";
 import { expungeHistory, type MechanicalOperation } from "@civicsmith/kernel-record";
 import {
   type Actor,
-  askHold,
+  askHoldOf,
   type ExpungeGround,
   expunge,
   type HoldAnswer,
@@ -140,14 +140,14 @@ export async function expungeRun(
   const refused = groundRefused(state, ground);
   if (refused !== null) return refused;
   const { store } = state.given;
-  const bundle = (over: string) => ({ form: "bundle", bundle: idOf(over) }) as const;
+  const asking = (over: string) => ({ over: { form: "bundle", bundle: idOf(over) }, ground: ground.ground }) as const;
   for (const { over } of going.value) {
-    const back = await askHold(store, bundle(over), (hold) => heldBack(ground, hold));
+    const back = await askHoldOf(store, asking(over), (hold) => heldBack(ground, hold));
     if (back !== null) return back;
   }
   const why = { act: state.drawn(), ground, reason };
   for (const { over } of going.value) {
-    const removed = await askHold(store, bundle(over), (hold) =>
+    const removed = await askHoldOf(store, asking(over), (hold) =>
       state.transact(ctx, (tx) => {
         const again = goingJudged(state, ctx, asked.acts);
         if (!again.ok) return again;

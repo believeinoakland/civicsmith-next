@@ -3,7 +3,6 @@ import type { Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import {
   type Actor,
-  askHold,
   askHoldOf,
   type ExpungeGround,
   expunge,
@@ -85,7 +84,7 @@ async function underHold<T extends Outcome<unknown, string, object>>(
     });
     if (all !== null) return all;
   }
-  return askHold(store, { form: "bundle", bundle: before.id }, (hold) =>
+  return askHoldOf(store, { over: { form: "bundle", bundle: before.id }, ground }, (hold) =>
     state.transact(ctx, (tx) => write(tx, hold, kept)),
   );
 }
