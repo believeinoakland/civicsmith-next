@@ -4,7 +4,7 @@
 import { canonicalJson, type Id, sha256 } from "@civicsmith/kernel-grammar";
 import { type ActionHeld, type ActionId, type Written as ActionWords, entryOf } from "@civicsmith/slice-action";
 import { type ClockHeld, type ClockId, clockOf, courseOf } from "@civicsmith/slice-action-dates";
-import { findingStands } from "@civicsmith/slice-determinations";
+import { determinationSight, findingStands } from "@civicsmith/slice-determinations";
 import {
   actionSeen,
   actionWhole,
@@ -21,7 +21,6 @@ import {
   restsOf,
 } from "@civicsmith/slice-filing-facts";
 import { questionOf } from "@civicsmith/slice-inquiry";
-import { eventWithdrawn } from "@civicsmith/substrate-time";
 import type { Eyes } from "./eyes.ts";
 import type { ApprovalHeld } from "./held.ts";
 import type { State } from "./state.ts";
@@ -251,7 +250,9 @@ export const basisApproved: BasisApproved = (eyes, of, before) => {
 };
 /** Whether the event of a determination's act was withdrawn for the call since an approval was given: to whoever gave it,
  *  by what they were told as they did; to any other, by when it was, or the answer would tell them that its giver sees the
- *  event by a paper that they don't. */
+ *  event by a paper that they don't. It is asked of the act, since once another was joined into that event the determination
+ *  may name none to the call. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 function isWithdrawnSince(
   eyes: Eyes,
   id: string,
@@ -260,8 +261,8 @@ function isWithdrawnSince(
 ) {
   const { ctx, state } = eyes;
   if (by === ctx.caller) return !known.includes(id);
-  const event = determinationRead(state.facts, ctx, id)?.act.event ?? null;
-  return event === null || eventWithdrawn(state.given.time, ctx, event).some((one) => one.at >= at);
+  const act = determinationSight(state.given.determinations, ctx, id)?.act;
+  return typeof act !== "object" || act.withdrawn >= at;
 }
 // canon:e2accy — A determination is worked out anew when what it rests on changes, and reads "undetermined" while something it needs has fallen away
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see

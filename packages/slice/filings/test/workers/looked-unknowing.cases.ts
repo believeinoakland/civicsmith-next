@@ -3,7 +3,7 @@
 // hidden from its giver, still that it did, to whoever sees it.
 import assert from "node:assert/strict";
 import { actionOf } from "@civicsmith/slice-action-keeping";
-import { askForDate, attest, withdrawEvent } from "@civicsmith/substrate-time";
+import { askForDate, attest, holdEvent, mergeEvents, withdrawEvent } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { DUES, SECOND, value, type Who } from "@civicsmith/world";
 import { bring, limit } from "@civicsmith/world/intake-capture";
@@ -51,6 +51,17 @@ export const Cases = casesObject({
           [false, false],
         ],
       );
+
+      // hold_event: as tools/world-actions `oneOfEach` has it, by ann's word, which bo sees too.
+      const { id: other } = await w.done("ann", holdEvent, {
+        ...{ kind: "discretion", status: "scheduled", where: null, concerns: [office], within: null },
+        attestation: { testimony: { basis: "I was there too.", date: day } },
+      } as never);
+      await w.pass(SECOND);
+      // merge_events: event-acts.ts:717-725, ann sees the one by her paper and the other by her word; two events; a reason.
+      await w.done("ann", mergeEvents, { keep: event, absorb: other, reason: "They are one lease." });
+      await w.pass(SECOND);
+      assert.deepEqual(await told("bo"), [false, false]);
     },
 
   // canon:vfprv3 — Each filing and communication is approved by the member who sends it, apart from recording the sending
