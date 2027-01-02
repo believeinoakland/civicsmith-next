@@ -1,0 +1,18 @@
+jg6v82  screen · settled   Test an AI that isn't listed
+  in: Experience › Screens › Working frame › AI accounts and providers
+  | Administrators test a custom endpoint or an unlisted plan before it is used: the cost and a spend ceiling first, progress part by part, the result by part, and exactly what the sealed results bundle would hold before it is sent or kept.
+  | 
+  | Saving an AI that takes a pasted key also tells the team's gateway of its address, with nothing to do in Cloudflare. Where the team declined the permission for that, the screen says how the step is done in Cloudflare's dashboard and asks for the name made there. The address of a saved AI isn't changed: another address is added as another AI, and its key is entered again.
+  | 
+  | **Acts:** Save the endpoint and key; Run the test; Send the results; Don't send the results.
+  overlay: kzpkr3 Design requirements
+  overlay: jxeg92 Principles
+  overlay: 338g2k The parties
+  overlay: hy0e10 The record
+  meets → eesct0 A team's own test result is shown at once, and active results combine into each AI's figures
+  meets → qg3bg3 An estimate is shown before an AI act and the actual cost after
+  meets → x25wvn When a team adds an AI that isn't listed and gives a key for it, Civicsmith itself tells the team's gateway of its address
+  implements ← fwe55q `ui/ai`: the screens by which a team, a project and a member set up and use AI
+  see ← 6444ny `fleet/ai-tester`: the locked container in which a team tests an AI that is not listed
+  group 14zzgx AI accounts and providers:  Setting up the team's AI, connecting an AI, each member's own AI, a project's AI, and the tests of AIs that are not listed.
+  last change: crv7ahm2x 2026-12-24 (delegated) When an administrator adds an AI that isn't listed and takes a pasted key, Civicsmith itself tells the team's gateway of its address; only the keyholder holds the permission, and a team may decline it (Bob, harvest map §6 item 534, on question q682qz4dd). It replaces what was decided meanwhile under item 494.

@@ -1,0 +1,11 @@
+5w9vtw  rule · settled   A document's own date and the happening it may attest are never held as one thing
+  in: The dimensions › Time and events › Dated facts and events
+  | A document's own date and the happening it may attest are never held as one thing.
+  overlay: kzpkr3 Design requirements
+  overlay: jxeg92 Principles
+  overlay: p3t6zb Shared rules
+  overlay: 338g2k The parties
+  overlay: hy0e10 The record
+  see ← s9p9w3 Words or a day that a member enters from a passage are held against its text, and told as the document's own only where they were found there
+  group 2e7j64 Dated facts and events:  A document's own dates and the happenings they may attest are two things, never one: the dated fact, the event, and the attestations that join them.
+  last change: cbthjhkqb 2026-12-19 (delegated) Population wave 3: spec 17a (Time and events), rules 44, 45, 54 and the term Dated fact, into Time and events › Dated facts and events

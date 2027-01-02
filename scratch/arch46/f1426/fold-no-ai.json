@@ -1,0 +1,54 @@
+{
+ "reason": "Harvest map §6 item 1426: an AI reads a published case as any stranger does (item 1421), by Bob's ruling in item 1421 and sessions' readings of it, for him to overturn, as built in the pull request of item 1426.",
+ "source": "docs/harvest/HARVEST-MAP.md §6 items 1421 and 1426",
+ "owes": {
+  "c93069": [
+   {
+    "package": "app/plane",
+    "asks": "A member's plain question and a check reach the team's published cases, a few parts at a time and with the edition named; and a document that the whole team may read is handed over for a reading also where the question is limited to a project that says \"no AI\", as long as nothing of that question goes along (handOverJudge, READING_WORK)."
+   },
+   {
+    "package": "slice/public-read",
+    "asks": "A published case's words can be read a few parts at a time by the assistant, each with its place and the edition it is of."
+   },
+   {
+    "package": "slice/assistant",
+    "asks": "Where such a document can't be handed over without something of the question going along, the refusal says that the question's project is kept from AI and that the document by itself may be read."
+   },
+   {
+    "package": "ui/ai",
+    "asks": "A sentence that rests on a published case leads to it and names its edition."
+   },
+   {
+    "package": "ui/feed",
+    "asks": "Where such a request can't be handed to the assistant, the member reads that the question's project is kept from AI and that the document by itself may be read."
+   }
+  ]
+ },
+ "ops": [
+  {
+   "op": "edit",
+   "key": "c93069",
+   "body": "A project's \"no AI\" covers what is its own. Material it shares with other projects follows the team's setting. Material limited to named projects is covered where any of those projects says \"no AI\".\n\nA published case is public, so an AI may read it as any stranger does, also where its question, or a document that it names or quotes, is limited to a project that says \"no AI\". That document itself stays closed. Nothing beside what the public page says tells an AI of such a limit, and it gets no draft and no later version that isn't published. Only the team's own setting keeps a published case from AI. (Not built yet: an AI reaches a published case only as it drafts a case's account or reads what a document says, and in no other work, such as a plain question or a check. A case that another team published is withheld from it a page at a time, where the page names a document that it may not have. And a document that the whole team may read isn't handed to it where the reading was asked for a question limited to a project that says \"no AI\".)",
+   "note": "Bob said that the assistant may use a published case unless it is marked otherwise; the entry didn't speak of one, and the code withheld it where it named anything closed (item 1426)"
+  },
+  {
+   "op": "source",
+   "key": "c93069",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 1421"
+  },
+  {
+   "op": "source",
+   "key": "c93069",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 1426"
+  },
+  {
+   "op": "link",
+   "src": "c93069",
+   "rel": "see",
+   "dst": "hjk254"
+  }
+ ]
+}

@@ -1,0 +1,47 @@
+{
+ "reason": "Harvest map §6 item 1426: how limits, estimates and keys are told on the AI pages, as built in the pull request of that item. Technical readings of sessions under Bob's delegation; none of it his words.",
+ "source": "docs/harvest/HARVEST-MAP.md §6 item 1426",
+ "owes": {
+  "59mdhw": [],
+  "jg6v82": [],
+  "qg3bg3": []
+ },
+ "ops": [
+  {
+   "op": "edit",
+   "key": "59mdhw",
+   "body": "Every account's owner can set usage limits on it, for everyone together or for each member. Of a member's own account that is lent to nobody it isn't asked which of the two is meant: the limit counts all use of it, and takes the place of an earlier one of the same kind that counted each member. Since no work is begun that what is left has no room for, an account may stop a little before its limit. What is told then is that the limit leaves no room, and not that it was reached. An account's limits are the limits of that account only: when the project's account is used, the project's limits apply; when a member's own account is used, the member's; when the team's account is used, the team's.",
+   "note": "A member was asked whose use counts on an account that they alone use, and an account near its limit was told as having reached it (item 1426)"
+  },
+  {
+   "op": "source",
+   "key": "59mdhw",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 1426"
+  },
+  {
+   "op": "edit",
+   "key": "jg6v82",
+   "body": "Administrators test a custom endpoint or an unlisted plan before it is used: the cost and a spend ceiling first, progress part by part, the result by part, and exactly what the sealed results bundle would hold before it is sent or kept. Whether an AI takes a key is said as it is added, and can't be changed. Only of one that does is it told, before a test, what its key could do.\n\nSaving an AI that takes a pasted key also tells the team's gateway of its address, with nothing to do in Cloudflare. Where the team declined the permission for that, the screen says how the step is done in Cloudflare's dashboard and asks for the name made there. The address of a saved AI isn't changed: another address is added as another AI, and its key is entered again.\n\n**Acts:** Save the endpoint and key; Run the test; Send the results; Don't send the results.",
+   "note": "The test asked again whether an AI takes a key, where that had been said for good, and told what a key could do where there is none (item 1426)"
+  },
+  {
+   "op": "source",
+   "key": "jg6v82",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 1426"
+  },
+  {
+   "op": "edit",
+   "key": "qg3bg3",
+   "body": "Before an AI act an estimate is shown, and after it the actual cost. An estimate, and what an AI typically costs, is told to the cent, or below one unit of the currency to two digits that count; where both ends of a range read alike, one of them stands. What was spent, limits and prices keep every digit. Where a plan reports no money cost the cost reads \"not measurable in money\", never $0; a newly listed AI shows \"no estimate yet\" until measured. Spend against each limit, alerts at levels the owner sets, and what a move to another account would add are shown too.",
+   "note": "An estimate was told to six places behind the point (item 1426)"
+  },
+  {
+   "op": "source",
+   "key": "qg3bg3",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 1426"
+  }
+ ]
+}

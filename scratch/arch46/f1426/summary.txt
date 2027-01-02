@@ -1,0 +1,15 @@
+docs/engineering/slices/SUMMARY.md, line numbers as on origin/main c5b91d371d (the branch changes nothing there). Find each by its words; go from the last to the first. 1418's three additions are on lines 123, 124 and 139, 1399's on 72 and 136. The line of index.txt goes into HARVEST-MAP.md after that of 1425.
+
+1. Line 62, "**AI accounts.**"
+   Old:    "A limit reached or credit used up is told on the AI pages alone *(a session's reading)*."
+   New:    "A limit that leaves no room, or credit used up, is told on the AI pages alone *(a session's reading)*. An account stops a little before its limit, where what is left has no room for more work, and that is what is told *(a session's decision)*."
+
+2. Line 54, "A sixth is built from end to end"
+   After:  "Each sentence stands with its page and, where the record surely gives one, its paper's day."
+   add:    " A row of a table stands by itself where the paper's text shows that it is one. Where no page was read, the member reads what the search came to, and that this doesn't show that there is nothing."
+   Look at "no AI has been tried with the mended form yet" in the same line: the trial of item 1420 may have been run by then.
+
+3. Line 48, "**The assistant.**"
+   After:  "A run over a question sees no project at all; a run over a project sees only that one."
+   add:    " It may use a case that the team has published, as any reader may, also where a project says \"no AI\", unless the whole team's material is kept from AI *(your ruling)*. So far it does so only as it drafts a case's account or reads what a document says, and not yet for a plain question."
+   (Items 1423 and 1425 turn the sentence before it round once they are built. Leave it until then.)

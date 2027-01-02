@@ -1,0 +1,10 @@
+ej0xnp  step · settled   The assistant answers only from what the team holds
+  in: Experience › Journeys and wizards › Journeys: daily work, the assistant and acting › Working with the assistant
+  | The assistant answers only from what the team holds. Where nothing is held, it says so, says where it looked, and offers what would find it. Of a search that came back empty its AI may say only that nothing was found on the thing looked for, by the name of that thing's own entry, and never that the team holds nothing: a text may be unread, limited to another project, or kept from AI or for members alone. Of a name without an entry of its own it can't say even that yet. Nor in answer to a plain question, since such a run has no look of that kind. Beneath such a sentence always stands what wasn't counted. About laws it gives legal information, not legal advice.
+  overlay: kzpkr3 Design requirements
+  overlay: jxeg92 Principles
+  overlay: 338g2k The parties
+  overlay: hy0e10 The record
+  part_of → jyarfw The assistant panel
+  group xd0ppz Working with the assistant:  Asking the assistant to find, read, answer and check, and deciding what to keep.  **Who:** a member who can reach the assistant; the assistant.  **Front door:** Once the member can reach the assistant (“Connecting your own AI account”), opening the panel and asking in plain words. A member who skips connecting, where the team offers no API key, uses Civicsmith without the assistant: every journey stays open, with the assistant's steps left out.  **Wizard:** The assistant walks wizards; it has none of its own
+  last change: cjbks48xk 2027-01-01 (delegated) Harvest map §6 item 1406: what an AI is told and what is believed of it, as built in the pull request of that item. Technical readings of sessions under Bob's delegation; none of it his words.

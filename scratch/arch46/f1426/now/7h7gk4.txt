@@ -1,0 +1,16 @@
+7h7gk4  screen · settled   When the AI can't go on
+  in: Experience › Screens › Dock frame
+  | What the assistant panel shows, one moment at a time and never as a silent change: an answer continues on another account, the notice before material first goes to a provider, the limit reached with no account left, a provider down or slow, a retired model, a part the AI has not passed, an AI that declined by rules of its own (with what may be done instead), a use switched off, and the cost before and after a run.
+  | 
+  | **Acts:** Keep going on the next account; Stop here; Send it to the provider; Don't send; Wait; Continue without AI; Switch to another account; Use another model; Choose another AI; Ask an administrator; Start the run; Choose another account.
+  overlay: kzpkr3 Design requirements
+  overlay: jxeg92 Principles
+  overlay: 338g2k The parties
+  overlay: hy0e10 The record
+  meets → fystn8 A member is told before first use that their questions and the material read go to the provider and its host
+  meets → 236385 A member waiting on a provider that is down is told at once and offered the choices
+  meets → qg3bg3 An estimate is shown before an AI act and the actual cost after
+  meets → avjdqm When an account's limit or a member's budget on it is used up, the member's work goes on with the next account available to them
+  implements ← fwe55q `ui/ai`: the screens by which a team, a project and a member set up and use AI
+  group 5xx2kz Dock frame:  Screens of the dock frame, beside the work it serves: the assistant panel, and what it shows when the AI cannot go on. A wizard's guide docks in the same place.
+  last change: cjbks48xk 2027-01-01 (delegated) Harvest map §6 item 1406: what an AI is told and what is believed of it, as built in the pull request of that item. Technical readings of sessions under Bob's delegation; none of it his words.

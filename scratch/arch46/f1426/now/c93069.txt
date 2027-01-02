@@ -1,0 +1,9 @@
+c93069  rule · settled   A project's "no AI" covers what is its own; material it shares follows the team's setting
+  in: Common ground › The parties › The assistant › Accounts, limits and cost › Keep-away and privacy checks
+  why: Material shared with other projects is the team's to govern.
+  | A project's "no AI" covers what is its own. Material it shares with other projects follows the team's setting. Material limited to named projects is covered where any of those projects says "no AI".
+  overlay: kzpkr3 Design requirements
+  overlay: jxeg92 Principles
+  see ← htd9m6 An AI looks by itself through material limited to some projects for what bears on another project's question, and tells only its holder
+  group g5djq7 Keep-away and privacy checks: A team or project that keeps material from AI, or requires a privacy check, must be able to rely on it whatever account does the work. What a keep-away limit is, which accounts it binds, how a project's "no AI" reaches shared material, and how privacy checks are set.
+  last change: czgqgm3fq 2026-12-22 (delegated) Reading a document: when it can be cited, what a second reading replaces, what is said of pictures, and who sees what was drawn from it. Decided by the session under Bob's delegation (harvest map §6 items 208 and 243), recorded as item 325.
