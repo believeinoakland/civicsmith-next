@@ -60,3 +60,4 @@
 - 00:04 ARCH: the prohibition's 'Overdue' goes into 1418 if small: brief b33-held/prohibition.md, #34's first worker, before b33-held/read.md.
 - 00:07 B3 = ITEM 1426, held by Arch: sound; five small mends: brief b33-ai/mend.md (explain_rule 11 after all), for #34 at once.
 - 00:08 1418's MENDER 2 back: head c07a8d5b03, all five but lost-rests.md (weight 3, 60 lines; asked Arch). HANDING OVER.
+- 00:09 #34 STARTED: session_01RAN5eoTVfjPvCs958tStae. Arch and Port #51 told. Page: PR 1498, landing by itself. #33 HAS STOPPED; no worker runs.
