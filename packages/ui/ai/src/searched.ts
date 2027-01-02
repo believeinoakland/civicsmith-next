@@ -2,11 +2,48 @@
 // and what was looked through. Civicsmith counted all of it; of an AI are only the words marked so.
 
 import { codeWord, say } from "@civicsmith/edge-words";
-import type { AnswerSearched, AnswerSentence, RunResult } from "@civicsmith/slice-answer-check";
-import { called, day, fold, layout, paragraph, said, together, type View } from "@civicsmith/ui-shell";
+import type { AnswerSearched, AnswerSentence, RunResult, SearchedLeft } from "@civicsmith/slice-answer-check";
+import { called, day, fold, layout, paragraph, said, strong, together, type View } from "@civicsmith/ui-shell";
 import { line, listing, sentences, space } from "./parts.ts";
 
-type Notes = Pick<AnswerSearched, "differ" | "differBy" | "notes" | "with" | "first">;
+type Stands = Pick<AnswerSearched, "with" | "first" | "replaced" | "heads">;
+type Notes = Stands & Pick<AnswerSearched, "differ" | "differBy" | "notes" | "twoAmounts">;
+/** The places of those of so many sentences that answer, in the order in which a member reads them: under each number where they stand
+ *  apart, and then those under none of them or several. `groups` has them so, and as one where they don't stand apart. */
+function answersIn(of: number, { with: needed = [], first = [], heads = [] }: Stands) {
+  const isNeeded = new Set(needed.flatMap(({ needs }) => needs));
+  const answers = [...Array(of).keys()].filter((at) => !isNeeded.has(at) && !first.includes(at));
+  const under = heads.map((head) => ({ number: head.number, answers: answers.filter((at) => head.at.includes(at)) }));
+  const others = answers.filter((at) => !heads.some((head) => head.at.includes(at)));
+  const groups = [...under, { number: null, answers: others }].filter((group) => group.answers.length > 0);
+  return { groups, answers: groups.flatMap((group) => group.answers) };
+}
+/** Beneath each sentence that answers what is to be read with it. Each stands once, beneath the first that needs it, and one that was
+ *  replaced beneath the first that may have replaced it, before all else there. `others` are those that stand beneath another one. */
+function beneathIn(answers: readonly number[], { with: needed = [], replaced = [] }: Stands) {
+  const needsOf = (at: number): readonly number[] => [
+    ...new Set(needed.filter((one) => one.at === at).flatMap(({ needs }) => needs)),
+  ];
+  const byOf = (at: number): ReadonlySet<number> =>
+    new Set(replaced.filter((one) => one.at === at).flatMap(({ by }) => by));
+  const placeOf = new Map<number, number>();
+  for (const at of new Set(replaced.map((one) => one.at))) {
+    const above = answers.find((one) => byOf(at).has(one));
+    if (above !== undefined) placeOf.set(at, above);
+  }
+  const old = new Set(placeOf.keys());
+  for (const at of answers) for (const need of needsOf(at)) if (!placeOf.has(need)) placeOf.set(need, at);
+  return new Map(
+    answers.map((at) => [
+      at,
+      {
+        old: [...old].filter((one) => placeOf.get(one) === at).map((one) => ({ at: one, by: [...byOf(one)] })),
+        own: needsOf(at).filter((one) => placeOf.get(one) === at && !old.has(one)),
+        others: needsOf(at).filter((one) => placeOf.get(one) !== at),
+      },
+    ]),
+  );
+}
 /** An answer with its sentences in the order in which a member reads them, which every place in it then goes by: each that answers,
  *  with those behind it that are to be read with it, where no earlier one has them; and last those that were named at first alone.
  *  What goes back to an AI as said before has this order too. */
@@ -14,27 +51,42 @@ export function asRead<One extends Pick<Extract<RunResult, { readonly is: "answe
   result: One,
 ): One {
   const { sentences: all, searched } = result;
-  if (searched === undefined || "withheld" in searched) return result;
-  const { with: needed = [], first = [], differ, notes } = searched;
-  const isNeeded = new Set(needed.flatMap(({ needs }) => needs));
-  const answers = [...all.keys()].filter((at) => !isNeeded.has(at) && !first.includes(at));
-  const needsOf = (at: number): readonly number[] =>
-    needed.filter((one) => one.at === at).flatMap(({ needs }) => needs);
-  const order = [...new Set([...answers.flatMap((at) => [at, ...needsOf(at)]), ...isNeeded, ...first])];
+  if (searched === undefined) return result;
+  const { answers } = answersIn(all.length, searched);
+  const beneath = beneathIn(answers, searched);
+  const order = [
+    ...new Set([
+      ...answers.flatMap((at) => {
+        const { old = [], own = [] } = beneath.get(at) ?? {};
+        return [at, ...old.map((one) => one.at), ...own];
+      }),
+      ...(searched.with ?? []).flatMap(({ needs }) => needs),
+      ...(searched.first ?? []),
+    ]),
+  ];
   const now = (at: number): number => order.indexOf(at);
-  return {
-    ...result,
-    sentences: order.flatMap((at) => all[at] ?? []),
-    searched: {
-      ...searched,
-      differ: differ.map((set) => set.map(now)),
-      with: needed.map(({ at, needs }) => ({ at: now(at), needs: needs.map(now) })),
-      first: first.map(now),
-      notes: notes.map((note) =>
-        note.why === "next_shown" ? { ...note, at: now(note.at), next: now(note.next) } : { ...note, at: now(note.at) },
-      ),
-    },
+  const each = (places: readonly number[]): readonly number[] => places.map(now);
+  const { with: needed, first, replaced } = searched;
+  const stands = {
+    notes: searched.notes.map((note) =>
+      note.why === "next_shown" ? { ...note, at: now(note.at), next: now(note.next) } : { ...note, at: now(note.at) },
+    ),
+    ...(needed && { with: needed.map(({ at, needs }) => ({ at: now(at), needs: each(needs) })) }),
+    ...(first && { first: each(first) }),
+    ...(replaced && { replaced: replaced.map(({ at, by }) => ({ at: now(at), by: each(by) })) }),
   };
+  const moved = (): AnswerSearched | SearchedLeft => {
+    if ("withheld" in searched) return { ...searched, ...stands };
+    const { parts, twoAmounts, heads, counted } = searched;
+    return {
+      ...{ ...searched, ...stands, differ: searched.differ.map(each) },
+      ...(parts && { parts: parts.map((one) => ({ ...one, lines: each(one.lines) })) }),
+      ...(twoAmounts && { twoAmounts: twoAmounts.map(([one, other]) => [each(one), each(other)] as const) }),
+      ...(heads && { heads: heads.map(({ number, at }) => ({ number, at: each(at) })) }),
+      ...(counted?.at && { counted: { ...counted, at: [each(counted.at[0]), each(counted.at[1])] as const } }),
+    };
+  };
+  return { ...result, sentences: order.flatMap((at) => all[at] ?? []), searched: moved() };
 }
 /** Where among its words the sentence at a place ends that was named, `null` where nothing stands behind it. */
 const endOf = (at: number, notes: Notes["notes"]): number | null =>
@@ -49,15 +101,25 @@ export const namedAlone = (all: readonly AnswerSentence[], notes: Notes["notes"]
 /** What the sentences say one after another, in the order shown, for whoever reads them without these notes, as an AI does. One that
  *  the next line in its paper may change has that line behind it, wherever else it stands. Those named at first alone come last, behind
  *  the line that stands above them for a member too, or the last one would pass for what holds; and there what comes next is told as
- *  that, since it is no such line itself. */
+ *  that, since it is no such line itself. One that another replaces stands right behind the line that says so, and those under each
+ *  number of a contract behind theirs, or the next answer would rest on what holds no more, or on another contract. */
 export const saidWithNext = (
   all: readonly AnswerSentence[],
-  { notes, first: atFirst = [] }: Pick<Notes, "notes" | "first">,
+  { notes, first: atFirst = [], ...stands }: Stands & Pick<Notes, "notes">,
 ): readonly string[] => {
   const first = all.length - atFirst.length;
   const behind = say(codeWord("answer-check.answer-searched.notes.why", "with_next"));
+  const { groups } = answersIn(all.length, { ...stands, first: atFirst });
+  const headAt = (at: number): readonly string[] =>
+    (stands.heads ?? []).length === 0
+      ? []
+      : groups.filter(({ answers }) => answers[0] === at).map(({ number }) => say(headOf(number)));
+  const isReplaced = (at: number): boolean => (stands.replaced ?? []).some((one) => one.at === at);
   return all.flatMap(({ words: own }, at) => [
+    ...headAt(at),
     ...(atFirst.length > 0 && at === first ? [`${say("screen.assistant.named-at-first")}:`] : []),
+    // Which one it is an AI sees by no number here.
+    ...(isReplaced(at) ? [say("screen.assistant.other-replaces-this")] : []),
     own,
     ...notes.flatMap((note) => {
       if (note.why !== "next_shown" || note.at !== at || note.next === at + 1) return [];
@@ -66,21 +128,33 @@ export const saidWithNext = (
   ]);
 };
 
+/** What stands above the sentences under a number of a contract or case, or above those under none of these. */
+const headOf = (number: string | null) =>
+  number === null
+    ? "screen.assistant.under-none"
+    : ({ key: "screen.assistant.under-number", values: { number } } as const);
+
 /** From how many sentences on the word that what stands around them may change what they say is said once, above them all, and each
  *  has only its mark. With two it would save next to nothing, and the mark would have to be looked up. */
 const SAID_ONCE = 3;
 /** How many sentences that answer are shown, each with those beneath it, before the rest folds. */
 const SHOWN = 8;
+/** The same under each of two numbers, and of three; and under none of them. */
+const SHOWN_APART = { two: 4, more: 2, others: 2 } as const;
+/** How many are shown beneath one sentence, without those that it replaces, before the rest folds. */
+const BENEATH = 4;
 /** The sentences as they are shown, each with what it is beneath it, and that another here gives the same thing differently. That is
  *  said of each, and not once above them: others may stand between, and both may be of one paper. They stand as `asRead` has them: each
  *  that answers has those beneath it that are to be read with it, or their place where they stand beneath another one; beyond the first
  *  eight the rest folds, and so do, last of all, those named at first alone. `all` are the same with all their words: what comes next in
  *  a paper and may change what the sentence says stands right beneath it, always, and for what it is, or is told by its place where it
- *  is one of them. A sentence that another one speaks of has its place above it. `name` tells the folds from the screen's others. */
+ *  is one of them. A sentence that another one speaks of has its place above it. One that another replaces stands first beneath that one,
+ *  never in a fold, behind the AI's word that says so. Under two or three numbers of contracts each has its own heading and its own fold,
+ *  so that none stands where its number isn't told. `name` tells the folds from the screen's others. */
 export function papersShown(
   shown: readonly View[],
   all: readonly AnswerSentence[],
-  { differ, differBy = [], notes, with: needed = [], first = [] }: Notes,
+  { differ, differBy = [], notes, twoAmounts = [], ...stands }: Notes,
   name = "",
 ): readonly View[] {
   const lines = namedAlone(all, notes).map((one) => one.words.replace(/\s+/g, " ").trim());
@@ -90,67 +164,125 @@ export function papersShown(
     differ.flatMap((set, n) =>
       set.includes(at) ? [{ by: differBy[n] ?? null, others: set.filter((other) => lines[other] !== lines[at]) }] : [],
     );
-  /** For each sentence those that stand beneath it, and those that stand beneath an earlier one. */
-  const beneathOf = new Map<number, { readonly own: readonly number[]; readonly others: readonly number[] }>();
-  const placed = new Set<number>();
-  for (const { at, needs } of [...needed].sort((one, other) => one.at - other.at)) {
-    beneathOf.set(at, { own: needs.filter((one) => !placed.has(one)), others: needs.filter((one) => placed.has(one)) });
-    for (const one of needs) placed.add(one);
-  }
-  const spokenOf = new Set([
-    ...[...beneathOf.values()].flatMap(({ others }) => others),
-    ...notes.flatMap((note) => (note.why === "next_shown" ? [note.next] : [])),
-    ...shown.flatMap((_, at) => othersOf(at).flatMap(({ others }) => others)),
-  ]);
+  const { first = [], heads = [] } = stands;
+  const { groups, answers } = answersIn(shown.length, stands);
+  const beneathOf = beneathIn(answers, stands);
+  /** Where the other of two amounts stands. */
+  const otherOf = (at: number): readonly number[] =>
+    twoAmounts.flatMap((pair) =>
+      pair.flatMap((places, n) => (places.includes(at) ? (pair[1 - n] ?? []).slice(0, 1) : [])),
+    );
   const isOnce = notes.filter(({ why }) => why === "around").length >= SAID_ONCE;
+  const beneath = shown.map((_, at) => [
+    ...othersOf(at).map(differsFrom),
+    ...otherOf(at).map((other) => said({ key: "screen.assistant.two-amounts", values: { number: other + 1 } })),
+    ...(beneathOf.get(at)?.others ?? []).map((other) =>
+      said({ key: "screen.assistant.read-with-sentence", values: { number: other + 1 } }),
+    ),
+    ...notes
+      .filter((note) => note.at === at && note.why !== "with_next")
+      .map((note) => {
+        if (isOnce && note.why === "around") return said("screen.assistant.around-it");
+        const key = codeWord("answer-check.answer-searched.notes.why", note.why);
+        return said(note.why === "next_shown" ? { key, values: { number: note.next + 1 } } : key);
+      }),
+  ]);
+  /** Which sentence replaces one that stands beneath another, by its place where anything else stands between; `null` where it is the
+   *  one right above, and none where nobody knows which of several it is. */
+  const replacing = (above: number, by: readonly number[], n: number): readonly (number | null)[] => {
+    const [one, ...more] = by;
+    if (one === undefined || more.length > 0) return [];
+    return [n === 0 && one === above && beneath[above]?.length === 0 && endOf(above, notes) === null ? null : one];
+  };
+  const spokenOf = new Set([
+    ...[...beneathOf].flatMap(([at, { old, own, others }]) => [
+      ...others,
+      ...old.flatMap(({ by }, n) => replacing(at, by, n).flatMap((one) => one ?? [])),
+      ...(old.length > 0 && own.length > 0 ? [at] : []),
+    ]),
+    ...notes.flatMap((note) => (note.why === "next_shown" ? [note.next] : [])),
+    ...shown.flatMap((_, at) => [...othersOf(at).flatMap(({ others }) => others), ...otherOf(at)]),
+  ]);
   const drawn = shown.map((sentence, at) => {
     const place = said({ key: "screen.assistant.sentence-place", values: { number: at + 1 } });
     const one = spokenOf.has(at) ? layout("stack", layout("small", place), sentence) : sentence;
-    const beneath = [
-      ...othersOf(at).map(differsFrom),
-      ...(beneathOf.get(at)?.others ?? []).map((other) =>
-        said({ key: "screen.assistant.read-with-sentence", values: { number: other + 1 } }),
-      ),
-      ...notes
-        .filter((note) => note.at === at && note.why !== "with_next")
-        .map((note) => {
-          if (isOnce && note.why === "around") return said("screen.assistant.around-it");
-          const key = codeWord("answer-check.answer-searched.notes.why", note.why);
-          return said(note.why === "next_shown" ? { key, values: { number: note.next + 1 } } : key);
-        }),
-    ];
+    const own = beneath[at] ?? [];
     const end = endOf(at, notes);
     const next = end === null ? null : (all[at]?.words.slice(end).trim() ?? null);
-    if (beneath.length === 0 && next === null) return one;
+    if (own.length === 0 && next === null) return one;
     return layout(
       "stack",
       one,
-      ...beneath.map((words) => layout("small", words)),
+      ...own.map((words) => layout("small", words)),
       next === null
         ? null
         : paragraph(said(codeWord("answer-check.answer-searched.notes.why", "with_next")), space, quoted([next])),
     );
   });
   const some = (places: readonly number[]): readonly View[] => places.flatMap((at) => drawn[at] ?? []);
-  const answers = [...drawn.keys()]
-    .filter((at) => !placed.has(at) && !first.includes(at))
-    .flatMap((at) => {
-      const own = beneathOf.get(at)?.own ?? [];
-      const it = some([at]);
-      return own.length === 0
-        ? it
-        : [layout("stack", ...it, layout("small", said("screen.assistant.read-with")), ...some(own))];
-    });
-  const rest = answers.slice(SHOWN);
-  const title = { key: "screen.assistant.more-sentences", values: { count: rest.length } } as const;
+  /** A sentence that answers, with all that stands beneath it. */
+  const withBeneath = (at: number): readonly View[] => {
+    const { old = [], own = [] } = beneathOf.get(at) ?? {};
+    const it = some([at]);
+    if (old.length + own.length === 0) return it;
+    const more = own.slice(BENEATH);
+    return [
+      layout(
+        "stack",
+        ...it,
+        ...old.flatMap((one, n) => [layout("small", said(replacesThis(replacing(at, one.by, n)))), ...some([one.at])]),
+        own.length === 0
+          ? null
+          : layout(
+              "small",
+              said(
+                old.length === 0
+                  ? "screen.assistant.read-with"
+                  : { key: "screen.assistant.read-with-number", values: { number: at + 1 } },
+              ),
+            ),
+        ...some(own.slice(0, BENEATH)),
+        more.length === 0
+          ? null
+          : fold(
+              `more-with-${name}-${at}`,
+              { key: "screen.assistant.more-with", values: { count: more.length } },
+              layout("stack", ...some(more)),
+            ),
+      ),
+    ];
+  };
+  const folded = (its: readonly number[], most: number, called: string): readonly View[] => {
+    const rest = its.slice(most);
+    const title = { key: "screen.assistant.more-sentences", values: { count: rest.length } } as const;
+    return [
+      ...its.slice(0, most).flatMap(withBeneath),
+      ...(rest.length === 0 ? [] : [fold(called, title, layout("stack", ...rest.flatMap(withBeneath)))]),
+    ];
+  };
+  const apart = heads.length > 2 ? SHOWN_APART.more : SHOWN_APART.two;
   return [
     ...(isOnce ? [layout("small", said("screen.assistant.around-says"))] : []),
-    ...answers.slice(0, SHOWN),
-    ...(rest.length === 0 ? [] : [fold(`more-sentences-${name}`, title, layout("stack", ...rest))]),
+    ...(heads.length === 0
+      ? folded(answers, SHOWN, `more-sentences-${name}`)
+      : groups.map(({ number, answers: its }, n) =>
+          layout(
+            "stack",
+            paragraph(strong(said(headOf(number)))),
+            ...folded(its, number === null ? SHOWN_APART.others : apart, `more-sentences-${name}-${n}`),
+          ),
+        )),
     ...(first.length === 0
       ? []
       : [fold(`at-first-${name}`, "screen.assistant.named-at-first", layout("stack", ...some(first)))]),
   ];
+}
+/** What stands above a sentence that another one replaces, always as the AI's word. */
+function replacesThis([by]: readonly (number | null)[]) {
+  if (by === undefined) return "screen.assistant.other-replaces-this";
+  return by === null
+    ? "screen.assistant.replaces-this"
+    : ({ key: "screen.assistant.sentence-replaces-this", values: { number: by + 1 } } as const);
 }
 
 type Differing = { readonly by: "amount" | "day" | null; readonly others: readonly number[] };

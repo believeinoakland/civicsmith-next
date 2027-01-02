@@ -42,7 +42,7 @@ test("the other line still answers beside the one named again, with what it need
     parts.map(({ lines }) => lines),
     [[0], [1, 2]],
   );
-  assert.deepEqual([differ, rest.with, rest.namedAtFirst], [[[1, 2]], [{ lines: [2], needs: [3] }], []]);
+  assert.deepEqual([differ, rest.with, rest.namedAtFirst], [[[1, 2]], [{ lines: [2], needs: [3], replaced: [] }], []]);
   assert.deepEqual([answers, notAnswered], ["some", ["fence"]]);
 });
 
@@ -55,5 +55,5 @@ test("a line that the second reply puts beneath the one that changed it doesn't 
   });
   assert.deepEqual(texts, [LOW, CHANGED, HIGH, NOTE]);
   assert.deepEqual([parts[0]?.lines, differ, rest.answers], [[0, 1], [], "all"]);
-  assert.deepEqual([rest.with, rest.namedAtFirst], [[{ lines: [1], needs: [2] }], [3]]);
+  assert.deepEqual([rest.with, rest.namedAtFirst], [[{ lines: [1], needs: [2], replaced: [] }], [3]]);
 });

@@ -650,7 +650,7 @@ function bodyOf(result: Result, turn: Turn, none: View, at: Speaking): View {
       const { notes } = searched;
       const days = "withheld" in searched ? [] : searched.days;
       const shown = spokenShown(namedAlone(all, notes), at, days);
-      const papers = "withheld" in searched ? { differ: [], notes } : searched;
+      const papers = "withheld" in searched ? { ...searched, differ: [] } : searched;
       return layout(
         "stack",
         ...(shown.length === 0 ? [paragraph(none)] : papersShown(shown, all, papers, turn.key)),

@@ -41,7 +41,14 @@ test("the program works out how far an answer goes, by its parts, and a heading 
       { asked: "Who won the bid", lines: [0], isWhole: true },
       { asked: "what was Bly paid", lines: [1], isWhole: false },
     ],
-    ...{ with: [{ lines: [1], needs: [2] }], differ: [], differBy: [], namedAtFirst: [] },
+    ...{
+      with: [{ lines: [1], needs: [2], replaced: [] }],
+      differ: [],
+      differBy: [],
+      twoAmounts: [],
+      heads: [],
+      namedAtFirst: [],
+    },
     ...{ counted: null, mayBeMore: false, faults: [], open: null },
   });
   // Words that don't stand in the question tell nobody what is open.
@@ -91,12 +98,15 @@ test("a whole second reply is the answer: a line of before that it leaves out st
     ...reply("all", ["P1.2", "P3.1"]),
     with: [{ lines: ["P1.2"], needs: ["P1.1"] }],
   });
-  assert.deepEqual(first.with, [{ lines: [0], needs: [2] }]);
+  assert.deepEqual(first.with, [{ lines: [0], needs: [2], replaced: [] }]);
   // P1.1 is the row of before, P1.2 its heading and P2.1 the line on Dee.
   const more = [paper("a"), paper("d"), paper("c", "Bly, 4,300")];
   const { result, texts } = came(more, reply("all", ["P1.1", "P3.1"]), first);
   assert.deepEqual(texts, ["Bly, 4,100", "Bly, 4,300", "Vendor, Paid", "Dee, 90"]);
-  assert.deepEqual([result.answers, result.with, result.namedAtFirst], ["all", [{ lines: [0], needs: [2] }], [3]]);
+  assert.deepEqual(
+    [result.answers, result.with, result.namedAtFirst],
+    ["all", [{ lines: [0], needs: [2], replaced: [] }], [3]],
+  );
   // With none of its own the first answer stands as it was.
   assert.deepEqual(came(more, reply("none", []), first).result, first);
 });

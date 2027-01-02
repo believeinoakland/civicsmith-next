@@ -1,25 +1,24 @@
 // A member's question, answered by the papers' own sentences. The AI names the lines that answer and says how far they do; the
 // program sets their words, counts the days between two days, and says of what it can't vouch for nothing at all. The words are
-// those of the page "Answering from the record: what the third trial mends, and the next words", §2 (item 1420), to the letter: a
-// change of one is a change of `VERSION`.
+// those of the page "Answering from the record: what the third trial mends, and the next words", §2 (item 1420), to the letter, and
+// "replaced" is asked for as the page of the AI flow has it (item 1433): a change of one is a change of `VERSION`.
 
 import { type Element, type Finding, inLine, isFlaw, type Job, standsIn } from "@civicsmith/found-ai-exchange";
 import type { AnswerFromRecord, AnswerSentence, Came, FormerQuestion, Handed, Made, RecordPaper } from "../contract.ts";
 import { hasTwo, isSameInFigures } from "./amounts.ts";
 import { asksHowLong } from "./asks-how-long.ts";
-import { daysIn, hasUnreadDay } from "./days.ts";
-import { differBy } from "./differ-by.ts";
 import { Findings } from "./found.ts";
 import { around, beyond, lengthOf } from "./laid.ts";
-import { areOfOne } from "./matter-numbers.ts";
 import { namedIn, putInPlace, type Said, SHAPE, saidOf } from "./named-lines.ts";
 import { type Line, laidPages } from "./pages.ts";
 import { answersOf, besideOf, inOneList } from "./parts.ts";
+import { reckoned } from "./reckoned.ts";
+import { type Beside, mayReplace } from "./replaced.ts";
 
 /** Another with any change of these words or of a check. Of the rules that it is asked under too, where their holder changes which
  *  ones those are. */
 // It is made another too whenever a rule of `exchangeTold` of `fleet/agent` changes: that is in no other version.
-const VERSION = "6";
+const VERSION = "7";
 
 const askedOf = (question: string, former: string): string => `A member asks of the team's papers:
 ${question}
@@ -54,7 +53,7 @@ ${shown.length === 0 ? "" : `The lines shown for it: ${shown.join(", ")}.\n`}Whe
 /** The fields of an answer. */
 const FIELDS: readonly string[] = [
   `"parts": a list with one entry for each thing that the question asks for; most questions ask for one. Each entry is {"asked": the words of the member's question that ask for it, copied, with " ... " between two places; "lines": a list of the numbers of the lines that answer it, each in quotation marks and as it stands before its line, [] if none does; a line may stand in several parts; "whole": true if these lines give all of it, also where they differ, where the answer lies in comparing two days or in the time between them, or where a line shows that what the question takes for granted isn't so; false if something of it is missing, if a sum or a count of things would still have to be made, or if no line answers it}. Go by the pages that are shown.`,
-  `"with": a list of entries {"lines": a list of the numbers of lines in "parts"; "needs": a list of the numbers of the lines without which these would be taken for something else}; [] if there are none`,
+  `"with": a list of entries {"lines": a list of the numbers of lines in "parts"; "needs": a list of the numbers of the lines without which these would be taken for something else; "replaced": a list of those numbers in "needs" whose line another line in "lines" says that it changes or corrects, and gives itself, or with the line after it, what holds in place of all of it, [] if there are none. In doubt, leave the number out of "replaced"}; [] if there are none`,
   `"differ": a list of groups, each a list of the numbers of all the lines in "parts" that give one thing differently, so that they can't all be right: a single group still stands in two pairs of brackets, [["...", "..."]]. Where both stand in one line, that line's number twice. [] if there are none. These don't differ: an earlier decision and a later one that says itself that it changes it or takes it back; a term, such as 30 days, and the day that it does come to; two rules for two cases; one number in words and in figures; lines on two different contracts, persons or things.`,
 ];
 const FORM = `Answer with one JSON object and nothing else, with exactly these fields:\n${FIELDS.map((one) => `- ${one}`).join("\n")}`;
@@ -95,19 +94,6 @@ function wrongIn(
 /** Words by which a question asks for more than the pages that were read can settle. */
 const MAY_BE_MORE = /\b(?:which|every(?:one|body|thing)?|all|ever|latest|last|most recent)\b/i;
 
-/** The days between two days, where the sentences have exactly these two, and none of them stands under the number of a contract or
- *  case that another lacks. */
-function countedOf(
-  sentences: readonly { readonly line: string; readonly title: string }[],
-): AnswerFromRecord["counted"] {
-  const [from, to, ...others] = [
-    ...new Set(sentences.flatMap(({ line }) => daysIn(line).map(({ day }) => day))),
-  ].sort();
-  if (from === undefined || to === undefined || others.length > 0) return null;
-  if (sentences.some(({ line }) => hasUnreadDay(line))) return null;
-  const at = [[], []] as const;
-  return areOfOne(sentences) ? { from, to, days: (Date.parse(to) - Date.parse(from)) / 86_400_000, at } : null;
-}
 /** The groups of sentences that differ, each once, and none that stands whole in a longer one; but of one sentence that differs from
  *  itself that is told, whatever else it differs from. */
 const groupsOf = (all: readonly (readonly string[])[]): readonly (readonly string[])[] =>
@@ -189,7 +175,7 @@ type ByWords = {
     readonly lines: readonly string[];
     readonly isWhole: boolean;
   }[];
-  readonly with: readonly { readonly lines: readonly string[]; readonly needs: readonly string[] }[];
+  readonly with: readonly Beside[];
   readonly differ: readonly (readonly string[])[];
 };
 function byWords({ sentences, parts, with: needed, differ }: AnswerFromRecord): ByWords {
@@ -197,14 +183,15 @@ function byWords({ sentences, parts, with: needed, differ }: AnswerFromRecord): 
     places.flatMap((place) => (sentences[place] === undefined ? [] : [inLine(sentences[place].text)]));
   return {
     parts: parts.map((one) => ({ ...one, lines: at(one.lines) })),
-    with: needed.map(({ lines, needs }) => ({ lines: at(lines), needs: at(needs) })),
+    with: needed.map(({ lines, needs, replaced }) => ({ lines: at(lines), needs: at(needs), replaced: at(replaced) })),
     differ: differ.map(at),
   };
 }
 /** What a whole second answer takes along of the first, beside the lines that it names itself. Of a group that differed of which it names
  *  a line, all the others, each in that line's part and with what it needed: a clash that was found stays told. Only one that the second
  *  puts beneath a line that answers doesn't come back, since that is where a line goes that another changed. Of a line that it names
- *  itself the heading on that line's page, unless it names one for it there itself. */
+ *  itself the heading on that line's page, unless it names one for it there itself. And one that was replaced, of which it says nothing,
+ *  where all the lines that may have replaced it still answer: without one of them it comes back nowhere. */
 function takenAlong(first: ByWords, second: ByWords, all: Sentences): ByWords {
   const answers = new Set(second.parts.flatMap(({ lines }) => lines));
   const beneath = new Set(second.with.flatMap(({ needs }) => needs));
@@ -228,16 +215,25 @@ function takenAlong(first: ByWords, second: ByWords, all: Sentences): ByWords {
     needed.flatMap(({ lines, needs }) => (lines.includes(line) ? needs : []));
   const headingsOf = (line: string, needed: ByWords["with"]): readonly string[] =>
     needsOf(line, needed).filter((need) => isHeadingAlone(need) && isOnOnePage(line, need));
-  const kept = [...new Set(parts.flatMap(({ lines }) => lines))].flatMap((line) => {
+  const standing = new Set(parts.flatMap(({ lines }) => lines));
+  const old = first.with.flatMap(({ lines, replaced }) => {
+    const silent = replaced.filter((line) => !standing.has(line) && !beneath.has(line));
+    return silent.length === 0 || !lines.every((line) => standing.has(line))
+      ? []
+      : [{ lines, needs: silent, replaced: silent }];
+  });
+  const wasReplaced = new Set(first.with.flatMap(({ replaced }) => replaced));
+  const other = first.with.map((one) => ({ ...one, needs: one.needs.filter((need) => !wasReplaced.has(need)) }));
+  const kept = [...standing].flatMap((line) => {
     const isOwn = answers.has(line);
     const needs = !isOwn
-      ? needsOf(line, first.with)
+      ? needsOf(line, other)
       : headingsOf(line, second.with).length > 0
         ? []
-        : headingsOf(line, first.with);
-    return needs.length === 0 ? [] : [{ lines: [line], needs }];
+        : headingsOf(line, other);
+    return needs.length === 0 ? [] : [{ lines: [line], needs, replaced: [] }];
   });
-  return { parts, with: [...second.with, ...kept], differ: [...differed, ...second.differ] };
+  return { parts, with: [...second.with, ...old, ...kept], differ: [...differed, ...second.differ] };
 }
 
 export function answerFromRecord(
@@ -294,7 +290,10 @@ export function answerFromRecord(
         (at) => lines.has(at),
       );
       if (JSON.stringify(now) === JSON.stringify(said)) return { value, repairs: [] };
-      const isMore = namedIn(now).some((at) => !namedIn(said).includes(at));
+      const besideIn = (one: Said): readonly string[] => one.with.flatMap(({ needs }) => needs);
+      const isMore =
+        namedIn(now).some((at) => !namedIn(said).includes(at)) ||
+        besideIn(now).some((at) => !besideIn(said).includes(at));
       return { value: now, repairs: [isMore ? "put_in_its_place" : "idle_part_dropped"] };
     },
     check(values) {
@@ -337,6 +336,17 @@ export function answerFromRecord(
     const wordsAt = (some: readonly string[]): readonly string[] => [
       ...new Set(some.flatMap((at) => lines.get(at)?.line ?? [])),
     ];
+    const first = earlier === null ? null : byWords(earlier);
+    // The same words of two papers are one sentence. So they are said to be replaced only where that is said of each place of them
+    // that is named beside a line, and those of the first answer stand as they stood there.
+    const gone = new Set(said.with.flatMap(({ replaced = [] }) => replaced));
+    const wasGone = new Set(first?.with.flatMap(({ replaced }) => replaced) ?? []);
+    const stays = new Set([
+      ...wordsAt(said.with.flatMap(({ needs }) => needs.filter((at) => !gone.has(at)))),
+      ...[...lines.values()]
+        .slice(0, before.length)
+        .flatMap(({ at, line }) => (gone.has(at) || wasGone.has(line) ? [] : [line])),
+    ]);
     const second: ByWords = {
       parts: said.parts.map((one) => {
         const asked = askedIn(question, one.asked);
@@ -346,7 +356,11 @@ export function answerFromRecord(
           isWhole: one.whole === true && one.lines.length > 0,
         };
       }),
-      with: said.with.map((one) => ({ lines: wordsAt(one.lines), needs: wordsAt(one.needs) })),
+      with: said.with.map((one) => ({
+        lines: wordsAt(one.lines),
+        needs: wordsAt(one.needs),
+        replaced: wordsAt(one.replaced ?? []),
+      })),
       // A group with a fault of its own takes none of the others with it.
       differ: said.differ
         .filter((group) => wrongIn({ ...said, differ: [group] }, lines).differ.length === 0)
@@ -355,7 +369,6 @@ export function answerFromRecord(
         .filter(({ isAlone, words }) => isAlone || words.length > 1 || hasTwo(words[0] ?? ""))
         .map(({ words }) => words),
     };
-    const first = earlier === null ? null : byWords(earlier);
     const both: ByWords =
       first === null
         ? second
@@ -375,11 +388,23 @@ export function answerFromRecord(
     const placesOf = (some: readonly string[]): readonly number[] =>
       [...new Set(some.map((one) => of.indexOf(one)))].filter((at) => at >= 0).sort((a, b) => a - b);
     const differ = groupsOf(both.differ.flatMap(provenOf)).map(placesOf);
-    const titled = ({ paper, text, copies }: AnswerSentence) => ({
-      text,
-      titles: [paper, ...copies.map((one) => one.paper)].map((id) => byId.get(id)?.title ?? ""),
-      needs: both.with.flatMap((one) => (one.lines.includes(inLine(text)) ? one.needs : [])),
-    });
+    const papersOf = (one: string): readonly RecordPaper[] => {
+      const sentence = all.get(one);
+      return sentence === undefined ? [] : [sentence, ...sentence.copies].flatMap(({ paper }) => byId.get(paper) ?? []);
+    };
+    // One that answers or differs itself isn't told as replaced.
+    const isReplaced = (one: string): boolean =>
+      !stays.has(one) && !answering.includes(one) && !both.differ.some((group) => group.includes(one));
+    const parts = both.parts.map((one) => ({ ...one, lines: placesOf(one.lines) }));
+    const stands = both.with
+      .flatMap((one) => {
+        const needs = one.needs.filter((need) => !one.lines.includes(need));
+        return mayReplace({ ...one, needs, replaced: one.replaced.filter(isReplaced) }, papersOf);
+      })
+      .map((one) => ({
+        ...{ lines: placesOf(one.lines), needs: placesOf(one.needs), replaced: placesOf(one.replaced) },
+      }))
+      .filter((one) => one.lines.length > 0 && one.needs.length > 0);
     const open = both.parts.filter(({ isWhole }) => !isWhole);
     const answers = !isSettled ? null : open.length === 0 ? "all" : answering.length === 0 ? "none" : "some";
     // By the words told, this count alone leaves no part open; an AI may take it for what is missing all the same. Nothing surely tells
@@ -387,28 +412,20 @@ export function answerFromRecord(
     const isCounted =
       (answers === "all" || answers === "some") && flaws.length === 0 && differ.length === 0 && asksHowLong(question);
     return {
-      ...{ answers, sentences, differ },
-      differBy: differ.map((places) => differBy(places.flatMap((at) => sentences[at] ?? []).map(titled))),
-      parts: both.parts.map((one) => ({ ...one, lines: placesOf(one.lines) })),
-      with: both.with.flatMap(({ lines: some, needs }) => {
-        const [own, theirs] = [placesOf(some), placesOf(needs.filter((need) => !some.includes(need)))];
-        return own.length === 0 || theirs.length === 0 ? [] : [{ lines: own, needs: theirs, replaced: [] }];
-      }),
-      ...{ twoAmounts: [], heads: [] },
+      ...{ answers, sentences, differ, parts, with: stands },
+      ...reckoned(
+        {
+          ...{ question, former: former?.question ?? null, parts, with: stands, differ },
+          sentences: of.flatMap((one) => {
+            const text = all.get(one)?.text;
+            return text === undefined ? [] : [{ text, titles: papersOf(one).map(({ title }) => title) }];
+          }),
+        },
+        isCounted,
+      ),
       namedAtFirst: atFirst.map((_, n) => of.length + n),
       notAnswered: answers === "some" ? [...new Set(open.flatMap(({ asked }) => asked?.split(" ... ") ?? []))] : [],
       isOpenUntold: answers === "some" && open.some(({ asked }) => asked === null),
-      counted: isCounted
-        ? // Each copy stands under its own paper's title, which may have the number of another contract.
-          countedOf(
-            sentences.slice(0, of.length).flatMap(({ paper, text, copies }) =>
-              [paper, ...copies.map((one) => one.paper)].flatMap((id) => {
-                const title = byId.get(id)?.title;
-                return title === undefined ? [] : [{ line: inLine(text), title }];
-              }),
-            ),
-          )
-        : null,
       ...beside,
     };
   }

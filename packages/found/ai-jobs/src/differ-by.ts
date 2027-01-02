@@ -34,7 +34,7 @@ const isNear = (one: Money, other: Money): boolean =>
   );
 /** Whether two amounts are two, also where one of them may stand under a heading such as "in thousands" that nobody named: $950 may then
  *  be $950,000. */
-const areTwo = (one: Money, other: Money): boolean => {
+export const areTwo = (one: Money, other: Money): boolean => {
   const times = (given: Money, by: number): Money => ({ ...given, of: given.of * by, step: given.step * by });
   if (isNear(one, other)) return false;
   if (one.of === 0 || other.of === 0) return true;
@@ -70,11 +70,11 @@ const unitOf = (word: string): string => {
 const NO_NAME =
   /^(?:the|an?|this|that|these|those|it|its|they|their|we|our|you|your|he|she|his|her|in|on|at|for|of|by|to|from|with|all|and|or|if|as|there|dollars?)$/;
 /** Two cells of a table's row: what its figures are stands above it, or in the cells beside. */
-const IS_ROW = /\S(?:\t| ?\| ?)\s*\S/u;
+export const IS_ROW = /\S(?:\t| ?\| ?)\s*\S/u;
 
 const setOf = (all: Iterable<string>): string => [...new Set(all)].sort().join("\n");
 /** What a sentence gives, and by what it may be of another thing than another one; `null` where that can't be told. */
-function givenOf({ text, titles, needs }: Titled) {
+export function givenOf({ text, titles, needs }: Titled) {
   const line = inLine(text);
   const marked = markedIn(line);
   const amounts = amountsOf(line);
@@ -86,9 +86,12 @@ function givenOf({ text, titles, needs }: Titled) {
   const isDay = (mark: string): boolean => /^<\d{4}-/.test(mark);
   const times = [...marked.matchAll(TIMES)].map(([, one = ""]) => unitOf(one));
   const units = [...marked.matchAll(UNITS)].map(([, of, alone]) => unitOf(of ?? alone ?? ""));
-  const named = [...marked.matchAll(/(?<!\p{L})\p{Lu}[\p{L}'’-]*/gu)].map(([one]) =>
-    one.toLowerCase().replace(/['’]s?$/, ""),
-  );
+  const named = [...marked.matchAll(/(?<!\p{L})\p{Lu}[\p{L}'’-]*/gu)]
+    .map(({ 0: one, index }) => ({
+      name: one.toLowerCase().replace(/['’]s?$/, ""),
+      isFirst: !/\p{L}/u.test(marked.slice(0, index)),
+    }))
+    .filter(({ name }) => !NO_NAME.test(name));
   return {
     ...{ amounts, days: daysOf(line) },
     money: setOf(marks.filter(isMoney)),
@@ -97,7 +100,9 @@ function givenOf({ text, titles, needs }: Titled) {
     signs: setOf([...marked.toLowerCase().matchAll(SIGNS)].map(([one]) => one)),
     per: setOf([...times, ...units]),
     isForATime: IS_FOR_A_TIME.test(marked),
-    names: named.filter((one) => !NO_NAME.test(one)),
+    names: named.map(({ name }) => name),
+    /** Without the word that the sentence begins with, which has its capital for that. */
+    namesWithin: named.flatMap(({ name, isFirst }) => (isFirst ? [] : [name])),
     needs: setOf(needs),
     under: titles.map((title) => ({ line, title })),
   };

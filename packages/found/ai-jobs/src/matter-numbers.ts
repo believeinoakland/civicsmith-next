@@ -9,7 +9,7 @@ const REST = "\\d(?:[\\p{L}\\p{N}./:–-]{0,40}\\p{N})?(?:[-–]?\\p{L}{1,2})?(?
 /** Behind such a word, with "No." or the like between them or alone, letters and figures or figures alone; and before such a word
  *  letters with figures. */
 const GOES_BY = new RegExp(
-  `\\b(?:${MATTER}(?:[,:]?\\s+|(?=#))(?:(?:(?:no|nos|number)\\b\\.?|#):?\\s*)?|(?:nos?\\.|number\\b\\.?):?\\s*)(\\p{L}{0,6}[-–]?${REST})|\\b(\\p{L}{1,6}[-–]?${REST})(?=\\s+${MATTER}\\b)`,
+  `\\b(?:(?<word>${MATTER})(?:[,:]?\\s+|(?=#))(?:(?:(?:no|nos|number)\\b\\.?|#):?\\s*)?|(?:nos?\\.|number\\b\\.?):?\\s*)(?<behind>\\p{L}{0,6}[-–]?${REST})|\\b(?<before>\\p{L}{1,6}[-–]?${REST})(?=\\s+(?<next>${MATTER})\\b)`,
   "giu",
 );
 /** A day, a time, a telephone's number and the name of an illness. */
@@ -21,20 +21,26 @@ const YEAR_OR_ROAD = /^(?:(?:fy|cy)[-–]?\d{2,4}|(?:i|us|sr|hwy)[-–]?\d{1,3})
 const isNumber = (one: string): boolean =>
   (one.match(/\p{N}/gu) ?? []).length >= (/^\p{L}/u.test(one) ? 2 : 3) && !NONE.test(one);
 
+/** Each such number where it stands, with what it is the number of by the word beside it, "contract" for an agreement too; `null` where
+ *  only "No." or the like says that it is a number. */
+export const mattersIn = (text: string): readonly { readonly number: string; readonly kind: string | null }[] =>
+  [...inLine(text).matchAll(GOES_BY)].flatMap(({ groups = {} }) => {
+    const { word, behind, before = "", next }: { readonly [name: string]: string | undefined } = groups;
+    const number = behind ?? (YEAR_OR_ROAD.test(before) ? "" : before);
+    const kind = (word ?? next)?.toLowerCase().replace(/s$/, "") ?? null;
+    return isNumber(number) ? [{ number, kind: kind === "agreement" ? "contract" : kind }] : [];
+  });
 // canon:kpwtmx — The program does all that code can do, and an AI is asked only to read, judge and word
 export const numbersOfMatters = (text: string): readonly string[] => [
-  ...new Set(
-    [...inLine(text).matchAll(GOES_BY)]
-      .map(([, behind, before = ""]) => behind ?? (YEAR_OR_ROAD.test(before) ? "" : before))
-      .filter(isNumber),
-  ),
+  ...new Set(mattersIn(text).map(({ number }) => number)),
 ];
 
 /** Such a number in the one form in which two are compared. */
 export const compared = (number: string): string => number.toUpperCase().replaceAll("–", "-");
 
 const LETTERED = new RegExp(`\\b\\p{L}{1,6}[-–]?${REST}`, "giu");
-const formOf = (number: string): string => number.replace(/\p{N}+/gu, "9");
+/** A number without its figures, by which two are told to be of one series. */
+export const formOf = (number: string): string => number.replace(/\p{N}+/gu, "9");
 /** Whether a text has a number that is known from elsewhere, in the form of `compared`, and no other contract's or case's beside it.
  *  One with letters is found without a word such as "contract" too, and so is another with the same letters. */
 export function standsAlone(text: string, number: string): boolean {

@@ -20,6 +20,7 @@ import {
   type TableDeclaration,
   type Transaction,
 } from "@civicsmith/kernel-store";
+import { searchedLeft } from "@civicsmith/slice-answer-check";
 import { questionOf } from "@civicsmith/slice-inquiry";
 import { thingsSeen } from "@civicsmith/slice-project-stances";
 import type { SaidBefore } from "@civicsmith/slice-run-kinds";
@@ -200,7 +201,9 @@ export function removesTurns(
   if (result?.is === "answer" && result.searched !== undefined) {
     const went = removes(tx, WORDS, { n: run.n, answer: toward, kind: "result", id: "" }, expunging);
     if (!went.ok) return went;
-    putWords(tx, run, toward, "result", { ...result, searched: { withheld: true, notes: result.searched.notes } });
+    // All its sentences stand, and so does how each stands to the others.
+    const { searched } = searchedLeft(result.searched, result.sentences.length, () => true);
+    putWords(tx, run, toward, "result", { ...result, searched });
   }
   for (const kind of ["answered", "sent_back", "exchange"] as const)
     for (const { id } of allWordsOf(state, run, toward, kind)) {
