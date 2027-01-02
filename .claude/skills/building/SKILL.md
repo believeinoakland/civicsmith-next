@@ -25,9 +25,10 @@ description: Building or changing one Civicsmith package: writing code to its co
 - Cite the key where a change to that entry would require a change to this code, in the one form, with its title.
 
 ## Before you begin
-Two rules of Bob's (harvest map §6 item 1442), which hold for every job and go before its brief:
+Three rules of Bob's (harvest map §6 items 1442 and 1444), which hold for every job and go before its brief:
 1. **Lower contracts are settled first.** Run `canon notices --below <package>,<package>` for the packages you are to change, before you write anything. Read each notice it names on a lower package. Where mending it will change an item that your packages use, the job doesn't begin: that change goes first, or whoever hands out the work writes down why it waits, in the unit's page. Within a job too, the contracts are changed first, from the lowest package up, and what stands above them is written after.
 2. **A changed contract runs only the tests that it concerns,** never every test of a package that uses it. A package that only uses the changed item, and needs no change itself, is proven by its type check and by the tests of the package beneath.
+3. **A package that is opened is closed again with no open notice.** List all that are open on each package you are to change (`canon notices <package>`), and make the job's scope from them, whatever its subject is. What is raised on the package while it is open goes into the job too, until its tests run. Only these may wait: what needs a real AI or a trial; what waits for Bob's answer, or is on hold by his word; what needs a contract beneath that can't go first. "Not this job's subject", "small" and "later" are no reasons. The pull request's description names each that is left, with its reason.
 
 ## Notices
 - `canon notices <package>` lists what the package must update, each with its before and after and the sites that cite it. Read those sites; take all the notices in one change.
