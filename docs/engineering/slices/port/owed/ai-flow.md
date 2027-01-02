@@ -6,7 +6,7 @@
 - The cheap model answers every question. **The stronger one gets one small question, in one case:** the cheap one says that two sentences differ, and no figure or day proves it.
 - **Where something wasn't found, no stronger model is called.** It would read the same pages. The program looks on, and then names the papers that it has hardly read, with a press to read on.
 - The member corrects by pressing the thing itself. Their pick holds over every AI.
-- The stronger model is never waited for. Whatever keeps it from answering, the answer that is there is shown.
+- The stronger model is waited for a minute at most. Whatever keeps it from answering, the answer that is there is shown.
 - No new kind of use, no new setting, and no new form of the signed list. Five of the seven packages are opened by landing T anyway.
 
 ## 1. The flow of an answer
@@ -60,6 +60,7 @@
 - **It has its own way to choose:** the account that served the reading, and a stronger AI that is listed for the job, that the account's owner has among the AIs it serves, and that passes the privacy checks. Else the step is left out at once. Never another account, never a wait for a payer, a recipient, a limit or a provider (`BECOMES` makes waits and ends of these).
 - **It is begun only where the run's bounds leave a call and its tokens;** else a run that was done would end as stopped by a bound.
 - **A call without an answer isn't made again,** nor is an unreadable reply. Today a step without an answer is chosen for anew (`choosesAgain`), which would pay twice.
+- **After one minute the answer is shown without it.** A call, with its tries where a provider is busy, may take many minutes (`CALL_MINUTES`, `BUSY_MOST_MS` in `fleet/agent`). So the run sets an alarm of its own in `slice/assistant` and ends as it stands; a late reply changes nothing, as for any step that a run has left, and its cost is counted.
 - **Stop, during step 6, ends the looking and shows the answer.** Today nothing of a stopped run is shown.
 - Before the call the run asks anew whether its AI may still have those pages, as before each step (`mayStillHave`).
 
@@ -131,7 +132,7 @@ After pull request 1426 and landing S. One landing with T, so that each package 
 
 | Entry | Then |
 |---|---|
-| `nxra50` | the third stage for answers: the same account, one small question, one call, never waited for. The member last, and only where the results can't stand side by side |
+| `nxra50` | the third stage for answers: the same account, one small question, one call, a minute at most. The member last, and only where the results can't stand side by side |
 | `24z7dk` | an unproved mark of the AI's own is shown as its word, and may be put to a stronger AI as a neutral question |
 | `b7szx9` | papers hardly read, two headings, "This held before", the menus |
 | `avjdqm` | for that one call no other account is tried |
