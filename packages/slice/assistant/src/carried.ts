@@ -23,7 +23,7 @@ import {
   standsAt,
   wordsOfRows,
 } from "./read.ts";
-import { type Run, runAt, runKept } from "./runs.ts";
+import { overSeen, type Run, runAt, runKept } from "./runs.ts";
 import { State } from "./state.ts";
 import { RUN } from "./tables.ts";
 import { proposes, toolNamed, workOf } from "./tools.ts";
@@ -143,6 +143,10 @@ export const runReads: typeof C.runReads = (assistant) => {
         if (before === undefined || before < at) told?.of.set(judged.run.n, at);
         return true;
       };
+    },
+    overSeen: (ctx) => (by) => {
+      const run = runNamed(state, by);
+      return run !== null && isKnown(state, run) && overSeen(state, ctx, run.over) === "seen";
     },
   };
 };

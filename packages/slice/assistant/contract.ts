@@ -1383,7 +1383,8 @@ export const runSeen: (assistant: Assistant) => ActReader = runSeenImpl;
  *  it is kept from the call, of a document read in a file that gave way since, and of what is gone (rule: what a call may
  *  see of a run). `false` too of a run of which it isn't known what it read, as one that came with a team's copy from
  *  before that travelled. To the run itself it is `true` while nothing it had read is gone or kept from its AI since, and
- *  else `"gone"`. Asked in a look of another run's, it notes that this one was told, where it answers `true`. */
+ *  else `"gone"`. Asked in a look of another run's, it notes that this one was told, where it answers `true`. Beside
+ *  that, whether a call sees what a run is over, which nothing is noted of. */
 // canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
 // canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
 export const runReads: (assistant: Assistant) => RunReads = runReadsImpl;

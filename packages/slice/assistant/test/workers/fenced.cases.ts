@@ -120,4 +120,46 @@ export const Cases = casesObject({
       await w.purge(question);
       assert.deepEqual(await stands(over, who), ["gone", false, false]);
     },
+
+  // canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
+  "what a run is over is asked by itself, whatever it had read, and of a run of which nothing is known nobody sees it":
+    async (state, env) => {
+      const { w, own, begin, kept, reads, stands } = fenced(state, env);
+      await w.ready();
+      const { document: secret } = await bring(w, PAID);
+      await limit(w, secret, [MINE]);
+      const over = async (by: string) => {
+        const seen: unknown[] = [];
+        for (const who of ["ann", "bo"] as const) seen.push(runReads(w.assistant).overSeen?.(await w.as(who))(by));
+        return seen;
+      };
+      const [all, hers] = [await begin({ over: RECORD }), await begin({ over: { kind: "project", item: MINE } })];
+      reads(all, { documents: [secret] });
+      assert.deepEqual(
+        [await stands(all, ["ann", "bo"]), await over(all)],
+        [
+          [true, false],
+          [true, true],
+        ],
+      );
+      assert.deepEqual(
+        [await stands(hers, ["ann", "bo"]), await over(hers)],
+        [
+          [true, false],
+          [true, false],
+        ],
+      );
+      own.transact(null, (tx) => {
+        runIn(tx, sql`DELETE FROM ${ANSWER} WHERE n = ${kept(all).n}`);
+        runIn(tx, sql`DELETE FROM ${RESTS} WHERE n = ${kept(all).n}`);
+        return accept(true);
+      });
+      assert.deepEqual(
+        [await over(all), await over("run-of-nobody")],
+        [
+          [false, false],
+          [false, false],
+        ],
+      );
+    },
 });
