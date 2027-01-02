@@ -17,6 +17,7 @@ import type * as C from "../contract.ts";
 import { Eyes } from "./eyes.ts";
 import {
   type ApprovalHeld,
+  fillsHeld,
   isFingerprint,
   markKey,
   marksHeld,
@@ -28,6 +29,7 @@ import {
   wordsWritten,
 } from "./held.ts";
 import { printedWith, type VersionOf } from "./lines.ts";
+import { LEAD, VIEW } from "./opinion.ts";
 import { sentencesOf } from "./splitting.ts";
 import type { State } from "./state.ts";
 import { accept, fingerprintOf, keyedFingerprint, refuse, sentenceKey } from "./values.ts";
@@ -49,37 +51,65 @@ export async function columnsRead({ state, ctx }: Eyes, of: VersionOf): Promise<
   return new Map(await Promise.all(read));
 }
 
-/** Who wrote any of a version: whoever gave the one in which a sentence of it first stood, with its blanks filled as now or
- *  otherwise, or first cited what it cites now; and its own giver, where it has no sentence. `perhaps` has them too, and
- *  whoever gave one before it whose words are gone, since they may stand in it. */
+/** A sentence without what no writer of it gave: an item's mark before it, and the words that Civicsmith puts in where a
+ *  member states it as an opinion. */
+const plain = (sentence: string): string => sentence.replace(LEAD, "").replaceAll(VIEW, "");
+/** What begins the keys of what a member gave themself, and not the record. */
+const OWN = "own ";
+/** The parts of a version by which its writers are told, in the sentences of its own language and of another; `null` once
+ *  its words are gone. */
+function partsOf(state: State, one: VersionHeld, language: string): ReadonlySet<string> | null {
+  const words = wordsWritten(state, one);
+  if (words === null) return null;
+  const marks = marksHeld(state, one);
+  const cited = marks.flatMap(({ sentence, cites }) =>
+    cites.length === 0 ? [] : [[sentence, JSON.stringify([sentence, cites.map(({ on }) => on)])] as const],
+  );
+  const citing = new Map(cited);
+  // What fills a blank may be another day's, or read anew in another copy, and the sentence about it is the same one's.
+  const bare = (saidAt(state, one.act, "words")?.words ?? "").replace(/\{\{.*?\}\}/gs, "{{}}");
+  // Another language parts words otherwise, and is changed by whoever likes: so each is parted by that of the latest too.
+  const sentences = [...new Set([one.language, language])].flatMap((each) => [
+    ...sentencesOf(state, words, each).flatMap((sentence) => {
+      const key = sentenceKey(sentence);
+      return [key, citing.get(key) ?? []].flat();
+    }),
+    ...sentencesOf(state, bare, each).flatMap((sentence) =>
+      [sentence.replace(LEAD, ""), plain(sentence)].map((said) => `${OWN}${sentenceKey(said)}`),
+    ),
+  ]);
+  // Whoever changes a word around it takes over neither what another wrote into a blank nor what another cited.
+  const typed = fillsHeld(state, one).flatMap(({ from, value }) =>
+    value !== null && (from === "member" || (typeof from === "object" && "changed" in from))
+      ? [`${OWN}fill ${sentenceKey(plain(value))}`]
+      : [],
+  );
+  const things = marks.flatMap(({ cites }) => cites.map(({ thing }) => `${OWN}cite ${thing}`));
+  return new Set([...sentences, ...typed, ...things]);
+}
+/** Who wrote any of a version: whoever gave one in which a sentence of it, what a member wrote into a blank of it or what it
+ *  cites first stood, or stood again after it was taken out; and its own giver, where it has no sentence. `perhaps` has
+ *  them too, and whoever gave one before it whose words are gone, since they may stand in it, or in which a sentence reads
+ *  otherwise only by what fills its blanks, since the record may have filled those. */
 function writersOf(state: State, of: VersionHeld) {
-  const sentencesIn = (one: VersionHeld): readonly string[] | null => {
-    const words = wordsWritten(state, one);
-    if (words === null) return null;
-    const cited = marksHeld(state, one).flatMap(({ sentence, cites }) =>
-      cites.length === 0 ? [] : [[sentence, JSON.stringify([sentence, cites.map(({ on }) => on)])] as const],
-    );
-    const citing = new Map(cited);
-    // What fills a blank may be another day's, or read anew in another copy, and the sentence about it is the same one's.
-    const bare = (saidAt(state, one.act, "words")?.words ?? "").replace(/\{\{.*?\}\}/gs, "{{}}");
-    // Another language parts words otherwise, and is changed by whoever likes: so each is parted by that of `of` too.
-    return [...new Set([one.language, of.language])].flatMap((language) => [
-      ...sentencesOf(state, words, language).flatMap((sentence) => {
-        const key = sentenceKey(sentence);
-        return [key, citing.get(key) ?? []].flat();
-      }),
-      ...sentencesOf(state, bare, language).map((sentence) => `bare ${sentenceKey(sentence)}`),
-    ]);
-  };
-  const open = new Set(sentencesIn(of));
-  const surely = new Set<Actor>(open.size === 0 ? [of.by] : []);
+  const now = partsOf(state, of, of.language) ?? new Set<string>();
+  const surely = new Set<Actor>(now.size === 0 ? [of.by] : []);
   const perhaps = new Set<Actor>(surely);
+  let before: ReadonlySet<string> = new Set();
+  let isUnknown = false;
   for (const one of versionsHeld(state, of.text)) {
     if (one.version > of.version) break;
-    const its = sentencesIn(one);
-    const isIn = (its ?? []).filter((sentence) => open.delete(sentence)).length > 0;
-    if (isIn) surely.add(one.by);
-    if (isIn || its === null) perhaps.add(one.by);
+    const its = partsOf(state, one, of.language);
+    if (its === null) {
+      perhaps.add(one.by);
+      isUnknown = true;
+      continue;
+    }
+    const given = [...its].filter((part) => now.has(part) && !before.has(part));
+    if (given.length > 0) perhaps.add(one.by);
+    // What stands first after words that are gone may have been theirs.
+    if (!isUnknown && given.some((part) => part.startsWith(OWN))) surely.add(one.by);
+    [before, isUnknown] = [its, false];
   }
   return { surely, perhaps };
 }

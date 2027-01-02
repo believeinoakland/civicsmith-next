@@ -23,7 +23,7 @@ import type { BlankKept } from "./write.ts";
 
 /** Those words are English, and the lists read no other language. */
 const reads = (language: string): boolean => primaryOf(language) === "en";
-const VIEW = "In our view: ";
+export const VIEW = "In our view: ";
 /** What a sentence has before its words, where it is an item of a list or a heading. */
 export const LEAD = /^(?:(?:[-*•–—]|\p{N}+[.)]|#{1,6})[ \t]+)?/u;
 

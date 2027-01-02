@@ -106,7 +106,7 @@
 // values: where a heading alone tells it, and no value beneath names a race, a sex or the like, that it lists nobody (`nobody`);
 // where values do, and the whole table surely holds figures by groups, that it is these (`figures`); and of any but a marked
 // photo, that anybody can get it (`publicAt`), and where, which Civicsmith doesn't check. This last is not for who wrote any of
-// the letter, by whom a sentence of it first stood, or first cited what it does: another says it, and sends the letter; but
+// the letter, by whom a sentence of it or their own words in a blank first stood or were put back, or who first cited what it does: another says it, and sends the letter; but
 // where nobody who wrote none may approve it (`othersWhoAct`), they may, and that they did both is kept (`wrote`). The word is
 // of that exhibit and its file as it was then, and told to who gave it and to whoever sees such a column. So a true list whose
 // values are codes ("1", "W") or ages, or that wasn't public, goes where a named member says so.
