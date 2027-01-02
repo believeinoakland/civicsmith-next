@@ -4,26 +4,25 @@ import { mergePdfWorker, mergePictures, needsPdfWorker, picturePages } from "../
 import { mark, missing, pg } from "./rules-support.ts";
 
 // canon:jnzxdh — Text is produced in up to three tiers, each run on its own condition
-// canon:brst8e — Text on a page is counted in glyphs, and a page of whitespace holds no text
-test("the PDF worker is asked when undecoded markers outnumber the pages' glyphs, never their characters", () => {
+test("the PDF worker is asked where any page has characters undecoded, however much of the rest was decoded", () => {
   const good = pg(1, "Item 3.1");
-  assert.equal(needsPdfWorker([pg(0, "", ...missing(0, 8)), good]), true, "8 markers against 7 glyphs, 8 characters");
-  assert.equal(needsPdfWorker([pg(0, "", ...missing(0, 7)), good]), false);
+  assert.equal(needsPdfWorker([pg(0, "x".repeat(900), mark(0, "unmapped-code", 1)), good]), true);
+  assert.equal(needsPdfWorker([pg(0, "", ...missing(0, 1)), good]), true);
   assert.equal(needsPdfWorker([good]), false);
   assert.equal(needsPdfWorker([]), false);
 });
 
 // canon:jnzxdh — Text is produced in up to three tiers, each run on its own condition
-test("the PDF worker is never asked for pictures: a scan asks nothing of it, and images beside text weigh nothing", () => {
+test("the PDF worker is never asked for pictures: a scan asks nothing of it, nor do images beside text", () => {
   assert.equal(needsPdfWorker([pg(0, "", mark(0, "no-text-layer")), pg(1, "", mark(1, "no-text-layer"))]), false);
   assert.equal(needsPdfWorker([pg(0, "", mark(0, "image-content-unread"), mark(0, "image-unread"))]), false);
   const images = Array.from({ length: 20 }, () => mark(0, "image-unread"));
-  assert.equal(needsPdfWorker([pg(0, "a chart", mark(0, "unmapped-code", 1), ...images)]), false);
+  assert.equal(needsPdfWorker([pg(0, "a chart", ...images)]), false);
   // A document part scan, part undecoded text, still asks.
   assert.equal(needsPdfWorker([pg(0, "", mark(0, "no-text-layer")), pg(1, "a", ...missing(1, 2))]), true);
-  // The scanned pages weigh nothing beside a page that was read but for one code.
+  // Nor do scanned pages beside one that was read.
   const scans = Array.from({ length: 60 }, (_, i) => pg(i + 1, "", mark(i + 1, "no-text-layer")));
-  const besides = [mark(0, "unmapped-code", 1), mark(0, "image-content-undetermined"), mark(0, "image-content-unread")];
+  const besides = [mark(0, "image-content-undetermined"), mark(0, "image-content-unread")];
   assert.equal(needsPdfWorker([pg(0, "Item", ...besides), ...scans]), false);
   // An encrypted document has no text here, and the worker may open it.
   assert.equal(needsPdfWorker([pg(0, "", mark(0, "encrypted"))]), true);

@@ -130,7 +130,7 @@ export type PageUnread =
   /** Everything read on it fell below the confidence floor and was discarded. */
   // canon:r90enf — A region read below the floor is undetermined, and its text is discarded
   | "below-floor"
-  /** Text is there that no reader decoded. It is settled where the PDF worker did no better, refused the file or was not
+  /** Text is there that no reader decoded, or may be laid over the page, where no reader looks. It is settled where the PDF worker did no better, refused the file or was not
    *  needed, and owed where it was needed and none is installed (`noPdfWorker`); where that worker failed, the page says
    *  so instead (`pdf-worker-failed`). */
   | "undecoded"
@@ -573,7 +573,7 @@ export type AnswerMismatch = "answer-mismatch";
  * asked for again in halves until one page alone is stated unread; a page the OCR worker cannot read is stated; the PDF
  * worker's failure leaves tier 1's text standing and the pages it was needed for owed, those of an encrypted document,
  * which it alone reads, included; but where it was ended on a range, it is asked for each half of it
- * that has an undecoded character, a page that alone ends it is settled, and so are the pages of a file it refuses; a
+ * that still needs it, a page that alone ends it is settled, and so are the pages of a file it refuses; a
  * calibration not read is none; a document's piece after the first
  * leaves what follows it unread, since only a piece says where the next begins; a piece of its structure leaves the rest
  * of the structure unread, stated in its place, and the text whole. Only a document that cannot be opened,
@@ -812,8 +812,10 @@ export interface LadderPage {
   readonly undetermined: readonly Marker[];
 }
 
-/** Whether tier 2 is asked for these pages: their undecoded markers outnumber the glyphs of their text, an unread
- *  picture being no undecoded character, and not every marker is a picture's, since tier 2 reads no picture. */
+/** Whether tier 2 is asked for these pages: where its text could take the place of any one's, however much of the rest was
+ *  decoded. So it is where tier 1 counted characters of a page that it couldn't decode, or read nothing of it for a reason
+ *  that counts none; text beside a part of unknown size stands, and asks nothing. A picture is no undecoded character,
+ *  nor is what is laid over a page (`form-text-unread` with a `rect`), which tier 2 doesn't read either. */
 // canon:jnzxdh — Text is produced in up to three tiers, each run on its own condition
 export const needsPdfWorker: (pages: readonly LadderPage[]) => boolean = needsPdfWorkerImpl;
 
