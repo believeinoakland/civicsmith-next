@@ -103,7 +103,7 @@
 // What a document sent along says itself isn't looked through, and nothing tells of it.
 //
 // Rule: an exhibit that reads as a list of people by race and the like (`listsPeople` of `slice/filing-facts`, which says what
-// isn't found) stops an approval. Where the heading of a column alone tells it, and no value read beneath names a race, a
+// isn't found) stops an approval. Where the heading of a column alone tells it, and no value beneath names a race, a
 // sex or the like, whoever approves may say instead that it lists nobody, each time, with why, by the heading and the first
 // few values. That is kept with the approval, and told to them and to whoever sees such a column of it. So a true list whose
 // values are codes ("1", "W") or ages goes where a named member says so.
@@ -1024,7 +1024,7 @@ export type DetailTold = {
   readonly document: Id<string> | null;
 };
 /** An exhibit that reads as a list of people by race and the like: whether a member said so of it, as a photo (`marked`);
- *  each column whose heading tells it, with the first few values beneath it, `null` where none can be read; and whether its
+ *  each column whose heading tells it, with the first few values beneath it, `null` where not all can be read; and whether its
  *  approver may say that it lists nobody. */
 export type ListRead = {
   readonly document: Id<string>;

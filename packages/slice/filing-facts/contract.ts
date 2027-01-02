@@ -94,10 +94,10 @@
 // a column of a table that this call sees declared from it says so (`personHeading`); or a member said of it, as a photo,
 // that it lists private persons (`photoSaid`). A heading is a guess from a few words, as where "Race" stands over a contest
 // of an election, and counts here as it does for a small number: so whoever tells of it says what it goes by, and a member may
-// say that it lists nobody where a heading alone tells it and no value read beneath one names a race, a sex or the like
-// (`columnRead`). A value is judged by the words that a heading is: a code or a number names nothing, as "1", "W" or an age,
-// and a contest called "Mayoral race" does. Not found: a
-// list that nobody declared, and a scan; a column whose heading doesn't say so; and a table declared where the call may not
+// say that it lists nobody where a heading alone tells it and no value beneath one names a race, a sex or the like, all of
+// them read (`columnRead`). A value is judged by the words that a heading is: a code or a number names nothing, as "1", "W"
+// or an age, and a contest called "Mayoral race" does. Not found: a list that nobody declared, and a scan; a column whose
+// heading doesn't say so; and a table declared where the call may not
 // see it, of which nothing is said, not even that something is withheld, since that would tell of it.
 // canon:wg6dga — Outside the team, a person's race, ethnicity, sex, age or the like in a comparison is given only anonymized, as aggregated figures, or both, but for a person whom a case names with a reason
 //
@@ -783,8 +783,8 @@ export const exhibitsFor: (
   readonly withheld: boolean;
 } = exhibitsForImpl;
 /** A column of a table declared from a document: what names it alone for as long as that table stands (`key`); its heading;
- *  and, read only when asked, the different values beneath it that aren't empty, in their order, as many as were read, or
- *  `null` where none can be. */
+ *  and, read only when asked, every different value beneath it that isn't empty, in their order, or `null` where not all of
+ *  them can be read: a list whose first rows say nothing of anybody is one all the same. */
 export type ColumnDeclared = {
   readonly key: string;
   readonly heading: string;
@@ -797,10 +797,10 @@ export type ListTold = { readonly marked: boolean; readonly columns: readonly Co
  *  (rule: a list of people by race and the like). At once. */
 // canon:wg6dga — Outside the team, a person's race, ethnicity, sex, age or the like in a comparison is given only anonymized, as aggregated figures, or both, but for a person whom a case names with a reason
 export const listsPeople: (sight: Sight, document: Id<string>) => ListTold | false | null = listsPeopleImpl;
-/** What stands beneath a column: the first few of its values, and whether any that was read names a race, a sex or the like
+/** What stands beneath a column: the first few of its values, and whether any of them all names a race, a sex or the like
  *  itself (`named`, rule: a list of people by race and the like). */
 export type ColumnRead = { readonly first: readonly string[]; readonly named: boolean };
-/** Reads that of a column of `ListTold`; `null` where no value is there, or none can be read. */
+/** Reads that of a column of `ListTold`; `null` where no value is there, or not all can be read. */
 export const columnRead: (sight: Sight, column: ColumnDeclared) => Promise<ColumnRead | null> = columnReadImpl;
 /** By what a piece is known: two that are alike are one. */
 export const pieceKey: (piece: PieceNamed) => string = pieceKeyImpl;
