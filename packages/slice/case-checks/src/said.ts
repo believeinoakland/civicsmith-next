@@ -110,12 +110,6 @@ export const MATCHED = {
   duty_met: { relationship: "was met by", says: "This event met it." },
   power_used: { relationship: "was used in", says: "This event used it." },
 } as const;
-/** The same beside a prohibition, of which nothing shows whether it was kept (`kept_untold` of `substrate/obligations`). */
-// canon:8ghvb1 — Undetermined is a first-class answer
-export const MATCHED_BESIDE = {
-  relationship: "was matched to",
-  says: "A member set this event beside it, which doesn't show whether it was kept.",
-} as const;
 /** The same of an event that was canceled or put off, by which nothing is known to have been met or used. */
 export const MATCHED_UNHELD = {
   duty_met: {

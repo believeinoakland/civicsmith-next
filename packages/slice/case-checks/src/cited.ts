@@ -43,7 +43,6 @@ import {
   EVENT_STANDS,
   EVENTS,
   MATCHED,
-  MATCHED_BESIDE,
   MATCHED_UNHELD,
   MEMBER_UNNAMED,
   NAMING,
@@ -398,8 +397,7 @@ async function dutySaid(
   const { modality, obligor, performance } = held.fields;
   const whose = labelOf(making, obligor);
   if (whose === null) return null;
-  const matchedAs = (happened.isUnheld ? MATCHED_UNHELD : MATCHED)[is];
-  const { relationship, says } = modality === "prohibition" ? MATCHED_BESIDE : matchedAs;
+  const { relationship, says } = (happened.isUnheld ? MATCHED_UNHELD : MATCHED)[is];
   const credit = making.creditOf(by);
   return {
     from: `${DUTY_OF[modality](whose, performance.act)}${held.withdrawn === null ? "" : `, ${WITHDRAWN}`}`,
