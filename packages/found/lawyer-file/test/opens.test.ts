@@ -1,0 +1,192 @@
+// A file written by the program's half, under a lock of `found/part-locks`, and read by the page's own. The page's
+// elements are made of its pieces in a browser alone, and aren't here.
+import assert from "node:assert/strict";
+import { Buffer } from "node:buffer";
+import { createHash } from "node:crypto";
+import { test } from "node:test";
+import { lockFrom, partLocks } from "@civicsmith/found-part-locks";
+import {
+  type LawyersAbout,
+  type LawyersEntry,
+  type LawyersFileNamed,
+  lawyersShell,
+  writeLawyersFile,
+} from "../contract.ts";
+import { type Opener, openerOf, STEPS } from "../src/opening.ts";
+import { type Failed, namedIn, type Opened, openedFile } from "../src/reading.ts";
+import { type Piece, shownFile } from "../src/shown.ts";
+import { WORDS } from "./words.ts";
+
+const hex = (text: string): Uint8Array => new Uint8Array(Buffer.from(text, "hex"));
+const hexOf = (bytes: Uint8Array): string => Buffer.from(bytes).toString("hex");
+const digestOf = (bytes: Uint8Array): string => createHash("sha256").update(bytes).digest("hex");
+
+// ---- the library ----
+
+test("each step of the page's cryptography answers the vectors published for it", () => {
+  // RFC 7914, section 11, as Project Wycheproof gives them: pbkdf2_hmacsha256_test.json, tests 1 and 2.
+  assert.equal(
+    hexOf(STEPS.stretched(Buffer.from("passwd"), Buffer.from("salt"), 1, 64)),
+    "55ac046e56e3089fec1691c22544b605f94185216dde0465e68b9d57c20dacbc49ca9cccf179b645991664b39d77ef317c71b845b1e30bd509112041d3a19783",
+  );
+  assert.equal(
+    hexOf(STEPS.stretched(Buffer.from("Password"), Buffer.from("NaCl"), 80_000, 64)),
+    "4ddcd8f60b98be21830cee5ef22701f9641a4418d04c0414aeff08876b34ab56a1d425a1225833549adb841b51c9b3176a272bdebba1d078478f62b397f33c8d",
+  );
+  // RFC 7748, section 5.2, as the vectors of pyca/cryptography give it: asymmetric/X25519/rfc7748.txt, count 1.
+  assert.equal(
+    hexOf(
+      STEPS.agreed(
+        hex("a546e36bf0527c9d3b16154b82465edd62144c0ac1fc5a18506a2244ba449ac4"),
+        hex("e6db6867583030db3594c1a424b15f7c726624ec26b3353b10a903a6d0ab1c4c"),
+      ),
+    ),
+    "c3da55379de9c6908e94ea4df28d084f32eccf03491c71f754b4075577a28552",
+  );
+  // RFC 5869, appendix A.1, as the same give it: KDF/rfc-5869-HKDF-SHA256.txt, count 1.
+  assert.equal(
+    hexOf(STEPS.drawn(hex("0b".repeat(22)), hex("000102030405060708090a0b0c"), hex("f0f1f2f3f4f5f6f7f8f9"), 42)),
+    "3cb25f25faacd57a90434f64d0362f2a2d2d0a90cf1a5a4c5db02d56ecc4c5bf34007208d5b887185865",
+  );
+  // NIST's CAVS 14.0, as the same give it: gcmDecrypt256.rsp, IVlen 96, PTlen 408, AADlen 160, Taglen 128, count 2.
+  assert.equal(
+    hexOf(
+      STEPS.unlocked(
+        hex("6450d4501b1e6cfbe172c4c8570363e96b496591b842661c28c2f6c908379cad"),
+        hex("7e4262035e0bf3d60e91668a"),
+        hex("f1c522f026e4c5d43851da516a1b78768ab18171"),
+        hex(
+          "5a99b336fd3cfd82f10fb08f7045012415f0d9a06bb92dcf59c6f0dbe62d433671aacb8a1c52ce7bbf6aea372bf51e2ba79406" +
+            "fe93b01636f7bb0458041f213e98de65",
+        ),
+      ),
+    ),
+    "17449e236ef5858f6d891412495ead4607bfae2a2d735182a2a0242f9d52fc5345ef912dbe16f3bb4576fe3bcafe336dee6085",
+  );
+});
+
+// ---- a file ----
+
+const NAMED: LawyersFileNamed = { taking: "TAKING-1", part: 1 };
+const PASSPHRASE = "made-up words for a case";
+/** A web page that a member had captured, as one that means harm would be. */
+const HOSTILE = `</script><script>alert(1)</script><img src="x" onerror="alert(2)">`;
+/** More than one page holds, so that it is cut. */
+const LARGE = new Uint8Array(5 * 1024 * 1024).map((_, at) => at % 251);
+const GONE = "0".repeat(64);
+
+const ABOUT: LawyersAbout = {
+  of: "hold",
+  team: HOSTILE,
+  zone: "America/New_York",
+  parts: 2,
+  dispute: "A made-up dispute.",
+  placed: "2026-12-01",
+  reason: "A made-up reason.",
+  asked: { by: "Ann", on: "2026-12-30" },
+  agreed: { by: "Bo", on: "2026-12-31" },
+};
+
+async function* entries(): AsyncGenerator<LawyersEntry, void, void> {
+  async function* bytes() {
+    for (let at = 0; at < LARGE.length; at += 1_000_003) yield LARGE.subarray(at, at + 1_000_003);
+  }
+  yield {
+    is: "copy",
+    day: "2026-12-31",
+    table: "made_up",
+    row: { words: HOSTILE, size: 5, raw: Uint8Array.of(10, 255), gone: null },
+    files: [
+      { digest: digestOf(LARGE), name: HOSTILE },
+      { digest: GONE, name: "gone.pdf" },
+    ],
+  };
+  yield { is: "file", digest: digestOf(LARGE), bytes: bytes() };
+  yield { is: "left", files: [], counts: { stayedOut: 3, giverUnknown: 0, unread: false } };
+}
+
+/** What the page finds of a file, as its own script does: what stands in the open, and each sealed page. */
+function found(file: string): { readonly named: LawyersFileNamed | null; readonly pages: readonly string[] } {
+  const open = /<script id="open" type="application\/json">([^<]*)<\/script>/.exec(file)?.[1];
+  const pages = [...file.matchAll(/<script type="application\/octet-stream">([^<]*)/g)].map(([, page]) => page ?? "");
+  return { named: namedIn(open ?? ""), pages };
+}
+
+async function written(named: LawyersFileNamed): Promise<string> {
+  const lock = await lockFrom(PASSPHRASE, named.taking, "lawyer");
+  assert.ok(lock.ok);
+  const { seal } = partLocks({ fill: (bytes) => void crypto.getRandomValues(bytes) });
+  const shell = await lawyersShell("void 0;", WORDS);
+  const made: Uint8Array[] = [];
+  const sealing = (bound: string, page: Uint8Array) => seal(lock.value, bound, page);
+  for await (const some of writeLawyersFile(shell, named, sealing, ABOUT, entries())) made.push(some);
+  return Buffer.concat(made).toString();
+}
+const file = await written(NAMED);
+const { named, pages } = found(file);
+const opener = openerOf(PASSPHRASE, NAMED.taking);
+const opened = (of: readonly string[], by: Opener = opener): Promise<Opened | Failed> =>
+  openedFile(NAMED, { count: of.length, page: (n) => of[n - 1] ?? "" }, by, async () => {});
+
+// canon:91ph0h — `found/lawyer-file`: the sealed file for a lawyer, and the page that opens it
+test("a file sealed under a lock of the passphrase opens with it, and holds what was put in", async () => {
+  assert.deepEqual(named, NAMED);
+  const whole = await opened(pages);
+  assert.ok(typeof whole === "object");
+  assert.deepEqual(whole.about, ABOUT);
+  assert.deepEqual(whole.end.counts, { stayedOut: 3, giverUnknown: 0, unread: false });
+  assert.deepEqual(whole.copies, [
+    {
+      day: "2026-12-31",
+      table: "made_up",
+      row: [
+        ["words", HOSTILE],
+        ["size", "5"],
+        ["raw", "0aff"],
+        ["gone", null],
+      ],
+      files: [
+        { digest: digestOf(LARGE), name: HOSTILE },
+        { digest: GONE, name: "gone.pdf" },
+      ],
+    },
+  ]);
+  const pieces = whole.files.get(digestOf(LARGE)) ?? [];
+  assert.equal(pieces.length, 2);
+  assert.equal(digestOf(Buffer.concat(pieces)), digestOf(LARGE));
+});
+
+// canon:91ph0h — `found/lawyer-file`: the sealed file for a lawyer, and the page that opens it
+test("another passphrase opens nothing, and a file with a page cut, swapped, left out or of another part isn't whole", async () => {
+  assert.equal(await opened(pages, openerOf("another made-up passphrase", NAMED.taking)), "passphrase");
+  // What it is, two pieces of the file, the copies, and the end.
+  const [about = "", one = "", two = "", copies = "", end = ""] = pages;
+  assert.equal(pages.length, 5);
+  assert.equal(await opened([about, one, two, copies]), "not_whole");
+  assert.equal(await opened([about, one, two, copies, end.slice(0, -8)]), "not_whole");
+  assert.equal(await opened([about, two, one, copies, end]), "not_whole");
+  assert.equal(await opened([about, one, two, end]), "not_whole");
+  const other = found(await written({ ...NAMED, part: 2 }));
+  assert.equal(await opened([about, one, two, other.pages[3] ?? "", end]), "not_whole");
+});
+
+// canon:91ph0h — `found/lawyer-file`: the sealed file for a lawyer, and the page that opens it
+test("a web page among the copies is text, in the file and on the page, and a file is saved under its name", async () => {
+  // The page's own script, what stands in the open, and the sealed pages.
+  assert.equal(file.match(/<script/g)?.length, 2 + pages.length);
+  assert.ok(!file.includes("alert(1)"));
+  const whole = await opened(pages);
+  assert.ok(typeof whole === "object");
+  const saved: [string, number][] = [];
+  const texts: string[] = [];
+  const look = (piece: Piece): void => {
+    if (typeof piece === "string") return void texts.push(piece);
+    for (const value of Object.values(piece.set)) assert.ok(!value.includes("alert"), value);
+    piece.act?.();
+    piece.within.forEach(look);
+  };
+  shownFile(WORDS, whole, (name, pieces) => void saved.push([name, pieces.length])).forEach(look);
+  // The team, the value and the file's name.
+  assert.equal(texts.filter((one) => one === HOSTILE).length, 3);
+  assert.deepEqual(saved, [[HOSTILE, 2]]);
+});
