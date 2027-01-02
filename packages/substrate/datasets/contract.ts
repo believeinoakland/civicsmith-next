@@ -167,6 +167,7 @@ import {
   registerHypothesisTest as registerHypothesisTestImpl,
   rosterSource as rosterSourceImpl,
 } from "./src/handle.ts";
+import { headingsOf as headingsOfImpl } from "./src/headings.ts";
 import { bindingResolver as bindingResolverImpl, tableSources as tableSourcesImpl } from "./src/ingest.ts";
 import {
   countedLost as countedLostImpl,
@@ -412,6 +413,28 @@ export type TableSource = { readonly passage: CitedPassage; readonly at: Instant
 export type TableSourcesReader = (ctx: CallContext | null, table: TableKey) => readonly TableSource[];
 /** Takes the handle, and answers that reader, which the composition root gives to `slice/contradiction`. */
 export const tableSources: (datasets: Datasets) => TableSourcesReader = tableSourcesImpl;
+
+/** A column of a table that was declared from a document: which table; a key of its own, another once any cell or heading of
+ *  the table reads otherwise; its heading, as it is held (rule: what is left out of a table's cells); and, read only when
+ *  asked, every cell beneath it in the rows' order, "" for an empty one, or `null` where one of them couldn't be read, or
+ *  can't be told from an empty one, or the rows are held no more. */
+export type ColumnHeaded = {
+  readonly table: TableKey;
+  readonly key: string;
+  readonly heading: string;
+  readonly values: () => Promise<readonly string[] | null>;
+};
+/** Takes the handle, the call's context and a document, and returns every column of each table that the call sees declared
+ *  from the document's file, by this document or by another of the same bytes: each table once, in the order declared, one
+ *  superseded too, its columns in their order. Nothing tells that there are others (rule: what the call may not see). A table
+ *  whose words are kept from the call is left out (rule: what is kept inside the team). At once.
+ *  For whoever judges what an exhibit of a letter tells of people. A case goes by what a member says of a document. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+// canon:wg6dga — Outside the team, a person's race, ethnicity, sex, age or the like in a comparison is given only anonymized, as aggregated figures, or both, but for a person whom a case names with a reason
+export const headingsOf: (datasets: Datasets, ctx: CallContext, document: Id<string>) => readonly ColumnHeaded[] =
+  headingsOfImpl;
 
 /** Takes the handle, and answers the source `substrate/organisations`' `registerRosterSource` is filled with, under the
  *  name `datasets`: for an organisation, its units and a date, each table with roster roles whose vintage is valid on
