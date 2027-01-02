@@ -24,7 +24,7 @@ import {
   writeDocument,
   writeSchemaStamp,
 } from "@civicsmith/kernel-grammar";
-import type { CallContext, CallerClass, Sight } from "@civicsmith/kernel-ops";
+import { type CallContext, type CallerClass, joinedOf, type Sight } from "@civicsmith/kernel-ops";
 import {
   type Actor,
   allocateId,
@@ -102,6 +102,8 @@ import {
   query,
   type Reach,
   restrictionOf,
+  seesAt,
+  seesScope,
   textOf,
   type VersionRow,
   versionRow,
@@ -179,10 +181,10 @@ export type Live = { readonly row: BundleRow; readonly version: VersionRow; read
 // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
 export function liveOf(hold: Hold, reach: Reach, ctx: CallContext | null, id: string): Live | null {
   const sight = ctx === null ? null : ctx.sight;
-  if (sight !== null && !visible(sight, reach.project)) return null;
+  if (sight !== null && !seesScope(sight, reach.project)) return null;
   const row = bundleRow(reach, id);
   if (row === null) return null;
-  if (sight !== null && !visible(sight, reach.project, restrictionOf(reach, id))) return null;
+  if (sight !== null && !seesAt(hold.kernel, reach, sight, id)) return null;
   const version = versionRow(reach, id, row.version, writerReader(hold.kernel));
   if (version === null) throw new Error("record: a live bundle's version is held");
   return { row, version, view: viewOf(reach, row, version, sight) };
@@ -214,7 +216,7 @@ export function readReaches(hold: Hold): readonly Reach[] {
 export function viewIn(kernel: Kernel, reach: Reach, id: string, sight: Sight | null): BundleView | null {
   const row = bundleRow(reach, id);
   if (row === null) return null;
-  if (sight !== null && !visible(sight, reach.project, restrictionOf(reach, id))) return null;
+  if (sight !== null && !seesAt(kernel, reach, sight, id)) return null;
   const version = versionRow(reach, id, row.version, writerReader(kernel));
   return version === null ? null : viewOf(reach, row, version, sight);
 }
@@ -244,8 +246,8 @@ export function readerFor(kernel: Kernel, reach: Reach, sight: Sight | null): Sc
 }
 
 // Whether a gated deletion removed the bundle where the reach is, and the sight given may see it.
-const deletedInSight = (reach: Reach, id: string, sight: Sight | null): boolean =>
-  deleted(reach, id) && (sight === null || visible(sight, reach.project, restrictionOf(reach, id)));
+const deletedInSight = (kernel: Kernel, reach: Reach, id: string, sight: Sight | null): boolean =>
+  deleted(reach, id) && (sight === null || seesAt(kernel, reach, sight, id));
 
 /** What the record's own checks are given for a subject written or held where the reach is, as the context given (the
  *  writer's, or the auditor's) sees the record: an edge to a bundle or a row out of its sight does not resolve, as one
@@ -276,10 +278,10 @@ export function ownContext(
     // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
     resolves: (target) =>
       read(target as Id<string>) !== null ||
-      deletedInSight(reach, target, sight) ||
+      deletedInSight(kernel, reach, target, sight) ||
       TEAM_WIDE.some((scope) => {
         const elsewhere = scope === reach.scope ? null : teamWideReach(kernel, scope);
-        return elsewhere !== null && deletedInSight(elsewhere, target, sight);
+        return elsewhere !== null && deletedInSight(kernel, elsewhere, target, sight);
       }),
     // A row of a registered row kind resolves when its owner answers it held and seen under the context.
     // canon:thagh6 — An answer's figure is accepted only when it is a money fact or a calculation
@@ -1101,8 +1103,8 @@ function prepare(
 
 /** The projects a creation's bundle has its sight restricted to, or `null` when there is none: those it asks for, and
  *  every one the bundles it was captured from are limited to. It asks only for a team-wide bundle, at its creation,
- *  each a project's id, named once, at least one, and each a project its creator sees, so that it can read what it
- *  made. A sight narrower than every project holds only projects; for one that is every project, the project reader
+ *  each a project's id, named once, at least one, and each a project that opens it to its creator (`projectsAsked`), so
+ *  that it can read what it made. A sight narrower than every project holds only projects; for one that is every project, the project reader
  *  says which ids are projects. */
 // canon:hkb7fs — The one exception to a norm's team-wide sight is a policy captured from confidential material
 // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
@@ -1144,7 +1146,8 @@ function sourcesLimits(
     if (typeof source !== "string") return refuse("restriction_malformed");
     const held = [reach, ...elsewhere].find((one) => bundleRow(one, source) !== null);
     const limit = held === undefined ? null : restrictionOf(held, source);
-    if (held === undefined || !visible(ctx.sight, null, limit)) return refuse("restriction_unseen");
+    if (held === undefined || !visible(kernel, ctx.sight, null, { bundle: source, to: limit }))
+      return refuse("restriction_unseen");
     limits.push(...(limit ?? []));
   }
   return accept(limits);
@@ -1159,8 +1162,10 @@ function restrictionAsked(
   readonly string[] | null,
   RestrictionMalformed | RestrictionMisplaced | RestrictionUnseen | RestrictionNotProject | ProjectsUnreadable
 > {
-  const asked: unknown = "create" in target || "replay" in target ? target.restrictedTo : undefined;
-  return asked === undefined ? accept(null) : projectsAsked(kernel, reach, ctx, asked);
+  if (!("create" in target || "replay" in target) || target.restrictedTo === undefined) return accept(null);
+  const made = kernel.declared.type("create" in target ? target.create : target.replay);
+  const isOwn = made !== null && kernel.declared.ownWork.includes(made.type.kind.prefix);
+  return projectsAsked(kernel, reach, ctx, target.restrictedTo, isOwn);
 }
 
 /** The projects named, where they are a list of at least one, each a trimmed text and named once; or `null`. */
@@ -1175,12 +1180,15 @@ export function listedProjects(asked: unknown): readonly Id<string>[] | null {
 }
 
 /** The projects a team-wide bundle's sight is asked to be restricted to: a list of at least one, each named once and
- *  each one its caller sees; or why it can't be. */
+ *  each one its caller sees, and has joined unless the restriction says whose own work the bundle is, since it would
+ *  else close what is confided to its own caller; or why it can't be. */
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export function projectsAsked(
   kernel: Kernel,
   reach: Reach,
   ctx: CallContext,
   asked: unknown,
+  isOwn: boolean,
 ): Outcome<
   readonly Id<string>[],
   RestrictionMalformed | RestrictionMisplaced | RestrictionUnseen | RestrictionNotProject | ProjectsUnreadable
@@ -1188,9 +1196,9 @@ export function projectsAsked(
   if (reach.project !== null) return refuse("restriction_misplaced");
   const ids = listedProjects(asked);
   if (ids === null) return refuse("restriction_malformed");
-  const seen = ctx.sight.projects;
-  if (seen !== "all") {
-    if (!ids.every((project) => seen.includes(project))) return refuse("restriction_unseen");
+  const opens = isOwn ? ctx.sight.projects : joinedOf(ctx.sight);
+  if (opens !== "all") {
+    if (!ids.every((project) => opens.includes(project))) return refuse("restriction_unseen");
   } else {
     const reader = kernel.declared.project;
     if (reader === null) return refuse("projects_unreadable");
