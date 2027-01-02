@@ -59,6 +59,9 @@ function howTaken({ content, uptake, theirs }: Proposal): Uptake<JsonValue> | nu
   return { uptake: uptake === "own_words" ? "own_words" : "edited", content: says };
 }
 
+/** That a member took it up in an edit, as a call is told it that may not see what that names: no word of it is theirs. */
+const UNTOLD: Uptake<JsonValue> = { uptake: "own_words", content: null };
+
 /** What tells each proposal of one answer to a call that may see what it names: `null` where it is an AI's own words and
  *  the call may not see all that these rest on, and to it there is none; else without why it was proposed, and without why
  *  another member set it aside. What a member left as it was in an edit is theirs only to whoever sees all that this
@@ -70,7 +73,8 @@ export function tellingTo(eyes: Eyes): (one: Proposal) => Proposal | null {
   return (one) => {
     const { by, machine, at, content, reason, asideBy } = one;
     const aside: SetAside | null = asideBy === null ? null : { ...asideBy, reason };
-    const taken = one.made === null || seesNamed(eyes, one.made) ? howTaken(one) : null;
+    const how = howTaken(one);
+    const taken = how === null || one.made === null || seesNamed(eyes, one.made) ? how : UNTOLD;
     const told = tells({ by, machine, at }, { proposal: plain(content), aside }, taken);
     return told === null
       ? null

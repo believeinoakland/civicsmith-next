@@ -306,6 +306,8 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     question: null as string | null,
     /** Who may not see all that the assistant's runs had read: something of it is gone. */
     blind: new Set<string>(),
+    /** From whom something of it is kept. */
+    keptFrom: new Set<string>(),
   };
   value(
     registerHoldCheck(store, async (target) =>
@@ -457,7 +459,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
       seen:
         ({ caller }) =>
         () =>
-          !here.blind.has(caller) || "gone",
+          !here.keptFrom.has(caller) && (!here.blind.has(caller) || "gone"),
     }),
   );
   const requests: WorkRequest[] = [];
