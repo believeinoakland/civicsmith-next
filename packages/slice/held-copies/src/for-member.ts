@@ -6,8 +6,9 @@
 // inbox, who gave a document, that a link to a person went. Who could see a document last is the record's to say. What no
 // such row tells of is nobody's. That something was nobody's, or another's, isn't told.
 //
-// One thing was every member's to see, and tells of the hold itself: a discarded knock that was cleared, of which a copy
-// stays only while one stands. It is for those alone who may see that hold.
+// One thing was every member's to see, and tells of the hold itself: a discarded knock that was cleared, or that a member
+// removed, of which a copy stays only while one stands. It is for those alone who may see that hold, though of one that a
+// member removed the empty item still stands for all.
 import { INFORMATION_ID } from "@civicsmith/intake-capture";
 import { type Id, type Instant, parseId, type Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
@@ -115,8 +116,8 @@ export class Sight {
   isToldGiven(document: string, madeFrom: ReadonlySet<string>): boolean {
     return [document, ...madeFrom].some((one) => this.document(one) && this.#given.has(one)) && this.document(document);
   }
-  /** Whether an item, or who sent it, is of a discarded knock that was cleared under the hold, which they may see. One
-   *  cleared before it was placed, on the same day, went under another hold: that isn't said to anybody. */
+  /** Whether an item, or who sent it, is of a discarded knock that was cleared or removed under the hold, which they may
+   *  see. One that went before it was placed, on the same day, went under another hold: that isn't said to anybody. */
   // canon:84qp3v — Discarded knocks go to an archive cleared on a short schedule, and while a litigation hold stands a locked copy of them stays
   // canon:yw3b6b — A hidden project answers as an id that names nothing
   seesCleared({ cleared, at }: About, id: string): boolean {
@@ -137,7 +138,7 @@ export class Sight {
 
 /** What the rows of one removal say of one another: the documents it was of, and, of those, which a person gave; what each
  *  was made from; each receipt's project, by its number and by its document and instant; each arrival's receipt; what a
- *  file is called; the files that it let go; the discarded knocks cleared, with who sent them; and when it was. */
+ *  file is called; the files that it let go; the discarded knocks cleared or removed, with who sent them; and when it was. */
 type About = {
   readonly at: Instant;
   readonly documents: readonly string[];
@@ -210,7 +211,10 @@ const isReceiptSeen = (sight: Sight, { receipts }: About, receipt: string | unde
   const project = receipt === undefined ? undefined : receipts.get(receipt);
   return project !== undefined && (project === null || sight.project(project));
 };
-const ofItem: Judge = (sight, { item }, about) => sight.seesCleared(about, text(item)) || sight.sees(text(item));
+/** A discarded knock goes by the hold alone, also while its empty item still stands. */
+// canon:84qp3v — Discarded knocks go to an archive cleared on a short schedule, and while a litigation hold stands a locked copy of them stays
+const ofItem: Judge = (sight, { item }, about) =>
+  about.cleared.has(text(item)) ? sight.seesCleared(about, text(item)) : sight.sees(text(item));
 
 /** The rows that a member's own file may have: by the table, the columns that whoever sees the row is shown, and who that
  *  is. No column names another member, a secret, or anything that the table's own package leaves out as it shows a row. Any

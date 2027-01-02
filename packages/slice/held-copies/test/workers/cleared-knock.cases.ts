@@ -1,7 +1,7 @@
-// A discarded knock that was cleared under a hold: it is for those alone who may see that hold, and nobody else can notice
-// that one was, nor that there is a hold.
+// A discarded knock that was cleared under a hold, or that a member removed: it is for those alone who may see that hold,
+// and nobody else can notice that a copy stayed, nor that there is a hold.
 import assert from "node:assert/strict";
-import { discardItems, inboxItem } from "@civicsmith/intake-inbox";
+import { discardItems, expungeItem, inboxItem } from "@civicsmith/intake-inbox";
 import { sha256 } from "@civicsmith/kernel-grammar";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { bytesOf, DAY, MINE, TIPS, value, type Who, type World } from "@civicsmith/world";
@@ -11,11 +11,16 @@ import { downloaded, expunged, given, heldByAnn, offeredTo, ownOf, toldOwn } fro
 import { lockOf, ownPartFor, partFor, read, world } from "./world.ts";
 
 const WORDS = "The harbor master is paid in cash.\n";
-/** Has a stranger knock and dee discard it, and lets the days pass after which it is cleared. */
-async function cleared(w: World): Promise<string> {
+/** Has a stranger knock, and dee discard it. */
+async function discarded(w: World): Promise<string> {
   const { receipt } = await knocks(w, WORDS);
   const [done] = await w.done("dee", discardItems, { items: [receipt], reason: "There is nothing in it." });
   assert.ok(done?.outcome.ok);
+  return receipt;
+}
+/** The same, once the days have passed after which it is cleared. */
+async function cleared(w: World): Promise<string> {
+  const receipt = await discarded(w);
   await w.pass(7 * DAY);
   await w.settle();
   assert.equal(await w.refused("dee", inboxItem, { item: receipt }), "item_unknown");
@@ -100,5 +105,31 @@ export const Cases = casesObject({
       );
       for (const who of ["dee", "eve"] as const)
         assert.deepEqual([await ownOf(w, who), await toldOwn(w, who)], [[], []]);
+    },
+
+  // canon:84qp3v — Discarded knocks go to an archive cleared on a short schedule, and while a litigation hold stands a locked copy of them stays
+  // canon:yw3b6b — A hidden project answers as an id that names nothing
+  "a discarded knock that a member removed is told and given to who may see the hold alone, though its empty item stands for all":
+    async (state, env) => {
+      const w = world(state, env);
+      const hold = await heldByAnn(w);
+      const receipt = await discarded(w);
+      await w.done("dee", expungeItem, {
+        item: receipt,
+        ground: { ground: "confidential" },
+        reason: "It was given in confidence.",
+      });
+      await w.settle();
+      assert.equal((await w.done("bo", inboxItem, { item: receipt })).status, "expunged");
+      await downloaded(w, hold);
+
+      for (const who of ["bo", "cy", "dee", "eve"] as const)
+        assert.deepEqual([await ownOf(w, who), await toldOwn(w, who)], [[], []]);
+      const { copies, files } = await read(value(await ownPartFor(w, "ann", await made(w, "ann"))).entries);
+      assert.deepEqual(copies.map(({ table, row }) => [table, row.item]).sort(), [
+        ["intake-inbox/content", receipt],
+        ["intake-inbox/item", receipt],
+      ]);
+      assert.deepEqual([...files], [[sha256(bytesOf(WORDS)), WORDS]]);
     },
 });
