@@ -510,6 +510,15 @@ function cameOf(state: State, run: AtWork, kept: Exchange, stands: Stands | null
   return made.resultOf([job === undefined || stands === null ? null : outcomeOf(job, stands)], []);
 }
 
+/** The days counted, with the places of the sentences that give each. An answer that an older release kept tells none of these. */
+function countedTold(
+  { at, ...days }: NonNullable<AnswerFromRecord["counted"]>,
+  placesOf: (of: number) => readonly number[],
+): AnswerSearched["counted"] {
+  const [first = [], second = []] = (at as typeof at | undefined)?.map((some) => some.flatMap(placesOf)) ?? [];
+  return first.length === 0 || second.length === 0 ? days : { ...days, at: [first, second] };
+}
+
 /** The answer as it stands, with what was looked through for it. */
 // canon:ej0xnp — The assistant answers only from what the team holds
 function resultOf(state: State, ctx: CallContext, run: AtWork, kept: Exchange, before: AnswerFromRecord): RunResult {
@@ -541,7 +550,7 @@ function resultOf(state: State, ctx: CallContext, run: AtWork, kept: Exchange, b
   };
   const judges: Judges = (sentences) => checked(sentences).why;
   const papers = [...(kept.first?.papers ?? []), ...kept.papers];
-  const { sentences, notes, differing, standing, isAll } = asShown(came.sentences, papers, judges);
+  const { sentences, notes, placesOf, differing, standing, isAll } = asShown(came.sentences, papers, judges);
   const isAnswered = isAll && (came.answers === "all" || came.answers === "some");
   // What was named at first alone tells nothing of the contract that the answer is on.
   const answering = came.sentences.filter((_, at) => !came.namedAtFirst.includes(at));
@@ -565,8 +574,11 @@ function resultOf(state: State, ctx: CallContext, run: AtWork, kept: Exchange, b
       isOpenUntold: came.isOpenUntold,
       ...differing(came),
       ...standing(came),
+      ...(isAll && came.answers !== null
+        ? { parts: came.parts.map((one) => ({ ...one, lines: one.lines.flatMap(placesOf) })) }
+        : {}),
       notes,
-      counted: isAll ? came.counted : null,
+      counted: isAll && came.counted !== null ? countedTold(came.counted, placesOf) : null,
       mayBeMore: came.mayBeMore,
       ...daysTold(kept.days, questionOf(state, run), { shows, read }),
       also,

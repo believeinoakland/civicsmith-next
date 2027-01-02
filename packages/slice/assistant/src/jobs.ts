@@ -11,7 +11,7 @@ import type { State } from "./state.ts";
 /** The most characters of a question and the one before it together, so that both fit a message beside its papers. */
 const BOTH = 40_000;
 /** Whether a question goes with the turn before it as a job: where the last that was sent may be `told`, was a question of a member's
- *  and no request, and was answered with the papers' words. "Shorter, please" behind a letter is asked as ever. */
+ *  and no request, and was asked of the papers, whether or not any of their words stand as its answer. "Shorter, please" behind a letter is asked as ever. */
 function goesOn(state: State, words: string, before: readonly SaidBefore[], told: readonly SaidBefore[]): boolean {
   const last = lastOf(before);
   return (
@@ -20,7 +20,8 @@ function goesOn(state: State, words: string, before: readonly SaidBefore[], told
     runKept(state, last.run)?.openedBy === "ask" &&
     inLine(last.question) !== "" &&
     !isRequest(last.question) &&
-    last.quotes.some(({ quote }) => inLine(quote) !== "") &&
+    last.hasQuotes &&
+    (last.quotes.length === 0 || last.quotes.some(({ quote }) => inLine(quote) !== "")) &&
     words.length + last.question.length <= BOTH
   );
 }
