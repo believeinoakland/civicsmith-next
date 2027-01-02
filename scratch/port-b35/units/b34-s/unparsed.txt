@@ -1,0 +1,13 @@
+packages/intake/capture/test/workers/told.cases.ts
+packages/intake/inbox/test/workers/answers.cases.ts
+packages/intake/review/test/workers/held.cases.ts
+packages/intake/sources/test/workers/parts.cases.ts
+packages/kernel/passages/test/workers/gave-way.cases.ts
+packages/kernel/store/test/workers/ids.cases.ts
+packages/slice/aspirations/test/workers/goals.cases.ts
+packages/slice/breach-effects/test/workers/figures.cases.ts
+packages/slice/content/test/workers/searching.cases.ts
+packages/slice/public-docket/test/workers/documents.cases.ts
+packages/slice/public-docket/test/workers/numbers.cases.ts
+packages/substrate/norms/test/workers/portions.cases.ts
+packages/substrate/ties/test/workers/citing.cases.ts

@@ -1,0 +1,1024 @@
+diff --git a/packages/slice/action-keeping/src/declare.ts b/packages/slice/action-keeping/src/declare.ts
+index f8f9b34ff8..4cd5d545d0 100644
+--- a/packages/slice/action-keeping/src/declare.ts
++++ b/packages/slice/action-keeping/src/declare.ts
+@@ -53,20 +53,25 @@ export const VERSION = 1;
+ // canon:c9dcdt — State and its transitions are legal for the type
+ export const ACTION_TYPES: readonly BundleType[] = Object.freeze([
+   must(
+-    declareBundleType(TYPE_NAME, ACTION_ID, [
+-      {
+-        version: VERSION,
+-        headings: Object.values(SECTIONS),
+-        machine: {
+-          states: STATES,
+-          legacyStates: [],
+-          // An end is a member's own act; every other move may follow from what was recorded.
+-          transitions: everyMove().map((move) => ({ ...move, binds: ended(move.to) })),
+-          retired: [],
+-          lowest: "planned",
++    declareBundleType(
++      TYPE_NAME,
++      ACTION_ID,
++      [
++        {
++          version: VERSION,
++          headings: Object.values(SECTIONS),
++          machine: {
++            states: STATES,
++            legacyStates: [],
++            // An end is a member's own act; every other move may follow from what was recorded.
++            transitions: everyMove().map((move) => ({ ...move, binds: ended(move.to) })),
++            retired: [],
++            lowest: "planned",
++          },
+         },
+-      },
+-    ]),
++      ],
++      "own_work",
++    ),
+     "the type of an action",
+   ),
+ ]);
+diff --git a/packages/slice/assistant/contract.ts b/packages/slice/assistant/contract.ts
+index 8b01b99675..e6ca20ba49 100644
+--- a/packages/slice/assistant/contract.ts
++++ b/packages/slice/assistant/contract.ts
+@@ -41,8 +41,10 @@
+ // What a run was told of another it has read as well: with each turn of a conversation given back, all that the run
+ // which said it had read; with a package's request, what it names; with each look that tells what another run proposed
+ // (`proposalsTold` of `kernel/work`), all that the other had read by then. So a proposal rests on whatever its run had
+-// read by the time it went out, however it came by that. One by an op whose words are the proposal itself (`free` of
+-// `ToolGiven`) is counted to those alone who may see all of that (`runReads`).
++// read by the time it went out, however it came by that, and is told and counted to nobody from whom any of that is kept
++// (`runReads`). What is gone for everybody is kept from nobody who could see it as it went: it takes an AI's words alone,
++// and so a proposal that is its words (`free` of `ToolGiven`). Where nothing says who could see it, as of what was purged
++// and of a row or a question held no more, it counts as gone to the run's own member, and as kept from anybody else.
+ //
+ // Rule: what its member may no longer see. A run over a project ends as its member leaves the project, and they drive
+ // it no further: an act that finds it open ends it so, and is refused `run_closed`. It stays theirs to read, take,
+@@ -1376,11 +1378,12 @@ export const runOfRequest: Op<
+  *  act that directed a fetch. */
+ // canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
+ export const runSeen: (assistant: Assistant) => ActReader = runSeenImpl;
+-/** Takes the handle, and returns what says whether a call may see all that a run had read by an instant, and what it is
+- *  over, for `kernel/work` (`registerRunReads`): a run by the name of its calls or by its id. It is not so of a document
+- *  read in a file that gave way since, of what is gone, nor of a run of which it isn't known what it read, as one that
+- *  came with a team's copy from before that travelled. To the run itself it is so while nothing it had read is gone or
+- *  kept from its AI since. Asked in a look of another run's, it notes that this one was told. */
++/** Takes the handle, and returns what says how all that a run had read by an instant, and what it is over, stands to a
++ *  call, for `kernel/work` (`registerRunReads`): a run by the name of its calls or by its id. `"gone"`, where nothing of
++ *  it is kept from the call, of a document read in a file that gave way since, and of what is gone (rule: what a call may
++ *  see of a run). `false` too of a run of which it isn't known what it read, as one that came with a team's copy from
++ *  before that travelled. To the run itself it is `true` while nothing it had read is gone or kept from its AI since, and
++ *  else `"gone"`. Asked in a look of another run's, it notes that this one was told, where it answers `true`. */
+ // canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
+ // canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
+ export const runReads: (assistant: Assistant) => RunReads = runReadsImpl;
+diff --git a/packages/slice/assistant/src/carried.ts b/packages/slice/assistant/src/carried.ts
+index dfd0fcea25..f3189c0ae1 100644
+--- a/packages/slice/assistant/src/carried.ts
++++ b/packages/slice/assistant/src/carried.ts
+@@ -13,18 +13,19 @@ import type * as C from "../contract.ts";
+ import {
+   type Had,
+   hadRead,
+-  isAllSeen,
++  isKnown,
+   lostFrom,
+   mayStillHave,
+   type ReadRow,
+   rest,
+   restAs,
+   rowsRead,
++  standsAt,
+   wordsOfRows,
+ } from "./read.ts";
+ import { type Run, runAt, runKept } from "./runs.ts";
+ import { State } from "./state.ts";
+-import { ANSWER, RESTS, RUN } from "./tables.ts";
++import { RUN } from "./tables.ts";
+ import { proposes, toolNamed, workOf } from "./tools.ts";
+ import { isObject, type Json } from "./values.ts";
+ import type { Words } from "./words.ts";
+@@ -115,30 +116,28 @@ function runNamed(state: State, by: string): Run | null {
+   const [row] = state.rows(sql`SELECT n FROM ${RUN} WHERE run = ${by} OR caller = ${by} ORDER BY n DESC LIMIT 1`);
+   return row === undefined ? null : runAt(state, Number(row.n));
+ }
+-/** Whether it is known what a run read: of one that came with a team's copy taken before that travelled, nothing says. */
+-const isKnown = (state: State, { n }: Run): boolean =>
+-  state.rows(sql`SELECT n FROM ${ANSWER} WHERE n = ${n} UNION ALL SELECT n FROM ${RESTS} WHERE n = ${n} LIMIT 1`)
+-    .length > 0;
+ 
+ export const runReads: typeof C.runReads = (assistant) => {
+   const state = State.of(assistant);
+   return {
+     seen(ctx) {
+-      type Judged = { readonly run: Run; readonly had: Pick<Had, "unseen" | "old"> } | null;
++      type Judged = { readonly run: Run; readonly had: Omit<Had, "rows"> } | null;
+       const runs = new Map<string, Judged>();
+       const judge = (by: string): Judged => {
+         const run = runNamed(state, by);
+         if (run === null || !isKnown(state, run)) return null;
+-        // A run sees what it proposed itself, or it would take that for not held; but nothing goes to an AI of what it may
+-        // no longer have.
++        // A run sees what it proposed itself, or it would take that for not held; but no words go to an AI that rest on
++        // what it may no longer have, which is as gone to it.
+         const isOwn = ctx.run !== null && ctx.run.id === run.run;
+-        return { run, had: isOwn ? { unseen: null, old: lostFrom(state, run) } : hadRead(state, ctx, run) };
++        const had = isOwn ? { unseen: null, gone: lostFrom(state, run), old: null } : hadRead(state, ctx, run);
++        return { run, had };
+       };
+       return ({ by, at }) => {
+         const known = runs.get(by);
+         const judged = known === undefined ? judge(by) : known;
+         runs.set(by, judged);
+-        if (judged === null || !isAllSeen(judged.had, at)) return false;
++        const stands = judged !== null && standsAt(judged.had, at);
++        if (judged === null || stands !== true) return stands;
+         const told = ctx.run === null || ctx.run.id === judged.run.run ? undefined : state.told.get(ctx.run.id);
+         const before = told?.of.get(judged.run.n);
+         if (before === undefined || before < at) told?.of.set(judged.run.n, at);
+diff --git a/packages/slice/assistant/src/read.ts b/packages/slice/assistant/src/read.ts
+index 098ac0e68a..99a356369a 100644
+--- a/packages/slice/assistant/src/read.ts
++++ b/packages/slice/assistant/src/read.ts
+@@ -8,10 +8,11 @@
+ import type { Bound } from "@civicsmith/fleet-agent";
+ import { documentFacts, INFORMATION_ID } from "@civicsmith/intake-capture";
+ import { type Id, type Instant, parseId } from "@civicsmith/kernel-grammar";
+-import type { CallContext, OpName, RunId, Sight } from "@civicsmith/kernel-ops";
++import { type CallContext, type OpName, type RunId, type Sight, sightWithin } from "@civicsmith/kernel-ops";
+ import { readBefore } from "@civicsmith/kernel-passages";
+ import { bundleHeld, heldAndVisible, originalsOf, wholeRestriction } from "@civicsmith/kernel-record";
+ import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
++import type { RunReads } from "@civicsmith/kernel-work";
+ import type { ReadInRun } from "@civicsmith/slice-answer-check";
+ import { INQUIRY_ID } from "@civicsmith/slice-inquiry";
+ import { gate, type ThingSeen, tellsOfSource, thingsSeen } from "@civicsmith/slice-project-stances";
+@@ -158,27 +159,47 @@ export function readingsOf(
+  *  scheduler's own does, from which no words of an AI's are kept, in the call's sight; and of `slice/steps` itself, since
+  *  the record, whose owner it is, may be asking. */
+ // canon:emcsgr — Who sees a step on questions, a step in a project, and a step for the team
+-const stepStands = (state: State, ctx: CallContext, step: Id<string>): boolean =>
+-  ctx.class !== "stranger" && stepOf(state.given.steps, { ...ctx, class: "scheduler" } as CallContext, step).ok;
++function stepStands(state: State, ctx: CallContext, step: Id<string>): ThingSeen {
++  const isThere = (sight: Sight): boolean =>
++    stepOf(state.given.steps, { ...ctx, class: "scheduler", sight } as CallContext, step).ok;
++  if (ctx.class !== "stranger" && isThere(ctx.sight)) return "seen";
++  // Of a step that is gone nothing says who could see it.
++  return isThere({ projects: "all", skeleton: [], administers: false }) ? "withheld" : "untold";
++}
++/** How a question stands to a call, by the record alone. One is held no more only where it stood in an AI's words, which
++ *  went with something that these rested on, or where it was purged: and nothing says then who could be told of it. The
++ *  projects it was limited to don't, since it may have been kept from a member of them by its words. */
++// canon:2fvj3r — Expunging
++const questionStands = ({ given: { record } }: State, ctx: CallContext, question: Id<string>): ThingSeen =>
++  heldAndVisible(record, ctx, question).ok ? "seen" : bundleHeld(record, question) ? "withheld" : "untold";
++
++/** How what was read stands to a call: `true` where it may see all of it; `"gone"` where nothing of it is kept from the
++ *  call, and something is there for nobody any more; and `false` where something is kept from it. */
++export type Stands = ReturnType<ReturnType<RunReads["seen"]>>;
++const least = (all: readonly Stands[]): Stands => !all.includes(false) && (all.includes("gone") ? "gone" : true);
+ 
+-/** Judges, for one call and one run, whether it may see what some words are of. What it asked once it doesn't ask again,
+- *  so it lives no longer than the answer it is made for. */
++/** Judges, for one call and one run, whether it may see all that some words are of. */
+ // canon:ehs7m7 — A member who has left a project still gets the answer of a run they started there, without anything that rests on the project's documents
+ export function seeing(state: State, ctx: CallContext, run: Run): (of: WordsOf | undefined) => boolean {
++  const stands = standingTo(state, ctx, run);
++  return (of) => stands(of) === true;
++}
++/** Judges, for one call and one run, how what some words are of stands to it. What it asked once it doesn't ask again, so
++ *  it lives no longer than the answer it is made for. */
++function standingTo(state: State, ctx: CallContext, run: Run): (of: WordsOf | undefined) => Stands {
+   const { stances } = state.given;
+   /** How each thing stands, and not yet whether it may be told, which hangs on what it stands among. */
+   const known = new Map<string, ThingSeen>();
+   const projects = new Map<string, "seen" | "opened" | null>();
+-  let over: boolean | null = null;
++  let over: Stands | null = null;
+   const standing = (ids: readonly Id<string>[]): readonly (ThingSeen | undefined)[] => {
+     // A question is judged by the record alone. What an AI's words for it rest on stands among the run's own rows
+     // (`carried.ts`); and who is told those words is asked of what runs had read, which is what is judged here, so that
+     // a run which read a question it had raised itself would ask without end.
+     for (const id of ids) {
+       if (known.has(id)) continue;
+-      if (parseId(INQUIRY_ID, id).ok)
+-        known.set(id, heldAndVisible(state.given.record, ctx, id).ok ? "seen" : "withheld");
+-      else if (parseId(STEP_ID, id).ok) known.set(id, stepStands(state, ctx, id) ? "seen" : "withheld");
++      if (parseId(INQUIRY_ID, id).ok) known.set(id, questionStands(state, ctx, id));
++      else if (parseId(STEP_ID, id).ok) known.set(id, stepStands(state, ctx, id));
+     }
+     const asked = ids.filter((id) => !known.has(id));
+     if (asked.length > 0)
+@@ -189,8 +210,21 @@ export function seeing(state: State, ctx: CallContext, run: Run): (of: WordsOf |
+   // as it went sees what rests on it. Of anything else gone it can't be told whether it was held as it was read, when
+   // its words may stand here; and a document whose words were read stands among the documents.
+   // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
+-  const isTold = (thing: Id<string>, stands: ThingSeen | undefined): boolean =>
+-    stands === "seen" || (stands === "gone" && parseId(INFORMATION_ID, thing).ok);
++  const thingStands = (thing: Id<string>, stands: ThingSeen | undefined): Stands =>
++    (stands === "gone" && parseId(INFORMATION_ID, thing).ok) || standsAs(stands);
++  // Of what was purged, and of a row or a question that nobody has any more, nothing says who could see it. So that it
++  // went is told to the run's own member alone, who would else lose what their run proposed; to anybody else it is as what
++  // is hidden.
++  // canon:arfayn — Purging one record item leaves its observations, withheld from every member
++  const standsAs = (stands: ThingSeen | undefined): Stands =>
++    stands === "seen" || ((stands === "gone" || (stands === "untold" && ctx.caller === run.member)) && "gone");
++  /** What the run is over. A question that the record shows, and whose words the call may not be told, is kept from it. */
++  const overStands = (): Stands => {
++    if (overSeen(state, ctx, run.over) === "seen") return true;
++    if (run.over.kind !== "question") return false;
++    const [stands] = standing([run.over.item]);
++    return stands !== "seen" && standsAs(stands);
++  };
+   const workSeen = ({ project, what }: WordsOf["work"][number]): boolean => {
+     if (!projects.has(project)) {
+       const answered = gate(stances, ctx, project);
+@@ -201,15 +235,15 @@ export function seeing(state: State, ctx: CallContext, run: Run): (of: WordsOf |
+   };
+   return (of) => {
+     if (of === undefined || of.documents.length + of.things.length + of.work.length === 0) {
+-      over ??= overSeen(state, ctx, run.over) === "seen";
++      over ??= overStands();
+       return over;
+     }
+     const stand = standing([...of.documents, ...of.things]);
+-    return (
+-      of.documents.every((_, at) => stand[at] === "seen") &&
+-      of.things.every((thing, at) => isTold(thing, stand[of.documents.length + at])) &&
+-      of.work.every(workSeen)
+-    );
++    return least([
++      ...of.documents.map((_, at) => standsAs(stand[at])),
++      ...of.things.map((thing, at) => thingStands(thing, stand[of.documents.length + at])),
++      ...of.work.map(workSeen),
++    ]);
+   };
+ }
+ 
+@@ -218,30 +252,39 @@ export function seeing(state: State, ctx: CallContext, run: Run): (of: WordsOf |
+ export const isWorkOpen = ({ sight: { projects } }: CallContext, { work }: Pick<WordsOf, "work">): boolean =>
+   work.every(({ project }) => projects === "all" || (projects as readonly string[]).includes(project));
+ 
+-/** All that a run had read, as one call may see it: from which instant on it had read something that the call may not see,
+- *  the blank one where that is what the run is over; and from which something in a file that gave way since. `null` for
+- *  none. */
+-export type Had = { readonly rows: readonly ReadRow[]; readonly unseen: string | null; readonly old: string | null };
++/** All that a run had read, as one call may see it: from which instant on it had read something that is kept from the call,
++ *  and something that is gone, either the blank one where that is what the run is over; and from which something in a file
++ *  that gave way since. `null` for none. */
++export type Had = {
++  readonly rows: readonly ReadRow[];
++  readonly unseen: string | null;
++  readonly gone: string | null;
++  readonly old: string | null;
++};
+ const firstOf = (rows: readonly ReadRow[]): string | null =>
+   rows.reduce<string | null>((first, { at }) => (first === null || at < first ? at : first), null);
+ // canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
+ export function hadRead(state: State, ctx: CallContext, run: Run): Had {
+   const rows = rowsRead(state, run);
+-  const sees = seeing(state, ctx, run);
+-  const isSeen = (of: WordsOf): boolean => sees(of) && isWorkOpen(ctx, of);
++  const stands = standingTo(state, ctx, run);
++  const inSight = (of: WordsOf): Stands => isWorkOpen(ctx, of) && stands(of);
+   const { project } = run;
+-  const isOverSeen = sees(undefined) && (project === null || isWorkOpen(ctx, { work: [{ project, what: project }] }));
++  const over = (project === null || isWorkOpen(ctx, { work: [{ project, what: project }] })) && stands(undefined);
+   // Asked once of all, and one by one only where something isn't seen.
+-  const unseen = !isOverSeen
+-    ? ""
+-    : rows.length === 0 || isSeen(wordsOfRows(rows))
+-      ? null
+-      : firstOf(rows.filter((row) => !isSeen(wordsOfRows([row]))));
+-  return { rows, unseen, old: firstOf(rows.filter(isOldRow(state))) };
++  const isAll = over === false || rows.length === 0 || inSight(wordsOfRows(rows)) === true;
++  const first = (is: Stands): string | null =>
++    over === is ? "" : isAll ? null : firstOf(rows.filter((row) => inSight(wordsOfRows([row])) === is));
++  return { rows, unseen: first(false), gone: first("gone"), old: firstOf(rows.filter(isOldRow(state))) };
+ }
+-/** Whether nothing that a run had read by an instant is out of the call's sight, or was read in a file that gave way. */
+-export const isAllSeen = ({ unseen, old }: Pick<Had, "unseen" | "old">, at: string): boolean =>
+-  (unseen === null || at < unseen) && (old === null || at < old);
++/** How all that a run had read by an instant stands to the call. What was read in a file that gave way is gone. */
++export const standsAt = ({ unseen, gone, old }: Omit<Had, "rows">, at: string): Stands => {
++  const isBy = (from: string | null): boolean => from !== null && from <= at;
++  return !isBy(unseen) && (isBy(gone) || isBy(old) ? "gone" : true);
++};
++/** Whether it is known what a run read: of one that came with a team's copy taken before that travelled, nothing says. */
++export const isKnown = (state: State, { n }: Pick<Run, "n">): boolean =>
++  state.rows(sql`SELECT n FROM ${ANSWER} WHERE n = ${n} UNION ALL SELECT n FROM ${RESTS} WHERE n = ${n} LIMIT 1`)
++    .length > 0;
+ /** From which instant on a run had read something that its AI may not have any more: gone, limited since, kept from AI, or
+  *  read in a file that gave way. No row's owner is asked, since it may be that owner who asks here (`runReads`). */
+ // canon:hjk254 — The assistant never reads material under a keep-away limit
+@@ -302,13 +345,15 @@ export function counted(state: State, ctx: CallContext, run: Run, answer: number
+   const unseen = new Set(uses.map(({ id }) => asText(id)).filter((id) => !sees(read.get(id))));
+   const old = new Set(uses.map(({ id }) => asText(id)).filter((id) => read.get(id)?.old === true));
+   const looks = uses.filter((row) => row.use === "read" && !unseen.has(asText(row.id)));
+-  // A proposal that is an AI's own words is none to whoever may not see all that these rest on.
+-  let had: Had | null = null;
++  // A proposal is none to whoever something is kept from that its run had read; and one that is an AI's own words is none
++  // to anybody once some of that is gone. It is not known here which a member took up, so those are judged alike.
++  let had: Had | null | undefined;
+   const isTold = (row: Row): boolean => {
++    if (had === undefined) had = isKnown(state, run) ? hadRead(state, ctx, run) : null;
++    const stands = had !== null && standsAt(had, asText(row.at));
++    if (stands !== "gone") return stands;
+     const tool = toolNamed(state.given.tools, asText(row.op));
+-    if (tool === null || !proposes(tool) || (tool.proposes.free?.whole.length ?? 0) === 0) return true;
+-    had ??= hadRead(state, ctx, run);
+-    return isAllSeen(had, asText(row.at));
++    return tool === null || !proposes(tool) || (tool.proposes.free?.whole.length ?? 0) === 0;
+   };
+   const proposals = state
+     .rows(
+@@ -359,14 +404,16 @@ export function aiMayHave(
+   return may;
+ }
+ 
+-/** The call as a run over that project alone sees: its own, where it is a run's; and else as its run would. */
++/** The call as a run over that project alone sees: its own, where it is a run's; and else as its run would, which has
++ *  the project whether or not the call sees it. One that the call only reads is only read still. */
+ // canon:4d7cme — A run names its context: a question, a project, or the team's record alone
+ function asRun(state: State, ctx: CallContext, { project }: Pick<Run, "project">): CallContext {
+   if (ctx.run !== null) return ctx;
+   const { projects } = ctx.sight;
+   const others = projects === "all" ? [] : projects.filter((one) => one !== project);
+   const keptAway = others.filter((one) => !state.given.materialForAi([one]).ok);
+-  const sight: Sight = { projects: project === null ? [] : [project], skeleton: [], administers: false, keptAway };
++  const named = project === null ? [] : [project];
++  const sight: Sight = { ...sightWithin(ctx.sight, named), projects: named, keptAway };
+   return { ...ctx, sight } as CallContext;
+ }
+ /** Judges whether a run's AI may have, as things stand now, what some words are of, each of them among `all`: what it
+diff --git a/packages/slice/bias/contract.ts b/packages/slice/bias/contract.ts
+index 28f966c1a7..645de18d52 100644
+--- a/packages/slice/bias/contract.ts
++++ b/packages/slice/bias/contract.ts
+@@ -1680,7 +1680,8 @@ export const askForPolicyReading: Op<
+ /** Takes a request (or `null` for every one), the proposal to read after and a limit (at most 200), and answers a page
+  *  of the proposals neither taken up nor set aside, or with `aside` of those set aside, oldest first, each labeled with
+  *  who proposed it and whether it is machine work; one for a project the call may not see is neither listed nor
+- *  counted. By `about`, those alone for projects, or of runs over questions, named. */
++ *  counted, nor is a machine's that no member took up where something is kept from the call that its run had read, but
++ *  to whoever set it aside. By `about`, those alone for projects, or of runs over questions, named. */
+ // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+ export const openStatementProposals: Op<
+   ProposalsAsked,
+diff --git a/packages/slice/bias/src/declare.ts b/packages/slice/bias/src/declare.ts
+index f7c812ce65..c127e98f4b 100644
+--- a/packages/slice/bias/src/declare.ts
++++ b/packages/slice/bias/src/declare.ts
+@@ -54,19 +54,26 @@ const BINDING: readonly C.SetState[] = ["adopted", "retired"];
+ 
+ // canon:8ja166 — A bias set moves only along its permitted states
+ export const BIAS_BUNDLE: BundleType = must(
+-  declareBundleType(BIAS_TYPE, BIAS_SET_ID, [
+-    {
+-      version: 1,
+-      headings: [],
+-      machine: {
+-        states: SET_STATES,
+-        legacyStates: [],
+-        transitions: SET_STATES.flatMap((from) => MOVES[from].map((to) => ({ from, to, binds: BINDING.includes(to) }))),
+-        retired: ["retired"],
+-        lowest: "draft",
++  declareBundleType(
++    BIAS_TYPE,
++    BIAS_SET_ID,
++    [
++      {
++        version: 1,
++        headings: [],
++        machine: {
++          states: SET_STATES,
++          legacyStates: [],
++          transitions: SET_STATES.flatMap((from) =>
++            MOVES[from].map((to) => ({ from, to, binds: BINDING.includes(to) })),
++          ),
++          retired: ["retired"],
++          lowest: "draft",
++        },
+       },
+-    },
+-  ]),
++    ],
++    "own_work",
++  ),
+   "the bundle type",
+ );
+ 
+diff --git a/packages/slice/bias/src/policy.ts b/packages/slice/bias/src/policy.ts
+index 41f34b7578..e03727f060 100644
+--- a/packages/slice/bias/src/policy.ts
++++ b/packages/slice/bias/src/policy.ts
+@@ -1,12 +1,13 @@
+ // Reading an outside policy into statements a member may take up: sentence by sentence by the language's own phrases,
+ // or as work a member does or hands to the assistant, whose proposal is held apart until a member decides it;
+ // one set aside may be taken up later.
+-import { canonicalJson, type Id, type Instant, type Outcome } from "@civicsmith/kernel-grammar";
++import { canonicalJson, type Id, type Instant, type JsonValue, type Outcome } from "@civicsmith/kernel-grammar";
+ import type { CallContext, ForeignCode, OffendingItems } from "@civicsmith/kernel-ops";
+ import { append, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
+ import {
+   type Acceptance,
+   askForWork,
++  type FreeWords,
+   isMadeAbout,
+   judgeUptake,
+   newProposalId,
+@@ -14,8 +15,10 @@ import {
+   type ProposalSetAside,
+   type ProposalsAsked,
+   type Proposed,
++  proposalsTold,
+   type SetAside,
+   type SettingAside,
++  type Uptake,
+   type WorkProposalId,
+   type WorkRequestId,
+ } from "@civicsmith/kernel-work";
+@@ -273,11 +276,28 @@ const proposedIn = (state: BiasState, id: string): StatementsProposed =>
+       .join(""),
+   );
+ 
+-/** A proposal that the call sees and may take up, set aside or not, or `null`: one not held, one taken up and one for a
+- *  project out of sight are not told apart. */
++/** The statements are the policy's own words, and none the machine's. */
++const NO_WORDS: FreeWords = { whole: [], beside: [] };
++/** That a member took one up, in whichever words. */
++const TAKEN_UP: Uptake<JsonValue> = { uptake: "own_words", content: null };
++/** What says of each proposal of one answer whether it is there for the call: of a project that it sees, and a machine's
++ *  that no member took up only where nothing is kept from it that the run had read, or it set the proposal aside. */
++// canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
++function toldTo(state: BiasState, ctx: CallContext): (row: Row) => boolean {
++  const told = proposalsTold(state.work, ctx, NO_WORDS);
++  return (row) => {
++    if (!sees(ctx, projectOf(row.project))) return false;
++    const made = { by: text(row.proposer), machine: Number(row.machine) === 1, at: text(row.made_at) as Instant };
++    const aside = row.aside_by === null ? null : (asideOf(row).aside ?? null);
++    return told(made, { proposal: null, aside }, row.uptake === null ? null : TAKEN_UP) !== null;
++  };
++}
++
++/** A proposal that the call sees and may take up, set aside or not, or `null`: one not held, one taken up and one that is
++ *  not there for the call are not told apart. */
+ function untaken(state: BiasState, ctx: CallContext, id: string): Row | null {
+   const row = state.row(sql`SELECT * FROM ${PROPOSAL} WHERE id = ${id} AND uptake IS NULL`);
+-  return row !== null && sees(ctx, projectOf(row.project)) ? row : null;
++  return row !== null && toldTo(state, ctx)(row) ? row : null;
+ }
+ 
+ /** What became of a proposal that was set aside: who did it, when and why, and who took it up since, where somebody
+@@ -302,8 +322,9 @@ export async function openProposalsRun(
+ ): Answer<Page<OpenProposal<StatementsProposed>>, ArgumentsMalformed | "position_malformed"> {
+   const { request, after, limit, aside = false, about = null } = args;
+   // A proposal decided since is a position still.
+-  const read = after === null ? null : state.row(sql`SELECT seq, project FROM ${PROPOSAL} WHERE id = ${after}`);
+-  if (after !== null && (read === null || !sees(ctx, projectOf(read.project)))) return refuse("position_malformed");
++  const read = after === null ? null : state.row(sql`SELECT * FROM ${PROPOSAL} WHERE id = ${after}`);
++  const isTold = toldTo(state, ctx);
++  if (after !== null && (read === null || !isTold(read))) return refuse("position_malformed");
+   const rows = state
+     .rows(
+       sql`SELECT * FROM ${PROPOSAL} WHERE iif(${aside ? 1 : 0}, aside_by IS NOT NULL, uptake IS NULL AND aside_by IS NULL) AND seq > ${read === null ? 0 : Number(read.seq)} AND (${request} IS NULL OR request = ${request}) ORDER BY seq`,
+@@ -311,7 +332,7 @@ export async function openProposalsRun(
+     .filter(
+       (row) =>
+         isMadeAbout(state.work, ctx, { by: text(row.proposer), project: textOrNull(row.project) }, about) &&
+-        sees(ctx, projectOf(row.project)),
++        isTold(row),
+     );
+   const items = rows.slice(0, limit).map(
+     (row): OpenProposal<StatementsProposed> => ({
+diff --git a/packages/slice/breach-effects/src/bundles.ts b/packages/slice/breach-effects/src/bundles.ts
+index cad80b6f46..bc28368173 100644
+--- a/packages/slice/breach-effects/src/bundles.ts
++++ b/packages/slice/breach-effects/src/bundles.ts
+@@ -50,13 +50,18 @@ const RECORDED = "recorded";
+ const PARTS: readonly Part[] = Object.freeze(["affected"] as const);
+ export const BREACH_EFFECTS_TYPES: readonly BundleType[] = Object.freeze([
+   must(
+-    declareBundleType(CONSEQUENCE_TYPE, CONSEQUENCE_ID, [
+-      {
+-        version: 1,
+-        headings: PARTS.map((part) => headings[part]),
+-        machine: { states: [RECORDED], legacyStates: [], transitions: [], retired: [], lowest: RECORDED },
+-      },
+-    ]),
++    declareBundleType(
++      CONSEQUENCE_TYPE,
++      CONSEQUENCE_ID,
++      [
++        {
++          version: 1,
++          headings: PARTS.map((part) => headings[part]),
++          machine: { states: [RECORDED], legacyStates: [], transitions: [], retired: [], lowest: RECORDED },
++        },
++      ],
++      "own_work",
++    ),
+     `the type ${CONSEQUENCE_TYPE}`,
+   ),
+ ]);
+diff --git a/packages/slice/content/contract.ts b/packages/slice/content/contract.ts
+index 4fec44a95a..a3c3df2709 100644
+--- a/packages/slice/content/contract.ts
++++ b/packages/slice/content/contract.ts
+@@ -96,7 +96,7 @@ import type {
+   Randomness,
+   Transaction,
+ } from "@civicsmith/kernel-store";
+-import type { DraftMark } from "@civicsmith/kernel-work";
++import type { DraftMark, FreeWords, WorkHold } from "@civicsmith/kernel-work";
+ import type { Bound } from "@civicsmith/slice-basis";
+ import type { TextOriginCheck } from "@civicsmith/substrate-policies";
+ import type { Connection, Ties } from "@civicsmith/substrate-ties";
+@@ -139,6 +139,7 @@ import {
+   placeBounds as placeBoundsImpl,
+ } from "./src/passages.ts";
+ import { portionEarns as portionEarnsImpl } from "./src/portion.ts";
++import { CITABLE_FREE_WORDS as CITABLE_FREE_WORDSImpl } from "./src/proposed.ts";
+ import { CONTENT_READINGS as CONTENT_READINGSImpl, contentRebuild as contentRebuildImpl } from "./src/readings.ts";
+ import {
+   contentNamed as contentNamedImpl,
+@@ -164,7 +165,9 @@ import {
+  *  Every row about a document names it, so a purge of the document takes them all, and nothing else removes a row but
+  *  an expunging. Passages with the words kept of them, typings, attestations and observations are exported; every
+  *  expunging of an observation is too, with its ground, whose act it was and whether a litigation hold covered it, for
+- *  administrators only. No table says what cites a passage, or for what it was made. */
++ *  administrators only. Of a passage that the assistant marked and no member has used yet it is kept, and exported, which
++ *  runs did and when, so that a copy tells of it to no more than the team did. No table says what cites a passage, or for
++ *  what it was made. */
+ // canon:kgdkx4 — The corpus: captures, their text and the text index, team-wide and append-only
+ // canon:fycvfs — A project's interest in material is a property of the project
+ // canon:ymz66d — Content is never rewritten, and is removed only when its record is purged
+@@ -178,8 +181,8 @@ export const CONTENT_READINGS: OwnerReadings = CONTENT_READINGSImpl;
+ export type Contents = Branded<object, "Contents">;
+ 
+ /** What content is given at startup: its store handle; the handles of the team's review of captures, of what is
+- *  withheld and removed, of file safety, text, acquisition, provenance and ties; its holds on ops and on the record,
+- *  bound with `OBSERVATION`; the readers of the contribute capability, of a member's place in a project, of active
++ *  withheld and removed, of file safety, text, acquisition, provenance and ties; its holds on ops, on work, with no kind
++ *  of request, and on the record, bound with `OBSERVATION`; the readers of the contribute capability, of a member's place in a project, of active
+  *  members and of a project's owners; the team's jurisdiction, in whose zone a member's dates are read; whether an
+  *  active profile lists a kind of lawful demand; the packages that keep the ids of observations and must forget one
+  *  that is expunged (`registerObservationForgetter`), none where that is left out; the clock and the randomness. */
+@@ -193,6 +196,7 @@ export type ContentStart = {
+   readonly acquiring: Acquiring;
+   readonly provenance: Provenance;
+   readonly ops: PackageOps;
++  readonly work: WorkHold;
+   readonly record: RecordHold;
+   readonly contribute: ContributeReader;
+   readonly position: PositionReader;
+@@ -373,7 +377,8 @@ export const registerRowPlaces: (contents: Contents, places: RowPlaces) => Outco
+ 
+ /** Who first had a piece made: a member or the assistant, whether by marking the place or by citing it, which are not
+  *  told apart; or this program, which makes the whole of an observation and nothing else. Nothing more is told of it
+- *  anywhere: not the member's name, not when, not for what, nor that a citation needed it. */
++ *  anywhere but in an export, of a proposal still (`CONTENT_PACKAGE`): not the member's name, not when, not for what, nor
++ *  that a citation needed it. */
+ // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
+ // canon:2x4bv8 — Why the evidence is shared and the thinking is not
+ // canon:jgrw4q — Content is team-wide; a project holds the content that bears on its objective by reference
+@@ -543,9 +548,13 @@ export const readContent: Op<
+ > = readContentImpl;
+ 
+ /** Takes a document or an observation, a position (or `null`) and a limit, and answers the pieces made of it, in the
+- *  document's order and then by address. Every piece is listed, whoever had it made: that a passage was marked is part
+- *  of the shared record, and in whose work is told to nobody. The order says nothing of when. Admitted to a member's
+- *  session and to the assistant. */
++ *  document's order and then by address. Every piece that a member marked, cited or attested is listed, and every one of
++ *  before it was kept which runs proposed one: that a passage was marked is part of the shared record, and in whose work
++ *  is told to nobody. One that runs of the assistant alone marked or cited is a proposal still, listed where the call may
++ *  be told that one of them made it (`proposalsTold` of `kernel/work`), and is else left out as if it weren't there, a
++ *  position at it refused; whoever has its address reads it all the same. The order says nothing of when. Admitted to a
++ *  member's session and to the assistant. */
++// canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
+ // canon:jgrw4q — Content is team-wide; a project holds the content that bears on its objective by reference
+ // canon:2x4bv8 — Why the evidence is shared and the thinking is not
+ export const contentOfDocument: Op<
+@@ -585,7 +594,9 @@ export const markCitable: Op<
+ 
+ /** Takes the same from the assistant, on its own, and marks the place as `markCitable` does. A quote is required where
+  *  the place has text, and is held to the document's words. A piece it is the first to have made is labeled the
+- *  assistant's for good, whoever cites it later, and is a proposal: nothing rests on it until a member's leg cites it.
++ *  assistant's for good, whoever cites it later, and is a proposal: nothing rests on it until a member's leg cites it,
++ *  and until a member marks, cites or attests its place, it is listed and found as `contentOfDocument` says. A member who marks
++ *  the same place unaware of it is given that piece, labeled so.
+  *  A place in a text kept inside the team, or whose words are of a wider place that is, is refused as `not_a_session`,
+  *  since whether some words stand there would tell what does: a member marks it. Admitted to the assistant alone. */
+ // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+@@ -600,6 +611,11 @@ export const proposeCitable: Op<
+   "propose"
+ > = proposeCitableImpl;
+ 
++/** Where the free words of a passage proposed stand, for the composition root to give with the op: nowhere, since its
++ *  words are held to the document's. */
++// canon:4dhsem — As it reads, the assistant proposes passages and connections, each tied to its exact quote
++export const CITABLE_FREE_WORDS: FreeWords = CITABLE_FREE_WORDSImpl;
++
+ // ---- typing what a part says ----
+ 
+ /** The longest typing, in characters, one outside Unicode's first plane counted as two. */
+@@ -1218,7 +1234,8 @@ export type ObservationWithdrawn = "observation_withdrawn";
+ /** Takes the handle, the call's context, a document or an observation, and a place in it (`null` for the whole), and
+  *  returns the piece there under the document's current reading, made if it was not; or refuses. A piece it makes is
+  *  marked as made by the call's own, a member or the assistant, just as `markCitable` and `proposeCitable` mark theirs,
+- *  so that nothing says that a citation needed it; in any other call it only finds one, and to need one made there is a
++ *  so that nothing says that a citation needed it, and one the assistant has made so is proposed as those are; in any other
++ *  call it only finds one, and to need one made there is a
+  *  defect and throws. It waits for nothing but the cells of a register's kept file (`RowPlaces`). It is asked first,
+  *  and the reference, by document and address, is written after, in whatever scope that lives: asked again it gives the
+  *  same address, and a piece nothing came to cite is counted nowhere. */
+@@ -1404,7 +1421,8 @@ export type CitedUnreadable = "cited_unreadable";
+ 
+ /** Takes the handle, the call's context, what is sought, a position (or `null`) and a limit, and returns the pieces
+  *  that meet all of it, by document and place, whatever the search asks: every machine-marked passage no leg cites,
+- *  every stale piece, every region read below a cap. It makes nothing. It is for `slice/find`; what a document's text
++ *  every stale piece, every region read below a cap; but one that runs alone proposed only as `contentOfDocument` lists
++ *  it, a position at it refused alike. It makes nothing. It is for `slice/find`; what a document's text
+  *  says is searched in the text index. */
+ // canon:w5j55g — Search at content grain
+ // canon:rg6180 — Content comes into being on the first reference to it; searching creates none
+diff --git a/packages/slice/content/src/attesting.ts b/packages/slice/content/src/attesting.ts
+index 34cce149d6..d0d4d9b329 100644
+--- a/packages/slice/content/src/attesting.ts
++++ b/packages/slice/content/src/attesting.ts
+@@ -19,6 +19,7 @@ import type {
+ import { accept, refuse } from "./outcome.ts";
+ import { pieceAt } from "./pieces.ts";
+ import { keyOf } from "./places.ts";
++import { takeUp } from "./proposed.ts";
+ import { seenPiece } from "./reads.ts";
+ import {
+   type Attested,
+@@ -71,7 +72,8 @@ export function attestText(
+   );
+   if (isMade) return refuse("attested_already");
+   if (!said(asked.compared)) return refuse("words_malformed");
+-  state.write(ctx.caller, (tx) =>
++  state.write(ctx.caller, (tx) => {
++    takeUp(tx, piece);
+     add(tx, ATTESTATION, {
+       id: state.drawn("attestation"),
+       document,
+@@ -83,8 +85,8 @@ export function attestText(
+       by_member: ctx.caller,
+       at: state.instant(),
+       compared: asked.compared,
+-    }),
+-  );
++    });
++  });
+   return accept(shownPiece(viewer, piece, holder));
+ }
+ 
+diff --git a/packages/slice/content/src/making.ts b/packages/slice/content/src/making.ts
+index 84bc6683bc..06701a95d6 100644
+--- a/packages/slice/content/src/making.ts
++++ b/packages/slice/content/src/making.ts
+@@ -7,6 +7,7 @@ import { nameOutside, type PassagePart, type PassageText, passageParts } from "@
+ import type { NotASession } from "@civicsmith/kernel-authority";
+ import type { Id, JsonValue, Outcome, Refused } from "@civicsmith/kernel-grammar";
+ import type { CallContext } from "@civicsmith/kernel-ops";
++import type { Transaction } from "@civicsmith/kernel-store";
+ import type {
+   Content,
+   ContentShown,
+@@ -25,6 +26,7 @@ import { named } from "./names.ts";
+ import { accept, refuse } from "./outcome.ts";
+ import { addressOf, keptWith, type Making, makePiece, type PagesRead, type Piece, pieceAt } from "./pieces.ts";
+ import { accountFacts, accountParts, asText, held, keyOf, orderOf, parsePlace } from "./places.ts";
++import { isPlaceProposed, isProposed, keepProposed, takeUp } from "./proposed.ts";
+ import { rowsAt } from "./registers.ts";
+ import { shownPiece } from "./standing.ts";
+ import { ContentState } from "./state.ts";
+@@ -132,6 +134,9 @@ function pagesAt(
+   return read.length === 0 ? null : read;
+ }
+ 
++/** By whose means a call makes a piece. */
++type Maker = Exclude<MadeBy, "system">;
++
+ /** The words at a place of a document, put together. */
+ type Read = {
+   readonly making: Making;
+@@ -198,12 +203,37 @@ function asRead(
+   return isSame ? { viewer, holder } : null;
+ }
+ 
++/** Whether the use of a piece by a call is to be kept: see `keepUse`. */
++const isUseKept = (state: ContentState, there: Piece | null, place: Pick<Piece, "document" | "canon">, by: Maker) =>
++  by === "member" ? isPlaceProposed(state, place) : there === null || isProposed(state, there);
++/** Keeps what the use of a piece by a call makes of it: one that the assistant makes, or finds still no more than
++ *  proposed, its run proposes too; one that a member uses is the team's from then on, with every other of its place. */
++// canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
++function keepUse(
++  { state, ctx }: Viewer,
++  tx: Transaction,
++  piece: Pick<Piece, "document" | "address" | "canon">,
++  by: Maker,
++): void {
++  if (by === "assistant") keepProposed(state, tx, piece, ctx);
++  else takeUp(tx, piece);
++}
++
+ /** Makes a piece in a transaction that names nobody, since who had it made is told to no one; or finds it. */
+ // canon:2x4bv8 — Why the evidence is shared and the thinking is not
+-function made(state: ContentState, read: Read, madeBy: MadeBy): Piece {
++function made(viewer: Viewer, read: Read, by: Maker): Piece {
++  const { state } = viewer;
+   const { making, gathered, readInPart } = read;
+-  const address = state.write(null, (tx) => makePiece(tx, { ...making, readInPart }, gathered, madeBy));
+-  const piece = pieceAt(state, making.document, address);
++  const { document } = making;
++  const there = pieceAt(state, document, addressOf(making));
++  const canon = keyOf(making.place);
++  const isUse = isUseKept(state, there, { document, canon }, by);
++  const address = state.write(null, (tx) => {
++    const address = makePiece(tx, { ...making, readInPart }, gathered, by);
++    if (isUse) keepUse(viewer, tx, { document, address, canon }, by);
++    return address;
++  });
++  const piece = pieceAt(state, document, address);
+   if (piece === null) throw new TypeError("content: a piece that was made is not held");
+   return piece;
+ }
+@@ -257,9 +287,9 @@ async function toMark(
+ }
+ 
+ /** Makes the piece that was read; `null` where it is to be read anew. */
+-function marked({ viewer, read }: Marking, place: JsonValue, madeBy: MadeBy): ContentShown | null {
++function marked({ viewer, read }: Marking, place: JsonValue, by: Maker): ContentShown | null {
+   const now = asRead(viewer, place, read);
+-  return now === null ? null : shownPiece(now.viewer, made(now.viewer.state, read, madeBy), now.holder);
++  return now === null ? null : shownPiece(now.viewer, made(now.viewer, read, by), now.holder);
+ }
+ 
+ // canon:rg6180 — Content comes into being on the first reference to it; searching creates none
+@@ -324,7 +354,7 @@ function placeInAccount(
+ 
+ /** By whose means a piece is made in a call: a member's session or the assistant; `null` for any other, which makes
+  *  none. */
+-const makerOf = (ctx: CallContext): "member" | "assistant" | null =>
++const makerOf = (ctx: CallContext): Maker | null =>
+   ownSession(ctx) ? "member" : ctx.class === "assistant" ? "assistant" : null;
+ 
+ // canon:yzbt2r — Content is made or found first, and the reference to it is written after, by its address
+@@ -352,12 +382,16 @@ export async function cite(
+   }
+ }
+ 
+-/** The piece that was read, found or made. */
++/** The piece that was read, found or made; one found that runs alone had proposed is used by the call. */
+ function cited(viewer: Viewer, holder: Holder, read: Read): Content {
+   const { state, ctx } = viewer;
+   const found = pieceAt(state, idOf(holder.document), addressOf(read.making));
+-  if (found !== null) return contentOf(viewer, found, holder);
+   const maker = makerOf(ctx);
++  if (found !== null) {
++    if (maker !== null && isUseKept(state, found, found, maker))
++      state.write(null, (tx) => keepUse(viewer, tx, found, maker));
++    return contentOf(viewer, found, holder);
++  }
+   if (maker === null) throw new TypeError("content: a piece is needed that this call makes none of");
+-  return contentOf(viewer, made(state, read, maker), holder);
++  return contentOf(viewer, made(viewer, read, maker), holder);
+ }
+diff --git a/packages/slice/content/src/proposed.ts b/packages/slice/content/src/proposed.ts
+new file mode 100644
+index 0000000000..9b09e78320
+--- /dev/null
++++ b/packages/slice/content/src/proposed.ts
+@@ -0,0 +1,76 @@
++// The pieces that are a run's proposal so far: which runs marked them, kept until a member uses one, and whom they are
++// told to.
++import type { Instant, JsonValue } from "@civicsmith/kernel-grammar";
++import type { CallContext } from "@civicsmith/kernel-ops";
++import { sql, type Transaction } from "@civicsmith/kernel-store";
++import { type FreeWords, freeWordsOf, type MadeBy, proposalsTold } from "@civicsmith/kernel-work";
++import type { Piece } from "./pieces.ts";
++import { type ContentState, runIn } from "./state.ts";
++import { PIECE, PROPOSED } from "./tables.ts";
++
++/** Each text that `proposeCitable` takes is held to the document it names. */
++export const CITABLE_FREE_WORDS: FreeWords = freeWordsOf<{
++  readonly document: string;
++  readonly place: JsonValue;
++  readonly quote: string | null;
++}>({ document: null, place: null, quote: null });
++
++type Named = Pick<Piece, "document" | "address">;
++type Placed = Pick<Piece, "document" | "canon">;
++
++/** Whether a piece is no more than what runs proposed: the assistant made it, and no member has used it since. */
++export const isProposed = (state: ContentState, { document, address }: Named): boolean =>
++  state.row(sql`SELECT 1 AS held FROM ${PROPOSED} WHERE document = ${document} AND address = ${address} LIMIT 1`) !==
++  null;
++
++/** Keeps that the run of a call proposed a piece, by when it first did. */
++export function keepProposed(state: ContentState, tx: Transaction, { document, address }: Named, ctx: CallContext) {
++  const run = ctx.run?.id ?? ctx.caller;
++  runIn(
++    tx,
++    sql`INSERT OR IGNORE INTO ${PROPOSED} (document, address, run, at) VALUES (${document}, ${address}, ${run}, ${state.instant()})`,
++  );
++}
++
++/** Whether any piece of a place is no more than that, one of an earlier reading too. */
++export const isPlaceProposed = (state: ContentState, { document, canon }: Placed): boolean =>
++  state.row(
++    sql`SELECT 1 AS held FROM ${PROPOSED} o JOIN ${PIECE} p ON p.document = o.document AND p.address = o.address WHERE o.document = ${document} AND p.canon = ${canon} LIMIT 1`,
++  ) !== null;
++
++/** Has a place's pieces be the team's, as a member uses one: what runs proposed them is kept no more. Those of an earlier
++ *  reading too, since whoever cites one by its address asks for its place as it reads now, and cites it all the same. */
++export function takeUp(tx: Transaction, { document, canon }: Placed): void {
++  runIn(
++    tx,
++    sql`DELETE FROM ${PROPOSED} WHERE document = ${document} AND address IN (SELECT address FROM ${PIECE} WHERE document = ${document} AND canon = ${canon})`,
++  );
++}
++
++/** What tells for one answer to a call whether it is told of a piece: of any but one that runs alone proposed, and of
++ *  such a one where it may be told that one of them did. */
++// canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
++// canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
++export function telling(
++  state: ContentState,
++  ctx: CallContext,
++): (piece: Pick<Piece, "document" | "address" | "madeBy">) => boolean {
++  const tells = proposalsTold(state.given.work, ctx, CITABLE_FREE_WORDS);
++  const proposed = new Map<string, ReadonlyMap<string, readonly MadeBy[]>>();
++  const proposedIn = (document: string): ReadonlyMap<string, readonly MadeBy[]> => {
++    const known = proposed.get(document);
++    if (known !== undefined) return known;
++    const found = new Map<string, MadeBy[]>();
++    for (const row of state.rows(sql`SELECT address, run, at FROM ${PROPOSED} WHERE document = ${document}`)) {
++      const made = found.get(String(row.address)) ?? [];
++      found.set(String(row.address), made);
++      made.push({ by: String(row.run), machine: true, at: String(row.at) as Instant });
++    }
++    proposed.set(document, found);
++    return found;
++  };
++  return ({ document, address, madeBy }) => {
++    const by = madeBy === "assistant" ? proposedIn(document).get(address) : undefined;
++    return by === undefined || by.some((made) => tells(made, { proposal: address as string }) !== null);
++  };
++}
+diff --git a/packages/slice/content/src/reads.ts b/packages/slice/content/src/reads.ts
+index c13377d33f..2add1f2557 100644
+--- a/packages/slice/content/src/reads.ts
++++ b/packages/slice/content/src/reads.ts
+@@ -95,11 +95,12 @@ const placedOf = (viewer: Viewer, row: Row): Placed => {
+   return { document, address, piece, order: facts === undefined ? order : orderOf(piece.place, facts) };
+ };
+ 
++/** Where to read on from a piece, `null` where the call is told of none there. */
+ const fromPiece = (viewer: Viewer, document: string, address: string): From | null => {
+   const row = viewer.state.row(
+     sql`SELECT p.*, NULL AS stale_at FROM ${PIECE} p WHERE p.document = ${document} AND p.address = ${address}`,
+   );
+-  return row === null ? null : placedOf(viewer, row);
++  return row === null || !viewer.isTold(pieceOf(row)) ? null : placedOf(viewer, row);
+ };
+ 
+ /** The pieces that meet what is asked, by document, by place and then by address, without their words. */
+@@ -165,7 +166,7 @@ export function contentOfDocument(
+     pageOf(
+       walk(viewer, from, { ...ANY, document }),
+       limit,
+-      (piece) => shownPiece(viewer, piece, holder, attestations),
++      (piece) => (viewer.isTold(piece) ? shownPiece(viewer, piece, holder, attestations) : null),
+       ({ address }) => address,
+     ),
+   );
+@@ -271,8 +272,9 @@ export function contentWhere(
+   const state = ContentState.of(contents);
+   const viewer = new Viewer(state, ctx);
+   const [document = "", address = ""] = after?.split(" ") ?? [];
++  if (after !== null && viewer.holder(document) === null) return refuse("position_malformed");
+   const from = after === null ? START : fromPiece(viewer, document, address);
+-  if (from === null || (after !== null && viewer.holder(document) === null)) return refuse("position_malformed");
++  if (from === null) return refuse("position_malformed");
+   if (sought.cited !== null && state.slots.cited === null) return refuse("cited_unreadable");
+   const { place, stale, madeBy, how, words } = sought;
+   const caps = capsSought(sought.cap);
+@@ -294,7 +296,7 @@ export function contentWhere(
+     for (const [n, { piece, holder }] of seen.entries()) {
+       if (met[n] !== true) continue;
+       const around = words === null ? null : typedAround(viewer, piece, holder, words);
+-      if (words !== null && around === null) continue;
++      if ((words !== null && around === null) || !viewer.isTold(piece)) continue;
+       if (items.length === most) return accept({ items, next: last });
+       items.push({ piece: shownPiece(viewer, piece, holder), around });
+       last = `${piece.document} ${piece.address}`;
+diff --git a/packages/slice/content/src/tables.ts b/packages/slice/content/src/tables.ts
+index 89ded5351a..0763c53583 100644
+--- a/packages/slice/content/src/tables.ts
++++ b/packages/slice/content/src/tables.ts
+@@ -1,7 +1,7 @@
+ // Content's tables, in the corpus. Every row about a document, or about an observation, names it in `document`, so that
+ // a purge of it takes them all. What was marked, typed, attested and told is exported, and that an observation was
+-// expunged for administrators alone; the places the feeds have reached never are. No table says who had a piece made,
+-// when, or what cites it.
++// expunged for administrators alone; the places the feeds have reached never are. No table says which member had a piece
++// made, when, or what cites it; which runs proposed one is kept only until a member uses it.
+ import {
+   type AppendOnlyTable,
+   declareTable,
+@@ -63,6 +63,14 @@ export const STALE = table("stale", { key: ["document", "address"], mode: "mutab
+   sql`CREATE TABLE ${t} (document TEXT NOT NULL, address TEXT NOT NULL, at TEXT NOT NULL, position INTEGER NOT NULL UNIQUE, PRIMARY KEY (document, address))`,
+ ]);
+ 
++/** Each piece that the assistant made and no member has used since, once for each run that proposed it: by the run's id,
++ *  or its caller's name where it has none, and when it first did. Its rows go as a member marks, cites or attests it. One
++ *  without a row is told to whoever sees its document, so its rows travel with it: a copy without them would tell it. */
++// canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
++export const PROPOSED = table("proposed", { key: ["document", "address", "run"], mode: "mutable" }, (t) => [
++  sql`CREATE TABLE ${t} (document TEXT NOT NULL, address TEXT NOT NULL, run TEXT NOT NULL, at TEXT NOT NULL, PRIMARY KEY (document, address, run))`,
++]);
++
+ /** Each typing: the piece it is, who typed it and when. Its words are the piece's. */
+ // canon:yybfhc — A typing is authored text: its fidelity is undetermined and stated, and no machine's letter bounds it
+ export const TYPING = table("typing", { key: ["document", "address"] }, (t) => [
+@@ -119,6 +127,7 @@ export const REACHED = table("reached", { key: ["name"], ofNone: true, mode: "mu
+ export const TABLES: readonly TableDeclaration[] = Object.freeze([
+   PIECE,
+   STALE,
++  PROPOSED,
+   TYPING,
+   ATTESTATION,
+   ATTESTATION_STALE,
+diff --git a/packages/slice/content/src/viewer.ts b/packages/slice/content/src/viewer.ts
+index 4388716f06..07e0588af7 100644
+--- a/packages/slice/content/src/viewer.ts
++++ b/packages/slice/content/src/viewer.ts
+@@ -14,7 +14,9 @@ import { type Row, sql } from "@civicsmith/kernel-store";
+ import type { ObservationId, UseLimit } from "../contract.ts";
+ import { OBSERVATION_ID } from "./ids.ts";
+ import { accept, refuse } from "./outcome.ts";
++import type { Piece } from "./pieces.ts";
+ import { keyOf, NO_FACTS } from "./places.ts";
++import { telling } from "./proposed.ts";
+ import { ROWS_CHAIN, registerFacts } from "./registers.ts";
+ import type { ContentState } from "./state.ts";
+ import { OBSERVED, OBSERVED_WITHDRAWN } from "./tables.ts";
+@@ -99,6 +101,7 @@ export class Viewer {
+   readonly #holders = new Map<string, Holder | null>();
+   readonly #current = new Map<string, Current | null>();
+   #kept: ReturnType<typeof keptFrom> | null = null;
++  #tells: ReturnType<typeof telling> | null = null;
+ 
+   constructor(state: ContentState, ctx: CallContext) {
+     this.state = state;
+@@ -144,6 +147,13 @@ export class Viewer {
+     return this.#kept(document);
+   }
+ 
++  /** Whether the call is told of a piece in a list, a search or a position: see `telling`. Asked last, once what holds
++   *  the piece is seen, since a run that is told of another's proposal has read what that one had. */
++  isTold(piece: Piece): boolean {
++    this.#tells ??= telling(this.state, this.ctx);
++    return this.#tells(piece);
++  }
++
+   /** How a document's own file stands for use now, `null` where it has none. */
+   use(document: Id<string>): FileUse | null {
+     const use = useOf(this.state.given.safety, this.ctx, document, null);
+diff --git a/packages/slice/contradiction-acts/src/judging.ts b/packages/slice/contradiction-acts/src/judging.ts
+index bafb540e5f..9f965bd6d2 100644
+--- a/packages/slice/contradiction-acts/src/judging.ts
++++ b/packages/slice/contradiction-acts/src/judging.ts
+@@ -2,7 +2,7 @@
+ // member's own word that two things conflict, which needs neither a key nor an AI.
+ import type { ArgumentsMalformed, CapabilityMissing, NotASession } from "@civicsmith/kernel-authority";
+ import type { Id } from "@civicsmith/kernel-grammar";
+-import type { CallContext, ForeignCode } from "@civicsmith/kernel-ops";
++import { type CallContext, type ForeignCode, sightWithin } from "@civicsmith/kernel-ops";
+ import type { Transaction } from "@civicsmith/kernel-store";
+ import { askForWork, newProposalId, type Proposed } from "@civicsmith/kernel-work";
+ import {
+@@ -126,7 +126,8 @@ export async function askRun(
+ 
+ type Asked = Parameters<typeof C.mayHandOver>[3];
+ /** Whether every pair a request names, or the candidate it names, is there in one project's sight alone, or in none's,
+- *  for a caller that is no member. */
++ *  for a caller that is no member. It is put for whoever works over that project, which so is in the sight whether or not
++ *  the call sees it; one that the call only reads is only read still. */
+ // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+ // canon:4d7cme — A run names its context: a question, a project, or the team's record alone
+ async function isSeenIn(
+@@ -135,8 +136,8 @@ async function isSeenIn(
+   project: Id<string> | null,
+   asked: Asked,
+ ): Promise<boolean> {
+-  const { keptAway = [] } = ctx.sight;
+-  const sight = { projects: project === null ? [] : [project], skeleton: [], administers

@@ -1,0 +1,171 @@
+# What an AI proposed is told only to who may see all that it read, and a limited paper only to who joined its project
+
+Two rules land together. Both come before the team may read the work of every project that isn't hidden (item 1425), since each would else be broken by that.
+
+- **A limited paper.** A paper, a policy or a member's account that is limited to a project is there for whoever has joined that project. Until now administrators and the founder read it too, without having joined, where the project isn't hidden.
+- **What an AI proposed.** A suggestion of an AI's that no member has taken up is there for whoever may see all that its run had read by then. Until now a teammate who might not was told that there is one, of what kind and on which papers, only without the AI's own words.
+
+Everything under "Rulings" is a session's reading, for Bob to overturn. None of it is his words, and the second rule is itself reading 5 of item 1423.
+
+### What changes for a member
+
+**Limited papers, for an administrator or the founder who hasn't joined an open project**
+- They go on reading that project's own work: its questions, actions, plans, letters, determinations, follows, records of success and the rest. A paper, a policy or an account limited to it is to them as one that isn't held: in reading, lists, counts, search, history, citations and flags. It is there with the first call after they join, and gone again once they leave.
+- What rested on such a paper and was judged by the paper follows it: an event or a day, a response suggested from it, a line of a question, and that the paper was removed. They read a duty's state and days as anybody outside the project does, so "overdue" where only a limited paper shows that it was met.
+- They can't limit anything to a project that they haven't joined. Before, they could, and would now lose it by their own act. Two things stay: what is taken from a paper limited to several projects, of which they have joined one, may be limited to all of those; and a paper that they hold, and can see, may be shared with a further open project.
+- They can't cover, redact or expunge such a paper, nor decide who issued it, until they join one of its projects. Its holder and the members of its projects can.
+- A project's page tells them, of every such project alike, that what is kept to its members alone isn't shown. So it doesn't say that there is such a paper.
+- A task "who issued this" on a limited paper goes to an owner of a project that it is limited to, after the owners of the project it is recorded under and of the first that cites it, and before any administrator. Neither it nor a request to check can be passed to an administrator who hasn't joined. One that they have already is nobody's, and open to whoever sees the paper.
+- A watch on a duty or a policy that they can't see is no longer told to others as waiting for them.
+- The texts that promised administrators and the founder a limited paper say now that only members of the project see it "here". "Here", because a whole copy of the team's record still holds it.
+
+**Limited papers, for everybody who hasn't joined, the invited included**
+- On a document that was opened from a project they haven't joined, "Keep it to this project" isn't offered; they pick among their own projects. On the page for adding something, a sentence stands in place of that box: the whole team will see what is added. Both would have been refused.
+
+**What an AI proposed and no member took up**
+- To whoever may not see all that its run had read, it is as one never made: in lists, counts, pages, search and acts. That goes for suggestions in general, and now too for what never asked this: a date, an event, a relation or a deadline; statements read out of an outside policy; an address that a run asked to have fetched; a passage that an AI marked.
+- Once a member took it up it is theirs, and everybody sees it as before, without what is still the AI's own words. Whoever set one aside goes on seeing it among those, as long as they see the project that its run was over and the things it names.
+- A paper that was expunged, or a letter's file that gave way, hides nothing: whoever could see it goes on seeing what was proposed from it, without the AI's words.
+- What somebody isn't told of doesn't stand in their way. They place, suggest and mark as if nothing stood there. So the same thing may stand twice, and whoever may see both sees one until it is decided.
+- A contradiction that an AI found stays with everybody who sees its two sides, since it rests on these alone. Only the respect that an AI recommends for it goes by the new rule.
+- A run's page lists and counts the proposals alone that whoever reads it may be told of. It doesn't say that one was left out.
+
+**Passages that an AI marked**
+- One that only runs of the AI marked or cited is in a document's list, in search and in the narrower parts of a citation for whoever may see all that one of those runs had read. As soon as a member marks, cites or attests its place, it is the team's, still labeled the AI's, and so is what an AI marked there by an earlier reading of the document.
+- Whoever has the address of a passage opens it, as before.
+
+**A sentence that an AI pointed out in a letter, or flagged in the account of a case**
+- In a letter it goes on holding the approval back, for everybody who may see the text, until a member answers it. Of a case's account each owner goes on being asked about it before they publish. Whoever may not see all that the run had read is told the sentence, and of a letter what it is pointed out for. They are told nothing of why, nor that a reason is kept from them. What one member answers holds for all. (PART 8)
+
+### Who loses, in plain words
+- **Administrators and the founder:** every paper, policy and account that is limited to an open project they haven't joined, the acts on them, and what only such a paper shows, as that a duty was met. No notice tells them. To act on a complaint about such a paper they join the project, or ask somebody who is in it.
+- **A teammate who covers a paper:** that an AI found a detail to cover, where its run had read what they may not see. It is the one loss here that somebody may need. A flag can rest on more than the paper, as where a name is flagged because it is a source's, so there is no exception. Whatever a member or another run finds at that place is held as a flag of its own. Neither covering a paper nor approving the copy asks whether a flag stands, and no page says that there is none.
+- **Teammates in general:** that an AI proposed a date, a statement, a respect, an address or a passage, where its run had read what they may not see; also where that would speak for an office, as that a paper is an office's answer.
+- **The member whose run it was:** its open proposals, once something that it had read is limited so that they see it no more, or they left the hidden project. They can no longer withdraw an address that it asked for, which ends by itself.
+- **Everybody but the run's own member:** open proposals of a run that had read something purged since, or a step, a row or an AI's question that is gone. Nothing says any more who could see those.
+- **Everybody:** open proposals of a run of which nothing is known, as in a team's old copy, and the passages that it marked. They can be asked for again, and a passage is back with the first member who marks its place.
+
+### Who learns something
+- **Somebody can learn that a check rested on something they may not see.** A sentence pointed out in a letter or in a case is told without why. An AI may give no reason at all, which reads the same.
+- **A sentence pointed out in a run over a project that the approver can't see is still told to nobody outside that project, and holds no approval back,** as before. So somebody may approve what members of the hidden project see pointed out. Those go on seeing it.
+- A member who marks a place unaware that an AI did so is given that passage, labeled the assistant's. They learn that some AI marked it, and not whose, when or for what.
+- A paper's receipt, and the log of looks once an address was tried, go on telling that a run asked for it, to whoever may see the run.
+- An administrator still meets such papers in three ways, each as before: a team's whole copy, which an administrator asks for and signs, holds them; a member's page counts what that member alone can share or open; and an open project's own work may quote one or name it.
+- Two members who hold their counts of passages side by side can tell that an AI marked something after reading what one of them may not see. No screen sets two members' counts beside each other, and none says that something is left out.
+- In an export, whoever reads its files finds which runs marked a passage that no member has used.
+
+### What never turns firmer about a government
+What the record comes to, and what goes out in public, turns firmer nowhere. A suggestion never counted for a fact, a day, a duty or an outcome before a member took it up, so its being hidden moves none of them. A contradiction keeps its weight, its state and its place among what a published case has to disclose. What can go is a hint in an office's favor that nobody has decided on, as named above; the state beside it is the same as it was with the hint there.
+
+**One reading does, for administrators and the founder alone.** Where the only thing that shows a duty as met is an event, or a payment, held by a paper limited to an open project that they haven't joined, they read "overdue" now, where they read "met". Every other member outside that project has read so all along, since something hidden is answered as something absent (`8vc2p7`). What is undetermined for lack of a day or a rule stays undetermined. The project's page tells them that they aren't shown all of it; the duty's page doesn't.
+
+### Rulings
+
+**Whom a limit lets in**
+
+1. **Administrators and the founder don't read a paper limited to a project that they haven't joined, and there is no way round it.** A session's reading of items 310 and 1425 and of `72kdx3`; neither item says it in so many words. *Tradeoff:* to act on a complaint about a limited paper they join first, or ask.
+2. **A sight says which of its projects are only read (`readsOnly`), and where it says nothing there are none.** A limit in confidence is asked of the others alone (`joinedOf`); a narrower sight is made by `sightWithin`, which keeps that. *Tradeoff:* a sight copied by hand that drops it reads as joined. Required, it would have changed 155 test files and still let such copies pass.
+3. **A sight that names a project as only read which it doesn't see is a defect, and stops the call.** *Tradeoff:* a mistake there stops every call of that member, and isn't mended in silence.
+4. **Each kind of thing says what a limit of it means.** Papers, policies and members' accounts are confided; thirteen packages say that a limit tells whose work it is. Whatever says nothing counts as confided. *Tradeoff:* a new kind of a project's work whose owner forgets the word is closed to administrators until somebody meets that.
+5. **That goes by the kind of its id, and not by a column.** No rows move, and a thing that is gone is still told apart. *Tradeoff:* one kind can't have both sorts of limit.
+6. **Limiting asks that one has joined; sharing further doesn't.** The first could close a paper to whoever does it. The second takes nothing from anybody, and is its holder's alone. *Tradeoff:* they may share with an open project that they haven't joined.
+7. **What is taken from a limited paper may name each project that the paper is limited to, one that is only read included.** It is limited to all of these in any case. *Tradeoff:* none found; whoever sees the paper has joined another of them.
+8. **A project's own work that is limited to it may be limited so by whoever sees the project,** as before. Nothing was shown for a stricter rule in thirteen packages.
+9. **Of a thing that is gone, and may have rested on a confidence, one goes by who had joined.** An event, a payment or a calculation that no longer exists can't say which it was. *Tradeoff:* an administrator is no longer shown that a hypothesis named such a row of a project that they only read, though it may have been the project's own.
+10. **A sight that stands for a run keeps the run's project, whether or not the caller sees it; one that the caller only reads stays only read.** *Tradeoff:* a caller who doesn't see the project at all is answered as the run would be. The assistant refuses such a caller before.
+11. **An owner of a project in the limit comes before an administrator for the task "who issued this".** *Tradeoff:* an administrator who has joined had that task until now. They can still take it.
+12. **Others read that a duty or a policy waits for an administrator only where that one has joined.** Of a plan's matters the plan gives projects without saying which are a confidence, and those are judged as before. *Tradeoff:* others may read "asked" where the one administrator left can't see the matter. It shows nobody anything.
+
+**What an AI proposed**
+
+13. **How what a run had read stands to somebody has three answers: seen, gone, kept from them.** What is kept goes before what is gone, and "gone" is answered only to who could see it as it went. *Tradeoff:* whoever keeps the runs has to tell gone from kept.
+14. **Where nothing says who could see what is gone, it is gone to the run's own member and kept from everybody else.** So it is of what was purged, of a step, of a row and of a question. *Tradeoff:* teammates who could see it lose the open proposals too; without the AI's words these say little.
+15. **Who could see a question that is gone isn't told by the projects that it was limited to.** A question leaves the record whole only by a purge, or because it stood in an AI's words and these went, and its limit says nothing of who could be told those. So a project's page says that something is left out, in place of "gone". *Tradeoff:* whoever did see it reads that too.
+16. **Nothing is kept from the system's own work,** such as what removes an AI's words once a paper is expunged. Of a run of which nothing is known it is given the proposal without the words.
+17. **Whoever set a proposal aside keeps it, with the reason they wrote.** They were told it once, and its going would tell them that something is hidden. *Exception:* once a file that gave way took an AI's rejected placement in a theme with it, that something went there is told only to who may be told of the placement. *Tradeoff:* somebody who rejected one, and from whom something it rests on is kept since, isn't told that it went.
+18. **A suggestion that was taken up is told without its reason to whoever may not see all.** Where a member's edit names what the reader may not see, the line stays, bare. *Tradeoff:* what of the reason the member was told isn't kept.
+19. **A run's page leaves a proposal out of its count also where a member took it up, if an open one would be left out.** It isn't known there which were taken up. *Tradeoff:* it may count fewer than the lists show, and doesn't say so.
+20. **A sentence that an AI pointed out in a letter, and one flagged in a case's account, is told to everybody who may see the text: the sentence and, of a letter, the code of what for, and never why.** Something waits for an answer there, and silence would read as clean. *Tradeoff:* somebody can learn that a check rested on something they may not see; and a run over a project that they can't see stays untold, so they may approve what its members see pointed out.
+21. **A place flagged to be covered isn't told so, unlike ruling 20.** Nothing waits for it, and the kind of flag alone can tell who a source is. *Tradeoff:* a detail may be missed; see "Who loses".
+22. **An AI's open flag stops its own run alone. A member's stops everybody, and one that a member dealt with stops every machine, also for whoever wasn't told of it.** What a member does with a place is done with every flag on it. *Tradeoff:* one place may hold several flags, of which whoever may see several is told the first; the numbers have gaps; and a run is told that it flagged fewer than it sent.
+23. **Elsewhere what was set aside stops only a run that may be told of it:** a placement in a theme, a suggestion for a question, a respect. It differs from ruling 22 because there a member decided about the place itself, by reading the paper, and else the same place would come back to them with each run. *Tradeoff:* a run that wasn't told may propose the same again, and whoever sees both sees two.
+24. **A contradiction that an AI found isn't hidden, only what it recommends.** *Tradeoff:* somebody sees that an AI held two things against each other though its run had read more. Its judgment rests on the two alone.
+25. **A run's request for an address is judged by what the run had read as it asked first.** Only the member whose run it was can withdraw it. That the fetch was done is an act and no proposal, and stays told.
+
+**Passages**
+
+26. **What a run cites in proposing something counts as marked by it too.** So no citing of an AI's own opens a passage to others. *Tradeoff:* more passages wait for a member's use than by marking alone.
+27. **Attesting a passage is a use, as marking and citing are, and opens every piece of that place, one of an earlier reading too.** A use that is taken back leaves the passage the team's.
+28. **Where several runs marked a passage it is told to whoever may see all that one of them had read by when it first did.** *Tradeoff:* which runs, and when, is kept until a member uses it.
+29. **Which runs marked it goes along in an export,** for administrators. Without that the copy would tell the passage to everybody. *Tradeoff:* whoever reads the files of the copy finds the ids of the runs.
+30. **Passages marked before this stay told to everybody,** since they were. Nothing says which run marked them.
+31. **Naming isn't citing.** A member who names a passage by its address in what a step found, or in a hypothesis, leaves it as it is in lists and counts. *Tradeoff:* somebody opens it from there and doesn't find it in the document's list until a member uses its place.
+
+**PART 8** (the mends being built: filings, steps, action-dates, register-imports, determinations, case-drafts, contradiction-acts, two words). Ruling 20, the second sentence of ruling 18 and the paragraph on a sentence that an AI pointed out hold only with them. What else they decide, and the words named in held.md once mended, stands here. So far: of a contradiction that an AI found the To-do says "Machine work: it waits for a member." and no longer that no member has looked at it, which was untrue for whoever isn't told that another member set its recommendation aside.
+
+### Not built
+- An open project's own work that quotes a limited paper, or names it, is read by administrators as before. It is drawn with what opens such work to the team (T).
+- For whom an AI works, the member, the project or the team (`CallerRun.of`), has its place and nobody fills it. What an AI may read hasn't changed.
+
+### For the folds (item 1408)
+Each is asked of Arch. Nothing was folded here.
+
+**Entries whose text changes**
+- **The new rule of item 1423 (5),** *What an AI makes is shown only to whoever may see all that it rests on* (`ai-sight.md`, fold 1). To say with it: "That it was proposed at all, its kind and the papers that it cites are told so too, until a member takes it up. What is gone for everybody takes the AI's words and hides no proposal. A sentence that an AI points out in a letter or in a case's account is told, with what for and without why, to everybody who may see the text, since an approval waits for it." *Not done of it:* a member's own notes aren't a sort of what a run read; and a run doesn't say "Only you can see this". *Owes:* `slice/run-kinds` and `slice/assistant`: both, with T.
+- **`72kdx3`**, a member may limit material to named projects. To add: "Administrators and the founder are not among them for a project that they haven't joined, hidden or not. Whoever limits it has joined the projects that they name." *Not done of it:* a project's own work may still quote such a paper to who only reads the project. *Owes:* none now; T draws it.
+- **`cpep47`**, administrators and the founder see every discoverable project in full. To add: "but for what is limited to it in confidence, until they join". *Owes:* none once the words in "Places that say it otherwise" are mended.
+- **`xchknf`**, the administrator's row of the table: "A discoverable project in full, but for what is limited to it in confidence". *Not done of it:* the rest of the table waits for item 1425 (T). *Owes:* none.
+- **`3b8zze`**, what a run over a hidden project surfaces. To add: "So it is with what a run over anything else proposes after it read such a project's work." *Owes:* none.
+- **`2x4bv8`** and **`jgrw4q`**, evidence is shared, a passage is team-wide. To each, Arch's clause: "but for a passage that an AI marked and no member has used yet: it is told, and counted, only to whoever may see all that its run had read." Of several runs, one is enough. *Not done of it:* a passage marked before this is told to everybody. *Owes:* none. The places that cite the two stand below.
+- **`6jk15z`**, to whom a task goes. To the order, after "the first project that cites it": "else a project that the document is limited to". *Owes:* none.
+- **`y0cd3w`**, an undetermined authority raises a task. "where it names none, or the project has no owner, to a team administrator" is no longer all: an owner of a project in the limit comes before. *Owes:* none.
+- **`jxjkb9`**, a machine may flag places to cover. To add: "Whoever may not see all that its run had read isn't told of the place. What a member does with a place is done with every flag on it." *Owes:* none.
+- **`gkb9v6`**, a check's result only to who sees every input. To add the exception of ruling 20, in the words given for the new rule. Else its text says more than the code does. *Owes:* none.
+
+**Entries whose truth in the code changes, and whose text stays**
+- **`wtjztg`**: "seen only by their members" is true of administrators now. *Owes:* none.
+- **`86wenk`**, an AI credential sees no more than who it acts for: nothing of it changes; only the field stands. *Owes:* `kernel/credentials`: it says whose AI a run's is, with T. `kernel/authority`: an assistant's position is asked of its run's own project, with T.
+- **`2jcqrs`**, an administrator gets a task only where they may see its subject: that goes by joining now. *Owes:* none.
+- **`arfayn`**, what was purged is withheld from every member: holds. The run's own member keeps its proposals, without the AI's words and without what was purged. *Owes:* none.
+- **`5cnh6y`**, **`sywts2`**, **`zkyqpz`**, **`b386fv`**, **`gmn2hs`**, **`qtt0qv`**, **`74bbh4`**, **`ab57jr`**, **`0xnnfv`**, **`0hxwea`**, **`ymz66d`**, **`rg6180`**, **`evbmpc`**, **`v0sc9r`**, **`jppjc8`**, **`hkb7fs`**, **`p61btm`**: hold as they stand. *Owes:* none.
+- **Requirements met by reading:** `y0cd3w` and `q9dbj2` of `kernel/provenance`: of what a member made, or got in person, the record keeps that who issued it is undetermined, and the inbox makes no task of it.
+
+**Places that say it otherwise** of `cpep47`: `kernel/authority` (contract.ts, `ProjectDiscoverable`: administrators outside the project "see it in full") and `edge/words` ("You see all of it.", told to administrators of each listed project). PART 8: both are mended here, or stand as untrue.
+
+**Each place that cites `2x4bv8` or `jgrw4q`** (86 beside tests). None is untrue with the clause.
+- *Speak of who may be told of a passage, and say the rule now:* `slice/content` (contract.ts `MadeBy`, `contentOfDocument`, `cite`; making.ts `made`; reads.ts `contentOfDocument`; tables.ts).
+- *Speak of passages, and are true as they stand:* `slice/project-journal` (a selection holds by reference); `substrate/ties` `EndMentions` and `slice/question-reading` (nobody is told who marked one); `slice/find` (contract.ts, find-in.ts) and `kernel/dimension` `RecordedAt` (records that cite one); `substrate/time` (dated-facts.ts, searched.ts); `slice/renditions` (contract.ts, carrying.ts, marks.ts); `slice/citing` (contract.ts, said.ts, state.ts, suggested.ts, versions.ts); `intake/interpretation` (contract.ts, parts.ts, proposals.ts, state.ts).
+- *Speak of something else (papers, files, looks, questions, pursuits, registers, a case's credits), which the clause doesn't touch:* `intake/acquisition`, `intake/capture`, `intake/fetch`, `intake/gathering`, `slice/aspirations`, `slice/case-evidence`, `slice/follow-readings`, `slice/inquiry`, `slice/operations`, `slice/projects`, `slice/question-keeping`, `slice/register-imports`, `slice/register-list`, `slice/registers`, `slice/understanding`, `ui/question` accounts.ts, `edge/words` refusals.ts.
+- *Counts:* a count of passages is taken from what the reader is told, in Find, in its values and held sets, in the narrower parts of a citation and on the pages. `slice/content` gives no count itself. The list in an export counts all, and is administrators' alone.
+
+**Packages that still owe something, in one place:** `slice/run-kinds`, `slice/assistant`, `kernel/credentials`, `kernel/authority`, all with T as said above. Nothing else.
+
+### What goes to T
+T opens the work of every project that isn't hidden to the whole team, and gives an AI the sight of whoever it belongs to. It takes from here:
+- An own work that rests on a limited paper, as who was harmed by a breach, or what a member typed into a letter: whom it is told to. `slice/filing-facts` counts a paper limited to a letter's own project as seen by all who read that letter, which is untrue of who only reads the project.
+- `slice/assistant`: `withOthers` takes another project as joined where it asks what an AI may still have of its work, as today.
+- `slice/assistant`: in a conversation, a run that is given back a question still in an AI's words keeps the question among what it read, and not what the run that raised it had read. So a teammate who isn't told of the question may be told what the later run proposes. Older than this, found by reading.
+- A plan's matters say which of their projects are a confidence (ruling 12).
+- A check made for a project's members reads by the project's sight.
+- Whose AI a run's is; a member's own notes; the sentence "Only you can see this".
+
+### Notices met
+Two of `kernel/provenance`: nbazc03t2, nms45spe3.
+
+nbdjf6v51 (`kernel/authority`), the leak itself, is met in each read that it names, and stays open: it also asks for what an open project's own work tells of a limited paper, which is T's.
+
+### What was tested
+- Each part wrote small test files of its own, 37 in all, each run by itself and green; three of them ran once again, after a reader had mended what they test. One old file, `ui/document` keeping, ran with its change. (PART 8 adds its own.)
+- Types of all that differs from main and of what stands on it: 233 tasks, no failure. One earlier run of types failed on a name given twice in a test's support.
+- Needless runs of tests: none.
+- The suites of the changed packages haven't run yet. They run once, in one list, after this was read.
+- By reading alone, with no case of their own: the sight that `app/plane` makes for a run that reads a document; the assistant's own such sight; the limit as `intake/withholding` judges it before the record does; a search for words and a walk over passages not yet placed; and that a run told of another's passage has read what that one had.
+
+### Old cases changed
+- `kernel/work` told; `slice/assistant` carried, still-had, telling and believed; `substrate/ties` and `intake/review` words: whoever may not see all is there now somebody to whom something is gone, since to whom something is kept there is no proposal.
+- `slice/contradiction` free-words and `intake/withholding` flags: the same. `intake/withholding` redacting: a member's flag where the assistant flagged is held (1, was 0), so that a later one is numbered 4.
+- `ui/document` keeping: "Keep it to this project" is offered once it is known that the member has joined it. `slice/content` declared names the new table. `kernel/authority` projects: an administrator's sight says what is only read.
+
+🤖 Generated with [Claude Code](https://claude.com/claude-code)
+
+https://claude.ai/code/session_018BhcedwpaGKxcgNhqsnih8
