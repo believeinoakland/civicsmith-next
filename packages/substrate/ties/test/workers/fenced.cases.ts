@@ -3,6 +3,7 @@
 import assert from "node:assert/strict";
 import { findIn } from "@civicsmith/kernel-dimension";
 import type { CallContext } from "@civicsmith/kernel-ops";
+import { fire } from "@civicsmith/kernel-scheduler";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   acceptThemeProposal,
@@ -14,7 +15,7 @@ import {
   TIES_PACKAGE,
   themesOf,
 } from "../../contract.ts";
-import { act, capture, onPage, refusedWith, value, world } from "./support.ts";
+import { act, capture, expungeCapture, givesWay, onPage, refusedWith, value, world } from "./support.ts";
 
 export const Cases = casesObject({
   // canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
@@ -70,5 +71,40 @@ export const Cases = casesObject({
         members.map((one) => [one.proposal, one.note, one.byHandle]),
         [[first, note, "ann"]],
       );
+    },
+
+  // canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
+  // canon:tnxf4b — The removal of cited material is never silent
+  "that a rejected hunch went with a letter's file is told to those alone who were told of it, before its row goes and after":
+    async (s) => {
+      const w = await world(s);
+      const { ann, bo, assistant } = w.ctx;
+      w.reads.seen =
+        ({ caller }) =>
+        () =>
+          caller !== bo.caller;
+      const [letter, order] = [capture(w, { original: true }), capture(w, { original: true })];
+      const declaring = { name: "Water", test: "It is about water." };
+      const theme: string = value(await act(w, declareTheme, declaring)).written.id;
+      const proposal = { theme, target: onPage(letter, 1), note: "The letter names the pump." };
+      const hunch = value(await act(w, proposeForTheme, { request: null, proposal }, assistant)).proposal;
+      value(await act(w, setAsideThemeProposal, { proposal: hunch, reason: null }));
+      await expungeCapture(w, order, { ground: "court_order", order: "Order 14" });
+      w.clock.advance(1000);
+      await givesWay(w, letter, order);
+      const told = async (ctx: CallContext) => [
+        value(await act(w, readTheme, { theme, limit: 9 }, ctx)).removed.map((one) => one.document),
+        value(await act(w, themesOf, { document: letter }, ctx)).themes,
+      ];
+      for (let run = 0; run < 2; run += 1) {
+        assert.deepEqual(
+          [await told(ann), await told(bo)],
+          [
+            [[letter], [theme]],
+            [[], []],
+          ],
+        );
+        await fire(w.scheduler);
+      }
     },
 });
