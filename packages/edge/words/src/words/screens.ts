@@ -8544,7 +8544,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.proceeding.hold-order": { en: "Hold an order as an obligation" },
   "screen.proceeding.kind": { en: "What kind of proceeding it is" },
   "screen.proceeding.kind-gone": {
-    en: "Your places no longer list the kind it was entered as, or differ on it. Choose one that they list.",
+    en: "Your places no longer list the kind it was entered as, or differ on it. Choose one that they list, or say that it is of none of those.",
   },
   "screen.proceeding.kind-help": { en: "The kinds that the places your team chose list, each with where it is heard." },
   "screen.proceeding.kind-needed": { en: "Choose what kind of proceeding it is." },
@@ -8553,7 +8553,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.proceeding.kind-waiting": { en: "a kind that is still being read" },
   "screen.proceeding.kinds-differ": { en: "Your places mean different things by these, so they can't be chosen:" },
   "screen.proceeding.kinds-none": {
-    en: "The places your team chose list no kind of proceeding, so none can be entered here.",
+    en: "The places your team chose list no kind of proceeding.",
   },
   "screen.proceeding.label": { en: "A neutral label" },
   "screen.proceeding.label-is": { en: "called here" },

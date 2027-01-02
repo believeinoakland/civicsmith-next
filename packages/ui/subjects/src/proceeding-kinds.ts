@@ -1,8 +1,9 @@
-// The kind of a proceeding: named in the words of the team's places, and chosen from those they list.
+// The kind of a proceeding: named in the words of the team's places, and chosen from those they list, or said to be none of
+// them.
 
 import { codeWord } from "@civicsmith/edge-words";
 import type { ProceedingKind } from "@civicsmith/kernel-instance";
-import type { ProceedingFacet } from "@civicsmith/substrate-judgments";
+import type { KIND_NOT_LISTED, ProceedingFacet } from "@civicsmith/substrate-judgments";
 import {
   type Ask,
   called,
@@ -27,9 +28,16 @@ type Offered = Extract<ProceedingKind, { readonly differs: false }>;
 type Differed = Extract<ProceedingKind, { readonly differs: true }>;
 const isOffered = (one: ProceedingKind): one is Offered => !one.differs;
 
-/** What kind of proceeding it is, as the places call it; or by its own name, where they give it no longer. */
+/** What a member says where the places list no such kind. It is their statement and no place's word, so it is told and kept
+ *  whatever the places give, and never taken by itself where nothing was chosen. */
+// canon:g518jn — A fact the profile does not supply is answered undetermined, never by a default
+const NOT_LISTED: typeof KIND_NOT_LISTED = "kind_not_listed";
+
+/** What kind of proceeding it is, as the places call it; or by its own name, where they give it no longer; or that it was
+ *  entered as of none that they list. */
 // canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
 export function kindSaid(kind: string, reading: Reading<KindsRead> | undefined): View {
+  if (kind === NOT_LISTED) return said("screen.proceeding.kind-entered-unlisted");
   if (reading === undefined || reading.is === "waiting") return said("screen.proceeding.kind-waiting");
   if (reading.is !== "read") return together(called(kind), gapless, said("screen.proceeding.kind-unread"));
   const one = reading.value.kinds.find((given) => given.kind === kind);
@@ -50,10 +58,12 @@ const differedOn = (view: FromPlaces, { meanings }: Differed): View =>
   );
 
 /** The kind already recorded, where nothing else is chosen: unless the places are known not to give it now, for a
- *  correction with such a kind is refused. */
+ *  correction with such a kind is refused. One said to be of no kind that they list stays so. */
 export const kindKept = (facet: ProceedingFacet | null, reading: Reading<KindsRead> | undefined): string | null =>
   facet === null ||
-  (reading?.is === "read" && !reading.value.kinds.some((one) => isOffered(one) && one.kind === facet.kind))
+  (facet.kind !== NOT_LISTED &&
+    reading?.is === "read" &&
+    !reading.value.kinds.some((one) => isOffered(one) && one.kind === facet.kind))
     ? null
     : facet.kind;
 
@@ -71,28 +81,40 @@ export const chooseKind = (
     state(atTimes(reading) ?? { is: "waiting" }, ({ places, kinds }) => {
       const offered = kinds.filter(isOffered);
       const differed = kinds.filter((one): one is Differed => one.differs);
-      if (kinds.length === 0) return places.length === 0 ? noPlaces() : note("screen.proceeding.kinds-none");
+      const isGone = facet !== null && kindKept(facet, reading) === null;
       return together(
-        offered.length === 0
+        kinds.length > 0
           ? null
-          : chooseEntry({
-              key: "kind",
-              help:
-                facet === null
-                  ? "screen.proceeding.kind-help"
-                  : kindKept(facet, reading) === null
-                    ? "screen.proceeding.kind-gone"
-                    : "screen.proceeding.kind-stays",
-              entries: offered.map(({ kind, label, forum, bases }) => ({
-                value: kind,
-                shown: {
-                  words: strong(called(label)),
-                  beneath: [said(codeWord("instance", forum)), howCurrent(view, bases)],
-                },
-              })),
-              chosen,
-              change,
-            }),
+          : places.length === 0
+            ? noPlaces("screen.proceeding.kinds-no-place")
+            : note("screen.proceeding.kinds-none"),
+        chooseEntry({
+          key: "kind",
+          help:
+            facet === null
+              ? offered.length === 0
+                ? null
+                : "screen.proceeding.kind-help"
+              : isGone
+                ? "screen.proceeding.kind-gone"
+                : "screen.proceeding.kind-stays",
+          entries: offered.map(({ kind, label, forum, bases }) => ({
+            value: kind,
+            shown: {
+              words: strong(called(label)),
+              beneath: [said(codeWord("instance", forum)), howCurrent(view, bases)],
+            },
+          })),
+          own: {
+            value: NOT_LISTED,
+            shown: {
+              words: strong(said("screen.proceeding.kind-not-listed")),
+              beneath: said("screen.proceeding.kind-not-listed-help"),
+            },
+          },
+          chosen,
+          change,
+        }),
         differed.length === 0
           ? null
           : layout(

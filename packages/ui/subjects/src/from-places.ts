@@ -82,27 +82,33 @@ export const placesDiffer = (): View => undetermined(said("screen.subject.places
 export const calledApart = (labels: readonly string[]): View =>
   together(called([...new Set(labels)].join(" / ")), called(", "), placesDiffer());
 
-/** That no place was chosen, which is not that the places give nothing; and where one is chosen. */
+/** That no place was chosen, which is not that the places give nothing; and where one is chosen. `says` stands where there
+ *  is something to choose all the same. */
 // canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
-export const noPlaces = (): View =>
-  together(note("screen.subject.places-none"), layout("links", link(ELSEWHERE.places, said("screen.places.title"))));
+export const noPlaces = (says: Phrase = "screen.subject.places-none"): View =>
+  together(note(says), layout("links", link(ELSEWHERE.places, said("screen.places.title"))));
 
+/** One that can be chosen, as its row shows it. */
+type Entry = { readonly value: string; readonly shown: Pick<RowParts, "words" | "beneath" | "says"> };
 /** Choosing one of what the places give: each as a row with its way to choose it, and then the chosen one alone. A mark can
- *  be opened in a row without choosing it, as it can't where the whole is a field. */
+ *  be opened in a row without choosing it, as it can't where the whole is a field. Beneath them stands what the member may
+ *  say in their place (`own`), which no place gives: where that is all there is, nothing is said of how current it is. */
 // canon:jszacq — Nothing is preselected, and no reason or justification is ever prefilled
 // canon:e9s7mm — Each entry of a shipped layer shows how current it is, and Civicsmith promises only the date it read
 export function chooseEntry(given: {
   readonly key: string;
-  readonly help: Phrase;
-  readonly entries: readonly { readonly value: string; readonly shown: Pick<RowParts, "words" | "beneath" | "says"> }[];
+  readonly help: Phrase | null;
+  readonly entries: readonly Entry[];
+  readonly own?: Entry;
   readonly chosen: string | null;
   readonly change: (value: string | null) => void;
 }): View {
-  const { key, entries, chosen, change } = given;
+  const { key, chosen, change, own } = given;
+  const entries = [...given.entries, ...(own === undefined ? [] : [own])];
   const one = entries.find(({ value }) => value === chosen);
   return layout(
     "stack",
-    one === undefined ? note(given.help) : null,
+    one === undefined && given.help !== null ? note(given.help) : null,
     layout(
       "sheet",
       ...(one === undefined ? entries : [one]).map(({ value, shown }) =>
@@ -119,6 +125,8 @@ export function chooseEntry(given: {
         }),
       ),
     ),
-    layout("note", tag("screen.subject.current-all", { means: "screen.subject.current-all-means" })),
+    given.entries.length === 0
+      ? null
+      : layout("note", tag("screen.subject.current-all", { means: "screen.subject.current-all-means" })),
   );
 }
