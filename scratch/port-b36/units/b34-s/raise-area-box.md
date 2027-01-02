@@ -1,0 +1,5 @@
+Weight 4. Asked for by Arch #49 on 2 January 2027, with item 1434; technical, none of it Bob's words. Read in the code, not run. Older than item 1434, which makes it matter more.
+
+A place on a paper that was flagged to be covered may be a rectangle on a page (`at: "area"`, with `page` and `box`). The page tells it as "page 3" alone (src/keeping.ts, `coverPlace`), as it does a whole page, and nowhere says or shows where the rectangle is. "Cover it" isn't offered beside it either, as with any place that the page can't take up. So whoever is asked to look at it has a page to search through. With item 1434 a member from whom something is kept that the AI had read isn't told what kind of detail it is, nor why: then the page's number is all they have.
+
+Mend: show the rectangle on the page's picture, from `place.box`, which is in the answer of `redactionsOf` already; where there is no picture, say in words that it is a part of that page and about where. It is the same for every such place, whether its kind is told or not. Worth looking at with it: whether the member can take the rectangle up as it is for the copy.
