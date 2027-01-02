@@ -28,6 +28,10 @@
 // holds at most 4 MiB. Of a file whose pages aren't all there, each in its place and as the last one tells, the page says
 // that it isn't whole, and shows nothing.
 
+// Rule: what the file gives away unopened. Besides what stands in the open: how many pages there are, and the size of
+// each, and so how large each file in it is, as good as to the byte. Who knows a document's size can tell by that whether
+// it may be in there.
+
 // Rule: what the file doesn't prove. A sealed page tells that nothing of it was changed since it was sealed, and not who
 // sealed it: whoever holds the lock can make another file that the same passphrase opens. And the page opens itself, by a
 // script that stands in the file unsealed. Whoever can change the file on its way can put another script there, which
@@ -87,7 +91,8 @@ export type LawyersCopy = {
   readonly files: readonly { readonly digest: string; readonly name: string }[];
 };
 
-/** The bytes of a file that copies name, once however many name it. */
+/** The bytes of a file that copies name, once however many name it. They aren't held to their digest here, and the page
+ *  shows nothing at all of a file in which one differs: whoever gives them has made sure of it. */
 export type LawyersFileBytes = {
   readonly is: "file";
   readonly digest: string;
