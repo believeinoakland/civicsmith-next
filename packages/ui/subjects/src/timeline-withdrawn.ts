@@ -27,6 +27,7 @@ import {
   withIcon,
   written,
 } from "@civicsmith/ui-shell";
+import { editionSays } from "./edition-says.ts";
 import { OPS } from "./ops.ts";
 import { atTimes, dueDateOf, gapless, inLine, type Names, note, timelineOf, today } from "./parts.ts";
 import { becameOf, eventSaid, recorded, type TimelineView } from "./timeline-page.ts";
@@ -119,8 +120,9 @@ export function withdrawing(view: TimelineView): ViewPart {
               whose(given.recorded),
               given.joined.length === 0 ? null : note("screen.timeline.withdraw-joined"),
               going(view),
-              // The button comes once the duties were read, or couldn't be.
-              (readings.goes?.is ?? "waiting") === "waiting"
+              editionSays(atTimes(readings.stated) ?? { is: "waiting" }, id),
+              // The button comes once the duties and the editions were read, or couldn't be.
+              [readings.goes, readings.stated].some((one) => (one?.is ?? "waiting") === "waiting")
                 ? null
                 : layout(
                     "acts",

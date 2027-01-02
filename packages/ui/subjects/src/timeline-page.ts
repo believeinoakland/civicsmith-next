@@ -23,6 +23,7 @@ import {
   type ViewPart,
 } from "@civicsmith/ui-shell";
 import { type Found, type Looking, NOWHERE, type Source, type Whom } from "./choosing.ts";
+import type { Stated } from "./edition-says.ts";
 import { OPS } from "./ops.ts";
 import {
   after,
@@ -228,6 +229,8 @@ export type Reads = {
   readonly right?: WithTold<EventPutRight>;
   /** What it set off of each duty, asked for before it is withdrawn. */
   readonly goes?: ReturnType<typeof askGoes> extends Ask<infer T> ? T : never;
+  /** What published editions state of an act that it is, asked for before it is withdrawn. */
+  readonly stated?: Stated;
   /** The progressions declared, whatever kind each follows. */
   readonly progressions?: Page<ProgressionNamed>;
   readonly flows?: Bundle<Page<Instance>, Readonly<Record<string, FlowAsked>>>;

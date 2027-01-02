@@ -134,7 +134,10 @@ type Offer = {
 };
 /** The kinds of the team's records that are cited whole or by a part, each by the lane that finds them and the part of a
  *  record by which it is called. */
-const RECORDS: Readonly<Record<string, { readonly is: "rule" | "duty" | "calculation"; readonly part: string }>> = {
+const RECORDS: Readonly<
+  Record<string, { readonly is: "question" | "rule" | "duty" | "calculation"; readonly part: string }>
+> = {
+  question_reading: { is: "question", part: "words" },
   norms: { is: "rule", part: "citation" },
   obligations: { is: "duty", part: "act" },
   analysis: { is: "calculation", part: "question" },
@@ -213,19 +216,11 @@ function offeredIn(found: Found, lane: Found["lanes"][number], question: string,
         words: nameOf(text(document)),
         says: said(KIND.document),
       }));
-    case "team":
-      return lane.hits
-        .filter(({ type, item }) => type === "inquiry" && item !== question)
-        .map(({ key, item, title }) => ({
-          key,
-          picked: { is: "question", id: text(item), name: title ?? "", at },
-          words: title === null ? said(KIND.question) : called(title),
-          says: said(KIND.question),
-        }));
     case "records": {
       const record = RECORDS[lane.lane];
       if (record === undefined) return [];
-      return lane.hits.map(({ key, found: one }) => {
+      const others = lane.hits.filter(({ found: one }) => text(one.record) !== question);
+      return others.map(({ key, found: one }) => {
         const name = one.shown.find(({ part }) => part === record.part)?.value;
         const called_ = typeof name === "string" ? name : "";
         return {

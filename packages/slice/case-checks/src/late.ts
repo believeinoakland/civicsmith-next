@@ -29,6 +29,26 @@ const late = (
   since,
 });
 
+/** How each reason reads in the To-do, where it isn't that the team stands by the outcome no longer. */
+const LEFT_OPEN: Partial<Record<C.OutcomeOver["why"], "undetermined" | "removed">> = {
+  undetermined: "undetermined",
+  document_removed: "removed",
+};
+/** An outcome that is over, with what it is a state of (`of`), so that the docket's last word on it alone answers: left open,
+ *  shown otherwise, of a rule in more ways than one, or over in any other way. Of one left open the key is the same for each
+ *  owner, and says nothing of a document that one of them couldn't see. */
+// canon:ar00xf — A tension found after publication leaves the signed edition as it is
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+function outcomeLate({ carried, is, says, why, determination, since }: C.OutcomeOver): LateDisclosure {
+  const values = { is, says, why, determination };
+  if (is === "act") return late("act_withdrawn", values, since, [carried]);
+  const isOpen = LEFT_OPEN[why] !== undefined;
+  const isRule = is === "breach" || is === "followed" || is === "asked_nothing";
+  const way = isOpen ? ["undetermined"] : isRule ? [why] : [];
+  const told = { ...late("outcome_over", values, since, [carried, ...way]), of: `outcome_over ${carried}` };
+  return says === null ? told : { ...told, stated: { says, reads: LEFT_OPEN[why] ?? "over" } };
+}
+
 type Gap = Pick<AcceptedWorkFacts["missing"][number] | AcceptedWorkFacts["caveats"][number], "is">;
 /** A gap found since, by a digest of what it is. How many files of a part didn't come may change, and it is one gap. */
 // canon:8p0q9n — The first shelf has a required core, each item a task for the project's owner until done
@@ -80,10 +100,7 @@ export const lateDisclosuresOf =
       for (const one of over ?? []) {
         if (one === null) found.push(null);
         else {
-          const { carried, is, says, why, determination, since } = one;
-          found.push(
-            late(is === "act" ? "act_withdrawn" : "outcome_over", { is, says, why, determination }, since, [carried]),
-          );
+          found.push(outcomeLate(one));
         }
       }
     }

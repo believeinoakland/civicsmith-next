@@ -12,6 +12,7 @@ import type * as readings from "@civicsmith/slice-follow-readings";
 import type * as following from "@civicsmith/slice-following";
 import type * as imports from "@civicsmith/slice-register-imports";
 import type * as registers from "@civicsmith/slice-register-list";
+import type * as successes from "@civicsmith/slice-success-records";
 import type * as analysis from "@civicsmith/substrate-analysis";
 import type * as analysisProposals from "@civicsmith/substrate-analysis-proposals";
 import type * as calendar from "@civicsmith/substrate-calendar";
@@ -251,6 +252,7 @@ type Owned = Pick<
   Pick<typeof following, "followSubject" | "follows"> &
   Pick<typeof readings, "giveReading"> &
   Pick<typeof registers, "registers"> &
+  Pick<typeof successes, "rulesPublished"> &
   Pick<typeof imports, "identifierSubject">;
 
 /** An op under each name its owner's contract has it by. */
@@ -397,6 +399,7 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   recordVisit: opRef("record_visit"),
   registerProceeding: opRef("register_proceeding"),
   registers: opRef("registers"),
+  rulesPublished: opRef("rules_published"),
   relateEvents: opRef("relate_events"),
   relateLaw: opRef("relate_law"),
   relationsOf: opRef("relations_of"),

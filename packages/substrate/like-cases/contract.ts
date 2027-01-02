@@ -431,7 +431,8 @@ export const actsBehind: (
 
 /** What a calculation goes by that bears on whether, and how, it may leave the team: `states`, whether how a duty's
  *  occurrences stand; `people`, each column that it reads of a table of acts which says of people their race, ethnicity,
- *  sex, age or the like, or whose words may, by its table and name; `measured`, whether it is one of the measures made
+ *  sex, age or the like, or whose words may, by its table and name; `declared`, each column that it reads of a table that a
+ *  member declared, by the table and the name it has there; `measured`, whether it is one of the measures made
  *  here, by which alone the acts behind its numbers can be told; and `ofActs`, whether it, or a calculation it takes in,
  *  has a frozen table of acts among its inputs or what a workbook's cells are tied to, whichever columns it reads, or a
  *  frozen set that holds an event or a part taken in one, which a member picked, or a random draw from either, whose
@@ -441,13 +442,16 @@ export const actsBehind: (
 export type ToldBy = {
   readonly states: boolean;
   readonly people: readonly { readonly table: TableKey; readonly column: string }[];
+  readonly declared: readonly { readonly table: TableKey; readonly column: string }[];
   readonly measured: boolean;
   readonly ofActs: boolean;
 };
 /** Takes the handle, the call's context and a calculation, and returns what it goes by: any of its steps, or of those
  *  of a calculation it takes in, reads the column `state` of a frozen table of a duty's acts, or a column of one that
  *  is `ofPeople`, by a recipe made here or a member's own, or a cell of a workbook is tied to such a column. Of a
- *  declared table nothing marks a column of people, so one that a member's own recipe reads isn't told here. It is
+ *  declared table nothing marks a column of people: each column read of one is told in `declared`, by whatever name a
+ *  join or a grouping gave it since, and whoever asks judges its heading (`personHeading` of `found/jurisdictions`). One
+ *  that no step reads, though a table it answers has it still, isn't told. It is
  *  the one test by which whoever puts a figure into a case, a letter, a filing or a review copy leaves out one of
  *  states, saying so to the member (rule: how an act ended), and gives one of people only as the rule on them has it. */
 // canon:mc3h9x — The evidence decides whether a norm was followed; Civicsmith states what it shows, and neither a member nor an AI decides it

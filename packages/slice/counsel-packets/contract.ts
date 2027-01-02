@@ -442,7 +442,8 @@ export type PacketMarks = readonly ["for_counsels_review", "no_legal_advice", "n
  *  and when; and whether something it draws on, that the call may see, moved since (rule: what a version holds). Beside
  *  it, how it read (`seen`).
  *
- *  What it holds: the matters; the statements challenged and the pressure; the chronology, what others did and what the
+ *  What it holds: the matters; the statements challenged, each finding of a published case at its newest edition that claims
+ *  the same, with the older one that the member gave (`movedFrom`), and the pressure; the chronology, what others did and what the
  *  team did kept apart, read over the offices and events of its matters and whom its action speaks to, with whether
  *  either lane was cut; the exhibits beside the venue's standard, among them, as in a letter, the passages laid before
  *  a norm's questions that a statement of Civicsmith's was worked out from, for as long as it is; each norm with the
@@ -471,6 +472,7 @@ export type PacketMarks = readonly ["for_counsels_review", "no_legal_advice", "n
 // canon:tnxf4b — The removal of cited material is never silent
 // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
 // canon:372vkk — The three risk tiers and what Civicsmith prepares at each
+// canon:t5sg25 — A citation names an edition, and is never silently redirected
 export type PacketShown = {
   readonly packet: PacketId;
   readonly version: number;
@@ -487,7 +489,10 @@ export type PacketShown = {
   readonly seen: PacketSeen;
   readonly holds: {
     readonly matters: readonly PacketMatter[];
-    readonly challenged: readonly { readonly statement: Written; readonly findings: readonly RestsOn[] }[];
+    readonly challenged: readonly {
+      readonly statement: Written;
+      readonly findings: readonly (RestsOn & { readonly movedFrom?: number })[];
+    }[];
     readonly pressure: readonly PressureAt[];
     readonly chronology: Pick<Timeline, "whatTheyDid" | "whatWeDid" | "refused"> & { readonly cut: boolean };
     readonly exhibits: readonly Exhibit[];

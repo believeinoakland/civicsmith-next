@@ -14,6 +14,7 @@ import * as followReadings from "@civicsmith/slice-follow-readings";
 import * as following from "@civicsmith/slice-following";
 import * as registerImports from "@civicsmith/slice-register-imports";
 import * as registerList from "@civicsmith/slice-register-list";
+import * as successRecords from "@civicsmith/slice-success-records";
 import * as analysis from "@civicsmith/substrate-analysis";
 import * as analysisProposals from "@civicsmith/substrate-analysis-proposals";
 import * as calendar from "@civicsmith/substrate-calendar";
@@ -233,6 +234,7 @@ test("each op is asked for by its own name", () => {
     ...following,
     ...registerImports,
     ...registerList,
+    ...successRecords,
     ...ties,
     ...time,
     ...calendar,

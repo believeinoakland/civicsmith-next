@@ -81,6 +81,8 @@ export const factsOf = starter("slice-filing-facts", (w) => {
     time: timeOf(w),
     analysis: analysisOf(w),
     likeCases: likeCasesOf(w),
+    // Which documents were public is known where a test's world has what forgets their copies, and else of none.
+    ...(DRAFTS_FORGETTERS.every((one) => w.forgetters.includes(one)) && { renditions: renditionsOf(w) }),
     obligations: obligationsOf(w),
     entities: entitiesOf(w),
     organisations: organisationsOf(w),

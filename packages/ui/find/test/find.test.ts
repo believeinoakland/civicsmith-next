@@ -279,9 +279,9 @@ test("where something is looked for to choose, that nothing matches is said only
   assert.ok(looked({}).says("screen.find.look-none"));
   const cut = looked({ looked: "bounded", cuts: [{ by: "own_bound" }] });
   assert.ok(cut.says("screen.find.look-none-so-far") && !cut.says("screen.find.look-none"));
-  // Things that can't be chosen may stand before a question that can.
-  const plans = [{ key: "t", item: "PLAN-1", type: "plan", title: "A plan", undetermined: [] }];
-  assert.ok(looked({ lane: "team", of: "team", hits: plans, next: "n" }).says("screen.find.look-none-so-far"));
+  // A question that matches may come after those looked through.
+  const questions = { lane: "question_reading", of: "records", hits: [], next: "n" };
+  assert.ok(looked(questions).says("screen.find.look-none-so-far"));
 });
 
 // canon:crnvxr — Find

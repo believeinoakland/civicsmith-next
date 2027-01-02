@@ -8,7 +8,7 @@ import { sql, type Transaction } from "@civicsmith/kernel-store";
 import type { WorkProposalId } from "@civicsmith/kernel-work";
 import type { ActionActId, ActionId, EntryId, Reason, Wording } from "@civicsmith/slice-action";
 import type { ClockId } from "@civicsmith/slice-action-dates";
-import type { BlankFilled, Cited, StatedAs } from "@civicsmith/slice-filing-facts";
+import type { BlankFilled, StatedAs } from "@civicsmith/slice-filing-facts";
 import type { TemplateNamed } from "@civicsmith/slice-filing-templates";
 import type { InBandStamp } from "@civicsmith/slice-public-read";
 import type { EntityId } from "@civicsmith/substrate-entities";
@@ -17,13 +17,16 @@ import { followBundle, makeBundle } from "./bundle.ts";
 import { bared, passageMark } from "./cutting.ts";
 import { derive } from "./derive.ts";
 import {
+  type CiteKept,
   documentsIn,
   fillSlot,
+  givesIn,
   type MarkHeld,
   markKey,
   type ReasonHeld,
   reasonSlot,
   stampKept,
+  stayWhySlot,
   type VersionHeld,
   versionsHeld,
   Writing,
@@ -31,6 +34,7 @@ import {
 } from "./held.ts";
 import type { PlacedHeld } from "./placed.ts";
 import { add, runIn, type State } from "./state.ts";
+import type { StayAsked } from "./stays.ts";
 import {
   APPROVAL,
   CITE,
@@ -45,6 +49,7 @@ import {
   PROPOSED,
   SENDING,
   SIGNATURE,
+  STAY,
 } from "./tables.ts";
 import { jsonOf, printOf } from "./values.ts";
 
@@ -59,7 +64,7 @@ export function followText(state: State, tx: Transaction, ctx: CallContext, text
 /** A blank as a version keeps it: the value with what it was read from, the acts of the action whose words it holds, and
  *  the documents by which what it was read from is known (`through`), which no page names. */
 export type BlankKept = {
-  readonly name: C.BlankName;
+  readonly name: C.BlankName | C.QuotedName;
   readonly value: string;
   readonly from: Extract<BlankFilled, { readonly value: string }>["from"];
   readonly acts: readonly ActionActId[];
@@ -70,12 +75,17 @@ export type BlankKept = {
   /** The statements that `statement` holds, in the order of its passages. */
   readonly states?: readonly Omit<PlacedHeld, "says">[];
 };
-export type PassageKept = { readonly of: readonly Id<string>[]; readonly bare: string };
+export type PassageKept = {
+  readonly of: readonly Id<string>[];
+  readonly bare: string;
+  /** A quotation of a few letters that a member typed, or the value of a blank with no other in it (`isFew`). */
+  readonly isShort?: boolean;
+};
 /** A mark as a version keeps it, its sentence by its key; why it stands, and the reasons that stood, with it. */
 export type MarkKept = {
   readonly sentence: string;
   readonly as: StatedAs;
-  readonly cites: readonly Cited[];
+  readonly cites: readonly CiteKept[];
   readonly resolved: { readonly stands: Reason } | null;
   readonly covered: readonly ReasonHeld[];
 };
@@ -121,16 +131,9 @@ export function keepVersion(
     starter_born: kept.starterBorn ? 1 : 0,
     basis: kept.basis,
   });
-  for (const { name, value, from, acts, through, passages, states = [] } of kept.fills) {
-    act.gives(fillSlot(name), value);
-    add(tx, FILL, {
-      ...{ outgoing: text, version, blank: name },
-      ...{ source: JSON.stringify(from), acts: JSON.stringify(acts), through: JSON.stringify(through) },
-    });
-    const documents = documentsIn({ from });
-    const whole = documents.length === 0 ? [] : [{ of: documents, bare: bared(value).bare }];
-    keepPassages(state, tx, { text, version, blank: name }, passages ?? whole);
-    for (const [place, { documents: from, pieces, ...of }] of states.entries())
+  for (const one of kept.fills) {
+    keepFill(state, tx, { text, version, act: act.act }, one);
+    for (const [place, { documents: from, pieces, ...of }] of (one.states ?? []).entries())
       add(tx, OUTGOING_STATEMENT, {
         ...{ outgoing: text, version, place, ...of },
         ...{ documents: JSON.stringify(from), pieces: JSON.stringify(pieces) },
@@ -140,7 +143,24 @@ export function keepVersion(
   followText(state, tx, ctx, text);
   return version;
 }
-/** Keeps the passages of a blank in the place of any it had. One of no document keeps its place as the text's own. */
+/** Keeps what fills a blank of a version, in a slot of the version's act. */
+export function keepFill(
+  state: State,
+  tx: Transaction,
+  { text, version, act }: { readonly text: string; readonly version: number; readonly act: C.FilingsActId },
+  { name, value, from, acts, through, passages }: BlankKept,
+): void {
+  givesIn(tx, { act, bundle: text }, fillSlot(name), value);
+  add(tx, FILL, {
+    ...{ outgoing: text, version, blank: name },
+    ...{ source: JSON.stringify(from), acts: JSON.stringify(acts), through: JSON.stringify(through) },
+  });
+  const documents = documentsIn({ from });
+  const whole = documents.length === 0 ? [] : [{ of: documents, bare: bared(value).bare }];
+  keepPassages(state, tx, { text, version, blank: name }, passages ?? whole);
+}
+/** Keeps the passages of a blank in the place of any it had. One of no document keeps its place as the text's own; and the
+ *  text stands beside the documents of a short quotation, and of no other passage. */
 export function keepPassages(
   state: State,
   tx: Transaction,
@@ -150,12 +170,18 @@ export function keepPassages(
   runIn(tx, sql`DELETE FROM ${PASSAGE} WHERE outgoing = ${text} AND version = ${version} AND blank = ${blank}`);
   if (passages.length === 0) return;
   const [key, secret] = markKey(state, tx);
-  for (const [place, { of, bare }] of passages.entries())
-    for (const source of of.length === 0 ? [text] : new Set(of))
+  const sources = ({ of, isShort = false }: PassageKept): ReadonlySet<string> => {
+    const documents = of.filter((one) => one !== text);
+    return new Set(documents.length === 0 || isShort ? [...documents, text] : documents);
+  };
+  for (const [place, one] of passages.entries()) {
+    const { bare } = one;
+    for (const source of sources(one))
       runIn(
         tx,
         sql`INSERT INTO ${PASSAGE} (outgoing, version, blank, place, source, length, digest, key) VALUES (${text}, ${version}, ${blank}, ${place}, ${source}, ${bare.length}, ${passageMark(bare, secret)}, ${key})`,
       );
+  }
 }
 type MarkAt = { readonly text: C.TextId; readonly version: number; readonly mark: number };
 function keepMark(tx: Transaction, act: Writing, { text, version, mark }: MarkAt, one: MarkKept): void {
@@ -163,9 +189,9 @@ function keepMark(tx: Transaction, act: Writing, { text, version, mark }: MarkAt
   const how: MarkHeld["resolved"] = resolved === null ? null : "stands";
   add(tx, MARK, { outgoing: text, version, mark, sentence: one.sentence, stated: one.as, resolved: how });
   if (resolved !== null) act.gives(whySlot(mark), resolved.stands.words);
-  for (const [cite, { on, thing }] of one.cites.entries())
+  for (const [cite, { on, thing, movedFrom = null }] of one.cites.entries())
     for (const [form, named] of Object.entries(on))
-      add(tx, CITE, { outgoing: text, version, mark, cite, form, named: String(named), thing });
+      add(tx, CITE, { outgoing: text, version, mark, cite, form, named: String(named), thing, moved_from: movedFrom });
   for (const [reason, { for: pointed, by, phrase }] of one.covered.entries()) {
     const [came, proposal] = typeof by === "string" ? [by, null] : ["proposal", by.proposal as string];
     add(tx, COVERED, { outgoing: text, version, mark, reason, pointed_for: pointed, pointed_by: came, proposal });
@@ -188,9 +214,19 @@ export function keepApproval(
     readonly stamp: InBandStamp;
     readonly fingerprint: Sha256Hex;
     readonly basis: string;
+    readonly stays: readonly (StayAsked & { readonly why: Reason | null })[];
   },
 ): C.FilingsActId {
   const act = new Writing(state, tx, ctx, "approved", of.text);
+  for (const [place, { sentence, missing, as, cites, said, why }] of of.stays.entries()) {
+    const slot = stayWhySlot(place);
+    if (why !== null) act.gives(slot, why.words);
+    const at = why !== null || said === null ? { act: act.act, slot } : said;
+    add(tx, STAY, {
+      ...{ act: act.act, place, outgoing: of.text, version: of.version, sentence, missing, stated: as, cites },
+      ...{ said_act: at.act, said_slot: at.slot },
+    });
+  }
   const { matterStake, ...stamp } = of.stamp;
   act.gives("file", of.file);
   if (matterStake !== null) act.gives("stake", matterStake.says);

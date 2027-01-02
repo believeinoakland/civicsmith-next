@@ -10,7 +10,7 @@ Written 22 December 2026 (harvest map §6 items 36, 49, 201, 208, 243, 309-371; 
 
 ### Settled, with the source
 1. Nothing is sent from here (`ym3ysx`). The member who sends approves, and no other approval is asked for (`vfprv3`; item 36).
-2. A statement of fact the record contradicts is never approved; one it doesn't support is only pointed out; opinions and questions aren't flagged (`wh5t51`; Bob, item 49).
+2. A statement of fact the record contradicts is never approved; one it doesn't support is pointed out; opinions and questions aren't flagged (`wh5t51`; Bob, item 49). Since item 1399, by a session's decision: where a figure, a day, a name or a quotation in a statement of fact is in nothing it cites, whoever approves changes it or says why it stays (`v0sc9r`).
 3. Sentences that read as assertions are pointed out from a list for each language, and the member rewrites each, says in their own words that it stands, or makes the action claim a breach (`fbybmj`, `v0sc9r`). Nothing is refused for wording alone.
 4. A template is offered only once the act is chosen (`qjcerb`). A version is never edited and needs nobody's approval; reviews are shown (`xcm3zz`). Every version in use is offered, the latest first; a retired template offers none (`14xb01`; Bob, K924).
 5. At the highest risk nothing fileable is prepared; a template for such a kind is a briefing (`w37m75`, `372vkk`). No court petition template yet (`20c81h`).

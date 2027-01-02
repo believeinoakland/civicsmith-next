@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { entity } from "@civicsmith/world/substrate-entities";
 import { approveText, FILINGS_PACKAGE } from "../../contract.ts";
-import { prepare, readAs } from "./saying.ts";
+import { prepare, readAs, staying } from "./saying.ts";
 import { opened, world } from "./world.ts";
 
 export const Cases = casesObject({
@@ -19,7 +19,7 @@ export const Cases = casesObject({
     const author = async () => (await readAs(w, text)).approvals.map(({ stamp }) => stamp.author);
     const { seen } = await readAs(w, text);
     const credit = { level: "cover", name: "Heron" } as const;
-    const { approval } = await w.done("ann", approveText, { text, seen, credit });
+    const { approval } = await w.done("ann", approveText, { text, seen, credit, stays: await staying(w, text) });
     assert.deepEqual([approval.stamp.author, await author()], [credit, [credit]]);
     assert.deepEqual(w.keeps(FILINGS_PACKAGE, "Heron"), []);
     // To a teammate, who reads whose approval it is, it is said that she went by her cover and not by which.

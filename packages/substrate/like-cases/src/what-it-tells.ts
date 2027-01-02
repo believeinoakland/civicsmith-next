@@ -1,11 +1,19 @@
 // What a calculation goes by: whether any step, its own or of a calculation it takes in, reads how a duty's occurrences
-// stand, or a column of people, whatever name the step before it gave that column; and whether it rests on a frozen
+// stand, or a column of people, whatever name the step before it gave that column; which columns of declared tables it
+// reads, of which nothing here says what they tell; and whether it rests on a frozen
 // table of acts at all, or on events that a member picked, by a random draw from either too.
 import type { Recipe, Step } from "@civicsmith/found-calc";
 import { type Outcome, parseId } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { CalculationForCase, CalculationId } from "@civicsmith/substrate-analysis";
-import { type DrawKey, drawWhole, type SetKey, setWhole, type TableKey } from "@civicsmith/substrate-datasets";
+import {
+  type DrawKey,
+  drawWhole,
+  type SetKey,
+  setWhole,
+  type TableKey,
+  type TableWhole,
+} from "@civicsmith/substrate-datasets";
 import { TIME_PACKAGE } from "@civicsmith/substrate-time";
 import type { LikeCases, ToldBy } from "../contract.ts";
 import { type ActsTable, calculationAt, columnsAt, measureOf, tableAt } from "./asked.ts";
@@ -89,22 +97,23 @@ function columnsUnder(range: string | null, header: readonly string[]): readonly
   return header.slice(Math.min(first, last) - 1, Math.max(first, last));
 }
 
-const columnsOf = ({ whole }: ActsTable): readonly string[] => whole.table.columns.map(({ name }) => name);
+const columnsOf = ({ table }: TableWhole): readonly string[] => table.columns.map(({ name }) => name);
 
-/** The columns that a calculation reads by its own steps or cells of the tables of acts among its inputs. */
-function sourcesOf({ calculation, workbook }: CalculationForCase, tableOf: (key: string) => ActsTable | null) {
+/** The columns that a calculation reads by its own steps or cells of the tables among its inputs, as far as these can be
+ *  read. */
+function sourcesOf({ calculation, workbook }: CalculationForCase, tableOf: (key: string) => TableWhole | null) {
   if (workbook !== null)
     return workbook.bindings.flatMap(({ source: { input, range } }): readonly Source[] => {
       const table = tableOf(input);
       if (table === null) return [];
-      const { key } = table.whole.table;
+      const { key } = table.table;
       return columnsUnder(range, columnsOf(table)).map((column) => ({ table: key, column }));
     });
   const tables = new Map(
     calculation.inputs.flatMap(({ name, ref }) => {
       const table = "table" in ref ? tableOf(ref.table) : null;
       if (table === null) return [];
-      const { key } = table.whole.table;
+      const { key } = table.table;
       return [[name, new Map(columnsOf(table).map((column) => [column, [{ table: key, column }]]))] as const];
     }),
   );
@@ -155,7 +164,12 @@ export function toldBy(
   ctx: CallContext,
   calculation: string,
 ): Outcome<{ readonly told: ToldBy; readonly kept: boolean }, "calculation_unknown"> {
-  type Read = { readonly of: ActsTable | null; readonly isFrozen: boolean; readonly kept: boolean };
+  type Read = {
+    readonly whole: TableWhole | null;
+    readonly of: ActsTable | null;
+    readonly isFrozen: boolean;
+    readonly kept: boolean;
+  };
   const tables = new Map<string, Read>();
   const readOf = (key: string): Read => {
     const known = tables.get(key);
@@ -164,16 +178,16 @@ export function toldBy(
     // One that can't be read may be a table of acts, so it counts as one.
     const read = at.ok
       ? {
-          of: at.value.of,
+          ...at.value,
           isFrozen: at.value.whole.table.frozen !== null,
           kept: at.value.whole.membersOnly === true,
         }
-      : { of: null, isFrozen: true, kept: false };
+      : { whole: null, of: null, isFrozen: true, kept: false };
     tables.set(key, read);
     return read;
   };
-  const tableOf = (key: string): ActsTable | null => readOf(key).of;
   const people = new Map<string, Source>();
+  const declared = new Map<string, Source>();
   let states = false;
   let measured = false;
   let [ofActs, kept] = [false, false];
@@ -187,8 +201,9 @@ export function toldBy(
       ofActs ||= table.isFrozen;
       kept ||= table.kept;
     }
-    for (const source of sourcesOf(read.value, tableOf)) {
-      const table = tableOf(source.table);
+    for (const source of sourcesOf(read.value, (key) => readOf(key).whole)) {
+      const { of: table, isFrozen } = readOf(source.table);
+      if (!isFrozen) declared.set(`${source.table} ${source.column}`, source);
       if (table === null) continue;
       states ||= table.acts.of === "occurrences" && source.column === "state";
       if (columnsAt(table).some(({ column, ofPeople }) => column === source.column && ofPeople))
@@ -196,7 +211,10 @@ export function toldBy(
     }
     for (const { ref } of read.value.calculation.inputs) if ("calculation" in ref) seen.add(ref.calculation);
   }
-  return accept({ told: { states, people: [...people.values()], measured, ofActs }, kept });
+  return accept({
+    told: { states, people: [...people.values()], declared: [...declared.values()], measured, ofActs },
+    kept,
+  });
 }
 
 export function whatItTells(

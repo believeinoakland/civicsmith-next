@@ -36,15 +36,15 @@ import {
   fillsHeld,
   marksHeld,
   passagesIn,
-  said,
   type VersionHeld,
   versionsHeld,
+  wordsGiven,
   writtenBy,
 } from "./held.ts";
 import { type Answered, isCopyOfLetter, isOwnLetter, lettersAnswered } from "./own-letters.ts";
 import { sentencesAt } from "./splitting.ts";
 import { State } from "./state.ts";
-import { filledAt, STATEMENT, sentenceKey, spelled } from "./values.ts";
+import { filledAt, isQuoted, STATEMENT, sentenceKey, spelled } from "./values.ts";
 
 /** What is found of a sentence: its words that accuse; or `null` where only what is withheld from the call could tell that
  *  a quotation in it stands. */
@@ -111,14 +111,27 @@ function notGiven(
   return left;
 }
 
-/** What one sentence may quote, gathered for a call: `untold`, whether some of it is kept from that call. */
-class Quotable {
+/** What one sentence may quote, gathered for a call: `untold`, whether some of it is kept from that call. Or, `naming`, only
+ *  the documents that it cites, whosever words they hold, as far as the call sees them, each with the passages cited. */
+export class Quotable {
   private readonly given: Given[] = [];
   private readonly eyes: Eyes;
-  constructor(eyes: Eyes) {
+  private readonly cites = new Map<Id<string>, PieceNamed[]>();
+  private readonly isNaming: boolean;
+  constructor(eyes: Eyes, how: "quoting" | "naming" = "quoting") {
+    this.isNaming = how === "naming";
     const { state, ctx, action } = eyes;
     // Eyes of its own, since what is withheld beneath one sentence says nothing of another.
     this.eyes = (action === null ? null : Eyes.on(state, ctx, action.action)) ?? Eyes.onNone(state, ctx);
+  }
+  get named(): readonly (readonly [document: Id<string>, passages: readonly PieceNamed[]])[] {
+    return [...this.cites];
+  }
+  /** Names a document that is cited, with the passage of it, where that is asked for alone. */
+  private names(document: Id<string>, piece: PieceNamed | null): boolean {
+    if (!this.isNaming || !parseId(INFORMATION_ID, document).ok || !this.eyes.sees(document)) return this.isNaming;
+    this.cites.set(document, [...(this.cites.get(document) ?? []), ...(piece === null ? [] : [piece])]);
+    return true;
   }
   get untold(): boolean {
     return this.eyes.withheld;
@@ -145,7 +158,7 @@ class Quotable {
   /** A passage, in the document's own words: a reviewer's comment or a header isn't among them, nor what is hidden. */
   passage(piece: PieceNamed): void {
     const { state, ctx } = this.eyes;
-    if (!this.mayQuote(piece.document)) return;
+    if (this.names(piece.document, piece) || !this.mayQuote(piece.document)) return;
     const text = contentNamed(state.given.contents, ctx, [piece])[0]?.text;
     if (text === undefined || text.words === null) return;
     const { words } = text;
@@ -155,7 +168,7 @@ class Quotable {
   /** A document whole. */
   document(document: Id<string>): void {
     const { state, ctx } = this.eyes;
-    if (!this.mayQuote(document)) return;
+    if (this.names(document, null) || !this.mayQuote(document)) return;
     const read = passageParts(state.given.texts, ctx, document, { kind: "document", ref: "document" });
     if (!read.ok) return;
     const parts = [...read.value].filter(({ says, hidden }) => says === "document" && !hidden);
@@ -184,8 +197,12 @@ class Quotable {
       if (held !== null && this.eyes.sees(cite.determination)) this.determination(held);
     } else {
       const entry = entryOf(state.given.actions, ctx, cite.entry);
-      if (!entry.ok || !entry.value.stands || entry.value.is !== "received") return;
-      const { held } = entry.value;
+      if (!entry.ok || !entry.value.stands) return;
+      const { held, is, receipt } = entry.value;
+      const received = receipt?.held ?? null;
+      if (this.isNaming && received !== null && "document" in received && received.document !== null)
+        this.document(received.document);
+      if (is !== "received" && !this.isNaming) return;
       if (held === null || !("document" in held)) return;
       if (held.document === null) this.eyes.withheld = true;
       else this.document(held.document);
@@ -216,7 +233,7 @@ class Quotable {
 // ---- what of a text isn't the team's own ----
 
 /** The blanks that the record fills with a name, a day or a citation. */
-const NAMED: ReadonlySet<C.BlankName> = new Set<C.BlankName>([
+const NAMED: ReadonlySet<string> = new Set<C.BlankName>([
   ...(["addressee_role", "addressee_body", "act_day", "norms"] as const),
   ...(["venue", "venue_how", "team", "today"] as const),
 ]);
@@ -262,10 +279,11 @@ const meets = ({ from, to }: Stretch, { start, end }: Accusing): boolean => star
 // canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to
 export function accusedIn(eyes: Eyes, of: VersionHeld, purpose: C.TextPurpose): ReadonlyMap<string, Accuses> {
   const { state, action } = eyes;
-  const open = said(state, of.act, "words")?.words ?? null;
+  const open = wordsGiven(state, of);
   if (open === null) return new Map();
   // Civicsmith's own statement is none of the team's words: it is left out whole, though it begins as a forged one does.
-  const fills = fillsHeld(state, of).filter(({ blank }) => blank !== STATEMENT);
+  // A quotation is the member's, and stands in the words.
+  const fills = fillsHeld(state, of).filter(({ blank }) => blank !== STATEMENT && !isQuoted(blank));
   const { words, spans: all, at } = filledAt(open, writtenBy(fills));
   const spans = all.filter(({ blank }) => blank !== STATEMENT);
   const place = state.given.jurisdiction();

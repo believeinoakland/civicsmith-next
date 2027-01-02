@@ -3,6 +3,7 @@
 import { type Accepted, type JsonValue, type Outcome, type Refused, sha256 } from "@civicsmith/kernel-grammar";
 import { parseDraftMark } from "@civicsmith/kernel-work";
 import { spelled, wordsOf } from "@civicsmith/slice-filing-facts";
+import type * as C from "../contract.ts";
 
 export { spelled, wordsOf };
 
@@ -101,6 +102,31 @@ const BLANK = /\{\{([a-z_]+)\}\}/g;
 export const blanksIn = (words: string): readonly string[] => [
   ...new Set([...words.matchAll(/\{\{(.*?)\}\}/gs)].map(([, name = ""]) => name)),
 ];
+/** The name of a blank that a quotation stands in (`quoted.ts`), by its place among those of a version. No member gives one. */
+export const quotedName = (place: number): C.QuotedName => `quoted_${lettersOf(place)}`;
+const lettersOf = (place: number): string =>
+  `${place < 26 ? "" : lettersOf(Math.floor(place / 26) - 1)}${String.fromCharCode(97 + (place % 26))}`;
+export const isQuoted = (name: string): name is C.QuotedName => /^quoted_[a-z]+$/.test(name);
+/** A pair of quotation marks with what stands between them, one pair within another among it; and a mark that opens a
+ *  paragraph's quotation which only a later paragraph closes. */
+const QUOTED =
+  /“(?:[^“”]|“[^“”]*”)*”|“[^“”\n]*(?=\n|$)|„[^„“”]*[“”]|«(?:[^«»]|«[^«»]*»)*»|(?<!\d)"[^"]*"|(?<![\p{L}\p{N}])‘(?:[^‘’]|’(?=\p{L}))*’(?!\p{L})|(?<![\p{L}\p{N}])'(?=\p{L})(?:[^'\n]|'(?=\p{L}))*'(?!\p{L})/gu;
+export type Stretch = { readonly from: number; readonly to: number };
+/** What stands within the marks of each quotation of words, from a place on. */
+export const quotationsIn = (words: string, { from, to }: Stretch): readonly Stretch[] =>
+  [...words.slice(from, to).matchAll(QUOTED)].map(({ 0: all, index }) => ({
+    from: from + index + 1,
+    to: from + index + all.length - (/[“”»"’']$/u.test(all) && all.length > 1 ? 1 : 0),
+  }));
+/** Words with a sign of leaving out in the place of all that stands between quotation marks. */
+export function unquoted(words: string): string {
+  let [said, at] = ["", 0];
+  for (const { from, to } of quotationsIn(words, { from: 0, to: words.length })) {
+    said += `${words.slice(at, from)}…`;
+    at = to;
+  }
+  return said + words.slice(at);
+}
 /** Words with the blanks that have a value filled, in one pass, so that a blank within a value stays as it is. */
 // canon:0c0fxw — Preparing and sending: choose the act, fill from the record, check, approve, send, record
 export const filled = (words: string, values: ReadonlyMap<string, string | null>): string => {
@@ -141,7 +167,8 @@ export function statementApart(words: string): string {
 }
 
 /** The same, with where the value of each filled blank stands in it; and `at`, where a place of the words, outside their
- *  blanks, came to stand. */
+ *  blanks, came to stand; `opens` and `closes`, where in the words a stretch begins and ends that stands outside the
+ *  values. */
 export function filledAt(words: string, values: ReadonlyMap<string, string | null>) {
   const spans: { readonly blank: string; readonly from: number; readonly to: number; readonly after: number }[] = [];
   let grown = 0;
@@ -155,7 +182,19 @@ export function filledAt(words: string, values: ReadonlyMap<string, string | nul
     const last = spans.findLast(({ after }) => after <= place);
     return last === undefined ? place : last.to + place - last.after;
   };
-  return { words: filled(words, values), spans, at } as const;
+  const back = (place: number, last: (typeof spans)[number] | undefined): number =>
+    last === undefined ? place : last.after + place - last.to;
+  const opens = (place: number): number =>
+    back(
+      place,
+      spans.findLast(({ to }) => to <= place),
+    );
+  const closes = (place: number): number =>
+    back(
+      place,
+      spans.findLast(({ from }) => from < place),
+    );
+  return { words: filled(words, values), spans, at, opens, closes } as const;
 }
 
 /** The same in their order, with a place where a blank that was filled has no value any more. */

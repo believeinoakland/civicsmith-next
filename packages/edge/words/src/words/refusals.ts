@@ -1698,8 +1698,8 @@ export const REFUSALS = {
     "Read it again as it now stands, then decide.",
   ],
   breach_withheld: [
-    "Something that this rests on is withheld from you, so you aren't told all of what the evidence shows here.",
-    "Ask somebody on the project who may see it to do this.",
+    "Something that this rests on is withheld from you, or the event of the act was withdrawn, so you aren't told all of what the evidence shows here.",
+    "If the act's page says that its event was withdrawn, bring that back first. Else ask somebody on the project who may see it to do this.",
   ],
   already_escalated: ["This is being escalated already.", "Open that escalation, and go on there."],
   breach_ended: [
@@ -2330,6 +2330,10 @@ export const REFUSALS = {
   ],
   action_over: ["This action has ended.", "Reopen it, or begin a new one."],
   answer_day_missing: ["The letter names no day by which you ask for an answer.", "Choose a day."],
+  passage_removed: [
+    "This letter quotes a document that was removed for good.",
+    "Write the next version without that quotation.",
+  ],
   blank_open: ["The letter still has blanks to fill.", "Fill in each one named here."],
   blank_unknown: ["The letter has a blank Civicsmith does not recognize.", "Choose blanks from the list."],
   counsel_drafts: ["At this risk, your lawyer writes and files.", "Prepare a packet for them instead."],
@@ -2375,9 +2379,17 @@ export const REFUSALS = {
     "A sentence says something other than what it cites.",
     "Rewrite it. It can't be sent as it stands.",
   ],
+  sentence_small_count: [
+    "A sentence says a number under ten, and it cites something that rests, or once rested, on a count of people by race, sex, age or the like in a list that isn't known to have been public, or on a workbook, of which that can't be told.",
+    "Say “fewer than ten”, give a wider group, or count in a list that was public. Where a workbook counted in such a list, have Civicsmith count in the list itself, without the workbook. A number that counts something else goes into a sentence of its own that cites what shows it. Each sentence is named here.",
+  ],
   sentence_unknown: [
     "The letter has no such sentence, or one is named twice.",
     "Read it again as it now stands, then decide.",
+  ],
+  sentence_stay_unsaid: [
+    "A figure, a day, a name or a quotation in the letter is in nothing that its sentence cites.",
+    "Say why the sentence stays as it is, or change the letter. Each is named here.",
   ],
   sentence_unresolved: [
     "A sentence that was pointed out has not been dealt with.",
@@ -2404,7 +2416,7 @@ export const REFUSALS = {
   ],
   text_withheld: [
     "The letter rests on something you can't see, so it can't be checked for you, nor say all that it must.",
-    "Ask a member who can see it to approve and send it.",
+    "Ask a member who can see it to approve and send it. Where a sentence named here says a number under ten, it may pass without that number, or citing something else.",
   ],
   words_removed: ["The words of this version were removed for good.", "Write a new version."],
   title_taken: ["Another template of this kind has that title.", "Choose another title."],
