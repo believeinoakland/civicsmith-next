@@ -106,6 +106,7 @@ export const obligations = vocabulary<
     order_unsettled: "because it can't be told which came first",
     source_unread: "because part of what it rests on could not be read",
     measure_not_judged: "because what was worked out for it doesn't say whether it is enough",
+    kept_untold: "because it says what must not be done, and nothing here shows whether that was kept to",
     event_withdrawn: "because what was recorded of an event that it goes by was withdrawn, as a mistake",
     first_derived: "It was worked out for the first time.",
     due_passed: "Its due date passed.",

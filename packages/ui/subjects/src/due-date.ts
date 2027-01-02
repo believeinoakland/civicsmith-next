@@ -66,6 +66,9 @@ import {
 } from "./due-limits.ts";
 import {
   askMeeting,
+  isHeldAgainst,
+  isKeptUntold,
+  isToCome,
   type MeetingMemory,
   metBy,
   NO_MEETING,
@@ -119,6 +122,7 @@ import {
   standardAt,
   thisMinute,
   timelineOf,
+  today,
   UNTOLD,
   utcDay,
   type Words,
@@ -200,14 +204,24 @@ const STATES = { met: "good", met_late: "attention", overdue: "attention" } as c
 /** How it stands, as a fact: what is overdue raises a question, and says no more. */
 // canon:ttasb2 — The member later sees the date marked met, met late or overdue
 // canon:5wvpvb — "Overdue" raises a question, shown as "Noticed" with its derivation, and never asserts a violation
-const standing = ({ state: at, reason }: Occurrence, isWithdrawn: boolean): View =>
-  together(
+const standing = (one: Occurrence, isWithdrawn: boolean): View => {
+  const { state: at, reason } = one;
+  return together(
     // Nothing falls due under a duty that was withdrawn, so what stood open then asks for nothing now.
     isWithdrawn && at !== "met"
       ? tag(AT_WITHDRAWAL[at] ?? codeWord("obligations", at), { as: "plain" })
       : tag(codeWord("obligations", at), { as: at in STATES ? STATES[at as keyof typeof STATES] : "plain" }),
-    reason === null ? null : together(gapless, said(codeWord("obligations", reason))),
+    reason === null
+      ? null
+      : together(
+          gapless,
+          said(isHeldAgainst(one) ? "screen.due-date.kept-untold-held" : codeWord("obligations", reason)),
+        ),
   );
+};
+/** Whether these are the days of a prohibition, on which nothing falls due: as it says, or while it isn't read, as they do. */
+const isOfProhibition = (duty: Obligation | null, times: readonly Occurrence[]): boolean =>
+  duty === null ? times.some(isKeptUntold) : duty.fields.modality === "prohibition";
 /** What is said of a time under a duty that was withdrawn: how it stood then, and nothing that came after. */
 // canon:5wvpvb — "Overdue" raises a question, shown as "Noticed" with its derivation, and never asserts a violation
 const AT_WITHDRAWAL: Partial<Readonly<Record<Occurrence["state"], Phrase>>> = {
@@ -503,6 +517,7 @@ function occurrence(view: DueView, one: Shown, duty: Named<Obligation>, removed:
         workedOut(due, {
           doubt: doubt === null ? counted : inLine(doubt, counted),
           isUnfound: dueInText === false || one.isDueUnfound === true,
+          isOfProhibition: isOfProhibition(given, []),
         }),
         trigger.kind === "event" && isEvent(trigger.ref)
           ? layout("links", link(timelineOf([trigger.ref]), withIcon("timeline", said("screen.due-date.to-event"))))
@@ -613,7 +628,7 @@ function ofDuty(view: DueView, id: string, key: string | null): ViewPart {
       );
     }
     // Of one withdrawn, nothing is still to come.
-    const coming = isWithdrawn ? [] : all.filter(({ state: at }) => at === "pending").slice(COMING);
+    const coming = isWithdrawn ? [] : all.filter((one) => isToCome(one, today(view.now).value)).slice(COMING);
     const shown = all.filter((one) => !coming.includes(one));
     const apart = shown.filter(isAmountUntold);
     const others = shown.filter((one) => !apart.includes(one));
@@ -638,13 +653,14 @@ function ofDuty(view: DueView, id: string, key: string | null): ViewPart {
         end: standing(each, isWithdrawn),
       });
     };
+    const isBarred = isOfProhibition(duty?.is === "read" ? duty.value.given : null, all);
     return section(
-      "screen.due-date.falls",
+      isBarred ? "screen.due-date.its-days" : "screen.due-date.falls",
       together(
         removedSaid([...removed, ...all.flatMap(wentOf), ...wentOutside(outside), ...cited], view.liking.language),
         others.length === 0
           ? untold === null && !isWithdrawn && apart.length + outside.length === 0
-            ? note("screen.due-date.falls-none")
+            ? note(isBarred ? "screen.due-date.its-days-none" : "screen.due-date.falls-none")
             : null
           : layout("sheet", ...others.map(rowOf)),
         !isWithdrawn && shown.some(({ state: at }) => at === "overdue") ? noticed() : null,
@@ -1033,7 +1049,14 @@ export const dueDate: Screen<Reads, Memory> = {
       heading(
         "screen.due-date.purpose",
         one !== undefined && "due" in one.due
-          ? { thing: together(said("screen.due-date.due"), gapless, dueInLine(one.due)), card: [] }
+          ? {
+              thing: together(
+                said(isOfProhibition(held?.given ?? null, [one]) ? "screen.due-date.its-day" : "screen.due-date.due"),
+                gapless,
+                dueInLine(one.due),
+              ),
+              card: [],
+            }
           : "screen.due-date.title",
         under,
       ),

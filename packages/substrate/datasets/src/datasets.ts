@@ -528,15 +528,16 @@ export function repeated(state: DatasetsState, ctx: CallContext, key: string, sa
 export const tableSeen = (state: DatasetsState, ctx: CallContext, row: Row): boolean =>
   state.open(ctx, row.focus) && isReadSeen(state, ctx, row);
 
-/** Whether the call sees what a held table was read from, as it was read then, whichever project it was made in. */
+/** Whether the call sees what a held table was read from, as it was read then, whichever project it was made in; `named`, the
+ *  events that its rows are taken to name, where that isn't asked of those that they do. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
-export function isReadSeen(state: DatasetsState, ctx: CallContext, row: Row): boolean {
+export function isReadSeen(state: DatasetsState, ctx: CallContext, row: Row, named?: readonly string[]): boolean {
   const at = text(row.made_at) as Instant;
   if (row.document !== null) return state.sees(ctx, text(row.document)) && state.standsIn(text(row.document), at);
   const uses = usesOf(state, row);
   const office = frozenOf(row)?.of === "uses" ? (frozenOf(row) as { office: string | null }).office : null;
   if (office !== null && !entityOf(state.entities, ctx, office).ok) return false;
-  return restsSeen(state, ctx, uses, at);
+  return restsSeen(state, ctx, named === undefined ? uses : { ...uses, events: named }, at);
 }
 
 /** A declaration by its number. */
