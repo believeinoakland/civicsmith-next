@@ -512,7 +512,15 @@ type Asked = { readonly [Name in keyof Reads]?: Ask<Reads[Name]> };
 
 /** Where the member looks for something to cite: what is marked already, the words of documents, documents by their
  *  names, the team's questions, rules, duties and calculations. */
-const LANES: readonly string[] = ["content", "passages", "documents", "team", "norms", "obligations", "analysis"];
+const LANES: readonly string[] = [
+  "content",
+  "passages",
+  "documents",
+  "question_reading",
+  "norms",
+  "obligations",
+  "analysis",
+];
 const FOUND = 50;
 /** What is asked while the member looks for something to cite, or says which part of it they mean. */
 function toCite(memory: Memory): Asked {

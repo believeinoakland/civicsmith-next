@@ -209,7 +209,8 @@ export type EndToldOtherwise = {
  *  of its legs name the rule; and one for each act that is judged by it. And the same of the act itself, once for each
  *  determination: when it was, or that it took place; of the event that a leg says met a duty or used a power; and of any
  *  other event that the case has on its timeline, once, beside one finding. A paper that the case itself carries tells no
- *  act and no event so, since that is shown. */
+ *  act and no event so, since that is shown. An event in it is a part by itself, with `|` beside it and no blank:
+ *  `event|EVT-…` of the timeline, and the duty or the power, `|` and the event of one that met or used it. */
 // canon:w6sevv — A conflict with a hidden project that remains at publication is stated and highlighted, never naming it
 // canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
 export type RuleUnshown = Branded<string, "RuleUnshown">;
@@ -380,12 +381,15 @@ export type Wanted =
    *  read then; the workbook can't travel whole; no cell of it gives a result; it comes to something else now, what it
    *  came to is kept only in part, and it is made again; or a frozen table of what an office did, or events that a member
    *  picked, lie beneath it (`ToldBy.ofActs` of `substrate/like-cases`), or whether they do can't be told, by which it
-   *  goes into no case: the finding rests on something else. */
+   *  goes into no case: the finding rests on something else. Or it goes by a column of people's race, ethnicity, sex, age
+   *  or the like, which a member called material to the case, and something that it was made of isn't known to have been
+   *  public, or can't be told (`InputDocuments.whole` of `substrate/analysis`; `people_list`): no figure of it stands in a case then, however large. */
+  // canon:6mfsp9 — A document that lists private persons by race, ethnicity, sex, age or the like is published with a case where it was public, and not at all where it wasn't
   // canon:fp4kz9 — What the case file holds
   | {
       readonly want: "calculation_stated";
       readonly calculation: Id<"CALC">;
-      readonly why: "not_recomputed" | "not_whole" | "no_result" | "kept_in_part" | "acts_table";
+      readonly why: "not_recomputed" | "not_whole" | "no_result" | "kept_in_part" | "acts_table" | "people_list";
     }
   /** A part of the case could not be read from the record, so it cannot be stated, nor stated to be empty. It stands
    *  beside what else is wanted of a part that isn't stated. */
@@ -1157,7 +1161,8 @@ export type CaseNotice =
   | { readonly notice: "timeline_left_out"; readonly events: number }
   /** Each event that the case tells of what they did, or would tell had its owners not left it out, in the order of its
    *  days, so that they choose which stay (`timeline_out` of `slice/case-drafts`) knowing what follows: by its id, one left
-   *  out by that under which the draft holds it, though it was merged into another since; as the timeline tells it;
+   *  out by that under which the draft holds it, though it was merged into another since, with `also` each other under
+   *  which it does, where two were merged that are both left out: it is put back by all of them; as the timeline tells it;
    *  whether it bears on a claim, whichever way: a leg cites a place that touches one by which it is held, or the whole
    *  of that document; it set a cited duty running, was said to meet it or is an end of a cited
    *  connection; it is the act of a determination of the case; or that can't be told. And where it stands: in the timeline
@@ -1171,6 +1176,7 @@ export type CaseNotice =
       readonly notice: "timeline_events";
       readonly events: readonly {
         readonly event: Id<string>;
+        readonly also?: readonly Id<string>[];
         readonly item: AsData<TimelineItem>;
         readonly bears: boolean;
         readonly stands: "in" | "named" | "alike" | "out";

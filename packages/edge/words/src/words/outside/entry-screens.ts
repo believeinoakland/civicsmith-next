@@ -45,6 +45,7 @@ export const ENTRY_SCREEN_WORDS = {
   "screen.published.timestamp-of-archive": {
     en: "This timestamp is of the archive file that this was taken from. It shows that the archive existed by then, with all that is in it.",
   },
+  "screen.published.other-editions": { en: "Other editions:" },
   "screen.published.rule-open": { en: "The team says that these words of the rule leave open what they ask: {words}" },
   "screen.published.rule-open-whose": {
     en: "What stands here on these words is stated by the team. It is not Civicsmith's statement, and does not say whether the rule was followed.",

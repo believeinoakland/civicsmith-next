@@ -7,6 +7,7 @@ import {
   type DeterminationHeld,
   type DeterminationId,
   determinationOf,
+  type FindingAsked,
   findingStands,
   type RestsOnHeld,
 } from "@civicsmith/slice-determinations";
@@ -18,7 +19,7 @@ import {
   importedEditions,
   workNamed,
 } from "@civicsmith/slice-import";
-import { findingAt, publishedEdition } from "@civicsmith/slice-publication";
+import { editionsOf, findingAt, publishedEdition } from "@civicsmith/slice-publication";
 import { basesHeld } from "@civicsmith/slice-question-reading";
 import type * as C from "../contract.ts";
 import { Eyes } from "./sight.ts";
@@ -118,6 +119,23 @@ export function claimOf(state: State, of: Exclude<RestsOnHeld, { from: "accepted
   if (of.from === "held") return accountOf(state, of.finding, of.version)?.claim ?? null;
   const held = findingAt(state.given.publication, of.at, of.finding);
   return held.ok ? held.value.claim : null;
+}
+/** A finding of a published case at the edition by which a sentence may cite it now: the newest that stands, where the
+ *  finding claims the same there. */
+// canon:e2accy — A determination is worked out anew when what it rests on changes, and reads "undetermined" while something it needs has fallen away
+export function citedNow(facts: C.FilingFacts | State, asked: FindingAsked): ReturnType<typeof C.citedNow> {
+  const { publication } = State.of(facts).given;
+  const as = { asked, newer: null };
+  if (asked.from !== "published") return as;
+  const at = { case: asked.case, edition: asked.edition } as Parameters<typeof findingAt>[1];
+  const finding = asked.finding as Parameters<typeof findingAt>[2];
+  const was = findingAt(publication, at, finding);
+  const newest = was.ok ? editionsOf(publication, at.case).findLast(({ standing }) => !standing.withdrawn) : undefined;
+  if (!was.ok || newest === undefined || newest.edition === at.edition) return as;
+  const now = findingAt(publication, { case: at.case, edition: newest.edition }, finding);
+  if (!now.ok) return { asked, newer: "without" };
+  if (now.value.claim !== was.value.claim) return { asked, newer: "otherwise" };
+  return { asked: { ...asked, edition: newest.edition }, newer: null };
 }
 
 /** By what one of another team's findings is known. */

@@ -7,13 +7,21 @@ import type * as C from "../contract.ts";
 import { determinationSeen, eyesOn, wholeEyes } from "./eyes.ts";
 import { figureNow as figureOf, figurePin } from "./figures.ts";
 import { findingNow, judgeFinding as judge } from "./findings.ts";
-import { type DeterminationKept, determinationKept, latestLook, restsAt, supersededBy } from "./kept.ts";
+import {
+  type DeterminationKept,
+  determinationKept,
+  latestLook,
+  lineOf,
+  looksAt,
+  restsAt,
+  supersededBy,
+} from "./kept.ts";
 import { heldShown, markOf, toldMarkOf } from "./reading.ts";
 import { eventNow, isOurs, normAsked, normKey, officeNow } from "./spelling.ts";
 import { breachStandsOf, standingShown } from "./standing.ts";
 import { State } from "./state.ts";
-import { DETERMINATION, JUDGED, RESTS } from "./tables.ts";
-import { accept, orNullText, refuse } from "./values.ts";
+import { CAUSE, DETERMINATION, JUDGED, RESTS } from "./tables.ts";
+import { accept, orNullText, readAs, refuse } from "./values.ts";
 
 export const judgeFinding: typeof C.judgeFinding = async (handle, ctx, project, asked) => {
   const judged = await judge(State.of(handle), ctx, project, asked);
@@ -22,6 +30,27 @@ export const judgeFinding: typeof C.judgeFinding = async (handle, ctx, project, 
 export const findingStands: typeof C.findingStands = (handle, pin) => {
   const { rests, because } = findingNow(State.of(handle), pin, "cited");
   return { rests, because };
+};
+// canon:5sa174 — History is append-only; purge and expunging are its only sanctioned removals
+export const everNamed: typeof C.everNamed = (handle, id) => {
+  const state = State.of(handle);
+  const kept = determinationKept(state, id);
+  const line = kept === null ? [] : lineOf(state, kept.line).filter(({ n }) => n <= kept.n);
+  return line.flatMap(({ determination, norms, causeShownBy }) => {
+    const rows = norms.flatMap((one) => one.rows).map(({ did }) => did);
+    const said = state
+      .rows(sql`SELECT shown_by FROM ${CAUSE} WHERE determination = ${determination} AND shown_by IS NOT NULL`)
+      .flatMap((row) => readAs<readonly C.Evidence[]>(row.shown_by));
+    const pins = looksAt(state, determination).flatMap(({ act }) => restsAt(state, act));
+    return [
+      ...rows.flatMap((did) => (did !== null && "calculation" in did ? [did.calculation] : [])),
+      ...[...(causeShownBy ?? []), ...said].flatMap((one) => ("question" in one ? [one.question] : [])),
+      ...pins.flatMap(({ pin }) => {
+        const { rests } = findingNow(state, pin);
+        return rests.from === "held" ? [rests.finding] : [];
+      }),
+    ];
+  });
 };
 /** To a call that may not read the project's work, a figure of it reads as one it may not see. */
 export const figureNow: typeof C.figureNow = (handle, ctx, project, from, stood) => {

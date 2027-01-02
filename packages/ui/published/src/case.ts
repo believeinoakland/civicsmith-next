@@ -52,6 +52,7 @@ import { type AgainstOf, beneathOf, dividedElsewhere, findingOf, type PublishedO
 import { OPS } from "./ops.ts";
 import {
   asked,
+  becameOf,
   caseWhen,
   deletedBy,
   identityOf,
@@ -65,7 +66,6 @@ import {
   pageAt,
   shortly,
   stakesOf,
-  stoodAs,
   type Turned,
   toBuildOn,
 } from "./parts.ts";
@@ -111,34 +111,47 @@ const beside = (page: CasePage): readonly Ask<FindingPage | SealsPage>[] => [
   }),
 ];
 
-/** The case's name, its edition, when that was signed and when it was published, and its other editions. */
+/** The case's name, its edition, when that was signed and when it was published; and beneath, its other editions. */
 // canon:wbh9js — The public page of an edition shows when it was signed and when it was published
-const headOf = ({ edition, editions }: CasePage, { title }: Facts): View =>
-  heading(
-    "screen.published.purpose",
-    { thing: called(title), card: [] },
-    joined(
-      [
-        said({ key: "screen.published.edition", values: { edition: edition.edition } }),
-        together(said("screen.published.signed-on"), called(" "), caseWhen(edition.signedAt)),
-        together(said("screen.published.published-on"), called(" "), moment(edition.publishedAt)),
-        ...editions
-          .filter((one) => one.edition !== edition.edition)
-          .map((one) => {
-            const stood = stoodAs(one.standing);
+export const headOf = (page: CasePage, { title }: Facts): View =>
+  together(
+    heading(
+      "screen.published.purpose",
+      { thing: called(title), card: [] },
+      line(
+        said({ key: "screen.published.edition", values: { edition: page.edition.edition } }),
+        together(said("screen.published.signed-on"), called(" "), caseWhen(page.edition.signedAt)),
+        together(said("screen.published.published-on"), called(" "), moment(page.edition.publishedAt)),
+      ),
+      { as: "published" },
+    ),
+    othersOf(page),
+  );
+/** The other editions, each with what became of it in brackets right behind it, so that nobody takes that as said of this
+ *  one. */
+// canon:66req8 — The withdrawn edition stays readable under a stamp linked to the notice
+function othersOf({ edition: { case: id, edition }, editions }: CasePage): View | null {
+  const others = editions.filter((one) => one.edition !== edition);
+  return others.length === 0
+    ? null
+    : paragraph(
+        said("screen.published.other-editions"),
+        called(" "),
+        joined(
+          others.map((one) => {
+            const stood = becameOf(one.standing);
             return together(
               link(
-                editionAddress({ case: edition.case, edition: one.edition }),
+                editionAddress({ case: id, edition: one.edition }),
                 said({ key: "screen.published.edition", values: { edition: one.edition } }),
               ),
-              stood === null ? null : together(called(" "), stood),
+              stood === null ? null : together(called(" ("), stood, called(")")),
             );
           }),
-      ],
-      " · ",
-    ),
-    { as: "published" },
-  );
+          "; ",
+        ),
+      );
+}
 
 /** A document of the edition by its title, where its text states one, and by its fingerprint. */
 function namedIn(facts: Facts, material: string): View {

@@ -48,9 +48,11 @@ import {
   type FileRest,
   fillSlot,
   fillsKept,
+  isShortQuoted,
   markKey,
   marksHeld,
   type ProposalKept,
+  passagesIn,
   passageWords,
   proposalHeld,
   proposalsHeld,
@@ -77,11 +79,14 @@ import {
   MARK,
   OUTGOING,
   OUTGOING_VERSION,
+  PASSAGE,
   PROPOSAL,
   PROPOSED,
   REMOVAL,
   SAID,
+  SENDING,
   SIGNATURE,
+  STAY,
   WORDS,
 } from "./tables.ts";
 import {
@@ -365,6 +370,16 @@ function forgetSentences(
     for (const reason of covered.keys())
       take(tx, WORDS, { act, slot: reasonSlot(mark, reason), bundle: outgoing }, why);
   }
+  for (const row of state.rows(sql`SELECT * FROM ${STAY} WHERE outgoing = ${outgoing} AND version = ${version}`)) {
+    if (left.has(String(row.sentence)) || String(row.sentence).startsWith(OF_NONE)) continue;
+    const place = Number(row.place);
+    take(tx, STAY, { act: String(row.act), place, outgoing }, why);
+    add(tx, STAY, {
+      ...{ act: String(row.act), place, outgoing, version, sentence: `${OF_NONE}${place}`, missing: "" },
+      ...{ stated: String(row.stated), cites: String(row.cites) },
+      ...{ said_act: String(row.said_act), said_slot: String(row.said_slot) },
+    });
+  }
   let isGone = false;
   for (const one of proposalsHeld(state, outgoing)) {
     const { proposal, says } = one;
@@ -444,6 +459,7 @@ function forgetDigests(state: State, tx: Transaction, text: Id<string>, why: Omi
  *  were left of it go too: whenever the scheduler runs, by the act that the words went by. */
 // canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
 export async function forgetUnsent(state: State, ctx: CallContext): Promise<void> {
+  await takeUnsent(state, ctx);
   const removed = state.rows(
     sql`SELECT r.removed_from, r.ground, r.by_actor FROM ${REMOVAL} r WHERE EXISTS (SELECT 1 FROM ${APPROVAL} p WHERE p.outgoing = r.removed_from AND p.fingerprint NOT LIKE '%.%') ORDER BY r.write_order`,
   );
@@ -490,14 +506,14 @@ function followRemoved(
 // ---- a member's act here ----
 
 type Named = { readonly act: string } | { readonly proposal: string };
-/** The slots in which an act gave words. An approval's are its file: the stake beside it is the project's, and goes as
+/** The slots in which an act gave words. An approval's are its file, and why a sentence stays: the stake beside it is the project's, and goes as
  *  that is expunged where it was declared. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 const slotsOf = (state: State, { act, did }: ActHeld): readonly Slot[] =>
   state
     .rows(sql`SELECT slot FROM ${SAID} WHERE act = ${act}`)
     .map(({ slot }) => ({ act, slot: String(slot) }))
-    .filter(({ slot }) => did !== "approved" || slot === "file");
+    .filter(({ slot }) => did !== "approved" || slot !== "stake");
 /** All that goes with an act: with a version of a text, each approved file of it, which has its words whole. */
 function slotsWith(state: State, held: ActHeld): readonly Slot[] {
   const own = slotsOf(state, held);
@@ -677,6 +693,52 @@ export const stakeCopies: typeof C.stakeCopies = (handle) => (ctx, project, sinc
 
 /** Before those of the packages beneath that follow an expunging too. */
 const PHASE = 20;
+/** The slots of texts that go with a document: not a short quotation in the version that was sent, nor the approved file of
+ *  that version where nothing else in its words goes. */
+// canon:1kgn89 — A passage of under 16 letters goes from a sent letter only where Civicsmith filled it in, and the member is told that it may stand elsewhere
+function slotsGoing(state: State, document: Id<string>): ReturnType<typeof slotsDrawn> {
+  const stays = (text: string): readonly Slot[] => {
+    const sent = versionSent(state, text);
+    const version = versionsHeld(state, text).find((one) => one.version === sent);
+    if (version === undefined) return [];
+    const mine = fillsKept(state, version).filter((one) => one.value !== null && passagesIn(one).includes(document));
+    const short = mine.filter(isShortQuoted).map((one) => ({ act: version.act, slot: fillSlot(one.blank) }));
+    if (short.length < mine.length) return short;
+    const files = approvalsHeld(state, text).filter((one) => one.version === sent);
+    return [...short, ...files.map((one) => ({ act: one.approval, slot: "file" }))];
+  };
+  const drawn = slotsDrawn(state, "passage", [document]);
+  const kept = new Map([...new Set(drawn.map(({ text }) => text))].map((text) => [text, stays(text)] as const));
+  return drawn.filter(
+    ({ text, act, slot }) => !(kept.get(text) ?? []).some((one) => one.act === act && one.slot === slot),
+  );
+}
+/** Takes out the short quotations of expunged documents that stayed in a version only because it was sent, once its sending
+ *  was taken back, whether or not a later version was sent since: by the act and on the ground that each document went by, whenever the scheduler runs. */
+// canon:1kgn89 — A passage of under 16 letters goes from a sent letter only where Civicsmith filled it in, and the member is told that it may stand elsewhere
+export async function takeUnsent(state: State, ctx: CallContext): Promise<void> {
+  const left = state.rows(
+    sql`SELECT DISTINCT p.outgoing, p.source FROM ${PASSAGE} p JOIN ${PASSAGE} q ON q.outgoing = p.outgoing AND q.version = p.version AND q.blank = p.blank AND q.place = p.place AND q.source = p.outgoing JOIN ${SENDING} s ON s.outgoing = p.outgoing AND s.version = p.version WHERE p.source <> p.outgoing`,
+  );
+  for (const row of left) {
+    const [from, document] = [String(row.outgoing), String(row.source)] as [Id<string>, Id<string>];
+    const went = wholeExpunging(state.given.record, document);
+    if (went === null) continue;
+    const { ground, by } = went;
+    const slots = () => slotsGoing(state, document).filter((one) => one.text === from);
+    const one: Removal = { from, slots, proposals: [], passages: true };
+    if (!anythingLeft(state, one)) continue;
+    const isConfidential = ground.ground === "confidential";
+    const asking = { over: { form: "bundle", bundle: from }, ground: ground.ground, follows: document } as const;
+    await askHoldOf(state.given.store, asking, (hold) =>
+      state.transact(ctx, (tx) => {
+        if ((!isConfidential || hold.stands === false) && anythingLeft(state, one))
+          removeOne(state, tx, one, { ground, by, reason: "", hold }, isConfidential);
+        return accept(true);
+      }),
+    );
+  }
+}
 /** The consumer `filings-expunged`: of a document expunged, empties each blank that a passage of it filled, changed since
  *  or not, in every version of every text, and takes the words from each approved file of such a version, by the member
  *  and on the ground of that expunging, each text's own hold asked, and the whole team's of why a machine pointed out a
@@ -688,7 +750,7 @@ const PHASE = 20;
 // canon:3xddsj — Periodic work runs on the one scheduler alarm, and what it marks is idempotent
 export function filingsExpunged(state: State): ConsumerSpec {
   const { store, record, clock } = state.given;
-  const copies = (document: Id<string>) => slotsDrawn(state, "passage", [document]);
+  const copies = (document: Id<string>) => slotsGoing(state, document);
   /** Those that were read from a file before it gave way, by when each was written. */
   const readFrom = ({ document, until }: FileWent) =>
     copies(document).filter(({ act }) => Date.parse(actHeld(state, act)?.at ?? "") <= Date.parse(until));

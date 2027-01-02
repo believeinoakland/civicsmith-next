@@ -46,6 +46,7 @@ import {
   beforeOf,
   isDocument,
   isEntity,
+  isQuotationGone,
   shownText,
   sourcesOf,
   type Text,
@@ -174,9 +175,12 @@ export function noticesShown(notices: Text["notices"], { action }: Pick<Action, 
 // ---- blanks ----
 
 type Kebab<S extends string> = S extends `${infer A}_${infer B}` ? `${A}-${Kebab<B>}` : S;
+type Own<N> = Exclude<N, `quoted_${string}`>;
 /** What a blank is of. */
 export const blankSaid = <N extends Blank["name"]>(name: N) =>
-  `screen.send.blank-${name.replaceAll("_", "-") as Kebab<N>}` as const;
+  name.startsWith("quoted_")
+    ? ("screen.send.blank-quoted" as const)
+    : (`screen.send.blank-${name.replaceAll("_", "-") as Kebab<Own<N>>}` as const);
 /** Words with their blanks filled, each by what `by` gives for it and as it stands where that is nothing. A blank within
  *  what fills one is never filled, as the program fills none. */
 // canon:0c0fxw — Preparing and sending: choose the act, fill from the record, check, approve, send, record
@@ -280,7 +284,9 @@ export function blankIn(around: Around, blank: Blank): View {
           );
   return together(written(blank.value), small(source));
 }
-/** The blanks that the record couldn't fill, first, and then the filled ones with what each was read from. */
+/** Where a quotation went with its document, and when; then the blanks that the record couldn't fill, and the filled ones
+ *  with what each was read from. */
+// canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
 export function blanksShown(view: Seen, blanks: readonly Blank[]): View | null {
   if (blanks.length === 0) return null;
   const rows = (all: readonly Blank[]): View =>
@@ -290,10 +296,12 @@ export function blanksShown(view: Seen, blanks: readonly Blank[]): View | null {
         row({ key: one.name, words: strong(said(blankSaid(one.name))), says: blankFilled(view, one) }),
       ),
     );
-  const open = blanks.filter(({ value }) => value === null);
+  const quoted = blanks.filter(isQuotationGone);
+  const open = blanks.filter((one) => one.value === null && !isQuotationGone(one));
   const filled = blanks.filter(({ value }) => value !== null);
   return layout(
     "stack",
+    quoted.length === 0 ? null : together(note(said("screen.send.quoted-gone")), rows(quoted)),
     open.length === 0 ? null : together(note(said("screen.send.blanks-open")), rows(open)),
     filled.length === 0 ? null : fold("blanks-filled", "screen.send.blanks-filled", rows(filled)),
   );

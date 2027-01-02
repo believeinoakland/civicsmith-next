@@ -60,18 +60,23 @@ import {
   type Blank,
   beforeOf,
   fieldKey,
+  isQuotationGone,
   type Mark,
   purposeOf,
+  type QuotationGone,
   type Text,
   type TextMemory,
   type TextStates,
   type TextView,
   TURNED,
 } from "./text-seen.ts";
-import { citeAsked, holdsSentence, marksFor } from "./text-sentences.ts";
+import { actsUnder, citeAsked, holdsSentence, marksFor } from "./text-sentences.ts";
 
 const missing = (key: Phrase): Missing => ({ missing: key });
 type Name = Blank["name"];
+/** The blanks that a member may fill: nobody writes Civicsmith's statements, nor anything where a quotation went. */
+type Fillable = Exclude<Name, "statement" | QuotationGone["name"]>;
+const isFillable = (name: Name): name is Fillable => name !== "statement" && !name.startsWith("quoted_");
 /** The blanks that some words hold, each once. */
 const blanksIn = (words: string, all: readonly Blank[]): readonly Blank[] =>
   all.filter(({ name }) => words.includes(`{{${name}}}`));
@@ -91,7 +96,7 @@ function fillingBlanks(view: TextView, text: Text | null, blanks: readonly Blank
   if (blanks.length === 0) return null;
   const isOpen = (one: Blank): boolean => one.value === null || ownFill(one) !== null;
   const fieldOf = (one: Blank): View | null => {
-    if (one.name === "statement") return null;
+    if (!isFillable(one.name)) return null;
     const own = ownFill(one);
     return field({
       name: `blank-${one.name}-${fieldKey(text)}`,
@@ -101,12 +106,14 @@ function fillingBlanks(view: TextView, text: Text | null, blanks: readonly Blank
     });
   };
   const known = blanks.filter((one) => !isOpen(one));
+  const gone = blanks.filter(isQuotationGone);
   return subsection(
     "screen.send.blanks",
     note(said("screen.send.blanks-says")),
     text === null ? note(said("screen.send.change-kept")) : null,
+    ...gone.map(({ name }) => layout("box", strong(called(`{{${name}}}`)), space, said("screen.send.quoted-take-out"))),
     ...blanks
-      .filter(isOpen)
+      .filter((one) => isOpen(one) && !isQuotationGone(one))
       .map((one) => layout("stack", fieldOf(one), one.value === null ? small(blankFilled(view, one)) : null)),
     known.length === 0
       ? null
@@ -221,11 +228,14 @@ function statesGiven(
   // A passage that the member writes otherwise is told by how what the record gives read to them.
   const all = text === null ? (before?.blanks ?? []) : [...text.blanks, ...missingFrom(text.blanks, before)];
   const held = blanksIn(from.plain, all);
-  const fills: Partial<Record<Exclude<Name, "statement">, string>> = {};
+  // No version may have the place of a quotation that went, whoever keeps it.
+  if (held.some(isQuotationGone)) return missing("screen.send.quoted-needed");
+  const fills: Partial<Record<Fillable, string>> = {};
   const values = new Map<string, string | null>();
   for (const one of held) {
-    const fill = one.name === "statement" ? null : given === null ? ownFill(one) : typed(`blank-${one.name}`) || null;
-    if (fill !== null && one.name !== "statement") fills[one.name] = fill;
+    const { name } = one;
+    const fill = !isFillable(name) ? null : given === null ? ownFill(one) : typed(`blank-${name}`) || null;
+    if (fill !== null && isFillable(name)) fills[name] = fill;
     values.set(one.name, fill ?? (before?.blanks.find(({ name }) => name === one.name) ?? one).value);
   }
   const filled = fillIn(from.plain, (name) => values.get(name));
@@ -513,34 +523,40 @@ function whichTemplate(view: TextView, { templates, blanks }: Before): View {
   );
 }
 
-/** The marks for an account that is put together from the record: each point it kept as one sentence, with its cites. */
+/** The marks for an account that is put together from the record: each sentence of a point that the words kept, as the
+ *  program parts them, with the cites of that point. */
 // canon:ppqfx5 — For a possible infraction, the first option the plan offers is to describe and document it
 export const marksOf = (points: Before["points"], words: string): readonly Mark[] =>
   points
-    .filter(
-      ({ says, cites }) => cites.length > 0 && !/\n|[.?!]\s+[^\s\p{Ll}]/u.test(says) && holdsSentence(words, says),
-    )
-    .filter(({ says }, nth, all) => all.findIndex((one) => one.says === says) === nth)
-    .map(({ point, says, cites }) => ({
-      sentence: says,
+    .filter(({ cites }) => cites.length > 0)
+    .flatMap(({ point, sentences, cites }) => sentences.map((sentence) => ({ point, sentence, cites })))
+    .filter(({ sentence }) => holdsSentence(words, sentence))
+    .filter(({ sentence }, nth, all) => all.findIndex((one) => one.sentence === sentence) === nth)
+    .map(({ point, sentence, cites }) => ({
+      sentence,
       as: point === "uncertain" ? "question" : "fact",
       cites: cites.map(citeAsked),
       resolved: null,
     }));
 
-/** The words that an account begins with: each point as the record has it. Of Civicsmith's statements it has the blank, once,
+/** The words that an account begins with: each point as the record has it, but for a finding that the newest edition of its
+ *  case doesn't say so, which no letter may cite. Of Civicsmith's statements it has the blank, once,
  *  where the action carries any, since the team's own words never say what those do. */
 // canon:c02xkd — A member's own words never say whether an office or an official followed a rule
 export const accountOf = ({ points, blanks }: Pick<Before, "points" | "blanks">): string => {
   const carries = blanks.some(({ name, value }) => name === "statement" && value !== null && value !== "");
-  const says = points.map((one) => (one.point !== "statement" ? one.says : carries ? "{{statement}}" : null));
+  const says = points
+    .filter(({ newer }) => newer === undefined)
+    .map((one) => (one.point !== "statement" ? one.says : carries ? "{{statement}}" : null));
   return [...new Set(says)].filter((one) => one !== null).join("\n\n");
 };
-/** The points of an account, each by what it is, as the record has it, with its grade. */
-const pointsShown = (points: Before["points"]): View =>
+/** The points of an account, each by what it is, as the record has it, with its grade; and of a finding that the newest
+ *  edition doesn't say so, that it is left out, with the way to the acts that it may rest under. */
+// canon:e2accy — A determination is worked out anew when what it rests on changes, and reads "undetermined" while something it needs has fallen away
+const pointsShown = (view: TextView, points: Before["points"]): View =>
   layout(
     "sheet",
-    ...points.map(({ point, says, grade: held }, nth) =>
+    ...points.map(({ point, says, grade: held, newer }, nth) =>
       row({
         key: `point-${nth}`,
         words: written(says),
@@ -552,6 +568,9 @@ const pointsShown = (points: Before["points"]): View =>
               ? undetermined(said("screen.send.grade-untold"))
               : grade({ scale: held.scale, letter: held.letter }),
         ),
+        ...(newer !== undefined && {
+          says: layout("box", said(codeWord("filings", newer)), space, actsUnder(view)),
+        }),
       }),
     ),
   );
@@ -594,7 +613,7 @@ function beginning(view: TextView, action: Action, given: Before): View {
     from !== "own" && from !== "record"
       ? null
       : together(
-          from === "record" ? pointsShown(given.points) : null,
+          from === "record" ? pointsShown(view, given.points) : null,
           field({
             name: wordsIn,
             label: "screen.send.words",

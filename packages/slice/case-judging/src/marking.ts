@@ -3,6 +3,7 @@
 // No list finds every claim that is put as an opinion.
 
 import type { CaseDocument } from "@civicsmith/slice-case-document";
+import type * as C from "../contract.ts";
 import type { MarkedAs, MarkedText, SeemsMismarked, SeemsWhy } from "../contract.ts";
 import { around, type Whose, whoseAt, written } from "./accusing.ts";
 import { textsOf } from "./hour.ts";
@@ -56,10 +57,13 @@ const AIMS = "(?:purpose|intent|intention|aim)s?";
 const OF_SPIRIT = anyOf(
   `spirit|${AIMS} of (?:the|this|that|these|those) (?:\\p{L}+ )?${LAWS}s?|${LAWS}(?:['’]s|s['’]) ${AIMS}`,
 );
+/** Words by which the team says what it wishes, asks or proposes itself. */
+const OF_OUR_WISH =
+  "(?:we|i) (?:\\p{L}+ly )?(?:hope|wish|urge|ask|recommend|suggest|propose|prefer|regret|welcome|thank|admire|call (?:on|for)|would like)";
 /** Words by which somebody judges, wishes or proposes, whatever they stand beside. "We believe", "in our view" and "it
  *  seems" aren't among them: they are how a claim is dressed up. */
 const JUDGES = anyOf(
-  "should|ought to|had better|unfair(?:ly)?|unjust(?:ly)?|unacceptabl[ey]|unreasonabl[ey]|inexcusabl[ey]|shameful(?:ly)?|disgraceful(?:ly)?|outrageous(?:ly)?|appalling(?:ly)?|disappointing(?:ly)?|troubling(?:ly)?|worrying(?:ly)?|reckless(?:ly)?|careless(?:ly)?|foolish(?:ly)?|unwise(?:ly)?|greedy|sadly|unfortunately|regrettabl[ey]|deserve[sd]?|too (?:much|many|little|few|long|late|soon|slow(?:ly)?|high|low|often|rarely|far|close|expensive|cheap)|(?:we|i) (?:\\p{L}+ly )?(?:hope|wish|urge|ask|recommend|suggest|propose|prefer|regret|welcome|thank|admire|call (?:on|for)|would like)",
+  `should|ought to|had better|unfair(?:ly)?|unjust(?:ly)?|unacceptabl[ey]|unreasonabl[ey]|inexcusabl[ey]|shameful(?:ly)?|disgraceful(?:ly)?|outrageous(?:ly)?|appalling(?:ly)?|disappointing(?:ly)?|troubling(?:ly)?|worrying(?:ly)?|reckless(?:ly)?|careless(?:ly)?|foolish(?:ly)?|unwise(?:ly)?|greedy|sadly|unfortunately|regrettabl[ey]|deserve[sd]?|too (?:much|many|little|few|long|late|soon|slow(?:ly)?|high|low|often|rarely|far|close|expensive|cheap)|${OF_OUR_WISH}`,
 );
 /** The same that may be plain in a fact, as in "fair market value" and "the best bid", so that they show no fact. They
  *  spare an opinion where it says so of something ("it is right that"), and not where they only describe a thing in what
@@ -72,6 +76,7 @@ const MAY_JUDGE = anyOf(
 const BELIEVES = anyOf(
   "(?:we|i) (?:\\p{L}+ly )?(?:believe|think|feel|suspect|doubt|fear|expect)|in (?:our|my) (?:view|opinion|judg(?:e)?ment)",
 );
+const OUR_WISH = anyOf(OF_OUR_WISH);
 /** Words by which a sentence gives what somebody else says or asks for. */
 const REPORTS = anyOf(
   "says?|said|states?|stated|requires?|required|asks?|asked|recommend(?:s|ed)|ruled|finds?|found|writes?|wrote|argue[sd]?|calls?|called|tells?|told|claims?|claimed|warn(?:s|ed)|advise[sd]?|according to",
@@ -104,6 +109,42 @@ const saysPlainly = (own: string, as: MarkedAs): boolean =>
 
 // ---- what seems to be in the wrong place ----
 
+/** What of a text that isn't marked as fact reads as one, given who is named and whether it says what a finding claims. */
+function readsAsFact(
+  says: string,
+  as: MarkedAs,
+  saysClaim: (text: string) => boolean,
+  names: readonly string[],
+): readonly SeemsWhy[] {
+  const own = ownOf(says);
+  const { quotations, dates, figures } = statedIn(says);
+  const isStating =
+    quotations.length + dates.length + figures.length > 0 || names.some((name) => holds(plain(says), name));
+  const isCause = as !== "own_reason" && has(CAUSE_OR_MOTIVE, own.toLowerCase());
+  const isPlain = as !== "own_reason" && saysPlainly(own, as);
+  return [
+    ...(isStating ? (["states"] as const) : []),
+    ...(saysClaim(says) ? (["says_a_finding"] as const) : []),
+    ...(isCause ? (["cause_or_motive"] as const) : []),
+    ...(isPlain ? (["reads_as_fact"] as const) : []),
+  ];
+}
+/** The names by which a person may be named in a text. */
+const namesOf = (people: readonly string[]): readonly string[] =>
+  people.flatMap((name) => {
+    const whole = plain(name);
+    const last = whole.split(" ").at(-1) ?? "";
+    return last.length > 2 ? [whole, last] : [whole];
+  });
+// canon:1ps0f1 — Civicsmith checks the marking of facts and opinions in a case, and then its publisher confirms it
+export const sentenceSeems: typeof C.sentenceSeems = ({ as, text }, { names, claims }) => {
+  const own = ownOf(text).toLowerCase();
+  return {
+    why: readsAsFact(text, as, claimSaid(claims), namesOf(names)),
+    saysItsView: has(BELIEVES, own) || has(OUR_WISH, own),
+  };
+};
+
 /** The texts of a member's own prose that are stated as fact, beside the sentences: each may read as a view. */
 const STATED_AS_FACT: ReadonlySet<string> = new Set([
   "title",
@@ -132,14 +173,10 @@ const SENTENCE = /^(?:account|statements\.[a-z_]+)\[\]\.text$/;
 // canon:brt1ka — Before publication every sentence of the account is checked against the evidence it cites
 export function seemsMismarked(document: CaseDocument): readonly SeemsMismarked[] {
   const saysClaim = claimSaid(document.chain.map(({ claim }) => claim));
-  const names = document.people.flatMap(({ name }) => {
-    const whole = plain(name ?? "");
-    const last = whole.split(" ").at(-1) ?? "";
-    return last.length > 2 ? [whole, last] : [whole];
-  });
+  const names = namesOf(document.people.map(({ name }) => name ?? ""));
   const whyOf = ({ as, says, pattern }: Marked): readonly SeemsWhy[] => {
-    const own = ownOf(says);
     if (as === "fact") {
+      const own = ownOf(says);
       const isSentence = SENTENCE.test(pattern);
       const isOfOpen = pattern === OF_OPEN_WORDS;
       if (!isSentence && !isOfOpen && !STATED_AS_FACT.has(pattern)) return [];
@@ -152,17 +189,7 @@ export function seemsMismarked(document: CaseDocument): readonly SeemsMismarked[
           : []),
       ];
     }
-    const { quotations, dates, figures } = statedIn(says);
-    const isStating =
-      quotations.length + dates.length + figures.length > 0 || names.some((name) => holds(plain(says), name));
-    const isCause = as !== "own_reason" && has(CAUSE_OR_MOTIVE, own.toLowerCase());
-    const isPlain = as !== "own_reason" && saysPlainly(own, as);
-    return [
-      ...(isStating ? (["states"] as const) : []),
-      ...(saysClaim(says) ? (["says_a_finding"] as const) : []),
-      ...(isCause ? (["cause_or_motive"] as const) : []),
-      ...(isPlain ? (["reads_as_fact"] as const) : []),
-    ];
+    return readsAsFact(says, as, saysClaim, names);
   };
   return [...marked(document)].flatMap((one): SeemsMismarked[] => {
     const [first, ...more] = whyOf(one);

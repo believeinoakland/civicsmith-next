@@ -195,10 +195,9 @@ export function notCurrent(
   const each = [...facts, ...hidden].map((one) => [JSON.stringify(one), one] as const);
   return { facts: [...new Map(each).values()], untold: told.length === 0 };
 }
-/** Whether a statement of a version stands otherwise than as it was placed, as far as a call is told; what may not be told
- *  sets `withheld` alone. */
-export function statementsMoved(eyes: Eyes, of: VersionOf): boolean {
-  const found = notCurrent(eyes, of);
-  if (found?.untold === true) eyes.withheld = true;
-  return found !== null && !found.untold;
-}
+/** Whether a statement of a version stands otherwise than as it was placed, as far as a call is told, or the event of its act
+ *  was withdrawn for the call; of what may not be told nothing is said here. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export const statementsMoved = (eyes: Eyes, of: VersionOf): boolean =>
+  notCurrent(eyes, of)?.untold === false ||
+  placedIn(eyes.state, of.version).some((one) => isActWithdrawn(eyes.sight, one.determination));

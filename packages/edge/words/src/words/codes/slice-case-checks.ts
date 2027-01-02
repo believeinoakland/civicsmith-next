@@ -32,7 +32,7 @@ export const caseChecks = vocabulary<Met, Record<never, never>, typeof ELSEWHERE
     calculation_differs: "The calculation {calculation} comes to something else now than the edition says.",
     issue_flagged: "A problem was flagged in another team's work that the edition rests on.",
     gap_found: "Something was found missing from another team's work that the edition rests on.",
-    outcome_over: "The edition states an outcome that your team stands by no longer.",
+    outcome_over: "The edition states an outcome that your team's record doesn't bear out any more.",
     act_withdrawn: "The edition states an act of an office, and the record of that act was withdrawn since.",
     in_tension: "The case says that the two are in tension and that nobody has settled it.",
     explained: "The case says that the two have been explained, and that the explanation isn't shown yet.",
@@ -133,6 +133,8 @@ export const caseChecks = vocabulary<Met, Record<never, never>, typeof ELSEWHERE
     no_result: "because no cell of its workbook gives a result",
     acts_table:
       "because it goes by acts of an office, or by events that somebody picked, or whether it does can't be told now, and no case can carry that",
+    people_list:
+      "because it goes by people's race, sex, age or the like, in a list that isn't known to have been public, and no figure from such a list may be published. Say where anybody can get the list, rest the finding on a list that was public, or count without that.",
     kept_in_part: "because it comes to something else now, and only part of what it came to is kept. Make it again.",
     signed_account: "A signed account",
     observation: "What a member saw or heard",
@@ -150,7 +152,7 @@ export const caseChecks = vocabulary<Met, Record<never, never>, typeof ELSEWHERE
   ELSEWHERE,
 );
 
-/** An outcome that an edition states and that the team stands by no longer, or an act whose event was withdrawn: what the
+/** An outcome that an edition states and that the team stands by no longer or can't tell any more, or an act whose event was withdrawn: what the
  *  edition says, and why it is over. */
 export const caseChecksOverIs = vocabulary<Codes<At<CaseChecks.OutcomeOver, "is">>>()({
   success: "It says that something changed for the better.",
@@ -158,12 +160,20 @@ export const caseChecksOverIs = vocabulary<Codes<At<CaseChecks.OutcomeOver, "is"
   cure: "It says that a later act of the office followed the rule.",
   undone: "It says that the office undid its act.",
   act: "It says what an office did, and how a rule stood to that.",
+  breach: "It says that a rule wasn't followed.",
+  followed: "It says that a rule was followed.",
+  asked_nothing: "It says that a rule asked nothing of the office there.",
 });
 export const caseChecksOverWhy = vocabulary<Codes<At<CaseChecks.OutcomeOver, "why">>>()({
   link_ended: "A member has ended the link that said so.",
   replaced: "A later record took the place of the one that it rests on.",
   said_otherwise: "A member has said since that the harm isn't put right.",
   no_breach: "The evidence doesn't show any more that the rule wasn't followed.",
+  breach_shown: "The evidence shows now that the rule wasn't followed.",
+  reads_otherwise: "The evidence shows something else now of that rule.",
+  undetermined: "What your team's record holds leaves it undetermined now.",
+  document_removed:
+    "A document that bears on it was removed for good, and what your team's record holds leaves it undetermined now.",
   later_act_otherwise: "The evidence doesn't show any more that the later act followed the rule.",
   not_the_office: "The record doesn't tell any more that the document is the office's own.",
   order_untold: "The record doesn't tell any more that it came after the act.",

@@ -40,13 +40,15 @@ const bearsSaid = ({ bears }: Told): View | null =>
   bears ? small(tag("screen.case.timeline-bears", { as: "strong", means: "screen.case.timeline-bears-means" })) : null;
 
 /** The part as it is written with one event left out, or put back: each other goes back by its key, one out of the
- *  reader's sight too. */
+ *  reader's sight too. One that two events are since they were joined is put back by both. */
 // canon:343836 — A write over a stale base is never silently applied
 export function eventsBack(
   words: Draft["parts"]["timeline_out"]["words"],
-  { event, stands }: Pick<Told, "event" | "stands">,
+  { event, also = [], stands }: Pick<Told, "event" | "also" | "stands">,
 ) {
-  const others = (words ?? []).filter((one) => one.event !== event).map(({ key }) => ({ key }));
+  const others = (words ?? [])
+    .filter((one) => ![event, ...also].some((its) => its === one.event))
+    .map(({ key }) => ({ key }));
   const all = stands === "in" ? [...others, { event }] : others;
   return all.length === 0 ? null : all;
 }

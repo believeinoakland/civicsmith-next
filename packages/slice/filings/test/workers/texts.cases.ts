@@ -87,7 +87,10 @@ export const Cases = casesObject({
       assert.equal(rewritten, "accepted");
       const stale = { text, seen: first };
       assert.equal(await w.refused("ann", reviseText, { ...stale, states: says("Another.") }), "text_moved");
-      assert.equal(await w.refused("ann", approveText, { ...stale, credit: { level: "team" } }), "text_moved");
+      assert.equal(
+        await w.refused("ann", approveText, { ...stale, credit: { level: "team" }, stays: [] }),
+        "text_moved",
+      );
       assert.deepEqual(
         [await read(), await read(1)],
         [
@@ -106,7 +109,7 @@ export const Cases = casesObject({
       const { seen } = await readAs(w, text);
       const closed = [
         await w.refused("ann", reviseText, { text, seen, states: says("Another.") }),
-        await w.refused("ann", approveText, { text, seen, credit: { level: "team" } }),
+        await w.refused("ann", approveText, { text, seen, credit: { level: "team" }, stays: [] }),
         await w.refused("ann", takeBackApproval, { text, version: 1, reason: words("No.") }),
       ];
       assert.deepEqual(closed, ["text_sent", "text_sent", "text_sent"]);
@@ -174,9 +177,10 @@ export const Cases = casesObject({
         marks: [mark(claims, { as: "opinion" })],
       });
       // The profile's own phrase in it is pointed out as before.
+      const view = `In our view: ${claims}`;
       assert.deepEqual(await refusals(w, claiming), [
-        { code: "sentence_unresolved", sentences: [claims], blanks: [] },
-        { code: "words_accuse", sentences: [claims, own], blanks: [] },
+        { code: "sentence_unresolved", sentences: [view], blanks: [] },
+        { code: "words_accuse", sentences: [view, own], blanks: [] },
       ]);
       const complied = "The City of Port Ellery complied with the bylaw.";
       const cites = [{ determination: mine.determination }];
@@ -240,14 +244,17 @@ export const Cases = casesObject({
     const { text, seen } = await prepare(w, action, PLEASE);
     const laws = [{ law: null, level: "local", citation: words("§ 4"), norm: null }] as never;
     await changed(w, action, "laws", { laws });
-    assert.equal(await w.refused("ann", approveText, { text, seen, credit: { level: "team" } }), "text_moved");
+    assert.equal(
+      await w.refused("ann", approveText, { text, seen, credit: { level: "team" }, stays: [] }),
+      "text_moved",
+    );
     assert.equal((await readAs(w, text)).basisMoved, true);
     await approve(w, text);
     assert.deepEqual(await told(w, "ann"), [[text, "approved_unsent"]]);
     await changed(w, action, "laws", { laws: [] });
     assert.deepEqual(await told(w, "ann"), [[text, "approved_basis_moved"]]);
     assert.equal(
-      await w.refused("ann", approveText, { text, seen, credit: { level: "name", name: "ann" } }),
+      await w.refused("ann", approveText, { text, seen, credit: { level: "name", name: "ann" }, stays: [] }),
       "accepted",
     );
   },
@@ -288,7 +295,7 @@ export const Cases = casesObject({
       const answers = [
         await w.refused("bo", readOutgoing, { text: unknown, version: null }),
         await w.refused("bo", beforeApproving, { text: unknown }),
-        await w.refused("bo", approveText, { text: unknown, seen, credit }),
+        await w.refused("bo", approveText, { text: unknown, seen, credit, stays: [] }),
         await w.refused("bo", prepareText, { action: hidden, purpose: OWN, states: says(PLEASE) }),
       ];
       assert.deepEqual(answers, ["text_unknown", "text_unknown", "text_unknown", "action_unknown"]);
@@ -378,6 +385,7 @@ export const Cases = casesObject({
           text,
           seen: (await readAs(w, text)).seen,
           credit: { level: "name", name: "bo" },
+          stays: [],
         }),
         "credit_not_yours",
       );

@@ -120,12 +120,12 @@ export const MARK = table(
   ],
   { key: ["outgoing", "version", "mark"], bundleColumn: "outgoing" },
 );
-/** What a marked sentence cites, in its order: the determination, the entry, or the finding by its pin; and the thing of
- *  the record that an edge to it names. */
+/** What a marked sentence cites, in its order: the determination, the entry, or the finding by its pin; the thing of
+ *  the record that an edge to it names; and the edition that the member gave, where it was kept at a newer. */
 export const CITE = table(
   "cite",
   (t) => [
-    sql`CREATE TABLE ${t} (outgoing TEXT NOT NULL, version INTEGER NOT NULL, mark INTEGER NOT NULL, cite INTEGER NOT NULL, form TEXT NOT NULL, named TEXT NOT NULL, thing TEXT NOT NULL, UNIQUE (outgoing, version, mark, cite))`,
+    sql`CREATE TABLE ${t} (outgoing TEXT NOT NULL, version INTEGER NOT NULL, mark INTEGER NOT NULL, cite INTEGER NOT NULL, form TEXT NOT NULL, named TEXT NOT NULL, thing TEXT NOT NULL, moved_from INTEGER, UNIQUE (outgoing, version, mark, cite))`,
   ],
   { key: ["outgoing", "version", "mark", "cite"], bundleColumn: "outgoing" },
 );
@@ -167,6 +167,19 @@ export const APPROVAL = table(
       },
     ],
   },
+);
+/** A sentence of fact of the version approved with a figure, a day, a name or a quotation that is in nothing it cites
+ *  (`missing`), that its approver lets stay: by its key, how it was stated and what it cited then, and the slot of an
+ *  approval's act, this one's or an earlier one's of the same member, in which they said why. Once words of the sentence are
+ *  removed, `expunged.<place>` stands for the key, and nothing for what was missing. */
+// canon:v0sc9r — The member resolves each sentence pointed out; one that says whether a rule was followed, accuses a person or an office, or gives itself out as Civicsmith's is refused until it is rewritten
+export const STAY = table(
+  "stay",
+  (t) => [
+    sql`CREATE TABLE ${t} (act TEXT NOT NULL, place INTEGER NOT NULL, outgoing TEXT NOT NULL, version INTEGER NOT NULL, sentence TEXT NOT NULL, missing TEXT NOT NULL, stated TEXT NOT NULL, cites TEXT NOT NULL, said_act TEXT NOT NULL, said_slot TEXT NOT NULL, UNIQUE (act, place))`,
+    sql`CREATE INDEX ${t}_by_text ON ${t} (outgoing, version)`,
+  ],
+  { key: ["act", "place"], bundleColumn: "outgoing" },
 );
 /** A version recorded as sent, by the entry of the action that records it, and the document that entry is held by. Whether that entry stands is the action's to
  *  say (rule: how a text stands). */
@@ -318,6 +331,7 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   ...[ACT, SAID, WORDS, OUTGOING, OUTGOING_VERSION, FILL, PASSAGE, OUTGOING_STATEMENT, MARK, CITE, COVERED],
   ...[
     APPROVAL,
+    STAY,
     SENDING,
     SIGNATURE,
     REMOVAL,

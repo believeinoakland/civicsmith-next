@@ -22,6 +22,7 @@ import {
 } from "@civicsmith/ui-shell";
 import { lookForLaw, lookForSource, lookForWhom, NOWHERE } from "./choosing.ts";
 import { askRules } from "./due-rules.ts";
+import { askStatedOfAll } from "./edition-says.ts";
 import { askPlaces } from "./from-places.ts";
 import { askOrigins, originSaid } from "./office-origins.ts";
 import { OPS } from "./ops.ts";
@@ -50,7 +51,7 @@ import { askEvents, eventsOn } from "./person-events.ts";
 import { factsOn, removing } from "./person-facts.ts";
 import { followOn } from "./person-follow.ts";
 import { askGraph, connectionsOn } from "./person-graph.ts";
-import { linesOn } from "./person-lines.ts";
+import { linesOn, partIn } from "./person-lines.ts";
 import { keepsKey, ORIGINS, officesIn, officesOn, whoKey } from "./person-offices.ts";
 import { askOutside, outsideOn } from "./person-outside.ts";
 import type {
@@ -153,13 +154,21 @@ function askMore(
 ): { readonly [K in keyof More]: Ask<More[K]> } {
   const sort = sortOf(kind);
   const who = askWho({ id, kind }, now);
+  const lines = {
+    kinds: null,
+    direction: "both",
+    withdrawn: true,
+    after: after(memory.turned.lines),
+    limit: LINES,
+  } as const;
   return {
-    lines: askLines(id, {
-      kinds: null,
-      direction: "both",
-      withdrawn: true,
-      after: after(memory.turned.lines),
-      limit: LINES,
+    lines: askLines(id, lines),
+    // An act that a rule is held against is an office's or a body's, and never a person's.
+    ...(sort !== "person" && {
+      stated: askStatedOfAll(look(OPS.linesOf, { entity: id, ...lines }), ({ items }) => [
+        id,
+        ...items.flatMap((line) => partIn(line) ?? []),
+      ]),
     }),
     relations: namedWith(
       look(OPS.relationsOf, { entity: id }),

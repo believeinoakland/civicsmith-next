@@ -23,7 +23,7 @@ import { normsOf } from "@civicsmith/world/substrate-policies";
 import { timeOf } from "@civicsmith/world/substrate-time";
 import { aboveOf, breachEffectsOf, determinationsOf, importingOf, stancesOf } from "@civicsmith/world-actions";
 import { answersOf } from "@civicsmith/world-determinations";
-import { publicReadOf } from "@civicsmith/world-drafts";
+import { DRAFTS_FORGETTERS, publicReadOf, renditionsOf } from "@civicsmith/world-drafts";
 import { likeCasesOf } from "@civicsmith/world-stances/like-cases";
 import { FILING_FACTS_PACKAGE, startFilingFacts } from "../../contract.ts";
 import { actionsOf, datesOf, keepingOf } from "./family.ts";
@@ -53,6 +53,8 @@ export const factsOf = starter("slice-filing-facts", (w) => {
     time: timeOf(w),
     analysis: analysisOf(w),
     likeCases: likeCasesOf(w),
+    // Which documents were public is known where a test's world has what forgets their copies, and else of none.
+    ...(DRAFTS_FORGETTERS.every((one) => w.forgetters.includes(one)) && { renditions: renditionsOf(w) }),
     obligations: obligationsOf(w),
     entities: entitiesOf(w),
     organisations: organisationsOf(w),
@@ -73,8 +75,8 @@ const apart = <Call extends (...given: never[]) => Promise<unknown>>(state: Dura
     return call(...given);
   }) as unknown as Call;
 
-export function world(state: DurableObjectState, env: CasesEnv) {
-  const w = begin(state, env, { jurisdiction: "test-port-ellery" });
+export function world(state: DurableObjectState, env: CasesEnv, given: Parameters<typeof begin>[2] = {}) {
+  const w = begin(state, env, { jurisdiction: "test-port-ellery", ...given });
   factsOf(w);
   // Which documents are letters sent is a test's to say.
   lettersOf(w);
