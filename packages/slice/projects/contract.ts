@@ -1272,8 +1272,9 @@ export const wordsKept: Op<
  *  quotation before what it quotes. A hold that came meanwhile stops it there, and what went before is gone. Given
  *  again, it passes over what is gone already and goes on.
  *
- *  Whatever the words were part of stands as it did: a conclusion whose claim went is still one. Under a litigation
- *  hold the confidential ground waits, and the other three go on. A published edition does not change by it: what must
+ *  Whatever the words were part of stands as it did: a conclusion whose claim went is still one. What a litigation
+ *  hold does to the confidential ground `slice/litigation-holds` says ("what is covered, and what is locked"); the
+ *  other three go on. A published edition does not change by it: what must
  *  be destroyed in one is destroyed as `slice/publication` has it; and what an owner said to authority's own
  *  `deactivateProject` is authority's, out of its reach. It asks for the password. The reason is kept where nothing can
  *  cut it later, so one that begins with a web address is `text_malformed`. Rung: terminal; it can never be undone.

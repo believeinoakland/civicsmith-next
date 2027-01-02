@@ -161,7 +161,7 @@ function resting(state: GuidesState, ctx: CallContext, item: GuideWordsItem): "t
 
 /** Asks the litigation hold of the project of a proposal's run, and of the whole store for what belongs to none, and for
  *  words that rest on what an AI's run had read, which may be anything in the team. Where such words lie beneath what the
- *  call is told, and a hold stands elsewhere, what is confidential goes by the project's hold without them, and nothing
+ *  call is told, and that answer keeps them, what is confidential goes by the project's hold without them, and nothing
  *  says so. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 async function asked<T extends object>(

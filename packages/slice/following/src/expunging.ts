@@ -124,9 +124,10 @@ function replaced(of: Removing, { id, isOpen }: HeldProposal, left: HeldProposal
   if (gone.ok && left !== null && row !== undefined) putBack(of.tx, row, left);
   return gone;
 }
-/** Whether a member names a follow that was taken up from an AI's words all of which they may be told: a hold anywhere in
- *  the team bars what is confidential then, so that nobody is told that words went which they can still read. One that
- *  names what they may not see, or whose words are shown to nobody any more, is as one not there. */
+/** Whether a member names a follow that was taken up from an AI's words all of which they may be told. Where the answer
+ *  for the whole team keeps those, as where the holds can't be read, what is confidential is barred then, so that nobody
+ *  is told that words went which they can still read. One that names what they may not see, or whose words are shown to
+ *  nobody any more, is as one not there. */
 const isBeneathTold = (state: State, ctx: CallContext, item: C.FollowWordsItem): boolean =>
   "follow" in item &&
   seenBy(state, ctx, item.follow) !== null &&

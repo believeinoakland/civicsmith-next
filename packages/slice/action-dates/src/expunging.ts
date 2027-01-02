@@ -193,8 +193,8 @@ function removeIn(
   return accept(true as const);
 }
 
-/** Removes by the hold's answer for the whole team, which covers the action too: what is confidential, where no hold stands
- *  there, and on the other grounds whatever has words with it that rest on what a machine's run had read. Else by that for
+/** Removes by the hold's answer for the whole team, which covers the action too: what is confidential, where that lets it
+ *  go, and on the other grounds whatever has words with it that rest on what a machine's run had read. Else by that for
  *  the action, and then such words stay, where they are confidential. */
 async function underHold<T extends object>(
   state: State,
