@@ -14,6 +14,7 @@ import {
   type DateMalformed,
   type EntityUnknown,
   type InForceAnswer,
+  type InForceUndone,
   inForceTurns,
   type Norm,
   type NormId,
@@ -265,7 +266,8 @@ function basisOf(leads: ReadonlyMap<string, Lead>, asked: string): readonly C.Bi
   return basis(asked);
 }
 
-/** Whether the norm, or the portion of it, binds the body on the date. */
+/** Whether the norm, or the portion of it, binds the body on the date; and, for whoever tells it, what counts no more of
+ *  what had borne on that. */
 // canon:0b5p2p — Whether a norm binds a body on a date is computed from the record, never stored and never taken from a proposal
 // canon:np67qm — The binding answer is binds, benchmark or undetermined, each naming what it rests on
 // canon:pb1xbd — Otherwise a law's binding is undetermined, and a law is never a benchmark by default
@@ -283,7 +285,10 @@ function bindsOf(
   },
   without: ReadonlySet<string> = new Set(),
   silent: ReadonlySet<string> = new Set(),
-): Outcome<C.BindingRead, NormUnknown | EntityUnknown | DateMalformed> {
+): Outcome<
+  { readonly read: C.BindingRead; readonly undone: () => InForceUndone },
+  NormUnknown | EntityUnknown | DateMalformed
+> {
   const norm = state.norm(ctx, given.norm);
   if (norm === null) return refuse("norm_unknown");
   const body = state.body(ctx, given.body);
@@ -308,7 +313,8 @@ function bindsOf(
   );
   const answered = (answer: C.Binding) => {
     const ofLines = namesLines(answer.restsOn) ? asking.walk().removed : [];
-    return accept({ ...answer, removed: oneEach([...ofBody, ...ofLines, ...asking.force.removed()]) });
+    const removed = oneEach([...ofBody, ...ofLines, ...asking.force.removed()]);
+    return accept({ read: { ...answer, removed }, undone: asking.force.undone });
   };
   if (asked !== undefined && asked.binds !== null) return answered({ answer: "binds", restsOn });
   if (asked !== undefined && asked.undetermined !== null)
@@ -380,20 +386,26 @@ export function binds(
   ctx: CallContext,
   ask: Parameters<typeof C.binds>[2],
 ): Outcome<C.BindingRead, NormUnknown | EntityUnknown | DateMalformed> {
-  return bindsOf(BindingState.of(bindings).serve(), ctx, ask);
+  const told = bindsOf(BindingState.of(bindings).serve(), ctx, ask);
+  return told.ok ? accept(told.value.read) : told;
 }
 
-export const bindsWithout: typeof C.bindsWithout = (bindings, ctx, ask, without, silent) =>
-  bindsOf(BindingState.of(bindings).serve(), ctx, ask, without, silent);
+export const bindsWithout: typeof C.bindsWithout = (bindings, ctx, ask, without, silent) => {
+  const told = bindsOf(BindingState.of(bindings).serve(), ctx, ask, without, silent);
+  return told.ok ? accept(told.value.read) : told;
+};
 
 export async function bindsAtRun(
   state: BindingState,
   ctx: CallContext,
   given: unknown,
-): Answer<C.BindingRead, ArgumentsMalformed | NormUnknown | EntityUnknown | DateMalformed> {
+): Answer<C.BindsAtTold, ArgumentsMalformed | NormUnknown | EntityUnknown | DateMalformed> {
   const args = parseBindsAt(given);
   if (!args.ok) return args;
-  return bindsOf(state, ctx, { ...args.value, path: null });
+  const told = bindsOf(state, ctx, { ...args.value, path: null });
+  if (!told.ok) return told;
+  const undone = told.value.undone();
+  return accept(undone.length > 0 ? { ...told.value.read, undone } : told.value.read);
 }
 
 /** A norm, and then every one that leads to it by standing incorporations the call sees, however far, each once. */

@@ -26,7 +26,7 @@ export const modelUses: Readonly<Record<string, ModelUse>> = {
   },
   read_law_provision: {
     purpose:
-      "Read a law's provision as it stood on a date. `removed` in `inForce` names a document from which something was removed that bore on whether the provision was in force, and `relatedRemoved` one that bore on an exception or a definition, each with the day: say so. `related_undetermined` in `limits` tells that an exception, a definition or a reference may not apply, or only to a part: say which, by the portion it names.",
+      "Read a law's provision as it stood on a date. `removed` in `inForce` names a document from which something was removed that bore on whether the provision was in force, and `relatedRemoved` one that bore on an exception or a definition, each with the day: say so. `undone` names later events that had reversed or amended what the provision, or another version of its law, rests on, and `relatedUndone` what an exception or a definition does, and when they were withdrawn as recorded by mistake: say that they count no more. `related_undetermined` in `limits` tells that an exception, a definition or a reference may not apply, or only to a part: say which, by the portion it names.",
     args: record("The provision and the date.", {
       norm: law,
       path: text("The portion's path."),

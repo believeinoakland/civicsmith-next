@@ -29,6 +29,7 @@ import type {
   Time,
   TimelineSource,
 } from "../contract.ts";
+import { standingTo } from "./apart.ts";
 import { datedFactOfRun, daysStatedRun, ownDaysRun, statedOrderRun } from "./dated-facts.ts";
 import {
   eventDocumentsRun,
@@ -41,7 +42,7 @@ import {
 } from "./event-reads.ts";
 import {
   attestationIdSeen,
-  attestationsSeen,
+  attestationsTo,
   attestedOnce,
   dateGiven,
   daysPutOffFrom,
@@ -56,11 +57,11 @@ import {
   standing,
   withdrawnSeen,
 } from "./events.ts";
-import { idsSeenBy, knownThrough, ownIdsOf } from "./ids-seen.ts";
+import { idsSeenBy, type KnownThrough, knownThrough } from "./ids-seen.ts";
 import { movesGone, movesOn } from "./moves-seen.ts";
 import { hopGrade } from "./neighbours.ts";
 import { accept, refuse } from "./outcome.ts";
-import { beforeOfEntity, thenOf, withdrawalOf } from "./put-right.ts";
+import { beforeOfEntity, knownAs, lastChange, thenOf, undoneTold, withdrawalOf } from "./put-right.ts";
 import { eventsRemoved as eventsRemovedOf } from "./removed.ts";
 import { type KindNames, TimeState } from "./state.ts";
 import { teamTimeOf } from "./team-time.ts";
@@ -130,14 +131,14 @@ export const eventDateHeld = (time: Time, id: unknown): Event["when"] =>
   eventDateHeldRun(TimeState.of(time).serve(), id);
 
 /** What was withdrawn of an event that the call sees no more, as whoever could see it may read; or, `beside`, of one that
- *  it still sees too. */
+ *  it still sees too. One joined since to another that the call sees is told as it was (`sidesOf`). */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export function eventWithdrawn(time: Time, ctx: CallContext, id: string, beside = false): readonly EventWithdrawal[] {
   const state = TimeState.of(time).serve();
   const [asked, event] = [eventIdOf(id), standing(state, id)];
   if (asked === null || event === null) return [];
-  const isSeen = attestationsSeen(state, ctx, event).length > 0;
-  const marked = isSeen && !beside ? [] : withdrawnSeen(state, ctx, event);
+  const isSeen = attestationsTo(state, ctx, asked).length > 0;
+  const marked = isSeen && !beside ? [] : withdrawnSeen(state, ctx, asked);
   if (marked.length === 0) return [];
   const then = isSeen ? { id: event, rows: marked } : thenOf(state, event, asked, marked);
   return then.rows.map((row) => withdrawalOf(state, row, then.id));
@@ -145,6 +146,11 @@ export function eventWithdrawn(time: Time, ctx: CallContext, id: string, beside 
 
 export const eventsBefore = (time: Time, ctx: CallContext, entity: Id<string>): readonly EventBefore[] =>
   beforeOfEntity(TimeState.of(time).serve(), ctx, entity);
+
+export const eventsUndone = (time: Time, ctx: CallContext, event: Id<string>): readonly EventBefore[] =>
+  undoneTold(TimeState.of(time).serve(), ctx, event);
+
+export const eventsMoved = (time: Time): string => lastChange(TimeState.of(time).serve());
 
 export const eventAttestedOnce = (time: Time, id: Id<string>): readonly (readonly DocumentId[])[] =>
   attestedOnce(TimeState.of(time).serve(), id) as readonly (readonly DocumentId[])[];
@@ -166,24 +172,30 @@ export const eventMovesOn = (time: Time, changes: Parameters<typeof movesOn>[1])
   movesOn(TimeState.of(time).serve(), changes) as readonly (readonly DocumentId[])[];
 
 export const eventIdsSeen = (time: Time, ctx: CallContext, id: Id<string>) =>
-  idsSeenBy(TimeState.of(time).serve(), ctx, id);
+  idsSeenBy(TimeState.of(time).serve(), ctx, id).map((one) => ({
+    ...one,
+    by: one.by.map(({ since, documents }) => ({ since, documents })),
+  }));
 
 export const knownBy = (
   time: Time,
   ctx: CallContext,
   id: Id<string>,
   at: Instant | null,
-): readonly (readonly Id<string>[])[] => knownThrough(TimeState.of(time).serve(), ctx, id, at);
+  as: Id<string> = id,
+): readonly (readonly Id<string>[])[] =>
+  knownThrough(TimeState.of(time).serve(), ctx, id, at, as).map((one) => one.documents);
 
-/** The id by which the call knows an event. One of which it sees only what was withdrawn, and that it knew by none before
- *  a joining, has the id that it had then, since only who still sees it can have joined it to another since. */
-// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
-export function eventKnownAs(time: Time, ctx: CallContext, id: Id<string>): EventId {
-  const state = TimeState.of(time).serve();
-  const own = ownIdsOf(state, ctx, id);
-  const known = own.find((one) => one === id) ?? own[0] ?? eventWithdrawn(time, ctx, id)[0]?.event;
-  return known ?? idsSeenBy(state, ctx, id)[0]?.id ?? (id as string as EventId);
-}
+export const knownByEach = (
+  time: Time,
+  ctx: CallContext,
+  id: Id<string>,
+  at: Instant | null,
+  as: Id<string> = id,
+): readonly KnownThrough[] => knownThrough(TimeState.of(time).serve(), ctx, id, at, as);
+
+export const eventKnownAs = (time: Time, ctx: CallContext, id: Id<string>): EventId =>
+  knownAs(TimeState.of(time).serve(), ctx, id);
 
 /** When what the call keeps of these events is held as made, each by the id that it knows the event by: the instant given;
  *  or, where the call is told of what is kept by that id only from a joining on, the first after that, to the second or
@@ -226,8 +238,12 @@ export function statedOrder(time: Time, ctx: CallContext, documents: readonly Do
 export const ownDaysOf = (time: Time, ctx: CallContext, documents: readonly DocumentId[]): readonly (string | null)[] =>
   ownDaysRun(TimeState.of(time).serve(), ctx, documents);
 
-export const daysStated = (time: Time, ctx: CallContext, documents: readonly DocumentId[]) =>
-  daysStatedRun(TimeState.of(time).serve(), ctx, documents);
+export const daysStated = (
+  time: Time,
+  ctx: CallContext,
+  documents: readonly DocumentId[],
+  found?: Parameters<typeof daysStatedRun>[3],
+) => daysStatedRun(TimeState.of(time).serve(), ctx, documents, found);
 
 export function eventDocuments(
   time: Time,
@@ -281,21 +297,21 @@ export function eventsOfDays(
 
 export function eventDetails(time: Time, ctx: CallContext, id: Id<string>): EventDetails | null {
   const state = TimeState.of(time).serve();
-  const event = standing(state, id);
+  const event = standingTo(state, ctx, id);
   if (event === null || typeof eventView(state, ctx, event, true) === "string") return null;
   return detailsSeen(state, ctx, event);
 }
 
 export function eventListed(time: Time, ctx: CallContext, id: Id<string>): Event | null {
   const state = TimeState.of(time).serve();
-  const event = standing(state, id);
+  const event = standingTo(state, ctx, id);
   const view = event === null ? null : eventView(state, ctx, event, true);
   return typeof view === "string" ? null : view;
 }
 
 export function eventOffs(time: Time, ctx: CallContext, id: Id<string>, whole = false): EventOffs | null {
   const state = TimeState.of(time).serve();
-  const event = standing(state, id);
+  const event = standingTo(state, ctx, id);
   return event === null ? null : offsSeen(state, ctx, event, whole);
 }
 

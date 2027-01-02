@@ -165,7 +165,7 @@ import {
   whoWasSent,
 } from "@civicsmith/substrate-time";
 import { explore } from "@civicsmith/substrate-traverse";
-import { type Known, named, namedInPublic } from "./named.ts";
+import { type Known, named, namedInImported, OF_ANYBODY } from "./named.ts";
 
 type Json = JsonValue;
 type Of<U extends ToolGiven["use"]> = Extract<ToolGiven, { readonly use: U }>;
@@ -212,8 +212,9 @@ export const ofJudging = <T>(...given: readonly T[]): readonly T[] => (IS_JUDGIN
  *  what works something out by an AI's own recipe. What every one of a part's looks tells, with its web and its captures
  *  where it has them, is to be under three quarters of what its usual tokens leave each of its usual calls, at three
  *  bytes a token (`PART_BOUNDS` of `fleet/agent`), so that a quarter is left for the conversation itself: measure it
- *  before one is added. On 29 December 2026 asking stood at 73 hundredths, checking at 72 and
- *  every other at 67 or less. */
+ *  before one is added. By what was measured on 29 December 2026 and what the looks' own words have grown by since, counted in
+ *  their texts on 1 January 2027, asking stands at 70 hundredths, checking at 74, explaining a rule at 69 at most, and every other
+ *  at 73 or less. */
 // canon:weerrh — A run is bounded, and its bounds are recorded as allowed and consumed
 const LOOKS_OF: { readonly [P in AiPart]?: readonly unknown[] } = {
   // A plain question, answered from what is held; and, for what a member asks to have made, what there is of it already.
@@ -329,8 +330,8 @@ const BY_THE_PROGRAM: readonly unknown[] = [browse];
 const partsOf = (op: unknown): readonly AiPart[] =>
   (Object.keys(LOOKS_OF) as AiPart[]).filter((part) => LOOKS_OF[part]?.includes(op));
 
-/** What the team has published, or was brought in as published elsewhere. */
-const PUBLISHED: readonly unknown[] = [listCases, readCase, importedFindings];
+/** What the team has published. */
+const PUBLISHED: readonly unknown[] = [listCases, readCase];
 /** The four ops that give a document's own words, each stretch with the address of its place as a person reads it, by
  *  which the assistant names it. Words at one place stand together, so that a page is read as one. */
 const placed = (parts: readonly { readonly address: string | null; readonly words: string | null }[]) => {
@@ -826,7 +827,7 @@ const PROPOSALS: readonly Proposal[] = [
 // canon:trqgam — Partial results survive, and a resumed run continues from its own log
 // canon:ehs7m7 — A member who has left a project still gets the answer of a run they started there, without anything that rests on the project's documents
 export function toolsGiven(known: Known, now: () => Instant): readonly ToolGiven[] {
-  const [ofRecord, ofPublic] = [named(known), namedInPublic(known)];
+  const ofRecord = named(known);
   const plainly =
     (of: typeof ofRecord): ReadsOf =>
     (args, answer) => ({ ...of(args, answer), own: null, look: null });
@@ -837,14 +838,24 @@ export function toolsGiven(known: Known, now: () => Instant): readonly ToolGiven
     reads: of,
     proposes: null,
   });
-  const apart = new Set([...PUBLISHED, ...[...OWN_WORDS, ...WITH_WORKBOOK, ...LOOKS].map(([op]) => op)]);
+  const apart = new Set([
+    ...PUBLISHED,
+    importedFindings,
+    ...[...OWN_WORDS, ...WITH_WORKBOOK, ...LOOKS].map(([op]) => op),
+  ]);
   const holding = (file: string | null) => (file === null ? [] : known.holding(file as Sha256Hex));
   const plain = new Set(
     [...Object.values(LOOKS_OF).flat(), ...WITH_ITS_WORK, ...BY_THE_PROGRAM].filter((op) => !apart.has(op)),
   );
   return [
     ...[...plain].map((op) => reads(op, plainly(ofRecord))),
-    ...PUBLISHED.map((op) => reads(op, plainly(ofPublic))),
+    ...PUBLISHED.map((op) =>
+      reads(
+        op,
+        plainly(() => OF_ANYBODY),
+      ),
+    ),
+    reads(importedFindings, plainly(namedInImported(known))),
     ...OWN_WORDS.map(([op, parts]) =>
       reads(op, (args, answer) => {
         const document = textAt(args, "document") as Id<string> | null;

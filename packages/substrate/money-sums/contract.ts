@@ -42,8 +42,11 @@
 //
 // Rule: sight. A sum is of the facts the call may see, and no caller of an op is told that one was left out for sight.
 // A check or a detector's result that read what the call may not see is withheld whole and not counted: a fact, another
-// state of its figure, the fact that it adjusts, or a fact that is named by an act on any of these. So nobody learns
-// from a result that a member said something of a fact they may not see.
+// state of its figure, the fact that it adjusts, or a fact that is named by an act on any of these; and for a detector,
+// which reads the whole record, an event, an entity or a line that any of these concerns, or that another fact of its
+// subject does which the call sees and which might be one payment with one of them but for that. So nobody learns from a
+// result that a member said something of a fact they may not see, nor that something they may not see tells two payments
+// apart. That one was withheld is told nowhere.
 
 import type {
   Figure,
@@ -280,7 +283,9 @@ export type ChoiceUnknown = "choice_unknown";
  *    `sayWhetherSame` settles it.
  *  - `choice_needed`, `choice_meets_none`, `choice_meets_several`, `latest_untold` (`found/calc`'s `StatesWait`): the
  *    states of one figure give different amounts, and nothing was chosen, or the choice leaves none of them, or more
- *    than one. All its states are shown, in id order and none leading.
+ *    than one. All its states are shown, in id order and none leading, each with whether the words cited have it, or, of
+ *    one read from another figure, have that one (`inText`, `beneath`; `null` where that can't be told). One that they
+ *    don't have can be chosen all the same.
  *  - `period_asked_unread`: the jurisdiction doesn't say on which day a week begins, or gives no fiscal year for the
  *    body, so the period asked for can't be placed. */
 // canon:dk2vmd — Where sources differ and the member hasn't chosen, a list leads with the latest, and a calculation shows them all and waits

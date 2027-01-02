@@ -1,14 +1,44 @@
-// The panel beside a question, drawn with one piece of work that ended.
+// A screen drawn from given readings; and the panel beside a question, with one piece of work that ended.
 import type { RunShown } from "@civicsmith/slice-assistant";
 import type { AskedFor } from "@civicsmith/slice-run-kinds";
 import type { RunEnd } from "@civicsmith/slice-run-states";
-import { keysIn, type Reading } from "@civicsmith/ui-shell";
+import { keysIn, type Reading, type Screen, type ScreenView, type View } from "@civicsmith/ui-shell";
 import { panel } from "../src/panel.ts";
 import { AT, catalog, quoted, run, servedAi } from "./given.ts";
 
 export const QUESTION = "INQ-1";
-const yes = (value: unknown): Reading<never> => ({ is: "read", value: value as never });
+export const yes = (value: unknown): Reading<never> => ({ is: "read", value: value as never });
 const WAITING: Reading<never> = { is: "waiting" };
+export type Readings = Readonly<Record<string, Reading<never>>>;
+/** A screen at an address, as it stands with these readings and this memory. What isn't given is still being asked for. */
+export const viewOf = <R, M>(
+  screen: Screen<R, M>,
+  subject: string,
+  given: Readings,
+  memory: object,
+  administrator = false,
+): View =>
+  screen.draw({
+    address: { subject, within: null, secret: null },
+    beside: null,
+    me: {
+      ...{ member: "ana", active: true, administrator, founder: false },
+      ...{ capabilities: ["contribute"], expertise: [], cover: null },
+    },
+    readings: new Proxy(given, { get: (all, name: string) => all[name] ?? WAITING }),
+    memory: { ...screen.memory, ...memory },
+    remember: () => {},
+    offers: () => true,
+    go: () => {},
+    liking: { theme: "device", pace: "promptly", sounds: false, language: "en" },
+    now: () => Date.parse(AT),
+  } as unknown as ScreenView<R, M>);
+/** What the panel asks wherever it stands. */
+export const SERVED: Readings = {
+  ai: yes({ given: servedAi(), each: [] }),
+  catalog: yes(catalog()),
+  able: yes(quoted()),
+};
 /** The words of the panel beside a question, with one piece of work that ended so. */
 export function keysOf(of: AskedFor | null, end: RunEnd, result: object | null = null): readonly string[] {
   const state = { state: "ended", at: AT, end };
@@ -18,25 +48,5 @@ export function keysOf(of: AskedFor | null, end: RunEnd, result: object | null =
   };
   const shown: RunShown = run(QUESTION, state);
   const followed = { "RUN-1": { shown, asked: of, progress: yes(progress), notKept: "shared" } };
-  const readings: Readonly<Record<string, Reading<never>>> = {
-    ai: yes({ given: servedAi(), each: [] }),
-    catalog: yes(catalog()),
-    able: yes(quoted()),
-  };
-  const view = panel.draw({
-    address: { subject: QUESTION, within: null, secret: null },
-    beside: null,
-    me: {
-      ...{ member: "ana", active: true, administrator: false, founder: false },
-      ...{ capabilities: ["contribute"], expertise: [], cover: null },
-    },
-    readings: new Proxy(readings, { get: (all, name: string) => all[name] ?? WAITING }),
-    memory: { ...panel.memory, held: { kept: [], followed } },
-    remember: () => {},
-    offers: () => true,
-    go: () => {},
-    liking: { theme: "device", pace: "promptly", sounds: false, language: "en" },
-    now: () => Date.parse(AT),
-  } as unknown as Parameters<typeof panel.draw>[0]);
-  return keysIn(view);
+  return keysIn(viewOf(panel, QUESTION, SERVED, { held: { kept: [], followed } }));
 }

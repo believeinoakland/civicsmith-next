@@ -334,7 +334,7 @@ export function relationDetailJudged(
     },
     detail,
   );
-  return judged.ok ? accept(answered(judged.value)) : judged;
+  return judged.ok ? accept(answered(judged.value, "relation")) : judged;
 }
 
 /** Writes a relation of a kind the layer claimed or added, or of any where no layer is given, as the caller's act. */

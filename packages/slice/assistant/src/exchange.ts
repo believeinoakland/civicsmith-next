@@ -262,6 +262,7 @@ async function looksFurther(
   const { came, papers } = kept.first;
   const ids = new Set(came.sentences.flatMap(({ paper, copies }) => [paper, ...copies.map((one) => one.paper)]));
   const named = papers.filter(({ id }) => ids.has(id));
+  const lines = came.sentences.flatMap(({ copies, ...one }) => [one, ...copies]);
   const taken =
     named.reduce((sum, { title }) => sum + sizeOf(title, ""), 0) +
     came.sentences.reduce((sum, { text }) => sum + sizeOf("", text), 0);
@@ -275,7 +276,19 @@ async function looksFurther(
     const former = formerOf(state, run)?.question ?? null;
     const had = kept.looked.words.flatMap(({ says, byAi }) => (byAi ? [says] : []));
     const question = questionOf(state, run);
-    further = await searchedFurther(question, kept.words, left, withinOf(run), by, room, mayLook, former, had);
+    const answered = { papers, lines };
+    further = await searchedFurther(
+      question,
+      kept.words,
+      left,
+      withinOf(run),
+      by,
+      room,
+      mayLook,
+      former,
+      had,
+      answered,
+    );
   } catch (error) {
     if (error instanceof Moved) return "halted";
     throw error;

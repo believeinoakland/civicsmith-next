@@ -32,6 +32,11 @@ export class OpenToTeam extends TimeState {
     return new OpenToTeam(this, true, but);
   }
 
+  /** As one who shares no project, so that what was limited as it went was open to nobody here. */
+  override askerOnce(ctx: CallContext): CallContext {
+    return { ...ctx, sight: { ...ctx.sight, projects: [] } };
+  }
+
   override sees(ctx: CallContext, id: string): boolean {
     const known = this.#open.get(id);
     if (known !== undefined) return known;

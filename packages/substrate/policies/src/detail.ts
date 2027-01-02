@@ -333,7 +333,7 @@ function policyNames(detail: C.PolicyDetail): DetailPart[] {
   if (aim !== null) {
     const rests = [aim.metric.cites, aim.threshold.cites, aim.period.cites];
     if ("cites" in aim.definition) rests.push(aim.definition.cites);
-    names.push({ at: ["target"], rests });
+    names.push({ at: ["target"], rests, target: true });
   }
   return names;
 }

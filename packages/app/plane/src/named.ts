@@ -113,12 +113,20 @@ export const named =
     return { documents: [...documents], things: [...things], work: [...work.values()] };
   };
 
-/** The same of what the team has published, or of what came published from elsewhere: whose work it was once is told to
- *  everyone, so it is of no project's own, nor of what a document that is gone was limited to. */
+/** What the words of a published case are of, as an AI is given them: of nothing that is judged, since any stranger reads
+ *  them. A paper that it names stays as closed as it is, since to open one is another look, judged by itself. That a team
+ *  keeps all from AI ends the run before it reads. */
+// canon:c93069 — A project's "no AI" covers what is its own; material it shares follows the team's setting
+// canon:7jqj2r — An expunging reaches live state and what comes after, not past editions
+export const OF_ANYBODY: WordsOf = { documents: [], things: [], work: [] };
+
+/** What the words of a case that came published from elsewhere are of, with what this team holds beside it: the documents that
+ *  they name, judged as any other's are. What it names besides is the other team's, so the record is asked of no thing, and
+ *  it is of no project's own. */
 // canon:98qhc1 — Opened to the team, a hidden project's thinking is not public, and a source the case withholds stays withheld whichever option is chosen
-export const namedInPublic =
+export const namedInImported =
   (known: Known) =>
-  (asked: JsonValue, answered: JsonValue = null): WordsOf => {
-    const { documents, things } = named(known)(asked, answered);
-    return { documents, things: things.filter((id) => !parseId(INFORMATION_ID, id).ok), work: [] };
-  };
+  (asked: JsonValue, answered: JsonValue = null): WordsOf => ({
+    ...OF_ANYBODY,
+    documents: named(known)(asked, answered).documents,
+  });

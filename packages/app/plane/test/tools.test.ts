@@ -60,6 +60,15 @@ test("no part is given more tools than every provider takes, each tells a model 
   }
 });
 
+// canon:m3dd1t — The assistant, where enabled, proposes people, roles and lines, labeled, only at a member's request
+test("people and lines are taken to be proposed, and never whether two records are of one person", () => {
+  const taken = WORK_TAKEN.filter(({ kind }) => kind.receiver.name === "propose_to_organisations");
+  assert.deepEqual(
+    taken.map(({ kind }) => kind.name),
+    ["organisations_person_proposal", "organisations_line_proposal"],
+  );
+});
+
 // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
 test("what is sought in the registers for a project is its members' to do, and a search is the asker's alone", async () => {
   // Nothing of the record is asked for these: the project is named, or there is none.
@@ -85,9 +94,18 @@ test("an answer's words are of what it names by id: held, just removed, and of w
     [PROJECT, STANCE, HELD, GONE, LATE, ENTITY].map((what) => [PROJECT, what]),
   );
   assert.deepEqual(reads("actions", { project: null }, [{ action: ACTION }]).work, [{ project: OTHER, what: ACTION }]);
-  assert.deepEqual(reads("list_cases", { project: null }, { items: [{ project: PROJECT, on: HELD }] }), {
-    ...{ documents: [HELD], things: [], work: [], own: null, look: null },
-  });
+});
+
+// canon:c93069 — A project's "no AI" covers what is its own; material it shares follows the team's setting
+test("what the team has published is of nothing that is judged, whatever it names, and another team's case of its documents", () => {
+  const nothing = { documents: [], things: [], work: [], own: null, look: null };
+  assert.deepEqual(
+    reads("list_cases", { project: null }, { items: [{ project: PROJECT, on: HELD, question: ENTITY }] }),
+    nothing,
+  );
+  const edition = { documents: [HELD, LATE], questions: [ENTITY], project: PROJECT, over: { material: TABLE } };
+  assert.deepEqual(reads("read_case", { edition: null }, edition), nothing);
+  assert.deepEqual(reads("imported_findings", {}, edition), { ...nothing, documents: [HELD, LATE] });
 });
 
 // canon:wh3v52 — A calculation with any input the viewer may not see is withheld whole, answered as an absent one

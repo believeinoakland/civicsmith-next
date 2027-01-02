@@ -124,10 +124,18 @@ const alike = (one: AccountLimit, other: AccountLimit): boolean =>
   one.per === other.per &&
   one.does === other.does &&
   unitOf(one.amount) === unitOf(other.amount);
-/** Sets an account's limits: those it has, but for `without`, and `added`. */
-const limitsGiven = ({ limits }: AiAccount, without: AccountLimit, added: readonly AccountLimit[] = []) => [
-  ...limits.filter((one) => !alike(one, without)).map(bare),
-  ...added,
+/** Whether nobody but its owner uses an account, so that there is nobody else to count. */
+const isOneMembers = ({ owner, lentTo }: AiAccount): boolean => owner.kind === "member" && lentTo.length === 0;
+/** An account's limits but for one. */
+const limitsWithout = ({ limits }: AiAccount, without: AccountLimit): readonly AccountLimit[] =>
+  limits.filter((one) => !alike(one, without)).map(bare);
+/** An account's limits with one that is set, in the place of what it has of that kind. Where its owner alone uses it, one
+ *  set earlier for each member by themselves is of the same kind as one for all together. */
+export const limitsWith = (account: AiAccount, limit: AccountLimit): readonly AccountLimit[] => [
+  ...account.limits
+    .filter((one) => !alike(isOneMembers(account) ? { ...one, counts: limit.counts } : one, limit))
+    .map(bare),
+  limit,
 ];
 
 type Row = { readonly account: AiAccount; readonly limit: LimitStanding };
@@ -188,7 +196,7 @@ function limitTable(accounts: readonly AiAccount[], { language }: Known): View {
             key: keyOf(limit),
             label: "screen.ai.limit-remove",
             reason: "none",
-            args: () => ({ account: account.account, limits: limitsGiven(account, limit) }),
+            args: () => ({ account: account.account, limits: limitsWithout(account, limit) }),
           }),
         ),
       ),
@@ -274,8 +282,10 @@ function limitForm(account: AiAccount, known: Known): View {
     words: said(codeWord("ai-accounts", value)),
     ...(means === undefined ? {} : { means }),
   });
+  const isAlone = isOneMembers(account);
   const args = (given: Given) => {
-    const [on, counts, does] = [given.chosen(at("covers")), given.chosen(at("counts")), given.chosen(at("does"))] as [
+    const counted = isAlone ? "everyone" : given.chosen(at("counts"));
+    const [on, counts, does] = [given.chosen(at("covers")), counted, given.chosen(at("does"))] as [
       AccountLimit["covers"] | null,
       AccountLimit["counts"] | null,
       AccountLimit["does"] | null,
@@ -289,7 +299,7 @@ function limitForm(account: AiAccount, known: Known): View {
     const amount = asked.given(given);
     if ("missing" in amount) return amount;
     const limit = { covers: on, counts, per, amount, does };
-    return { account: account.account, limits: limitsGiven(account, limit, [limit]) };
+    return { account: account.account, limits: limitsWith(account, limit) };
   };
   return form(
     layout(
@@ -302,12 +312,14 @@ function limitForm(account: AiAccount, known: Known): View {
           takes: { one: covers.map((value) => words(value)) },
           choices: "menu",
         }),
-        field({
-          name: at("counts"),
-          label: "screen.ai.limit-counts",
-          takes: { one: [words("everyone"), words("each_member")] },
-          choices: "plain",
-        }),
+        isAlone
+          ? null
+          : field({
+              name: at("counts"),
+              label: "screen.ai.limit-counts",
+              takes: { one: [words("everyone"), words("each_member")] },
+              choices: "plain",
+            }),
       ),
       layout("stack", asked.unit, asked.per),
     ),

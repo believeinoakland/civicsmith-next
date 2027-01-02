@@ -1,10 +1,11 @@
 // What a joining keeps of the event it absorbs (`PIECE`), and what it is known by later: which event stands for it now,
 // what of that is its own, and what was added since. The joining itself is in `event-acts.ts`, its undoing in
 // `parting.ts`.
-import { canonicalJson } from "@civicsmith/kernel-grammar";
+import { canonicalJson, type Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import type { EventId } from "../contract.ts";
+import { wentBy } from "./apart.ts";
 import { attestationIdSeen, documentsOnce, keepLimits, seenStanding } from "./events.ts";
 import { keepLinks, ownerNow } from "./links.ts";
 import { documentSeen } from "./moves-seen.ts";
@@ -76,7 +77,7 @@ export type Joining = {
   readonly log: Row;
 };
 
-/** The joining by which an event was absorbed, where the call sees something of both as they were joined, or could once;
+/** The joining by which an event was absorbed, where the call sees something of both as they were joined, or could then;
  *  else `null`, the same for one never joined, one parted already and one whose other side is hidden from the call. What
  *  a later joining brought in is no part of that side: who sees only that isn't told that there is another. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
@@ -116,16 +117,24 @@ export function joiningOf(state: TimeState, ctx: CallContext, absorbed: EventId)
     );
     return seq <= Number(mark.n) && (next === undefined ? stands : next.event) === into;
   };
-  const held = state.rows(sql`SELECT id, seq FROM ${ATTESTATION} WHERE event = ${stands} ORDER BY seq`).map((row) => {
-    const listed = listedBy("attestation", text(row.id), null);
-    const isOwn = listed.includes(absorbed);
-    const is = isOwn ? "own" : isSince("mark", Number(row.seq), listed) ? "since" : null;
-    return { id: text(row.id), is: is ?? (isOfOther(text(row.id), Number(row.seq)) ? "other" : "brought") };
-  });
+  const held = state
+    .rows(sql`SELECT id, seq, made_at, withdrawn_at FROM ${ATTESTATION} WHERE event = ${stands} ORDER BY seq`)
+    .map((row) => {
+      const listed = listedBy("attestation", text(row.id), null);
+      const isOwn = listed.includes(absorbed);
+      const is = isOwn ? "own" : isSince("mark", Number(row.seq), listed) ? "since" : null;
+      return { row, id: text(row.id), is: is ?? (isOfOther(text(row.id), Number(row.seq)) ? "other" : "brought") };
+    });
   const of = (is: string) => held.filter((one) => one.is === is).map(({ id }) => id);
-  const sawAny = (ids: readonly string[]): boolean =>
-    ids.some((id) => documentsOnce(state, id).every((document) => documentSeen(state, ctx, document)));
-  if (!sawAny(of("own")) || !sawAny(of("other"))) return null;
+  // What was withdrawn or gone by then told nobody of the event any more.
+  const sawAny = (is: string): boolean =>
+    held.some(
+      (one) =>
+        one.is === is &&
+        documentsOnce(state, one.id).every((document) => documentSeen(state, ctx, document)) &&
+        !wentBy(state, one.row, text(log.made_at) as Instant),
+    );
+  if (!sawAny("own") || !sawAny("other")) return null;
   const relations = state
     .rows(
       sql`SELECT id, seq, from_event, to_event FROM ${RELATION} WHERE withdrawn_at IS NULL AND ${stands} IN (from_event, to_event) ORDER BY seq`,

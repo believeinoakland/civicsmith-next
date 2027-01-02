@@ -108,7 +108,15 @@ const isUndoing = (field: string, how: JsonValue): boolean =>
   how !== "" &&
   !(Array.isArray(how) && how.length === 0) &&
   UNDONE.test(field.replace(/([a-z0-9])([A-Z])/gu, "$1_$2").toLowerCase());
-const isUndone = (its: Fields): boolean => Object.entries(its).some(([field, how]) => isUndoing(field, how));
+/** Whether a field says that its thing was taken back: by its own name, or one level down in how the thing stands, as an edition
+ *  of a published case does: `standing: {withdrawn: true}`. */
+const takesBack = (field: string, how: JsonValue): boolean =>
+  isUndoing(field, how) ||
+  (field === "standing" &&
+    how !== null &&
+    typeof how === "object" &&
+    Object.entries(how as Fields).some(([within, one]) => isUndoing(within, one)));
+const isUndone = (its: Fields): boolean => Object.entries(its).some(([field, how]) => takesBack(field, how));
 const isVoid = (its: Fields): boolean => standsAs(its, (how) => VOID.test(how)) || isUndone(its);
 const isUnsettled = (its: Fields): boolean =>
   isVoid(its) ||
@@ -261,7 +269,7 @@ function sourcesOf(thing: JsonValue): { readonly sources: readonly Source[]; rea
   // That it was taken back is told by the very field that says so.
   const cells = cellsOf(
     thing,
-    (field, its) => (isVoid(its) && !isUndoing(field, its[field] ?? null)) || SUPPOSING.test(field),
+    (field, its) => (isVoid(its) && !takesBack(field, its[field] ?? null)) || SUPPOSING.test(field),
     besides,
   );
   return { sources, cells };

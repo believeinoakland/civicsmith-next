@@ -1,7 +1,7 @@
 // What is drawn from a part and given to the packages that hold it: each name to `substrate/entities`, which resolves
 // it, and the document's own dates to `substrate/time`, for each request and finding.
 import { canonicalExtent, type Extent } from "@civicsmith/found-passages";
-import { matchersOf } from "@civicsmith/found-recognisers";
+import { type Matchers, matchersOf } from "@civicsmith/found-recognisers";
 import type { Id, JsonValue } from "@civicsmith/kernel-grammar";
 import { sha256 } from "@civicsmith/kernel-grammar";
 import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
@@ -204,10 +204,13 @@ type Dated = {
  *  meeting's; of a report, the one it bears; of a policy, the one it takes effect on. Dates that a document lists of
  *  other things are theirs, and no reader of another kind looks for one that is of a kind time knows. */
 // canon:gfac3f — A dated fact is one of a closed list of kinds
-const OWN_DATE: Readonly<
+export const OWN_DATE: Readonly<
   Record<
     string,
-    { readonly kind: DatedFactKind; readonly said: (facts: Thing["facts"]) => { date: JsonValue; place: JsonValue } }
+    {
+      readonly kind: Extract<DatedFactKind, "meeting" | "issued" | "effective">;
+      readonly said: (facts: Thing["facts"]) => { date: JsonValue; place: JsonValue };
+    }
   >
 > = {
   meeting_agenda: { kind: "meeting", said: ({ date }) => ({ date: date ?? null, place: null }) },
@@ -223,6 +226,10 @@ const OWN_DATE: Readonly<
   },
 };
 
+/** The day that a date gives as a document's reader has it, in words or not; `null` where it gives none. */
+export const dayOf = (date: string, dates: Matchers["dates"]): string | null =>
+  /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : (dates(date)[0]?.date ?? null);
+
 /** The dates a document states of itself, none where its reader found none; or why none can be told. */
 function ownDates(run: Run, { found }: PartRead): readonly Dated[] | "no_reader" | "words_lacking" {
   const { state, ctx, document } = run;
@@ -233,7 +240,7 @@ function ownDates(run: Run, { found }: PartRead): readonly Dated[] | "no_reader"
   const matchers = matchersOf(state.given.view());
   if (!matchers.ok) return "words_lacking";
   const { dates } = matchers.matchers;
-  const value = /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : (dates(date)[0]?.date ?? null);
+  const value = dayOf(date, dates);
   if (value === null) return [];
   const method = `reader:${found.type}@${found.version}`;
   if (place !== null) return [{ kind: own.kind, value, place: place as unknown as Extent, method }];

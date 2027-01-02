@@ -7,9 +7,6 @@
   "include": ["contract.ts", "src"],
   "references": [
     {
-      "path": "../../found/calc"
-    },
-    {
       "path": "../../found/civil-time"
     },
     {
@@ -46,10 +43,10 @@
       "path": "../../kernel/store"
     },
     {
-      "path": "../../kernel/work"
+      "path": "../entities"
     },
     {
-      "path": "../entities"
+      "path": "../norm-forms"
     },
     {
       "path": "../time"
