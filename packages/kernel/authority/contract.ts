@@ -669,7 +669,7 @@ export const reactivateProject: Op<
 /** What a project declares is already so; nothing was written. */
 export type MarkUnchanged = "mark_unchanged";
 
-/** The project is discoverable, so administrators outside it see it in full; its owners set it hidden before it is
+/** The project is discoverable, so administrators outside it see its work; its owners set it hidden before it is
  *  marked a counsel matter. */
 // canon:k8qf1p — A counsel matter is a project of its own, seen only by its members, never published or used as evidence
 // canon:cpep47 — Administrators and the founder see every discoverable project in full
@@ -769,7 +769,7 @@ export type ProjectMarks = {
   readonly history: readonly (CounselMatterEntry | KindsOfWorkEntry | StakeEntry)[];
 };
 
-/** Takes a project, and answers its marks to a caller who sees it in full: a joined participant, an administrator or
+/** Takes a project, and answers its marks to a caller who sees its work: a joined participant, an administrator or
  *  the founder where it is discoverable, and an assistant whose run is over it. Admitted to a member's session and to
  *  the assistant's class, which is told a project outside its sight is absent. */
 // canon:1fheh6 — A project's declared kind of work shapes what the assistant suggests and nothing else

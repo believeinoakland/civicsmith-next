@@ -108,7 +108,7 @@ const listedLike = ({ entries }: Answer<"directory">, { words }: Memory) => entr
 /** Those among them that the member ever asked to join, whose requests are read. */
 const askedOf = (shown: Answer<"directory">["entries"]) => shown.filter(({ request }) => request !== null);
 
-/** Whether a member sees every listed project whole, whether or not they are in it. */
+/** Whether a member reads the work of every listed project, whether or not they are in it. */
 // canon:cpep47 — Administrators and the founder see every discoverable project in full
 const seesListed = (me: ProjectsView["me"]): boolean => me !== null && (me.administrator || me.founder);
 
