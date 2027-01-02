@@ -134,3 +134,16 @@ ran and passed: packages/ui/subjects/test/told-apart.test.ts
 ran and passed: packages/ui/subjects/test/typed-in-text.test.ts
 ran and passed: packages/ui/subjects/test/went-with-event.test.ts
 ran and passed: packages/ui/subjects/test/withdrawn-provisions.test.ts
+Passed: 231 tasks in 3.8 minutes
+  217 had passed before (31 from the shared cache, 186 from this machine's)
+  14 ran, 0 failed
+  slowest: @civicsmith/app-plane#test 229 s, @civicsmith/slice-plan-replies#test 136 s, @civicsmith/edge-words#test 33 s
+  211 new passes kept for everyone, by Cloudflare's API
+  @civicsmith/ui-document#test: 1 of 15 test files had passed before by themselves, 14 ran
+  @civicsmith/ui-find#test: 1 of 10 test files had passed before by themselves, 9 ran
+  @civicsmith/ui-matter#test: 1 of 25 test files had passed before by themselves, 24 ran
+  @civicsmith/ui-projects#test: 1 of 17 test files had passed before by themselves, 16 ran
+  @civicsmith/ui-published#test: 1 of 19 test files had passed before by themselves, 18 ran
+  @civicsmith/ui-question#test: 1 of 12 test files had passed before by themselves, 11 ran
+  @civicsmith/ui-subjects#test: 1 of 39 test files had passed before by themselves, 38 ran
+  the whole output: .turbo/check-1798850749771.log
