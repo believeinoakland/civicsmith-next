@@ -7,3 +7,5 @@
 - PROHIBITION BUILT into 1418 dbbfc6d7de (ruling 49; raised n631f75tw on case-facts). READER of 1418 going (joins lost-rests himself when it is back). B2 judge part 4 builder going: claude/sm-b34-noticed. Next slots: B2 unit 1 / judge part 1 after the reader; blind paper-2; B's blind reader of S.
 - lost-rests BUILT dc9d4565f2; the 1418 reader merges and reads it. B2 UNIT 1 builder going: claude/sm-b34-figure (joint + lost-rests).
 - S DRAWN (b34-s/paper.md 170 lines, for-arch.md 6 questions; S1 limits + S2 fence). Blind reader going; for-arch sent to Arch.
+- B2 part 4 BUILT 0051fbe4d8 (claude/sm-b34-noticed), reader going. Next slot: judge part 1 (after unit 1, same package).
+- 00:30 1418 reader: NOT SOUND (two weight 4: read-found.md A, B); lost-rests merged (31721af2bf). MENDER 3 going in the joint; THEN a narrow reader of its commits (new), then main+1399, due.mjs, types, line to Arch, list.
