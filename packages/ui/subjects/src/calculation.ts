@@ -210,7 +210,7 @@ function countedApart({ results: { apart, transfersBetweenFunds } }: Calculation
 
 /** Whether a target was met, where it binds the body measured and stood as its limit; and else only how the figure stands
  *  to it, with why. Where its limit wasn't found in the words cited for it, or that can't be told, nothing shows what the
- *  target asks, so neither is said. */
+ *  target asks, so neither is said, and what a member can do about it is. */
 // canon:s9p9w3 — Words or a day that a member enters from a passage are held against its text, and told as the document's own only where they were found there
 // canon:7knp8b — Where it is undetermined whether a target binds the body, the result is the comparison with the reason
 // canon:5jqvyt — A comparison gives a labeled computed fact: lower, equal, higher or undetermined
@@ -240,6 +240,7 @@ function againstTarget({ target, targetInText }: Calculation): ViewPart {
           ),
     called(" · "),
     link(standardAt(norm), said("screen.calculation.the-target")),
+    targetInText === undefined ? null : layout("small", said("screen.calculation.limit-help")),
     layout("small", said(codeWord("analysis.target-reading.definition", definition))),
   );
 }

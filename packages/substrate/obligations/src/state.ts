@@ -152,10 +152,6 @@ export class ObligationsState {
     return listed;
   }
 
-  /** What is being asked of whom a calculation is stale to (`keys-seen.ts`), within one answer: empty whenever anything else
-   *  runs. */
-  readonly askedStale = new Set<string>();
-
   /** Marks that obligations has served a call, closing every slot. */
   serve(): ObligationsState {
     this.served = true;

@@ -21,6 +21,7 @@ import { CALCULATION_ID } from "./declare.ts";
 import { heldAs, heldOrNone } from "./held.ts";
 import { inputsHeld } from "./inputs.ts";
 import { goneBehind } from "./noted.ts";
+import { Once } from "./once.ts";
 import type { EvaluationRead } from "./settings.ts";
 import { json, text } from "./shapes.ts";
 import { AnalysisState } from "./state.ts";
@@ -51,7 +52,7 @@ class Outside {
   readonly #gone: (went: readonly string[]) => StandsOutside;
   readonly #how: (id: Id<string>) => Told;
   readonly #counted: ReturnType<CountedOutside>;
-  readonly #known = new Map<string, Told>();
+  readonly #known = new Once<Told>("apart");
 
   constructor(state: AnalysisState, hidden: HiddenReader, stands: OutsideReader, asked: LimitAsked) {
     this.#state = state;
@@ -60,17 +61,9 @@ class Outside {
     this.#gone = goneOutside(state.record, asked);
     const how = stands(asked);
     // A calculation is analysis's own, and is asked of nobody else.
-    this.#how = (id) => this.#once(id, () => (parseId(CALCULATION_ID, id).ok ? this.calculation(id) : how(id)));
+    this.#how = (id) => this.#known.of(id, () => (parseId(CALCULATION_ID, id).ok ? this.calculation(id) : how(id)));
     // A set may hold calculations, which are asked of this again, so that none is worked out twice.
     this.#counted = datasetsOutside(state.datasets, hidden, () => this.id)(asked);
-  }
-
-  #once(key: string, work: () => Told): Told {
-    const known = this.#known.get(key);
-    if (known !== undefined) return known;
-    const stands = work();
-    this.#known.set(key, stands);
-    return stands;
   }
 
   readonly id = (id: string): Told => this.#how(id as Id<string>);

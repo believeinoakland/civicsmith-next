@@ -66,6 +66,7 @@ const namesOf = (state: AnalysisState, holder: string): readonly string[] =>
 export class Beneath {
   readonly #state: AnalysisState;
   readonly #under = new Map<string, ReadonlySet<string>>();
+  readonly #beneath = new Map<string, readonly string[]>();
   readonly #isGone = new Map<string, boolean>();
   /** The projects in which any table, set or draw that was gone through was made. */
   readonly projects = new Set<string>();
@@ -89,16 +90,17 @@ export class Beneath {
   under(holder: string): ReadonlySet<string> {
     const known = this.#under.get(holder);
     if (known !== undefined) return known;
-    const found = new Set<string>();
+    const found = this.behind(this.#named(holder));
     this.#under.set(holder, found);
-    for (const name of [...namesOf(this.#state, holder), ...this.#above(holder)])
-      for (const one of this.#at(name)) found.add(one);
     return found;
   }
 
   /** The same behind some names. */
   behind(names: readonly string[]): ReadonlySet<string> {
-    return new Set(names.flatMap((name) => [...this.#at(name)]));
+    const all = new Set(names);
+    // A set goes on over what is added to it as it is gone through, so that one which rests on itself is gone through once.
+    for (const name of all) for (const one of this.#at(name)) all.add(one);
+    return new Set([...all].filter((name) => shaKey(name) === null));
   }
 
   /** Whether anything is noted of an id, here or above. */
@@ -106,22 +108,25 @@ export class Beneath {
     return this.#noted.has(id) || this.#above(id).length > 0;
   }
 
-  #at(name: string): Iterable<string> {
-    if (isCalculation(name)) return [name, ...this.under(name)];
-    const key = shaKey(name);
-    if (key === null) return this.isNoted(name) ? [name, ...this.under(name)] : [name];
-    const known = this.#under.get(name);
+  #named(holder: string): readonly string[] {
+    return [...namesOf(this.#state, holder), ...this.#above(holder)];
+  }
+
+  /** What a name itself names, one step down. */
+  #at(name: string): readonly string[] {
+    const known = this.#beneath.get(name);
     if (known !== undefined) return known;
-    const found = new Set<string>();
-    this.#under.set(name, found);
-    for (const { project, ids, stated } of countedThrough(
-      this.#state.datasets,
-      key as Parameters<typeof countedThrough>[1],
-    ).flat()) {
-      if (project !== null) this.projects.add(project);
-      for (const id of [...ids, ...stated.flat(2)]) for (const one of this.#at(id)) found.add(one);
-    }
+    const key = shaKey(name);
+    const found =
+      key !== null ? this.#through(key) : isCalculation(name) || this.isNoted(name) ? this.#named(name) : [];
+    this.#beneath.set(name, found);
     return found;
+  }
+
+  #through(key: string): readonly string[] {
+    const ways = countedThrough(this.#state.datasets, key as Parameters<typeof countedThrough>[1]).flat();
+    for (const { project } of ways) if (project !== null) this.projects.add(project);
+    return [...new Set(ways.flatMap(({ ids, stated }) => [...ids, ...stated.flat(2)]))];
   }
 
   /** Of what stands behind something, the ids of another package's rows that a call which sees everything is answered no

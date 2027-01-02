@@ -11,6 +11,7 @@ Landing B2, parts 1 to 3 of `nj1rr41cy`.
 
 - `substrate/obligations` `standsOn`, `SeenWith`, `keySeen` -> none: `beside` and the keys are new; `substrate/datasets` alone asks `standsOn`, and takes both here.
 - `substrate/obligations` `ruleStands` -> none: unchanged.
+- `substrate/obligations` `EvidenceAsk` -> none: `only` is new and may be left out; `substrate/analysis`, the one source of evidence, takes it here.
 - `substrate/datasets` `SeenThrough` -> none: its comment alone. What is told by not seeing something, or by a key, is no statement there, so `substrate/analysis` and `app/plane` read ids as before.
 - `substrate/analysis` `Calculation`, `Trial` -> none: `targetInText` is new, `false` or `null`, absent where a target's limit was found or nobody asked. `ui/subjects` says it here, and the assistant is told it. What a case carries has none.
 - `substrate/analysis` `occurrenceEvidence` -> none: `meets` is `null` too of a calculation set against a limit that wasn't found in its rule's words, or of which that can't be told (`MeasuredEvidence`). Of a figure it is so only where that wasn't found: one of which it can't be told counts, with the mark beside it on the calculation's page.

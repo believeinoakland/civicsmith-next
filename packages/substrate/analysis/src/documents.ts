@@ -26,6 +26,7 @@ import { CALCULATION_ID } from "./declare.ts";
 import { heldAs, heldOf, heldOrNone } from "./held.ts";
 import { countedSeen, factsUnder, refsHeld, THRESHOLD_NAME } from "./inputs.ts";
 import { notedBy } from "./noted.ts";
+import { Once } from "./once.ts";
 import type { EvaluationRead } from "./settings.ts";
 import { json, text } from "./shapes.ts";
 import type { AnalysisState } from "./state.ts";
@@ -66,7 +67,7 @@ const isRead = (id: string): boolean =>
 class Behind {
   readonly #state: AnalysisState;
   readonly #ctx: CallContext;
-  readonly #known = new Map<string, Told>();
+  readonly #known = new Once<Told>(NOTHING);
   /** Where what is read is to be kept, by name, whatever has its documents read later as they then stand, and whatever
    *  can't be told; else `null`. */
   readonly #names: Set<string> | null;
@@ -86,14 +87,6 @@ class Behind {
   /** What isn't told, by its name where that is kept. */
   #untold(id: string, told: Told): Told {
     return this.#names === null ? told : this.#name(id);
-  }
-
-  #once(key: string, work: () => Told): Told {
-    const known = this.#known.get(key);
-    if (known !== undefined) return known;
-    const told = work();
-    this.#known.set(key, told);
-    return told;
   }
 
   /** Every id by which a table, a set or a draw is seen: a table's documents, one for each declaration of it; the acts
@@ -127,7 +120,7 @@ class Behind {
   // canon:m3nb22 — A count is a disclosure
   #table(key: TableKey): Told {
     if (this.#names !== null) return this.#name(key);
-    return this.#once(key, () => {
+    return this.#known.of(key, () => {
       const documents: Told[] = [];
       // A crosswalk's own columns may be resolved through another, which is added as it is met.
       const tables = new Set([key]);
@@ -164,7 +157,7 @@ class Behind {
 
   /** What a set holds, each by itself. */
   #set(key: SetKey): Told {
-    return this.#once(key, () => {
+    return this.#known.of(key, () => {
       const whole = setWhole(this.#state.datasets, this.#ctx, key);
       const ids = whole.ok ? whole.value.ids : [];
       if (this.#names !== null) return together([this.#name(key), ...ids.filter(isRead).map((id) => this.#named(id))]);
@@ -191,7 +184,7 @@ class Behind {
    *  and so its documents are untold for as long. */
   // canon:m3nb22 — A count is a disclosure
   #event(id: string): Told {
-    return this.#once(id, () => {
+    return this.#known.of(id, () => {
       const event = eventOf(this.#state.time, this.#ctx, id);
       const documents = eventDocuments(this.#state.time, this.#ctx, id);
       if (!event.ok) return this.#untold(id, event.code === "when_stale" ? UNTOLD : UNSEEN);
@@ -205,7 +198,7 @@ class Behind {
 
   /** What an obligation is seen by, in all its versions: whoever sees it sees all of those. */
   #obligation(id: string): Told {
-    return this.#once(id, () => {
+    return this.#known.of(id, () => {
       const rests = obligationRests(this.#state.obligations, this.#ctx, id);
       if (!rests.ok) return this.#untold(id, UNSEEN);
       const told = together(rests.value.on.map((one) => this.#named(one)));
@@ -217,7 +210,7 @@ class Behind {
    *  them: where it is shown none, they are untold. */
   // canon:m3nb22 — A count is a disclosure
   #norm(id: NormId): Told {
-    return this.#once(id, () => {
+    return this.#known.of(id, () => {
       const documents = normDocuments(this.#state.norms, this.#ctx, id);
       if (!documents.ok) return this.#untold(id, UNSEEN);
       return documents.value.length === 0 ? this.#untold(id, UNTOLD) : { documents: documents.value, why: null };
@@ -228,7 +221,7 @@ class Behind {
    *  the testimony and the exhibits of each visit. Whoever sees a draw sees all of those. */
   // canon:77a2gt — A draw the viewer may not see, or with any visit's testimony or exhibit hidden, is answered as absent
   #draw(key: DrawKey): Told {
-    return this.#once(key, () => {
+    return this.#known.of(key, () => {
       const whole = drawWhole(this.#state.datasets, this.#ctx, key);
       if (!whole.ok) return this.#untold(key, UNTOLD);
       const { draw, standings } = whole.value;
@@ -243,7 +236,7 @@ class Behind {
   }
 
   #fact(id: string): Told {
-    return this.#once(id, () => {
+    return this.#known.of(id, () => {
       const fact = factOf(this.#state.money, this.#ctx, id);
       if (!fact.ok) return this.#untold(id, UNTOLD);
       const { source } = fact.value;
@@ -279,7 +272,7 @@ class Behind {
 
   #calculation(id: string): Told {
     if (this.#names !== null) return this.#name(id);
-    return this.#once(id, () => {
+    return this.#known.of(id, () => {
       const [row] = this.#state.rows(sql`SELECT * FROM ${CALCULATION} WHERE id = ${id}`);
       if (row === undefined) return UNTOLD;
       const inputs = this.inputs(row);
