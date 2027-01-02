@@ -1,0 +1,5 @@
+Weight 3, before the job that answers by the papers' own sentences is offered to any team (today `JOBS_OFFERED` is empty, so nobody meets it). Arch #48, 2 January 2027: to be mended with piece 2 of the AI flow (docs/engineering/slices/port/owed/ai-flow.md), not in item 1426. Read in the code of claude/arch48-ai, not run.
+
+An answer made of the papers' own lines also says which line has to be read with which, and which were only named at first. Once anything that the run had read is kept from a member, or expunged, `searched` becomes { withheld, notes } alone (src/without.ts, and src/expunging.ts for an expunging): both are gone. So an old figure, whose newer one may be the very line that is withheld, stands before that member as a plain answer, and one that was only named at first does too.
+
+Mend: keep both among the lines that are left; and where no line that replaces an old one is left, the old one goes as well, and its part reads as open, with the constant sentence that is there for what is withheld.

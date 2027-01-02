@@ -25,3 +25,4 @@
 - ARCH: PDF = item 1435, docket = item 1436 (arch-answers.md in each folder; both agreed). Raised: docketOwes, acceptedWork. NEXT: PDF unit A's builder when its blind reader is back.
 - 14:40 FLOW 2 paper ready (b35-flow2/), for-arch sent; BLIND READER going. Fault of 1426 found: without.ts drops with/first where something is withheld (an old figure stands plain); Arch to say whether in 1426 or piece 2.
 - 14:50 Both blind readings back: PDF unit A BUILDER going (claude/sm-b35-pages; with intake/text costsWords); then a reader, who runs 4 suites once; lands alone. Six further notices listed in b35-pdf/paper-read.md, to raise after A. DOCKET ready to build after P2 (paper-read.md governs: no edition in keys; three sights). Four: PDF builder, flow2 blind, flow3 drawer + 1 free.
+- ARCH on piece 2: field yes (VERSION 7), arch-answers.md; build once read blind. Raised on slice/assistant readRun: withheld old figure (with piece 2).
