@@ -304,8 +304,9 @@ async function asks({ id, asks, before, way }: Question, { stub, papers }: Assis
       ...{ calls: 0, stopped: String(error).slice(0, 300), end: null, shown: null, way: way ?? "exchange" },
     }),
   );
-  judges(id, { code, went, papers });
+  // Kept first, so that a fault in the judging costs no call.
   if (went.stopped === null && by !== "nobody") writeFileSync(join(wentTo, `${id}.json`), JSON.stringify({ code, went, papers }));
+  judges(id, { code, went, papers });
 }
 function judges(of: string, { went, papers }: Pick<Over, "went" | "papers">): void {
   const { id, kind, form, record, key, way } = questions.find((one) => one.id === of) as Question;

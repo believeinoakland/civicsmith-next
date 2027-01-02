@@ -133,6 +133,11 @@ function onlyProposed({ asks }: Key, { sentences }: Answer, asked: readonly stri
   });
   return [...new Map(found.map((one) => [one.line, one])).values()];
 }
+/** The paper of a place in a key: the second set writes "p07:3", the third `{ paper, page, words }`. */
+function paperAt(place: unknown): string {
+  if (typeof place === "string") return place.split(":")[0] ?? "";
+  return String((place as { readonly paper?: unknown }).paper ?? "");
+}
 /** Needed lines that are shown of papers in which the key hasn't them: the same row stands in another table too. */
 function ofOtherPaper({ needed, places }: Key, result: RunResult | null, paperOf: (document: string) => string | null): readonly ToRead[] {
   if (result?.is !== "answer" || places === undefined) return [];
@@ -140,7 +145,7 @@ function ofOtherPaper({ needed, places }: Key, result: RunResult | null, paperOf
     const line = inLine(words);
     const papers = rests.flatMap((one) => (one.on === "words" ? [paperOf(String(one.document))] : []));
     const groups = needed.flatMap((copies, n) => (copies.some((one) => inLine(one) === line) ? [places.needed[n] ?? []] : []));
-    const theirs = new Set(groups.flat().map((place) => place.split(":")[0] ?? ""));
+    const theirs = new Set(groups.flat().map((place: unknown) => paperAt(place)));
     if (theirs.size === 0 || papers.length === 0 || papers.some((one) => one === null || theirs.has(one))) return [];
     return [{ line, why: `the key has it of ${[...theirs].join(", ")}, and it is shown of ${papers.join(", ")}` }];
   });
