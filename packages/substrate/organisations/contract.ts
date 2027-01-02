@@ -1133,9 +1133,10 @@ export const registerTieItems: (
  *  expunged with it. Of a member's declared tie not even that is kept.
  *  Expunging one expunges its disclosures and what the machine noticed of it. A line belongs to no one bundle, so the
  *  hold asked is any in place. While one is, a line given in confidence goes out of sight at once as any does, and the
- *  store keeps a copy that nobody can open until a day after the last hold has ended; it is refused only where the holds
- *  can't be read. The other three grounds proceed, with the hold recorded on the tombstone as the store judges it, which
- *  `linesExpungedUnderHold` tells the package that keeps the holds, for those owed word of it: this act tells no one. A correction is a withdrawal, not this. Rung: terminal. */
+ *  store keeps a copy that nobody can open but a lawyer, by `slice/held-copies`, until a day after the last hold has
+ *  ended; it is refused only where the holds can't be read. The other three grounds proceed, with the hold recorded on
+ *  the tombstone as the store judges it, which `linesExpungedUnderHold` tells the package that keeps the holds, for those
+ *  owed word of it: this act tells no one. A correction is a withdrawal, not this. Rung: terminal. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds

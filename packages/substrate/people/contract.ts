@@ -722,10 +722,10 @@ export type PersonItemAsked =
  *  link not even that, only an opaque id of its own, who could read it, when it was made and a fingerprint of the two
  *  under a key that isn't in the store, so that their parts of a later copy say that it went (`peopleLocked`).
  *  None of these belongs to one bundle, so the hold asked is any in place. While one is, what was given in confidence
- *  goes out of sight at once as any does, and the store keeps a copy that nobody can open until a day after the last
- *  hold has ended; it is refused only where the holds can't be read. The other three grounds proceed, with the hold
- *  recorded on the tombstone as the store judges it, which `peopleExpungedUnderHold` tells the package that keeps the
- *  holds: this act tells no one. A correction is a
+ *  goes out of sight at once as any does, and the store keeps a copy that nobody can open but a lawyer, by
+ *  `slice/held-copies`, until a day after the last hold has ended; it is refused only where the holds can't be read. The
+ *  other three grounds proceed, with the hold recorded on the tombstone as the store judges it, which
+ *  `peopleExpungedUnderHold` tells the package that keeps the holds: this act tells no one. A correction is a
  *  withdrawal, not this. Rung: terminal, and never undone. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
