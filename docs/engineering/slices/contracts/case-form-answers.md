@@ -268,6 +268,17 @@ export const againstOfficeStated: (document: CaseDocument, finding: string) => r
 | `against.compared_with` | Against {office}, compared with {cited_as}, and not as something it had to do: {words} |
 | `against.condition` | What was done: {what} |
 
+**What an office may not do, where a leg cites it by a day** (2 January 2027, landing P1, notice `n631f75tw`). Nobody owes what is forbidden, so `CitedOccurrence` of `slice/case-facts` has `forbidden: true` for it, and `due` is then `null`; any other leaves the field out, and a text in which it is anything but `true`, or stands beside a day, is refused. The form stays version 1, since no case was signed in it. Its words, in the signed text and on the public page (`screen.published.forbidden-*`) alike:
+
+| Key | Words |
+|---|---|
+| `label.forbidden`, in the place of the duty in `label.on_occurrence`; it is borne out by the leg | Forbidden to {by}: {duty} |
+| `label.forbidden_toward`, where somebody is named as the one it is owed to | That it isn't done is owed to {to} |
+| `label.forbidden_ended` | The law or the order behind it ended on {day}, so it was forbidden no more. |
+| `label.forbidden_ended_latest` | The law or the order behind it ended on {day} at the latest, so it was forbidden no more. |
+
+None of `label.owed`, `label.due`, `label.due_none`, `label.due_ended` and `label.due_ended_latest` is said of it. `left_out.end` says "an obligation" and no longer "a duty", which is true of both.
+
 A passage stands beneath its line, by `rule.read_at`, with its place, as a leg's does: a stranger finds it by that. `{term}` is the words that were looked for, and not the list's key. Words of a member or a document stand in one line, since after a line break they would read as Civicsmith's.
 
 Their types in the union: `rule.through.${Exclude<ReadThrough, "whole">}`, `rule.none.${WhyNoneStated}`, `rule.reads.${QuestionRead["reads"]}`, `rule.left_out.${LeftOutTold["why"]}`, `against.${AgainstOfficeStated["criteria"]["as"]}`. Reused for a finding against an office: `office.cause`, `office.cause_not_established`, `office.effect`, since beside a standard that it is only compared with nothing fell short. Reused for a rule: `label.held_in`, `determination.act`, `.acted_by`, `.on.*`, `.done`, `.done_not_shown`, `.cause`, `.cause_not_established`, `binding.*`, `shown.*`, `source.marked`. `EditionSection` gains nothing: rules stand in `determinations`.

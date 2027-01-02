@@ -596,14 +596,16 @@ function reading(document: CaseDocument) {
       ];
     }
     if ("occurrence" in leg) {
-      const { duty, owedBy, owedTo, due } = leg.occurrence;
+      const { duty, owedBy, owedTo, due, forbidden } = leg.occurrence;
+      const dated = due === null ? dueWords(say, leg.occurrence) : whenWords(say, due);
       return [
         leg.target.occurrence,
         leg.target.obligation,
         duty,
         owedBy,
         ...(owedTo === null ? [] : [owedTo]),
-        due === null ? dueWords(say, leg.occurrence) : whenWords(say, due),
+        ...(forbidden ? [say("label.forbidden", { by: owedBy, duty })] : []),
+        ...(dated === null ? [] : [dated]),
       ];
     }
     if ("connection" in leg) {

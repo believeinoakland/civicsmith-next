@@ -142,16 +142,19 @@ const documentNamed = (facts: Pick<Evidence, "materials"> | null, sha256: string
   const title = held === undefined ? ({ key: "screen.published.a-document" } as const) : materialTitle(held);
   return safe(typeof title === "string" ? title : say(title, null));
 };
-/** Each duty that a finding rests on whose law or order ended first: that it did, and which documents show it. */
+/** Each duty that a finding rests on whose law or order ended first, and each prohibition whose law or order ended: that it
+ *  did, and which documents show it. */
 // canon:xpbt1b — What would fall due after its source ended is no longer owed
 export const dutiesEnded = (facts: Pick<Evidence, "chain" | "materials"> | null, key: string): readonly string[] =>
   (facts?.chain?.find((one) => one.key === key)?.legs ?? []).flatMap((leg) => {
     if (!("occurrence" in leg) || leg.occurrence.ended === undefined) return [];
-    const { duty, ended } = leg.occurrence;
-    const how = ended.exact ? "screen.published.due-ended" : "screen.published.due-ended-latest";
+    const { duty, owedBy, ended, forbidden } = leg.occurrence;
+    const over = forbidden ? "screen.published.forbidden-ended" : "screen.published.due-ended";
+    const how = ended.exact ? over : (`${over}-latest` as const);
+    const of = forbidden ? `${word("screen.published.forbidden-to")} ${safe(owedBy)} · ${safe(duty)}` : safe(duty);
     const shown = ended.shownIn.map((one) => documentNamed(facts, one));
     return [
-      `${safe(duty)}: ${word(how, { day: dayIn(ended.lastDay) })}`,
+      `${of}: ${word(how, { day: dayIn(ended.lastDay) })}`,
       ...(shown.length === 0 ? [] : [`${word("screen.published.ended-shown")} ${shown.join("; ")}`]),
     ];
   });

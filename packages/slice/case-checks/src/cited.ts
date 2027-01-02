@@ -48,7 +48,6 @@ import {
   MEMBER_UNNAMED,
   NAMING,
   PAIRED_BY,
-  PROHIBITED,
   PUT_OFF,
   UNDATED,
   UNDOCUMENTED,
@@ -313,11 +312,9 @@ export async function occurrenceStated(
   );
   const [owedBy, owedTo] = [labelOf(making, obligor), obligee === null ? null : labelOf(making, obligee)];
   if (heldIn === null || owedBy === null || (owedTo === null && obligee !== null)) return null;
-  // What an office may not do is never due, so no day is given of it, and the words say what it is.
-  // canon:8ghvb1 — Undetermined is a first-class answer
+  // What an office may not do is never due, so no day is given of it, and the case says what it is.
   const isForbidden = modality === "prohibition";
-  const act = isForbidden ? `${performance.act} (${PROHIBITED})` : performance.act;
-  const duty = held.withdrawn === null ? act : `${act} (${WITHDRAWN})`;
+  const duty = held.withdrawn === null ? performance.act : `${performance.act} (${WITHDRAWN})`;
   const own = await endOwn(making, target, at, asOf, { source: held.fields.source, duty });
   // An uncertain day, between several, is no one day; and one that the passage cited for it was found not to give is no
   // law's or order's, so a published case never tells it as the day on which something was due. The event it is counted
@@ -340,6 +337,7 @@ export async function occurrenceStated(
     due: stated,
     heldIn,
     ...ended,
+    ...(isForbidden && { forbidden: true }),
   };
 }
 

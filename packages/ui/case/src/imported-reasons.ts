@@ -38,15 +38,17 @@ const ICONS = {
 } as const satisfies Readonly<Record<States["target"]["kind"], Parameters<typeof withIcon>[0] | null>>;
 
 type Ended = NonNullable<Extract<States, { readonly occurrence: unknown }>["occurrence"]["ended"]>;
-/** That the law or the order behind a duty ended first, in the words of the signed text, and the documents that show it. */
+/** That the law or the order behind a duty ended first, or that behind what was forbidden ended, in the words of the signed
+ *  text, and the documents that show it. */
 // canon:xpbt1b — What would fall due after its source ended is no longer owed
-const endSaid = ({ lastDay, exact, shownIn }: Ended, materials: ImportedReason["materials"]["first"]): View =>
+const endSaid = (
+  { lastDay, exact, shownIn }: Ended,
+  materials: ImportedReason["materials"]["first"],
+  over: "screen.published.due-ended" | "screen.published.forbidden-ended",
+): View =>
   layout(
     "stack",
-    said({
-      key: exact ? "screen.published.due-ended" : "screen.published.due-ended-latest",
-      values: { day: dayWithin(lastDay) },
-    }),
+    said({ key: exact ? over : `${over}-latest`, values: { day: dayWithin(lastDay) } }),
     shownIn.length === 0
       ? null
       : small(
@@ -98,7 +100,13 @@ function onWhat({ states: leg, finding, calculates, materials }: ImportedReason)
     ];
   }
   if ("occurrence" in leg) {
-    const { duty, owedBy, owedTo, due, ended } = leg.occurrence;
+    const { duty, owedBy, owedTo, due, ended, forbidden } = leg.occurrence;
+    if (forbidden)
+      return [
+        line(together(said("screen.published.forbidden-to"), space, called(owedBy)), called(duty)),
+        owedTo === null ? null : together(said("screen.published.forbidden-toward"), space, called(owedTo)),
+        ended === undefined ? null : endSaid(ended, materials.first, "screen.published.forbidden-ended"),
+      ];
     return [
       called(duty),
       line(
@@ -106,7 +114,7 @@ function onWhat({ states: leg, finding, calculates, materials }: ImportedReason)
         owedTo === null ? null : together(said("screen.published.owed-to"), space, called(owedTo)),
         due === null ? null : together(said("screen.published.fell-due"), space, worldTime(due)),
       ),
-      ended === undefined ? null : endSaid(ended, materials.first),
+      ended === undefined ? null : endSaid(ended, materials.first, "screen.published.due-ended"),
     ];
   }
   if ("connection" in leg) {
@@ -127,7 +135,9 @@ function onWhat({ states: leg, finding, calculates, materials }: ImportedReason)
 function reasonRow(view: ImportedView, one: ImportedReason): View {
   const states: States = one.states;
   const [what, ...more] = onWhat(one);
-  const icon = ICONS[states.target.kind];
+  // What is forbidden is never due.
+  const isForbidden = "occurrence" in states && states.occurrence.forbidden === true;
+  const icon = isForbidden ? ICONS.standard : ICONS[states.target.kind];
   const { all, first } = one.materials;
   return row({
     key: `reason-${one.leg}`,

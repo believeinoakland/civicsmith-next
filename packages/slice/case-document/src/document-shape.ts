@@ -296,11 +296,14 @@ const standard: Shape<CitedStandard> = object({
 });
 const duty = { duty: text, owedBy: text, owedTo: orNull(text), heldIn: list(digest) };
 // canon:xpbt1b — What would fall due after its source ended is no longer owed
-const occurrence: Shape<CitedOccurrence> = chosen<CitedOccurrence>((row) =>
-  has(row, "ended")
-    ? object({ ...duty, due: none, ended: object({ lastDay: day, exact: flag, shownIn: list(digest) }) })
-    : object({ ...duty, due: orNull(dateTime) }),
-);
+const occurrence: Shape<CitedOccurrence> = chosen<CitedOccurrence>((row) => {
+  const [isEnded, isForbidden] = [has(row, "ended"), has(row, "forbidden")];
+  return object<CitedOccurrence>({
+    ...{ ...duty, due: isEnded || isForbidden ? none : orNull(dateTime) },
+    ...(isEnded && { ended: object({ lastDay: day, exact: flag, shownIn: list(digest) }) }),
+    ...(isForbidden && { forbidden: yes }),
+  } as Parameters<typeof object<CitedOccurrence>>[0]);
+});
 const connection: Shape<CitedConnection> = object({
   from: text,
   to: text,

@@ -332,11 +332,12 @@ function legCut(leg: Leg, unlooked: ReadonlySet<string>): Leg {
   // Whom and what these name was read there.
   if ("occurrence" in leg) {
     const { ended, ...occurrence } = leg.occurrence;
-    const { owedTo, heldIn } = occurrence;
+    const { owedTo, heldIn, forbidden } = occurrence;
     if (!heldIn.some((document) => unlooked.has(String(document))))
       return ended?.shownIn.some((document) => unlooked.has(String(document))) ? { ...leg, occurrence } : leg;
     const none = { duty: NOTHING_GIVEN, owedBy: NOTHING_GIVEN, owedTo: owedTo === null ? null : NOTHING_GIVEN };
-    return { ...leg, occurrence: { ...none, due: null, heldIn } };
+    // That it is a prohibition names nobody, and without it the copy would say that somebody owes it.
+    return { ...leg, occurrence: { ...none, due: null, heldIn, ...(forbidden && { forbidden }) } };
   }
   if ("connection" in leg) {
     const { heldIn } = leg.connection;

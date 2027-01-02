@@ -11512,7 +11512,7 @@ const INSIDE_SCREEN_WORDS = {
     protected: true,
   },
   "screen.case.duty-otherwise": {
-    en: "Something that not everyone in the project may see says otherwise of whether this duty was owed, or when: its law or order may have begun later, ended or given way, or what set it running may have been on another day, or called off. The case says only that a record it doesn't show contradicts the finding.",
+    en: "Something that not everyone in the project may see says otherwise of whether this obligation held, or when: its law or order may have begun later, ended or given way, or what set it running may have been on another day, or called off. The case says only that a record it doesn't show contradicts the finding.",
     protected: true,
   },
   "screen.case.event-otherwise": {

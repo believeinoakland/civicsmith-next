@@ -382,7 +382,7 @@ export const caseChecksNotice = vocabulary<Codes<At<CheckForms.CaseNotice, "noti
   timeline_events:
     "These are the events that the case can tell of what they did. An owner can leave each out. One that bears on a claim is still named, as left out. Of one that bears on none the case says nothing.",
   duty_ended:
-    "The law or the order behind this duty ended before the duty fell due, so it was no longer owed. The case says so where what shows it is in the case or can be named. Otherwise it says only that something was left out.",
+    "The law or the order behind this had ended first. A duty by it never fell due and was no longer owed, and what it forbade was forbidden no more. The case says so where what shows it is in the case or can be named. Otherwise it says only that something was left out.",
   machine_drafted: "These parts began as the assistant's draft, and the case says so.",
   credited_to_the_team: "Some members chose nothing, so what they did is credited to the team.",
   opens_weeks: "Publishing the case opens these weeks of work to the public.",

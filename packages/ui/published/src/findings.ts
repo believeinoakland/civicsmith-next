@@ -48,16 +48,15 @@ type IconName = Parameters<typeof withIcon>[0];
 /** What the evidence is looked up in. A draft has its facts in parts, some of which may not be there yet. */
 export type Held = { readonly [K in "findings" | "chain" | "materials"]: Facts[K] | null };
 
-/** That the law or the order behind a duty ended before it fell due, and which documents of the case show it. */
+/** That the law or the order behind a duty ended before it fell due, or that behind what was forbidden ended, and which
+ *  documents of the case show it. */
 // canon:xpbt1b — What would fall due after its source ended is no longer owed
 const endedSaid = (
   facts: Held,
   { lastDay, exact, shownIn }: NonNullable<CitedOccurrence["ended"]>,
+  over: "screen.published.due-ended" | "screen.published.forbidden-ended",
 ): readonly ViewPart[] => [
-  said({
-    key: exact ? "screen.published.due-ended" : "screen.published.due-ended-latest",
-    values: { day: dayWithin(lastDay) },
-  }),
+  said({ key: exact ? over : `${over}-latest`, values: { day: dayWithin(lastDay) } }),
   shownIn.length === 0
     ? null
     : sentences(
@@ -103,7 +102,16 @@ function restsOn(
     };
   }
   if ("occurrence" in leg) {
-    const { duty, owedBy, owedTo, due, ended } = leg.occurrence;
+    const { duty, owedBy, owedTo, due, ended, forbidden } = leg.occurrence;
+    if (forbidden)
+      return {
+        icon: "standard",
+        is: line(named("screen.published.forbidden-to", called(owedBy)), called(duty)),
+        more: [
+          owedTo === null ? null : named("screen.published.forbidden-toward", called(owedTo)),
+          ...(ended === undefined ? [] : endedSaid(facts, ended, "screen.published.forbidden-ended")),
+        ],
+      };
     return {
       icon: "due",
       is: called(duty),
@@ -113,7 +121,7 @@ function restsOn(
           owedTo === null ? null : named("screen.published.owed-to", called(owedTo)),
           due === null ? null : named("screen.published.fell-due", worldTime(due)),
         ),
-        ...(ended === undefined ? [] : endedSaid(facts, ended)),
+        ...(ended === undefined ? [] : endedSaid(facts, ended, "screen.published.due-ended")),
       ],
     };
   }

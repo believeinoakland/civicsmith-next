@@ -415,7 +415,7 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
   "left_out.published": "A finding of the published case {case}, edition {edition}: {address}",
   "left_out.event": "Left out of the timeline by its owners, though it bears on a claim of this case: {when}: {what}",
   "left_out.end":
-    "Leg {leg} of finding {finding} rests on a duty whose law or order ended. What shows that isn't in this case: {thing}.",
+    "Leg {leg} of finding {finding} rests on an obligation whose law or order ended. What shows that isn't in this case: {thing}.",
   "left_out.others_aside": "Something suggested against a claim of this case was set aside.",
   "rule.requires": "The rule says: {requires}",
   // canon:1g7jyk — A case may describe the words of a law that are left open, and what an office did under them
@@ -738,6 +738,11 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
   "label.connection_ids": "Its ends are {from} and {to}, as of {as_of}, by method {method}.",
   "label.asserted": "Asserted by {by}: {says}",
   "label.owed": "Owed by {by} to {to}",
+  "label.forbidden": "Forbidden to {by}: {duty}",
+  "label.forbidden_toward": "That it isn't done is owed to {to}",
+  "label.forbidden_ended": "The law or the order behind it ended on {day}, so it was forbidden no more.",
+  "label.forbidden_ended_latest":
+    "The law or the order behind it ended on {day} at the latest, so it was forbidden no more.",
   "label.due": "Due: {due}",
   "label.due_ended": "The law or the order behind it ended on {day}, before this fell due, so it was no longer owed.",
   "label.due_ended_latest":
