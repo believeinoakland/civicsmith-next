@@ -1,0 +1,150 @@
+nv691neya  requirement  nh6ewp  The published form of an obligation-against-act finding  (open)
+  change cqtrxbx3z: Harvest map §6 item 957 (Bob, 27 December 2026, his own words in chat, on q5xdnrxsn, option 1): a policy holds for the whole of the body that issued it, an office that relied on one is held to it, and a finding may rest on uneven use alone.
+  change cqahcvrzk: Harvest map §6 item 959 (Bob, 27 December 2026, his own words in chat): that a body hasn't taken on a widely accepted standard or policy may itself be an issue, and Civicsmith recognizes the difference, at least when asked. The design is the session's reading.
+  change c7yg09qza: Harvest map §6 item 976 (Bob, 27 December 2026, "As recommended.", to qyfhfkyty): a finding against an office names what the office is measured against; without that, only the facts are published, against nobody.
+  change ck5as2mep: Harvest map §6 item 995 (Bob, 27 December 2026, his own words in chat), with item 990: a member never claims that anybody broke a rule. Part 2: conclusions, letters and the text of a case, and the grounds for asserting a breach early, which go. The design is the session's.
+  change c9gqbfer6: Harvest map §6 item 1087 (Bob, 28 December 2026, 00:40 UTC, on q9zqa6fwr, typed in chat): a published case consists of two separate and clearly declared types of content, what is based on facts, and opinion. Opinions make no claims and are never in a conclusion. On this point it takes back his item 990.
+    body before:
+      In the published form of a finding against an office, criteria and condition are filled as facts from the two sides: what the office had to do, and what it did. Where the finding cites no rule or duty, the criteria say so. Cause, effect and recommendation are written by a member. Cause is published only when evidenced; otherwise the published form reads "cause not established". A recommendation is limited to a proposed action, never a policy position.
+    body now:
+      In the published form of a finding against an office, criteria and condition are filled as facts from the two sides: what the office had to do, and what it did. Civicsmith's statement of what the evidence shows stands with them whole, marked as Civicsmith's. Where the finding rests on the uneven use of a policy, the condition is how often it was followed and how often it wasn't, out of how many, and what the ones left out have in common. Where the finding is about a difference from a standard or policy that the office hasn't taken on, the criteria name it as what the office is compared with, never as what it had to do. Cause and effect are claims of their own, each published only with its evidence. Without evidence for the cause, the published form reads "cause not established". A recommendation is limited to a proposed action, never a policy position, and is marked as a suggestion, apart from what the evidence shows.
+  cited at: packages/slice/case-checks/contract.ts (DeterminationsForCases), packages/slice/case-checks/src/notices.ts (NOTICES.cause_not_shown)
+
+n56bnm5wb  requirement  wg6dga  Outside the team, a person's race, ethnicity, sex, age or the like in a comparison is given only anonymized, as aggregated figures, or both, but for a person whom a case names with a reason  (open)
+  change cb058fd1t: Harvest map §6 item 973 (Bob, 27 December 2026, his own words in the viewer, on q5aw0bnq8): people may be compared by race, ethnicity, sex, age or the like inside the team, and outside it these facts are given only anonymized, aggregated as figures, or both.
+  change c3g7949x3: Harvest map §6 item 1185 (Bob, 29 December 2026, 16:55:20 UTC, "option 3", in the viewer, on q5yg5ktfk): where a private person's race is material to the case, the case may name that person beside it, where the case's owners say why. It governs as the later over item 973 for a person so named.
+  change c8b4hse5n: Harvest map §6 item 1207 (Bob, 29 December 2026, 18:59:54 UTC, his own words in the viewer, on q94ddrd3g): where the original document was public, nothing justifies hiding what it says of people in a published case. It governs as the later over item 984, and over the readings of items 1180 and 1185 on what is covered in a list, for a document that was public. That home addresses and telephone numbers stay covered (item 756), what counts as public, and that a list that wasn't public doesn't leave until it can surely be covered, are the session's readings, for him to overturn.
+  change ctrmgyjc0: Harvest map §6 item 1218 (Bob, 29 December 2026, about 19:29 UTC, his own words in chat): "a home address that a public document itself prints may be left in sight in the case's copy of the document." It governs as the later over item 756 for the copy of a document that was public, and replaces reading 1 of item 1216 and reading 2 of item 1207. That telephone numbers go the same way is the session's reading, for him to overturn.
+  new entry:
+    title:
+      Outside the team, a person's race, ethnicity, sex, age or the like in a comparison is given only anonymized, as aggregated figures, or both, but for a person whom a case names with a reason
+    kind:
+      rule
+    standing:
+      settled
+    status:
+      current
+    body:
+      Where people are compared by race, ethnicity, sex, age or the like, whatever goes outside the team gives those facts only anonymized, aggregated as figures, or both. That holds for a published case, a review copy, a filing and an export shared with others. Anonymized means that nothing beside the fact lets a reader recognize the person. One person's case may be told so too. The one exception is a private person whom a published case names beside such a fact, where it is material to the case and the case's owners say why.
+      
+      A document that was public, and that the comparison rests on, isn't covered for this: a published case carries it as it is.
+  cited at: packages/slice/case-checks/src/calculations.ts (calculationStated), packages/slice/case-checks/test/workers/beneath.cases.ts (Cases.a count over a frozen table of acts is stated in no case, which says so and brings no file of it, and one over another table is)
+
+nf8zpwcbh  requirement  rh116q  Outside the team, a group of fewer than ten people is given as "fewer than ten"  (open)
+  change cb058fd1t: Harvest map §6 item 973 (Bob, 27 December 2026, his own words in the viewer, on q5aw0bnq8): people may be compared by race, ethnicity, sex, age or the like inside the team, and outside it these facts are given only anonymized, aggregated as figures, or both.
+  change cs47naaqg: Harvest map §6 item 1058 (27 December 2026, sessions, under Bob's delegation of technical questions, item 243; none of it his words): when an office is part of a body, how the use of a policy is counted, when a standard may be leaned on, and how small numbers are told, for what Bob ruled in items 957, 959, 960, 973, 976, 990 and 991. By Port B's contracts on paper, units 7 to 12.
+  change csafdxazd: Harvest map §6 item 1211 (29 December 2026, sessions, under Bob's delegation of technical questions, items 208 and 243; none of it his words): how numbers of people by race or the like are told outside the team, as slice/use-counts was built (pull request 1253). Readings of his item 1109 ("option 2") and of item 973, for him to overturn.
+  change cn3rfsxc0: Harvest map §6 item 1057, as brought up to date on 29 December 2026 (sessions, under Bob's delegation of technical questions, items 208 and 243; none of it his words): what substrate/like-cases gives, by its contract on paper for unit 4, and that how often like cases ended alike isn't told outside the team by a column of people. The latter is a reading of his items 973 and 1109, for him to overturn.
+  change c0a1crxze: Harvest map §6 items 1057 and 1058, as brought up to date on 29 December 2026 (sessions, under Bob's delegation of technical questions, items 208 and 243; none of it his words), asked by Port B #14: what of like cases and repeated reasons is told outside the team, a reading of items 1109 and 1214; and which acts a count's period holds. Both are for him to overturn.
+  change c05k27r28: Harvest map §6 items 1231 and 1238 (sessions, under Bob's delegation of technical questions, items 208 and 243, 29 December 2026; none of it his words), as built in pull request 1271: how often reasons are repeated is told outside the team, a reading of Bob's items 1109 and 1214 for him to overturn; the measures are built; and of what is asked of the public registers only a search in the member's own words is the asker's alone.
+  new entry:
+    title:
+      Outside the team, a group of fewer than ten people is given as "fewer than ten"
+    kind:
+      rule
+    standing:
+      settled
+    status:
+      current
+    body:
+      In a comparison of people by race, ethnicity, sex, age or the like, a group of fewer than ten is given outside the team only as "fewer than ten". Nothing beside it lets that number be worked out, nor any other number of one to nine people, nor to which group somebody belongs. The ten is of different people, also where the numbers told are of acts. Each number told of a group goes by the same rule, such as how many of its people were refused. Groups told together for that are named as such, and none is called fewer than ten that isn't.
+      
+      People alike in all their acts cover one another: of each group they are none, or ten or more, and they are of two groups at least. Where somebody has several acts and few others are like them, such as a vendor with three contracts, numbers are given only where all the acts of such people together would fit into either of two groups with ten to spare.
+      
+      Where this can't be kept, no numbers by that column are given. If none are public before, the edition doesn't mention it, and only the team sees that they were kept back.
+      
+      How often like cases ended alike isn't given outside the team at all where such a column is among what makes them alike, nor by a column that sorts people, nor of one group alone: a case names the acts and how each ended, so that one number could tell somebody's group. How often reasons are repeated is told outside the team only where the acts whose reason is another's too, and the rest, are each none or of ten different people or more; and beside another such share of any of the same acts or people, only the very same one. Not built yet: no case, review copy or letter gives a measure of like cases or of repeated reasons.
+  cited at: (nowhere in this package)
+
+nsfajy57q  requirement  8g2s0y  Other numbers by race, ethnicity, sex, age or the like over the same acts are published only where they differ by ten people or more  (open)
+  change cs47naaqg: Harvest map §6 item 1058 (27 December 2026, sessions, under Bob's delegation of technical questions, item 243; none of it his words): when an office is part of a body, how the use of a policy is counted, when a standard may be leaned on, and how small numbers are told, for what Bob ruled in items 957, 959, 960, 973, 976, 990 and 991. By Port B's contracts on paper, units 7 to 12.
+  change chzbpmer1: Harvest map §6 item 1109 (Bob, 28 December 2026, "option 2" on qcg4d7rms): other numbers by race or the like over the same acts are given only where nobody can be singled out.
+  change csafdxazd: Harvest map §6 item 1211 (29 December 2026, sessions, under Bob's delegation of technical questions, items 208 and 243; none of it his words): how numbers of people by race or the like are told outside the team, as slice/use-counts was built (pull request 1253). Readings of his item 1109 ("option 2") and of item 973, for him to overturn.
+  new entry:
+    title:
+      Other numbers by race, ethnicity, sex, age or the like over the same acts are published only where they differ by ten people or more
+    kind:
+      rule
+    standing:
+      settled
+    status:
+      current
+    why:
+      One number less another that shares its acts is a small one, and could tell who a person is.
+    body:
+      Once a published edition of the team, whichever project's, has given numbers by race, ethnicity, sex, age or the like, a later one gives other numbers that share an act or a person with them only where nobody can be singled out by setting them side by side. Over the same acts, every number told of a group is the same as before or differs by ten people or more. So the number of a group's people may stay the same while what came of them changed. The ten holds of each part by itself: of the people who came, of those who dropped out and of those put right in one way, each group has none, or ten or more, and they are of two groups at least. Numbers by another such column, or with other groups told together over the same acts, aren't given beside the earlier ones.
+      
+      The same numbers of the same acts may be given again; the later edition says so and leads there. Where the earlier numbers were wrong, the new edition says so, whatever the right ones come to, and takes them out of what the case rests on. Where it gives no new ones, it says why, with one reason, whichever part of this rule stood in the way.
+      
+      Every edition that is public is compared, those that hang together only through another among them, and so is what the same edition tells already. One that says it gives no numbers is compared as if it had given them, since that too tells of people. Nothing else is looked at. Where nothing of the kind is public before it, an edition doesn't mention numbers that it can't give; only the team sees that they were kept back. That another project has such numbers in a draft or in a review copy is told to nobody.
+  cited at: (nowhere in this package)
+
+n018fy9zm  flaw  whatMoved  (open)
+  from: report by vm:25506 2026-12-31T17:47:26.716Z; report by vm:29055 2026-12-31T17:49:57.811Z; report by vm:17175 2026-12-31T18:11:21.855Z; report by vm:24830 2027-01-01T04:20:40.807Z; report by vm:17199 2027-01-01T04:49:18.258Z
+      **A prepared case is void, and its owners are told that a rule in it is held otherwise now, by a fact that only another project's paper shows.**
+      
+      `TOLD.norms` and `TOLD.bindings` (`src/moved.ts`) take every entry of the feeds of `substrate/norms` and `substrate/norm-binding` that names a norm of the case, or one by which a standard was measured, and move `standard_misstated` by `standard_changed`. Neither asks whether the project's own sight sees the fact.
+      
+      Example: a case of one project speaks of a policy that everybody may see. A member of another project records that an order overrides it, cites a paper limited to that project, or withdraws such a record again. The case is void, and each owner reads "A standard is held otherwise now". They look at the rule and find nothing: so they learn that something which they may not see bears on it. Where the fact changes nothing on the days of the case's acts, there is nothing to be told at all. Where it does, the case, judged again, says that a record not shown is in conflict (item 1304), which `ruleMark` already notices, and only as untold.
+      
+      The mark of a measured body goes by the project's own sight for the days of events since `claude/sm-b19-versions` ("that a paper it may not see gives another day is told to nobody as a change", `measuredMark`); the two feeds don't.
+      
+      What it breaks: `8vc2p7`, `yw3b6b`. Nothing false is published, and no paper is named.
+      
+      To mend: an entry that the project's own sight doesn't see (`normChangesSeen` with `ownSightOfRules`, and the same of `substrate/norm-binding`) is no movement and only sets `untold`, so that the case is judged again and stands where it comes out alike. One that was seen when it was recorded, and whose paper was limited since, is to be thought of with it. A case for each: a hidden override on another day leaves the case standing; one on the act's day brings the conflict.
+      
+      It is so on main today, and wasn't brought by the unit in which it was found. Found by reading the code, not by a run.
+      
+      **When, by Arch (31 December 2026):** with the case, and not after a first case is prepared by a real team.
+      
+      **A case can carry a calculation as stale for up to an hour after it reads as before again, since `whatMoved` asks after a prepared case's calculations by their mark alone.**
+      
+      As a case is prepared, `rested` (`src/calculations.ts`) pins of each calculation its `standingMark` and whether it was stale (`stale`). `whatMoved` (`src/moved.ts`) then compares the mark alone, and never `stale`. The mark moves only as the hourly pass of `substrate/analysis` makes or lifts a mark.
+      
+      Since the mend of `n3d4cwks4`, a member is told that a calculation is stale only while it reads otherwise to them, asked at that moment. `calculationForCase` can't go by that, and goes on by the mark: if a letter undid the staleness within the hour, the case would pin "not stale"; if another letter brought it back before the pass, the pass would let the same mark stand, `standingMark` wouldn't move, and the case would be signed over a calculation that is stale, with nobody told.
+      
+      Example: a letter says that an amount is preliminary, and the pass marks the calculation. Ten minutes later another letter says that the amount is final. The calculation's page no longer calls it stale, and a case prepared now does, until the next pass.
+      
+      What it breaks: nothing false about a government is published. For up to an hour a case's owner is told of a staleness that is none, and the case and the calculation's page say two things.
+      
+      To mend: `whatMoved` also asks how the calculation stands to the case now (`calculationForCase`, as the case was prepared) and holds that against the pinned `stale`; where they differ, it moves `calculation_misstated` by `calculation_changed`, as for the mark. Then `calculationForCaseRun` of `substrate/analysis` (`src/for-case.ts`) can go by the reading too, and its `isMarkedFor` goes. Both in one change, `whatMoved` first. One case: marked, undone, prepared, brought back before the pass: the prepared case has moved.
+      
+      Found by reading the code, not by a run.
+      
+      On slice/case-checks `whatMoved` (`src/moved.ts:178-200`), kind flaw. Weight 1: it tells everybody that something which a hidden paper says has changed. Older than claude/br-case-holds, met as the tests of pull request 1442 ran.
+      
+      What a member sees: a case rests on a finding whose leg names an event. A paper that this member may not see moves the day of that event. The record flags the question, and the case's checks tell every reader of the case that the finding moved (`finding_moved`), so this member learns that there is such a paper.
+      
+      How it comes: `moved.ts` reads the flag on the question and not by what it was set. `eventMovesSeen` of substrate/time (with its `cause`) says who may be told of a moved day; whoever draws up the flags of slice/determinations and slice/success-records asks it already. To ask it here the flag has to be read by `flagOf`, whose contract keeps it for slice/reevaluation: either that is widened, or slice/reevaluation answers what a reader may be told of a flag.
+      
+      Should: a reader who may not see the cause is told of no move, as elsewhere; whoever prepares the case and sees the paper is told. The case `event-not-shown` of this package holds today's behavior (de3ec9e312) and changes with it. Before a team publishes a case.
+      
+      **That somebody looked again at something which a hidden paper did tells every owner of a case that the finding moved.** Weight 2.
+      
+      `TOLD.stances` (`src/moved.ts`) takes every entry of `projectChangedAfter` of `slice/project-stances` on a finding of the case for `finding_moved`, `looked_again` and `flag_looked_at` among them. Where what was looked at is told only to whoever may see a paper limited to another project, the look itself is withheld from the others (`flagLookSeen`), and the case tells them of it all the same.
+      
+      Example: another project's paper moves the day of an event under a finding. Ann, who sees it, looks again and notes that nothing changes. Bo's case is void since "the finding moved", and he finds nothing.
+      
+      To mend: the feed's entry says nothing of what was looked at, so `slice/project-stances` has to answer who may be told of an entry, as `normChangesSeen` does for norms; `whatMoved` then asks it in the project's own sight, and sets `untold` where it is withheld.
+      
+      Beside it, older too: where a case knowingly carries a paper of another project, a connection that the project's own papers don't have is marked by the whole record (`derivedMark`, `src/cited.ts`), so that a further hidden paper which moves it is told as `finding_moved`.
+      
+      Found by reading the code, not by a run.
+
+nsy37vbmy  requirement  w6sevv  A conflict with a hidden project that remains at publication is stated and highlighted, never naming it  (open)
+  change cvrk78w81: Harvest map §6 item 1387 (1 January 2027, sessions, under Bob's delegation of technical questions, items 208 and 243; none of it his words), as built in the pull request of claude/br-case-holds: what a case says of its papers and whose word it rests on. It carries out Bob's items 1099, 1158, 1300 and 1348.
+    body before:
+      If a conflict with a side in a project the member may not see remains at publication, the publishing act says so and tells the publishing member that it will be highlighted. The publication states that the finding rests on a side in conflict with a record not shown, never naming the hidden project or its content. The owners are warned before signing that the sentence may point to a source, and may leave the finding out instead.
+      
+      This holds too where the record not shown tells otherwise than the project's own papers whether, or on what day, the law or the order behind a duty that the finding cites had ended.
+      
+      It holds too where the record not shown tells otherwise than the project's own papers whether a rule that the case speaks of was in force on the day, this version of it or another, or whether it bound the office.
+    body now:
+      If a conflict with a side in a project the member may not see remains at publication, the publishing act says so and tells the publishing member that it will be highlighted. The publication states that the finding rests on a side in conflict with a record not shown, never naming the hidden project or its content. The owners are warned before signing that the sentence may point to a source, and may leave the finding out instead.
+      
+      This holds too where the record not shown tells otherwise than the project's own papers whether, or on what day, the law or the order behind a duty that the finding cites had ended.
+      
+      It holds too where the record not shown tells otherwise than the project's own papers whether a rule that the case speaks of was in force on the day, this version of it or another, or whether it bound the office.
+      
+      It holds too where the record not shown tells otherwise when the act was that the case judges, or whether it took place; whether another law was in force by which the act is judged; whether, or when, a duty that the finding cites was owed; or when an event was that the case tells of, on its timeline or as what met a duty or used a power, or whether it took place. Where such a record makes no difference to what the case says, nobody is told that there is one.
+  cited at: packages/slice/case-checks/src/cited.ts (connectionStated), packages/slice/case-checks/src/conflicts.ts (endApartStated), packages/slice/case-checks/src/conflicts.ts (lawApartStated), packages/slice/case-checks/src/conflicts.ts (conflictStated), packages/slice/case-checks/src/ended.ts (endOwn), packages/slice/case-checks/src/event-apart.ts (isCarried), packages/slice/case-checks/src/event-apart.ts (eventApartKept), packages/slice/case-checks/src/moved.ts (apartMoved), packages/slice/case-checks/src/notices.ts (NOTICES.conflict_stated), packages/slice/case-checks/src/rule-apart.ts (rulesApartStated), packages/slice/case-checks/src/timeline.ts (toldAs), packages/slice/case-checks/test/workers/act-not-shown.cases.ts (Cases.another day of the act by a paper limited to another project is one conflict with a record not shown, which every owner is told alike, and none once that paper is open), packages/slice/case-checks/test/workers/act-not-shown.cases.ts (Cases.that the act was called off, by such a paper, is the same conflict; and one that only gives its month tells nobody anything), packages/slice/case-checks/test/workers/duty-not-shown.cases.ts (Cases.a law that began, by a paper limited to another project alone, only after the day that set the duty running is a conflict with a record not shown, and the duty and the day it was due stand), packages/slice/case-checks/test/workers/duty-not-shown.cases.ts (Cases.another day of the event that set the duty running, by such a paper, is the same conflict), packages/slice/case-checks/test/workers/duty-not-shown.cases.ts (Cases.a line between offices, by such a paper alone, that has the duty counted by another office's closed days is the same conflict, and the day stands by the lines that the project has), packages/slice/case-checks/test/workers/end-before.cases.ts (Cases.an end before the day that set the duty running, that only a limited paper shows, is a conflict with a record not shown, and once open the duty is cited again), packages/slice/case-checks/test/workers/end-not-shown.cases.ts (Cases.an end that only a paper limited to another project shows is a conflict with a record not shown, whoever composes the case), packages/slice/case-checks/test/workers/end-not-shown.cases.ts (Cases.acknowledged, the case says it and stands, a copy for review says it too, and it is void once the paper is open to all), packages/slice/case-checks/test/workers/event-not-shown.cases.ts (Cases.a paper of another project on the event that met a duty keeps no owner from the case and voids none where it gives the same day, and is one conflict at the leg where it gives another), packages/slice/case-checks/test/workers/event-not-shown.cases.ts (Cases.an event of the timeline stands there by the project's own papers for every owner, and another day of it by such a paper is one conflict, which goes with the event), packages/slice/case-checks/test/workers/event-not-shown.cases.ts (Cases.a paper that is limited to another project and that the case carries is no record not shown, though it gives the event another day; one that it doesn't carry is), packages/slice/case-checks/test/workers/law-not-shown.cases.ts (Cases.a law imposes a rule still where another project's papers alone tell of its repeal and of what replaced it, or how long its copy is current, with the conflict beside it; and it isn't known to where only a paper that may not go out tells when an order or a later version began or ended, nor where a repeal's own letter counts; and a case is void once the vote at which an open later version was to begin is called off, and where only another project's paper says so for a conflict that it doesn't state), packages/slice/case-checks/test/workers/list-not-shown.cases.ts (Cases.another law of the rule's list, repealed before the act by a paper limited to another project alone, is a conflict with a record not shown at the rule, though the rule itself stood), packages/slice/case-checks/test/workers/own-policy.cases.ts (Cases.a leg says that a rule binds where only a policy that another project keeps to itself repeals, overrides or replaces it, with the conflict beside it, and not that it does where such a one alone adopts it), packages/slice/case-checks/test/workers/rule-not-shown.cases.ts (Cases.that a rule was repealed or overridden, or its vote reversed, by a paper limited to another project alone, is a conflict with a record not shown at each leg on it, and none where that paper is open), packages/slice/case-checks/test/workers/rule-not-shown.cases.ts (Cases.that another version of a rule set beside an act had taken its place, by papers limited to another project alone, is such a conflict too, though a version was in force by either; and a case prepared before is void), packages/slice/case-checks/test/workers/told.cases.ts (Cases.a conflict with what a hidden project asked for itself is one with a record not shown, whoever composes the case)

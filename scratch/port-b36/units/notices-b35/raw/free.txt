@@ -1,0 +1,591 @@
+#### nkpez1h29 `ui/matter` contract substrate/obligation-forms.UndeterminedReason | report by ci 2027-01-02T02:46:15.007Z
+In the contract of 2c0b51:
+Its author says who must act, and how (merge 3c40d0e65e87): `substrate/obligation-forms` `UndeterminedReason` -> `ui/matter`: `kept_untold` is new. A time that a prohibition gives never reads pending, met, met late or overdue now, but undetermined with this reason, or discharged. Where a phase of a plan is made to wait on one, "met", "met late" and "overdue" never come, so they are not to be offered of a prohibition (`nbgpdm772`).
+
+UndeterminedReason, changed.
+Before:
+/** Why an occurrence is undetermined, a closed list a member reads in words: it can't be told whether its event lies * within the trigger's condition (`ConditionUndetermined`), which is said before any other; its trigger has no date; the event it is * timed from was put off, and its new day is not known (`substrate/time`'s `Event.putOff`); the rule is not * in the jurisdiction's deadlines; the due date could not be counted; the date asked falls between the due date's * candidate days ("possibly overdue"); the matching event or evidence has no date that settles it; it was due, and it * can't be told whether what it was matched to had happened (`Match`); it was due, or was met, by a day that the passage * cited for it was found not to give, its own (`DueInText`) or that of the event it is counted from or that met it * (`substrate/time`'s `Attestation.inText`), so that nobody is told late, or in time, by it, nor, its source having * ended, that this was before it was due; it was due, and an amount of the payment that it was matched to was found not * to be in the passage that it comes from (`substrate/money`'s `MoneyFact.inText`); the order of the * match and the due date is not settled; a trigger or evidence source could not be read; it was due, and a * calculation made for it doesn't say whether that was enough; or it was due, and what the call saw was withdrawn * (`substrate/time`'s `eventWithdrawn`) of an event that it was matched to, that dates a payment of it, by which its * law, or what stood in that law's place, was in force or not, or that a calculation made for it goes by, which would * else say that it was enough. So no duty is called late since something behind it was * withdrawn, until a member puts right what it goes by; but where a paper stands that says so, to whoever sees that. */ export type UndeterminedReason = | ConditionUndetermined | "trigger_undated" | "trigger_postponed" | "deadline_not_held" | "due_not_computed" | "due_between_days" | "match_undated" | "match_unsure" | "event_withdrawn" | "due_day_not_found" | "paid_amount_not_found" | "orde
+
+#### n96xqjq1y `ui/subjects` contract substrate/norms.InForceTold, InForceUndone, undoneOn | report by ci 2027-01-02T02:46:16.794Z
+In the contract of xcrk91:
+Its author says who must act, and how (merge 3c40d0e65e87): `substrate/norms` `InForceTold`, `InForceUndone`, `undoneOn` -> `substrate/obligations`, `ui/subjects`: new. A duty's `sourceInForce` and its page hand on an in-force answer that doesn't say which later vote counts no more; they ask `undoneOn` beside it (`nz1gv0k33`).
+
+#### nase7ffj5 `ui/subjects` flaw dueDate | report by vm:16511 2027-01-02T13:30:02.156Z
+Weight 3. Asked for by Arch #48 on 2 January 2027, with item 1425 as it is being built; technical, none of it Bob's words. Read in the code, not run.
+
+A duty reads "Overdue" on its page (src/due-date.ts, due-met.ts) to whoever may not see the paper that shows it as met. That is right by 8vc2p7: what is hidden is answered as what is absent, and "undetermined" would tell that something is hidden. It is so today for every member outside the project to which the paper is limited, and with item 1425 for administrators and founders who haven't joined it too. But nothing on the page says what "Overdue" goes by, so it reads firmer about a government than it may be.
+
+Mend: one sentence on the page, always and to everybody alike, whether or not anything is hidden, such as "This goes by the papers that you can read." It gives nothing away because it never varies. It belongs wherever a duty's state is told with no such sentence: here also where a person's or office's duties are listed (src/person-duties.ts) and on the timeline; and in ui/matter (plan-laying.ts) and ui/question (citing.ts), which tell a duty's times too. Words in edge/words.
+
+#### nnpt4s11r `fleet/pdf-worker` flaw PageText | report by vm:16409 2027-01-02T01:24:16.009Z
+Weight 4. Read in the code of main and of claude/sm-b34-answers, not run.
+
+Words struck out in a PDF read as though they stood. The reader takes a page's words and where they lie, and not the line drawn through them. So an amended ordinance, a redlined contract or marked minutes tell their old words as standing beside the new ones: in Find, in a quote, in a duty worked out from them, and in what an AI is given, all without a word of it.
+
+Should: stretches of a page's words that a line is drawn through are told as struck out, and whoever reads the page, quotes it or is answered from it is told so.
+
+What it takes (drawn by reading the code alone; Arch #47: built after S, item 1420):
+1. fleet/pdf-worker src/engine.ts alone names the engine. `shownOn` goes through each page's operators already, and src/line-places.ts knows where each stretch of text stands. It would also follow the matrix (save, restore, transform, form XObjects) and take painted paths: a stroked line, or a filled rectangle under some 0.12 em high, about level with the text. How `constructPath` packs its coordinates hangs on the engine's version, and is to be read in it first.
+2. A stretch is struck where such a line crosses it between some 0.2 and 0.5 em above its base line, over most of its width; below 0.1 em it is an underline. Rules of a table and borders of a page stand between lines or reach far beyond the words. A stretch may be struck in part.
+3. Annotations of the kind StrikeOut, which reviewers draw, are no operators of the page and are read apart.
+4. `PageText` gets one field more, the stretches of its text that are struck; found/formats-pdf has its own reader (src/text.ts); then intake/source-parts, intake/text and slice/assistant hand it on, and the AI and the member are told. Words kept today are read again only when a paper is read anew, so the reader gets a new version.
+
+Scans (fleet/ocr-worker) aren't helped by it: say so where it is told.
+
+#### nb4kv94qp `found/ai-jobs` flaw RecordPaper | report by vm:19873 2027-01-01T23:15:15.436Z
+Weight 2. Read in the code of main, not run.
+
+The rows of a table in a Word document reach no AI job as rows. Of a Word document each cell is a line of its own (found/formats src/units.ts `saidOf`), and `RecordPaper` hands a job the text alone. The unit's own `cells` say which row each cell is of, and nothing hands them on. So an AI that answers from the record sees "Fir Roofing", "14 March 2051" and "$3,950.00" as three lines with three numbers, and nothing says that they belong together; a member is shown one cell as the sentence that answers.
+
+Should: a row of such a table reaches a job as one line with its cells apart, as a row of a web page or a sheet does (`nwqfmwbyp` mends the rows that reach a job with tabs, amounts or days).
+
+Nobody meets it until a job that reads papers is offered.
+
+#### nz1w5k4rj `found/ai-jobs` flaw PaperSentence | report by vm:16791 2027-01-02T01:24:23.381Z
+Weight 2. Read in the code of claude/sm-b34-answers, not run.
+
+A table's heading of several lines melts into one line in the text of a paper, so that the words of two or three columns stand in one run. The program can't tell such a heading from any other long heading (src/sentences.ts of this package cuts by what the text gives). So where an answer shows a row of such a table with its heading, a member may set a figure under the wrong column, and nothing tells them to look at the page.
+
+Should: under a row whose heading may have melted, the member is told to see its columns on the page. That takes the columns' places from whoever reads the table (fleet/pdf-worker, found/formats-pdf), since the text alone doesn't tell it.
+
+Left open by Arch #47's page on answering from the record (item 1420, its §1 point 8): nothing is shown until the program can tell one, since a word under every long heading would teach nobody anything.
+
+#### nvdt7bzcp `found/formats-pdf` flaw readPdf | report by vm:27927 2027-01-02T00:00:21.584Z
+Weight 4. Text that stands in an annotation's appearance is read by neither PDF reader, and nothing says so.
+
+16 pages in 2 of 223 real public PDFs have their whole text in the appearance stream of an annotation. Neither `found/formats-pdf` nor the PDF worker reads it or leaves a mark, so the page counts as read and empty, and "nothing was found" can be said over it. Those seen look like word-index pages.
+
+Should: such a page is told as not read where its appearance streams hold text, or is read. Found on 1 January 2027 for the trial of item 1420, by single tries; no suite was run.
+
+#### ng976mh7s `found/jurisdictions` flaw contactFinder | report by vm:17816 2027-01-01T22:46:05.006Z
+Weight 2. `contactFinder` misses a street address or a telephone number that has a sign in it which shows nothing, and by it `intake/interpretation`, `substrate/people`, `substrate/organisations`, `found/register-files` and others decide what of a source's words is kept. So such a home address or number is taken into the record, though nobody can see that it is written otherwise. Found by reading, in the last reading of item 1409; nothing was run.
+
+Missed: a street with a soft hyphen or a zero-width sign within a word or between two ("412 El<U+00AD>m Street", "412<U+200B>Elm Street"), since `WORD` and `HOUSE` of src/contacts.ts take a word to end there; a number with a soft hyphen within a group of its digits ("510-555-01<U+00AD>34"), since `plainSigns` (src/signs.ts) makes a blank of it; and a number with a direction mark that `UNSEEN` there doesn't list (U+202A to U+202E, U+2066 to U+2069: "510-<U+202C>555-0134"). Pages of the web and PDFs bring soft hyphens and direction marks as a matter of course, and no reader takes them out first.
+
+`detailFinder`, by which a text is looked through before it leaves the team, finds them from item 1409 on (src/details.ts: `contactsIn` reads such a text both ways, without these signs and with a blank for each). What it covers on the way out may so stand in the record already.
+
+Should: `contactFinder` finds them too, told by where they stand in the text as it is written. The way is in src/details.ts: `plainText` and `contactsIn`, without the decoding of web addresses if that is unwanted there. What is left out of a document then changes, so `LEAVES` of intake/interpretation (src/contacts.ts) goes up, and the packages that use the finder are looked at for it.
+
+#### n4nejmt4b `found/lawyer-file` requirement m99y27 | c3ds6rc6s
+Until Port's landing P2 the package doesn't exist. Build the form in which that member's file is sealed and opened.
+
+#### ngxh50btj `found/lawyer-file` requirement 91ph0h | c3ds6rc6s
+Until Port's landing P2 the package doesn't exist. Build it whole: the form of the file, the program's half that writes it, and the page that opens it in the lawyer's browser.
+
+#### nz86qfm23 `found/lawyer-file` requirement 5qbxm3 | c3ds6rc6s
+Until Port's landing P2 the package doesn't exist. Build the locked file, with the number of things held back in its sealed part alone.
+
+#### ndv66jegx `found/reading` flaw needsPdfWorker | report by vm:27909 2027-01-02T00:00:21.133Z
+Weight 3. Of a page whose text the quick reader gets in part, the fuller reader isn't asked, and the rest stays out.
+
+`needsPdfWorker` (src/rules/tiers.ts) weighs the number of marks (one for each run of text that couldn't be decoded) against the number of letters, over a range of up to 100 pages. So a range with much good text never goes to the PDF worker, however many signs of single pages were undecoded. Walked on 1 January 2027 over 223 real public PDFs, 3,360 pages, by the modules on main: 260 pages in 12 papers have undecoded signs and were never sent on; the PDF worker reads 157 of them; 37 of the 260 stand empty. An empty one counts as `undecoded`, which is settled, so that no later reading is owed though the fuller reader was never asked. It is told: "some letters could not be made out", and an answer says that not all could be searched.
+
+Should: the PDF worker is asked wherever a range has any undecoded sign (some 5 lines here, and the contract's comment; look at `jnzxdh`'s wording). Ranges sent rise from 189 to 202.
+
+Together with it, in `found/formats-pdf` src/fonts.ts (2 lines, no contract): a simple font's codes are always one byte, also where its /ToUnicode writes them in two; today the page's codes are then read in pairs (932 pages). Never without the first: alone it raises the pages with holes to 297. With both, 141 ranges are sent on, fewer than now.
+
+Found by reading and single tries for the trial of item 1420; no suite was run.
+
+#### nbdjf6v51 `kernel/authority` flaw memberSight | report by vm:30907 2027-01-02T00:03:36.121Z
+Weight 1, a leak, on main today; found by reading on 1 January 2027, nothing was run.
+
+Administrators and the founder can read a paper that a member limited to a project they haven't joined, where that project isn't hidden. `memberSight` (src/sight.ts:26) puts every discoverable project into `projects` for them, as if they had joined; `visible` of `kernel/record` (src/rows.ts:403) then lets them see what is limited to it. `72kdx3` and `wtjztg` have such material seen only by the members of the projects that its holder names. Whoever handed it over was told so.
+
+Should: seeing a project's work (`cpep47`) and being a member of it are told apart in the sight, so that limited material goes by membership alone, in every read: the record's own, search, counts, and the lists of who is told. By item 1425 every member is to read the work of a project that isn't hidden; done on the list as it stands, that would open such papers to the whole team. So this comes first (landing S of docs/engineering/slices/port/owed/ai-sight.md).
+
+Look besides whether a limited paper's effects show: a proposal, a flag, a figure or a count that rests on it.
+
+#### n7npm5nqk `kernel/members` flaw expungeMemberWords | report by vm:26833 2027-01-01T23:33:23.308Z
+Weight 2, before any page offers the act (none does). Read in the code of main, not run.
+
+`expungeMemberWords` refuses the confidential ground while any litigation hold stands in the team, or where it can't be told whether one does (`hold_in_place`, `hold_unknown`, src/expunge.ts:136). An administrator who may not know of the hold learns of it by the refusal, and the confidential words stay in sight.
+
+Should, as 5qbxm3 has it: the words go out of sight at once, whoever asks, with one constant sentence that says the same whether or not a hold stands; and where one stands, a locked copy stays with it.
+
+Found as n03m4ys80 was read, which took it for a comment. To be built apart from landing B2.
+
+#### n8svxh29c `kernel/store` flaw LeavesLocked | report by vm:7698 2027-01-01T23:39:46.807Z
+Weight 1, a comment. What is left of ng31cwckv. Read in the contract, not run.
+
+`LeavesLocked` says that such rows "are a source's, or words that may name whoever gave the team something". kernel/members keeps cover names so too (src/tables.ts). Put "are a source's, or may tell who gave something or has a cover name: they leave" in its place: 4 bytes fewer, and 3 are free.
+
+It waits, by Arch #46's word (1 January 2027), for a landing that opens kernel/store anyway: no lowest contract is opened for a comment.
+
+#### np7aqkctv `slice/breach-effects` flaw undoingOf | report by vm:3852 2027-01-01T13:28:25.095Z
+Weight 3. Read in the code of main (src/undoing.ts:53, `tellsOwn`), not run.
+
+A document counts as an office's own by a participant in the part of author, sender or signatory, whatever words that part cites. A passage that gives only the letter's date makes it the office's, and a case may then state that the office undid its act.
+
+Should: by words found to lack every word of the office's name, and of its holder's, it is undetermined whose the document is.
+
+To mind: it needs an answer kept by substrate/time, whose contract is full, and a reader registered in app/plane like `statedReader`. The page of an event says it to whoever looks since item 1395; the case doesn't know.
+
+#### n1xy9wm8w `slice/breach-effects` flaw cureOf | report by vm:14285 2027-01-01T22:04:46.869Z
+Weight 3, of a government. Read in the code, not run. `isBefore` (src/cures.ts:57) orders two acts by `eventDateHeld`, and so also by a day that the words cited were found not to give. If that day lies before the breach, it refuses the order that a member stated, and a cure that stands reads as none (`followedNot`, "order_untold"). So an office reads as not having cured, by a day that no paper gives.
+
+Should: such a day orders nothing here (s9p9w3, 25jh66), as `sequence` of substrate/time will have it with landing B1. `eventListed` and `isDayUnfound` of substrate/time tell it already, so that no contract has to change for it.
+
+On slice/breach-effects `cureOf`, kind flaw. Weight 2, public, of an office. Read in the code of claude/br-p1-u1, not run. It is so on main too.
+
+A member carried a cure into a case's next edition: a later act of the office that followed the rule. Then the one paper that attested that later act is removed for good. The case leaves the cure out and states the breach, and nobody is told that the cure fell out. So an edition can be signed that says that the office broke the rule, without a word to its owners of what had put it right. The same for a harm put right once the papers of its act are gone, where the breach itself is stated no more.
+
+The contract of slice/success-records promises otherwise (rule: what no paper shows any more): "whoever prepares the case is told that what showed it was removed for good and that another can be brought in".
+
+Cause: to a call that knew an act by papers that are gone, `mayTell` of `determinationSight` is false and `toldBefore` is `null`, so `tellsRecord` (src/eyes.ts) is false, and `cureOf` and `consequenceOf` answer as unknown. `outcomeSeen` (slice/success-records src/outcomes.ts) is then `null`, and `outcomes` (src/for-cases.ts) tells of an outcome that is out only to who sees it. An edition's `over` has an exception for it (`isLaterGone`); the case has none.
+
+Should: who might be told of the cure or the harm until the papers went is told of it still, as where an event was withdrawn: what was recorded by then, and nothing recorded since, which only who sees another paper can have made. Then the case tells them with `shownNoMore`, alike whether or not a hidden paper attests the act (8vc2p7, tnxf4b). `wasTold` of slice/norm-answers with `wentAt` of slice/determinations tells it already for `causesSaid`.
+
+To mind: nmmpxp948 (substrate/time) changes `wentAt`. The determination's page would show such a cure or harm too, and mustn't say that an event was withdrawn.
+
+#### nv8hqpgxx `slice/breach-effects` flaw outcomeStands | report by vm:5377 2027-01-01T22:49:44.599Z
+On slice/breach-effects `outcomeStands`, kind flaw. Weight 3. Read in the code of claude/br-p1-u1, not run. What is left of left-u1.md, point 3, after U1b.
+
+A member carried a harm put right, or a cure, into a case. Every paper by which the owners knew the act was removed for good, and a paper that they can't see attests it still. Who sees that one makes a later determination of the act, and rests it on a finding of a held case. From then on the case says to the other owners that the outcome waits for a publication, where it said that nothing shows it any more; and a prepared case moves. So they learn that something they can't see holds the act.
+
+Cause: `outcomeStands` answers `null` by the determination under which the harm or the cure is read by the whole record (`readUnder`, `partRead`), and `carriedAs` (src/for-cases.ts) and `movedSince` (src/moved.ts) of slice/success-records ask that before whether the act is lost to the case (`outcomeLost`). They have to: `outcomeLost` reads the cure by `cureOf`, which asks how a determination stands, and that may ask the same held case in turn.
+
+Should: which determinations a harm or a cure names is answered without asking how any stands (as `curesLinked` does of cures), by the determinations of the line that the sight given is told are of the act. Then whether the act is lost is asked first.
+
+#### nayna2wx2 `slice/case-check-forms` flaw CannotGo | report by vm:30691 2027-01-02T00:03:21.671Z
+**Weight 3.** Found by reading, on claude/br-p1-u7 (P1, read-u7), 1 January 2027; not tried.
+
+Where a document keeps a rule out of a case, Case tells the owner why and leads to the document's own page, since it is seen to there (ui/case src/rules-told.ts, `not_publishable`, `cannotGo`). Of the reason `deleted_for_cause` that isn't so: what can be done is to let the document in again, with a reason (`letMaterialIn` of slice/docket-signing, `xxcn1b`), and that act stands at the deletion's entry on the docket of the case it was deleted from (ui/case src/docket-listed.ts, `mayLetIn`). The document's page has nothing of it, and the reason names no entry. So the owner is led to a page on which nothing can be done.
+
+Should: with `deleted_for_cause`, the entry by which it was deleted, to an owner who may see it (slice/case-checks src/settling.ts has it by `unlawfulOver`), and a way there in ui/case; to whoever may not see that entry, that only an owner of the case it was deleted from can let it in again.
+
+#### nb37g643z `slice/case-checks` flaw LateDisclosureCode | report by vm:1674 2027-01-01T22:29:34.532Z
+Weight 3, found by reading claude/br-p1-u2 (127c800406), not by a run.
+
+An owner's entry on the public docket says that a calculation of a published edition comes to something else now (`calculation_differs`), or that a problem was flagged in another team's work that the edition rests on, or something found missing from it (`issue_flagged`, `gap_found`). Then the calculation agrees again, the flag is settled, or what was missing came. The docket's last word is then untrue, and no owner is told.
+
+It is what nm1svmrq5 mends for an outcome and an act. Cause: `lateDisclosuresOf` (src/late.ts) gives nothing of what no longer differs, and nothing of these has `of`.
+
+To do: give each of these, where the call can be told that it holds again, as `borne_out` with `says: null` and `of` (`LateDisclosure` of slice/docket-signing), which the docket already takes. An owner who can't be told reads nothing of it.
+
+#### n631f75tw `slice/case-facts` flaw CitedOccurrence | report by vm:7074 2027-01-02T00:20:20.657Z
+Weight 4, of a government. Read in the code, not run.
+
+A published case can say that an office owes what it must NOT do. A leg of a finding that rests on one time of an obligation is worded in the case as "Owed by {by} to {to}", with "Due: {due}" (`label.owed`, `label.due` of slice/case-words, by slice/case-document src/content.ts, and in the list of evidence by src/evidence.ts), whatever the obligation's modality. Of a prohibition that is untrue: nobody owes it, and it is due on no day. The duty's own line does say "the prohibition on ..." (slice/case-checks src/said.ts).
+
+Should: of a prohibition the case says whom it binds and what set it off, and neither "owed" nor "due". `CitedOccurrence` has no modality, so the words can't tell by themselves.
+
+Mind: this changes what a published case says, so it was left out of item 1418, which made a prohibition undetermined (`nbgpdm772`). No state was ever published of it.
+
+On slice/case-facts `CitedOccurrence`, kind flaw. Weight 4, of a government. Read in the code of claude/br-p1-u7, not run.
+
+A member matched a time at which an obligation held to one of its held exceptions, so the record has it as discharged: nothing was owed, or nothing was forbidden. A case that cites that time doesn't say so. Of a duty it says "Owed by {by} to {to}" and "Due: {due}"; of a prohibition "Forbidden to {by}". So a published case can tell of an office that it owed something, or was forbidden something, where the team's own record holds that an exception in the law let it be.
+
+Cause: `occurrenceStated` of slice/case-checks (src/cited.ts) reads `match` of the occurrence for its event alone, and not its exception; `CitedOccurrence` has no place for one. A case of legs.cases.ts holds that an excused duty keeps its day ("it was due all the same"), which is true of the day, and not enough.
+
+Should: the leg says too that by a member of the team an exception held, with the words of that exception and the document that holds them, as the match does in the record.
+
+Mind: this changes the signed form, so it costs least before a first case is published.
+
+#### nkvjrn8kb `slice/case-facts` flaw LegRests | report by vm:32682 2027-01-02T01:45:33.204Z
+On slice/case-facts `LegRests` (its `occurrence`, `CitedOccurrence`; raised here by itself, since `n631f75tw` on that type closes with P1, and this does not).
+
+Kind flaw. Weight 4, of a government. Read in the code of claude/br-p1-u7, not run.
+
+A member matched a time at which an obligation held to one of its held exceptions, so the record has it as discharged: nothing was owed, or nothing was forbidden. A case that cites that time doesn't say so. Of a duty it says "Owed by {by} to {to}" and "Due: {due}"; of a prohibition "Forbidden to {by}". So a published case can tell of an office that it owed something, or was forbidden something, where the team's own record holds that an exception in the law let it be.
+
+Cause: `occurrenceStated` of slice/case-checks (src/cited.ts) reads `match` of the occurrence for its event alone, and not its exception; `CitedOccurrence` has no place for one. A case of legs.cases.ts holds that an excused duty keeps its day ("it was due all the same"), which is true of the day, and not enough.
+
+Should: the leg says too that by a member of the team an exception held, with the words of that exception and the document that holds them, as the match does in the record.
+
+Mind: this changes the signed form, so it costs least before a first case is published.
+
+#### n7pnp0178 `slice/determinations` flaw readDetermination | report by vm:14328 2027-01-01T22:04:47.646Z
+Weight 3, before any screen joins events (item 1400, its second half). Read in the code, not run; nobody reaches it until then. `seesEvent` (src/eyes.ts:58) asks whether the call sees the event that stands now, and whether it knew the one kept. Where a paper of act A was removed for good, and A is then joined into B, of which the member sees a paper, the page of a determination of A goes from "gone" to showing B's act under a judgment of A.
+
+Should: it asks `sees` of the id kept too; `eventOf` of substrate/time will refuse that id to such a member once 1400 is on main. `seesAct`, and with it what an owner is told of a published edition, comes right by the same line. Look for the like where `slice/success-records`, `slice/case-checks` and `slice/breach-effects` turn a kept event into the one that stands.
+Beside it, one line: the request by which an AI is asked to compare an act (`runAsk`, src/comparing.ts) is to name the event by the id that the asker knew, `judged.value.act.event`, since an AI may repeat it in a note.
+
+#### n51eacvqc `slice/determinations` contract substrate/time.knownByEach | report by ci 2027-01-02T02:46:11.789Z
+In the contract of y74wrq:
+Its author says who must act, and how (merge 3c40d0e65e87): `substrate/time` `knownByEach` -> `slice/determinations`: new; before any screen joins events, `wentAt` takes by it, of each paper, the earlier of when it was withdrawn and when it was removed, and of these the last (nmmpxp948). Nobody else.
+
+#### n375y2e31 `slice/filings` flaw OutgoingShown | report by Arch #47 2027-01-02T01:14:13.102Z
+On slice/filings `OutgoingShown` (`passageElsewhere`), kind flaw. Weight 3. Found by reading on main d7a096b356 (item 1399), not run. Two places where a short quotation (under 16 letters) in a letter already sent is told to nobody:
+
+1. **Taken from another letter of the team's own.** Letter B, sent, quotes a few words of letter A, and A had those words from a document D. D is then removed for good. The words stay in B, which is right, but no page names B's copy as one that may hold some of them. Cause: `withQuotations` (src/quoted.ts) keeps the quotation as A's alone; `whoseWords` (src/as-sent.ts), which would tell that they are D's, is asked for what the record fills (src/from-record.ts) and as a sending is recorded (`followSending`), not for what is typed. `quotingStill` (src/as-sent.ts) then asks whether A was expunged, and it wasn't.
+   Should: the quotation is kept as D's too, as a filled passage is.
+2. **Gone without a mark.** D is removed before the sending of a letter that quotes a few words of it is recorded, so those words are emptied from the version. The sending is recorded afterward, with a scan. Another passage then goes from that scan, and the letter's approved words take the scan's place. Where the short quotation stood there is nothing: `wentFrom` answers `null` for every short one, and `wordsLeft` (src/as-sent.ts) leaves out a passage whose words are gone, with no note.
+   Should: the note that a passage was removed stands there, with the day, as `xr88q9` has it of any other.
+
+#### nv5agv80e `slice/filings` flaw calledOutside | report by Port #52, P2 A reader 2027-01-02T01:42:11.963Z
+**Weight 4. By reading on claude/br-p2-a (640bc20c4a), not run.**
+
+The file of an approved letter calls each document by what `calledOutside` answers, but for those in `unnamed` of the approval, which comes by another op, `readOutgoing`. The page asks both again together, every 45 seconds, so they mostly fit. Where a document is renamed between the two answers, or one of them fails to come while the other does, they don't: a name that the approver took out can stand in the file once `unnamed` no longer has the document, or a new name with an address in it that nobody was asked about. It lasts until both are read again.
+
+Cause: what a document is called, and whether the file may call it so, are two answers. `namedIn` and `fileText` in ui/action src/outgoing.ts can't tell that they are of two moments.
+
+Should: one answer gives both, such as `readOutgoing` giving with an approval's file what each of its documents is called there. The contract of slice/filings has some 700 bytes left.
+
+#### n89gmdxv2 `slice/held-copies` requirement y830vm | c3ds6rc6s
+Until Port's landing P2 the package doesn't exist. Let only an administrator agree, who isn't the one who asked, and show them nothing of the copies.
+
+#### n9w7fkqxd `slice/held-copies` requirement 5qbxm3 | c3ds6rc6s
+Until Port's landing P2 the package doesn't exist. Build the taking out by two members of every locked copy of the time of the hold, without what tells who a source is, with the record of who took it out, when and why.
+
+#### nb4yxa8kq `slice/held-copies` requirement m99y27 | c3ds6rc6s
+Until Port's landing P2 the package doesn't exist. Tell the members who may see the source that a file was made, and make each who asks a locked file of what they may see.
+
+#### ncaq32crs `slice/held-copies` requirement d9hd76 | c3ds6rc6s
+Until Port's landing P2 the package doesn't exist. Have its telling of members keep the order, the cost and the showing of a consumer's work.
+
+#### njrqkf8hk `slice/held-copies` requirement 5mwm51 | c3ds6rc6s
+Until Port's landing P2 the package doesn't exist. Have each telling, wait and end survive being stopped at any instant, with nothing done twice.
+
+#### nknjmz76v `slice/held-copies` requirement yeq2a5 | c3ds6rc6s
+Until Port's landing P2 the package doesn't exist. Build it whole: the acts of asking, agreeing, stopping and downloading, with the day's wait; what goes into the file and what stays out; who is told; and a source's member's own file.
+
+#### nv9brp81f `slice/held-copies` requirement 0ww3af | c3ds6rc6s
+Until Port's landing P2 the package doesn't exist. Ask for the administrator's password at the agreement.
+
+#### nfwn6cmp2 `slice/import-keeping` flaw removeDocument | report by vm:21677 2027-01-02T00:17:07.640Z
+**Weight 5, a remark in the code alone. By reading, not run. Taken over from nsnxvxy2k, which closes with P2's unit H.**
+
+`forgetNext` (src/removing.ts:276-277) says that what is left here of a document expunged where it was filed waits a day "where a litigation hold placed since stops that". Nothing stops it: it asks by `follows`, so it goes the way that the document went, for good or into a locked copy (`5qbxm3`; `askHoldOf` of `kernel/store`). Only an answer other than these, as before a judge of locks is registered, has it wait.
+
+Mend it in the next landing that opens this package; the remark alone is worth no run of its suite.
+
+#### nr9vxjrzq `slice/litigation-holds` flaw sayItBears | report by Port #51, P2 H 2027-01-02T00:06:16.192Z
+**Weight 2. By reading on claude/br-p2-h (on 94ca01a353), not run.**
+
+A member who was told of a dispute removes, as confidential, a part of something in a project that was theirs alone. They are asked whether it bears on the dispute and answer no; a locked copy is kept all the same, and would go into a lawyer's file. `5qbxm3` has it go for good.
+
+Cause: `sayBearing` (ui/shell src/bearing.ts:42) sends the ids that stand in the act's arguments, and `heard` (src/judge.ts:84-101) takes an answer for a thing only where one of those ids is what the hold was asked over, or its project. Any other answer is heard for a minute and locks, since it can't be told to be of this thing. So the head of the contract says too. An act that names a part alone never names what the hold is asked over.
+
+Where: `expungeFromPlan` (acts; asked over the plan), `expungeFromStep`, `expungeFromEscalation`, `expungeFromAction`, `expungeFromSuccessRecords`, `expungeOptionWords` of `slice/plan-replies`; a proposal of `slice/following`, `slice/guides`, `slice/wizard-scripts` and `slice/standing-acts` (asked over the project); `expungeAppliedWords` of `slice/import-lens`. Not where the act names the thing or the project: a document, an observation, a question, a follow, a hold, and what is written in a project or a case.
+
+Nothing is lost by it: the copy goes a day after the last hold.
+
+One way: each refusal as `hold_unknown` names in its `items` what the hold was asked over, as `slice/escalation`, `slice/action-dates` and `slice/plan-replies` do already, and the shell sends those ids with the act's own.
+
+#### ngjvy04w3 `slice/looks` flaw LookAuthority | report by vm:30666 2027-01-02T00:03:21.236Z
+**Weight 3.** Found by reading, on claude/br-p1-u7 (P1, the rest of A-9 of the walks, `n8kzxc041`), 1 January 2027; not tried.
+
+Where a case's writer picks a search to cite, Case calls it by its words, or says that it has none here and for what kind of thing it was made (ui/case src/case-citing.ts, `lookedFor`). Of a search that a run or a step made it says only that a run, or a step, made it. Two such searches of the open web read alike but for the time, and the writer can't tell which question each belongs to. `Look` gives the act's id alone (`authority`, `UnderAct`), and ui/case asks nobody what question that run or step was for.
+
+Should: beside a search without words that a run or a step made, the question it was made for, to whoever may see that question; to anybody else as now. Either the screen asks the package that keeps the act, or what tells a look's authority tells its question too. The mend is then in ui/case. Nothing untrue is said today.
+
+#### nxm5d7z1r `slice/norm-answers` flaw wasTold | report by vm:5389 2027-01-01T22:49:45.171Z
+On slice/norm-answers `wasTold`, kind flaw. Weight 3, before any screen joins events. Read in the code of claude/br-p1-u1, not run. The like of n7pnp0178.
+
+Every paper by which a member knew act A was removed for good, and a hidden paper holds A still. Who sees that one joins A with event B, which has answers of its own by the same rule. `wasTold` then goes by both: `spellingsOf` names the pairs of every event that reads as the same one now, and only for an event that was withdrawn for the call are they told apart (`then`, src/before.ts). So what B read by then may turn the answer, and the causes, the harm and the cures of A that the member was told of until the papers went (`causesSaid`, `toldBefore`) may go from their page as the two are joined, by which they learn that A was held still.
+
+Should: for an act of which the call has nothing any more, only what was noted under the ids by which it knew the act counts (`knownBy` of substrate/time).
+
+#### nh4ty6q9h `slice/norm-answers` flaw NormStatement | report by vm:30709 2027-01-02T00:03:22.133Z
+**Weight 3.** Found by reading, on claude/br-p1-u4 and claude/br-p1-u7 (P1, read-u4), 1 January 2027; not tried. Older than P1.
+
+One paper can be laid twice for a norm's list: once with the passage by which it gives its own day, and once without, for a question that it shows "by then" (`gives: "by_then"`). `documentLaid` (src/laid.ts) judges each laying by itself: the first has the paper's own day, the second the day of the team's copy, though the record knows the paper's own day by the first. `datesOf` (src/statement.ts) then gives for that document the words of the first alone. So the statement has one document with two days, and words that bear out only one of them.
+
+What comes of it: a case that states the rule is refused at `determination_overstated` (slice/case-judging src/rules.ts, `daysUnshown`: a document has one day by its own words), rightly, and the owner is told only that the determination says more than its findings show. Nothing says that the paper was laid twice or how to go on. Nothing untrue is published. Within the team the second laying counts by the copy's day, which is later than the paper's own or the same.
+
+Should: a document laid for a list is of one day wherever it is laid there: its own, where any passage of it laid there gives one, and its copy's only where none does.
+
+#### nes7g7q83 `slice/norm-answers` requirement 8vc2p7 | c5r12jbnh
+Before any screen joins events: what was laid before a norm for an event that is still another one to the caller isn't told of the one that it was joined to (knewPair asks knownBy with `as`).
+
+#### n675v3cwq `slice/review-copies` flaw CopyEvidence | report by vm:15846 2027-01-01T22:10:33.074Z
+A reader outside the team is shown, in the evidence of a review copy, words of the team's own that nobody looks through for a person's home address, telephone number or email address. The cover goes over the draft's own words alone (`src/cover.ts`, and `coveredEvidence` of `src/copy.ts`: what is said of a contradiction, a calculation, a person, a fact about one, a rule's open words). The evidence also gives a finding's claim and its question, what would show it wrong, the grounds with their statements, and the reasons given for a document (`findingStated` of `slice/case-checks`, `src/chain.ts`). `coveredByForm` there cuts a claim only where it rests on a document that nobody looked through yet.
+
+So a claim "She runs it from 412 Elm Street" goes out whole by a link and in the file, while the same words in the draft's account are covered. A case with it is held back (`home_detail_told`); a copy for a reader outside isn't.
+
+It was so before item 1409, for telephone numbers and street addresses. Found in reading that item's branch.
+
+Mend: as the copy is read outside, cover the same in each text of the evidence that is the case's own words (`itsWords` of `slice/case-checks`), by the draft's `offices`, and say in `covered` that it is.
+
+#### n2a95kbv7 `slice/success-records` flaw successRecords | report by vm:14313 2027-01-01T22:04:47.178Z
+Weight 3, before any screen joins events (item 1400, its second half). Read in the code, not run; nobody reaches it until then. A list asked about an event goes by the id that stands for the whole record (`listRun`, src/successes.ts, `eventIdOf` of both). Bo withdrew all he saw of event A, and A is then joined with B through a paper that he can't see. Asked about B, the list gives him his own record of A. So he learns of the joining. The lines of `slice/determinations` that are asked for by an act do the like.
+
+Should: both ids are compared as the call itself knew them (`eventKnownAs` of substrate/time), so that whoever wasn't told of a joining gets what they got before it.
+
+#### nym3gzt75 `slice/success-records` flaw readSuccess | report by vm:21117 2027-01-01T22:49:55.676Z
+Weight 5, before any screen joins events (item 1400, its second half). Read in the code, not run; nobody reaches it until then. By the reader of substrate/time in item 1418. Two events are joined, and the one whose id is kept is the one whose papers a project had withdrawn as recorded by mistake. `eventIs` then reads a success on it as one that counts again, since the id that is kept opens the other event.
+
+Should: an act that the project had withdrawn goes on reading as withdrawn. How substrate/time tells it since 1418: rulings 9 to 12 of its description, and scratch/port-b32/units/b32-known/code-read-2.md on the branch claude/port-b32-scratch.
+
+#### nv5rba03s `slice/understanding` flaw noticedFindings | report by Arch #48 2027-01-02T13:11:29.424Z
+On slice/understanding `noticedFindings`, kind flaw. Weight 4, before any screen joins events (items 1400, 1418). Read in the code, and looked at again on main once item 1418 was merged; not run.
+
+A project decided a finding of overdue duties, one of them set off by event A. A is then joined into event B. Nothing was found, yet the finding reads "decided, and more found since", and its item comes back. To who isn't told of a joining it hints at one.
+
+Cause: an instance's key is a digest of the occurrence's key and the event's id (`readOverdue` and `instanceOf`, src/sources.ts), both made of the id that stands. `isFoundSince` (src/noticed.ts) holds it against the keys kept with the decision (`HAD`). `since` isn't the cause: substrate/obligations works it out from the due day (src/overdue-now.ts).
+
+Should: of an occurrence set off by an event, also hold against `HAD` the key that the same instance has under each other id by which the call knew that event before any joining. That is each `id` of `eventIdsSeen` for which `knownBy(time, ctx, id, null)` lists something, with the occurrence's key by `occurrenceKeyOf` of substrate/obligation-forms. An id that the call never knew is left out, else the finding's state would tell of it. None of these ids is answered.
+
+Why not in item 1418: it takes a new slot in `UnderstandingStart`, its line in app/plane, the made-up worlds of four packages (understanding, aspirations, project-journal, projects) and a new dependency on substrate/obligation-forms. Left over then: where an occurrence was met and came overdue again before the joining, `timesEnded` counts the changes kept under the id that stands alone, so its key may differ still.
+
+Beside it, weight 3, ui/feed: an item that was set aside or marked done comes back once by the same ids (`isAside`, src/reading.ts; `doneBy`, src/marks.ts).
+
+#### nd9mchpzk `slice/understanding` flaw Hypothesis | report by vm:5368 2027-01-02T13:28:23.944Z
+Weight 2. Read in the code on main; not run. Older than S (item 1425); it found it, and doesn't mend it.
+
+A hypothesis may name a question among the things it rests on or is about. Whether a member is told of what a hypothesis names, slice/understanding decides by the record alone (src/named.ts, `#held` and `#judged`, both by `heldAndVisible`). The record doesn't know that a question may still stand in an AI's words, which are told only to whoever may see all that the AI's run had read.
+
+So a member from whom something the run had read is kept is still told that the hypothesis names that question, with its id. slice/project-stances answers "withheld" for the same question and the same member (src/seen.ts, `isKeptQuestion`), and the contract of `questionSeen` of slice/inquiry says that a package asks it and not the record. The question's words aren't told here; that it is there is.
+
+Mend: for an id that is a question, `#held` and `#judged` ask `questionSeen` of slice/inquiry as well; and for one that went, what slice/project-stances says once S is on main ("untold"). Who may see what a hypothesis names then answers alike in both packages.
+
+#### nhfsbtkzf `substrate/analysis` flaw bindWorkbookInput | report by vm:7713 2027-01-01T23:39:47.295Z
+Weight 2, to be met before a page offers a binding of a workbook's input. Read in the code, not run.
+
+A figure may come of a table that only some members could read when it was used: of a hidden project, or a limited paper. Ann makes a calculation by it, sets it as one of a pair of amounts, or rests a determination on it. Later Bo may read the table by another paper. What Ann made by it before is then told to him as well, since what stands above money asks his sight of today (analysis says so on purpose of tables: test stale-for.cases.ts). Of a match with a duty or a tie to an event the question is asked as of when it was made (landing B2, nkzcjq4c2); of these it isn't.
+
+Should: what was made by a table's figure before a member could read that table is to them as if it weren't made, as m6svhy and 8vc2p7 have it of what is matched; or the entries say why these differ.
+
+Arch #46, 1 January 2027: a notice, met before a page offers a binding.
+
+#### nz5nm8x03 `substrate/analysis` contract substrate/norms.Norm | report by ci 2027-01-02T02:46:12.708Z
+In the contract of xcrk91:
+Its author says who must act, and how (merge 3c40d0e65e87): `substrate/norms` `Norm` -> `substrate/analysis`: `targetInText` is new and may be missing. Where a figure is held against a norm's target and it is `false`, that limit was typed and not found in the passage cited for it, and counts among what the result says wasn't found (`nkxdyawpv`).
+
+Norm, changed.
+Before:
+/** A norm as the core holds it and every read answers it: the parts its declaration gave, each as its own type says, * with the source its citation matched and its instrument; the norm it supersedes and the norm superseding it (each * `null` to a caller who may not see that norm); whether it corrects the one it supersedes (`declareNorm`), `null` * where nobody said and to a caller who may not see that one; who declared it, when, and why the team holds its * government to it, in their words; the proposal it was adopted from (as wherever a fact here names one) and the * inquiry it was declared from, each `null` to a viewer who may not see it; whether it is not public; its kind's * detail as its layer validated it, its parts withheld as `NamedDetail` says; its text's passages as read now; and * those it was declared on whose place could not be told, its detail's included. What rests on a passage or an event * the call may not see is answered as if not held: such a passage of the copy is left out, a current-through date or a * basis resting on one is `null`, and a period's bound not stated; the in-force read reads them so. `removed` tells * that something of the norm, or a fact beside it, was read in a file that gave way, and the day, to whoever may see * all it rested on (`removedNotes` of `kernel/passages`). */ export type Norm = { readonly id: NormId; readonly kind: NormKind; readonly citation: string; readonly issuer: Issuer; readonly source: SourceMatch; readonly held: Held; readonly instrument: Instrument; readonly copy: Copy; readonly period: Period; readonly basis: VersionBasis | null; readonly supersedes: NormId | null; readonly corrects: boolean | null; readonly supersededBy: NormId | null; readonly declaredBy: Actor; readonly at: Instant; readonly reason: string; readonly proposal: ProposalId | null; readonly inquiry: Id<string> | null; readonly notPublic: NotPublic; readonly detail: JsonValue; readonly passages: readonly PassageStanding[]; readonly placeUndetermined: PlaceUndetermined; readonly removed: readonly RemovedNote[]; };
+After:
+Norm
+
+#### n4qnr2qc6 `substrate/analysis` contract substrate/norms.normEvents | report by ci 2027-01-02T02:46:14.392Z
+In the contract of xcrk91:
+Its author says who must act, and how (merge 3c40d0e65e87): `substrate/norms` `normEvents` -> `substrate/analysis`, `substrate/obligations`: new. Of the ids it gives, those that `eventKnownAs` answers as the event the call reads are asked of `knownBy`, in place of every id told as that one (`nqc1my2ee`).
+
+#### nqmy24r91 `substrate/analysis` requirement 8vc2p7 | c5r12jbnh
+Before any screen joins events: a calculation under a rule recorded only after two events were joined, at the event that the caller reads, says of a duty that it was met (restsOnWithdrawn asks eventLost as of when the rule was recorded).
+
+#### n9b9ksb6t `substrate/calendar` flaw startCalendar | report by vm:21689 2027-01-02T00:17:08.183Z
+**Weight 5, a remark in the code alone. By reading, not run. Taken over from nsnxvxy2k, which closes with P2's unit H.**
+
+`settleUntold` (src/untold.ts:33-36) says of a day whose document is gone that "it goes once no hold stands in the team" and that a run finds again "what a hold keeps". It asks over the whole store, which no hold covers once a judge of locks is registered: so it goes at once, and while a hold stands a locked copy stays (`5qbxm3`). It waits only where the holds can't be read.
+
+Mend it in the next landing that opens this package; the remark alone is worth no run of its suite.
+
+#### nc9fkgwnq `substrate/money-sums` flaw detectorNoticedBy | report by vm:2137 2027-01-01T22:38:16.203Z
+Weight 2. Read in the code, not run. No page defines a detector or records how often it is wrong, and without that no result is shown.
+
+Two payments may be told apart by the words for a payer or a payee, or by an identifier given for one. Where these stand in a text kept inside the team, money tells the assistant that the two may be one payment: a side held only so counts for it as left open (substrate/money, rule: what is kept inside the team). A detector's run reads as the scheduler, which is given the words, so it tells the two apart (`mayBeOne` and `wordsApart`, substrate/money src/figures.ts). Whether the result is then shown goes by the facts, and what they concern, alone (`seenOf`, substrate/money-sums src/detector-results.ts).
+
+Way: two papers of a paywalled standard each state a payment of one amount to one office, in the same period, by payers held only as written, under two names. A member is rightly told that a detector noticed both. The assistant is told so too, though its own sum says that nobody has said whether they are one payment or two. So it learns that the kept words name two payers; not which.
+
+Should: a caller that the words are kept from is shown no result that turned on them, and it isn't counted (gkb9v6, 5cajqx).
+
+To do: in substrate/money-sums. The run keeps with a result the facts of its subject, and of what it read, that only words or an identifier of a side told apart; the read withholds it where one of those is `membersOnly` to the caller. Money has to tell which these are, or `statesOf` is asked in the caller's own sight whether any of them may be one payment. Before any page defines, measures or shows a detector.
+
+#### nvfsxd2z9 `substrate/money` flaw MoneyFact | report by vm:11148 2027-01-01T04:36:32.816Z
+On `substrate/money` `MoneyFact`, kind flaw. Weight 3. A figure that rests on another, whose amount or year wasn't found in the words cited for it, says nothing of that.
+Way: a figure "£90,000" read from a line that prints 9000 (`inText.amount` is `false`) > a second figure recorded with that one as its source (`source: { fact }` of `recordFact`; no form of `ui/subjects` makes one, an act of another program or of the assistant may) > the second put in a trail, in a contract's checks or in a calculation.
+Said: its row gives the amount with no mark, above "Where the words cited for it don't give it, that is said with it"; only the opened row says that it was read from "another figure", whose own page has the mark. A sum that counts the second says nothing either ("One of the figures counted here wasn't found ..." goes by each figure's own answer). So silence is taken for found.
+Should: that the figure it rests on, however many steps down, wasn't found in the words cited for that one (s9p9w3); never that this one wasn't, since it cites no words.
+Cause: ruling 10 of the unit "figures": only a fact whose own source is a passage is asked, and `inText` is absent of any other, in `MoneyFact`, `FactLabel` and `FigureState`.
+To mind: a duty or a pair of amounts that goes by the second is settled by it as today (read-1.md of the unit, part 2). The contract stands at 99,869 bytes of 100,000. A mark followed down at each read has to keep to what the call may see; one kept at the recording would miss a figure corrected beneath.
+
+On `substrate/money` `MoneyFact`, kind flaw. Weight 3. Find lists a figure that wasn't found in the words cited for it beside its document and its capture grade, with no word of that.
+Way: Money trail > Read a figure > "£90,000" typed from a line that prints 9000, its year "2031-32" > Find > the figure.
+Said: the digits, the currency, the kind and the year, and beneath, the document's name and "C". Only the text as printed is left out (`as_printed`). The figure's own page, a press away, has the mark.
+Should: that the amount, or the year, wasn't found in the words cited for it and is what a member entered (s9p9w3), among what `recordMarks` says.
+Cause: `candidate` of src/find.ts leaves `as_printed` out and tells nothing in its place; `recordMarks` of `ui/find` src/records-said.ts has nothing to go by.
+To mind: a part more in `shown` is told to an AI that searches as well, which item 1315 has to settle as it did for the three reads of a figure; until then it reads the digits with no word.
+
+#### nh4n3902f `substrate/money` flaw readFact | report by vm:30068 2027-01-01T22:18:10.630Z
+Weight 3. Read in the code of main, not run. No page adopts a binding, so nobody reaches it by the screens. The like of `nkzcjq4c2`, in money's own acts.
+
+One table may be captured twice, and its figures are then held once. Ann writes a payments table that is limited to her project, and works on its figures. Later Bo, who isn't in it, captures the same file from the city's site, declares it and adopts the same roles. From then on he sees the figures, rightly (`sourceSight`, src/facts.ts), and with them all that Ann had done before he had the paper:
+- `readFact` and the lists: her withdrawal with its reason, how settled she said a figure is, her tie to an event that he sees, that two figures are one and why, and when the figure was written;
+- `readSet`: that she counted a payment in, or left it out, and why;
+- a refusal: `act_standing` or `same_standing` where he does what she did.
+
+Each has her name and a time before his paper. So he learns that somebody had it. What she said also governs his sums, with nothing of his own behind it.
+
+Should: what was done with a row's figure before a caller could see it is to them as if it had not been done (8vc2p7, p80hn5), as the rule in money's contract has it of an act that names a fact out of sight. Whoever did it reads it always, and so does whoever could see an earlier paper that is gone since.
+
+To do: in the code of substrate/money alone, by the time since when the call could see the figure, which `nkzcjq4c2` needs as well; so both in one landing, before a page offers a binding. Some 60 lines, 80 of cases.
+
+#### nxwcj3xe0 `substrate/money` flaw readSet | report by vm:20109 2027-01-02T13:16:42.789Z
+Weight 2, of a hidden project. Read in the code of origin/main (f123c615a0), not run. Seen in part on the third walk (A-13, `nfg7q9qvh` on ui/subjects, which asks only that the form says who reads a trail).
+
+A member who isn't in a hidden project reads a money trail begun for it, and can tell by it that there is a project they can't see.
+
+What the code does (packages/substrate/money/src/sets.ts):
+- `readSetRun` (:229 to :245) finds the row by its id (`setRow`, :47) and refuses only an id that names nothing. Nothing asks for the project. `setView` (:212 to :224) then gives the label, who began it, when and why, and each act with its reason on a figure that the caller sees. Only `focus` is withheld (:217).
+- The ids are sequential (`MSR-2026-0001`, declare.ts:55), so no link is needed.
+- That it exists shows by comparing: the trail reads `focus: null` and `concerns: null`, yet `setsOf` with neither leaves it out, since it goes by the stored focus (:270). So it has a project that the caller doesn't see. Today that may also be an open project they haven't joined; once every member sees those (item 1425), it is a hidden one. The project's name and id aren't given, unless a member wrote the name in the label or a reason.
+- `actInSetRun` (:182) has no such test either, so they can add to the trail or leave a figure out.
+- A model that may not see a project kept from AI gets the same words by `read_money_set`.
+test/workers/sets.cases.ts:166 and :167 hold that only the focus is withheld.
+
+Against: yw3b6b (a read that concerns a hidden project answers as an id that names nothing) and 8vc2p7. 7gkfw3 says that a trail is the team's and may name a project, and not that what was begun for a hidden project is open. A calculation made for one is kept to that project (j5jjrt), so a total is hidden and the trail it was worked out from isn't.
+
+Recommended, a technical reading of a session and none of it Bob's words: a trail begun for a project is told to whom that project may be shown, as analysis does it.
+- `MoneyStart` takes `fence` (`ProjectFence` of kernel/authority; app/plane gives it to analysis already). Not `seesProject`: that would also hide the trails of open projects from who hasn't joined, against item 1425.
+- One function says whether a set is told to a call: no focus, or its project is open to it. `readSet`, `actInSet` and a proposed inclusion (proposals.ts:129) answer `set_unknown` else; `setsOf` by what sets concern, and `setsIncluding`, leave it out.
+- To settle while building: an attribution may name a hidden project too, and what it counts toward a contr
+
+#### npy1zj6rj `substrate/money` flaw factsWent | report by vm:30482 2027-01-02T13:25:06.286Z
+Weight 1. Read in the code, not run. True of origin/main (f123c615a0) as of the branch of landing B2; older than item 1418. In `factsWent` and every read that tells `removed` (src/removed.ts `factsRead`, `readsWith`).
+
+An open paper is declared as a table in a hidden project alone, and facts are written from it there. Bo, outside, sees the paper and not the facts. The paper is expunged, or its file gives way. The binding is answered to him never, so the fact's document is taken from `table_document` (`sourceSight`, src/facts.ts), which he could see. So he is told, on an entity's page, on a set or in a list, that something read in that paper went, though he was never told that anything was.
+
+Should: what went of a table's row is told only to whoever could read the table by its binding when it went (8vc2p7, tnxf4b).
+
+#### nkxdyawpv `substrate/norms` flaw Target | report by vm:15920 2027-01-01T11:14:15.008Z
+Weight 3. Read in the code of main, not run.
+
+A limit that a member enters with its passage (`threshold.figure`, `threshold.cites`) is never held against that passage, and nobody is told that the paper doesn't print it. It breaks s9p9w3.
+
+With claude/sm-b27-typed-told (n8myk6ymt, in the next landing) a figure typed in as a calculation's own threshold is asked of its passage, and marks the result where it wasn't found. The same figure entered as a norm's target, and then taken as the threshold, is told with no doubt, and the result bears out a sentence of fact. So it is a way past that rule.
+
+To do: ask it once as the norm is recorded, by the reader of figures that substrate/money and substrate/analysis are given (`figureReader` of app/plane), keep the answer with the norm and tell it. `countsUnfound` of substrate/analysis (src/unfound.ts of that branch) then takes it in for a threshold that is a norm.
+
+#### nqc1my2ee `substrate/norms` flaw Norm | report by Port B #30 2027-01-01T15:21:54.894Z
+Weight 1. Read in the code, not run. It hides too much and tells nothing. Nobody reaches it until three events are joined one after another.
+
+H is joined into K, a law is recorded by O, then K is joined into O. Who made a table on that law knew K and O, and not H. `standsOn` (substrate/obligations, `waysKnown` of src/event-keys.ts; the same in substrate/analysis, src/stated.ts `known`) can't tell whether the law was recorded by O or by H, since both are answered to that maker as O. So it asks for K's paper too, and whoever sees O alone isn't shown the table, though they could be.
+
+Should: substrate/norms and substrate/norm-binding hand on, between packages alone, the id by which the row was kept. Then its own ways are asked and no others.
+
+This goes in place of the text before it (`nqc1my2ee`), which is not so: there H is answered as K and not as O, and K's paper isn't asked of a law recorded by O. Weight 1. Read in the code and gone through by a script of time's rules, not run as a test. It hides too much and tells nothing.
+
+Told of a law whose event was joined, `standsOn` (substrate/obligations, `waysKnown` of src/event-keys.ts; the same in substrate/analysis, src/stated.ts `known`) asks by what the call knew every id that is answered to it as that event, since it can't tell by which of them the law was kept. Mostly each such id gives the same papers, so nothing too much is asked. It does once a paper was purged:
+
+J is joined into H, a paper is added to H, a law is recorded by O, then H is joined into O; and O's paper is purged. Who knew H by the added paper alone, and O by its own, had an id for each. `joiningOf` (time src/pieces.ts) goes by `documentSeen`, which tells nothing of a purged paper, while `idsSeenBy` still counts that paper (`seenOrGoneOf`). So H is answered to them as O, and H's paper is asked for as well, which whoever knew O alone doesn't have.
+
+Should: those two packages ask only the ids by which the norm was kept, which `normEvents` (substrate/norms, and its like in norm-binding) tells since item 1418. The two have a notice each for that (`nwpcf7zfx`, `n4qnr2qc6`); nothing more is asked of substrate/norms, and this one closes with them.
+
+#### nzjx277ar `substrate/norms` flaw readNorm | report by Arch #48 2027-01-02T13:11:33.938Z
+On substrate/norms `readNorm`, kind flaw. Weight 2 (item 1418; `s9p9w3`). Read in the code, and looked at again on main once item 1418 was merged; not run.
+
+`targetInText` says whether the passage cited for a target has its limit: true, false, or `null` where that can't be told (another unit, a text that couldn't be read). The assistant is told what to say where it is false (src/model-uses.ts of substrate/norms, policies and standards; that of substrate/law doesn't name the field at all), and nothing where it is `null`. So a limit that nobody could hold against its paper is passed on like one that was found there.
+
+Should: the instructions of all four say of `null` that it couldn't be told whether the passage has that figure. `s9p9w3` asks that it is said. The pages say either with B2.
+
+#### nkzcjq4c2 `substrate/obligations` flaw Match | report by vm:15909 2027-01-01T11:14:14.564Z
+Weight 3. Read in the code of main (`matchSeen`, src/occurrences.ts:600), not run. Nobody reaches it today: no screen adopts a binding or matches a payment. It has to be mended before either is offered.
+
+A match that names an event is told only to whoever could see that event when the match was made. One that names a payment asks only whether its figures are seen now. For a figure read from a document that is no loss: its source stays one. For a figure read from a table it is: one binding may be adopted over several declarations of the same bytes.
+
+Way: Ann matches a duty to a row of a payments table that is limited to her project, with a reason. Later Bo, who isn't in it, captures the same file from the city's site, declares it and adopts the same roles. From then on he reads the figures, rightly, and the match too: Ann's reason, her name, and a time before his paper. He learns that a hidden project had it.
+
+Should: a payment's match is read by whoever could see each of its figures as it was made (8vc2p7, p80hn5).
+
+To do: `bindingResolver` of substrate/datasets tells the first adoption that the call sees; substrate/money offers that time to packages above; `matchSeen` asks it where the match has a time. The recording pass follows, as it did for events: once the first paper is expunged, the whole record still reads the match and the limits don't, so `limitsOfMatches` needs the limits of the documents gone too. Some 75 lines, 110 of cases.
+
+#### n2wjpvba6 `substrate/obligations` flaw stateKnownOn | report by vm:14641 2027-01-02T02:03:13.730Z
+Weight 4. Read in the code (`matchRests` and `causeOf`, src/rests.ts), not run.
+
+A recorded change says by `cause` why an occurrence's state changed, and `matched` means that a member's match came to govern. Where that match is to an exception, the change says `source_changed`: `matchRests` answers `null` for an exception, so `causeOf` sees no match. A case of matched.cases.ts holds it so. Nor does the change say anywhere that an exception did it.
+
+Who meets it: slice/case-checks says in a case that an exception excused a duty (`excused` of `CitedOccurrence`), and has to tell at once whether a prepared case still stands. It can ask no match at once, and goes by what the last change does not say: no end of the law, no amount outside the limits, no event called off. Two things it can't tell so, until the case is judged again: that a member matched the time to another exception, since no change is recorded of that; and that they took the match back where the law had ended before the duty was due, since both changes say `sourceEnded`.
+
+Should: a change made by a match to an exception says `matched`; and the match that governs can be asked at once, as `stateKnownOn` is, or the change names the exception.
+
+#### nwpcf7zfx `substrate/obligations` contract substrate/norms.normEvents | report by ci 2027-01-02T02:46:14.392Z
+In the contract of xcrk91:
+Its author says who must act, and how (merge 3c40d0e65e87): `substrate/norms` `normEvents` -> `substrate/analysis`, `substrate/obligations`: new. Of the ids it gives, those that `eventKnownAs` answers as the event the call reads are asked of `knownBy`, in place of every id told as that one (`nqc1my2ee`).
+
+#### npk9ks2en `substrate/obligations` contract substrate/norms.InForceTold, InForceUndone, undoneOn | report by ci 2027-01-02T02:46:16.794Z
+In the contract of xcrk91:
+Its author says who must act, and how (merge 3c40d0e65e87): `substrate/norms` `InForceTold`, `InForceUndone`, `undoneOn` -> `substrate/obligations`, `ui/subjects`: new. A duty's `sourceInForce` and its page hand on an in-force answer that doesn't say which later vote counts no more; they ask `undoneOn` beside it (`nz1gv0k33`).
+
+#### n47rpg6gh `substrate/obligations` flaw Transition | report by Arch #48 2027-01-02T13:11:38.787Z
+On substrate/obligations, the recorded changes of an occurrence (`Transition`; src/transitions.ts `entriesOf`), kind flaw. Weight 2. Read in the code, and looked at again on main once item 1418 was merged; not run. Not of a joining alone.
+
+A calculation goes by an event that Bo withdrew and that somebody else still reads by a paper closed to him. Ann accepts it for a duty past its day. The pass records "met", by what the calculation says to the whole record. Bo reads the duty as undetermined (`event_withdrawn`), and in its list of changes that it was met. So it is where nothing was joined. Where another event was joined into the withdrawn one, and the calculation is withheld from him for that (`withheld`), he reads that change as well, though he can open nothing that it goes by; before item 1418 he was told "overdue" there.
+
+It comes of `entriesOf`: a calculation that whoever is in no project is answered too counts for every reading as it does for the whole record (`open`). Only what makes it stale is told apart by reading, and not `withdrawn`.
+
+Should: a reading to which the calculation has `withdrawn` has it with `meets` null, so that "undetermined" is recorded for it, and that row is told to it.
+
+Weight 2; no screen matches a payment or ties one to an event. Read in the code, not run. The pass that records changes (src/transitions.ts `limitsOfMatches`, and `limitsOfFacts` of src/condition-read.ts) names by which papers two readers differ, and misses three cases. 1 and 3 are NOT so on origin/main, where the acts of Ann's named here are told to Bo openly (`nkzcjq4c2`, `nh4n3902f`): they come with the mend of those on the branch of landing B2 (claude/br-b2-figure), and are what is left of it. 2 is so on origin/main (f123c615a0) and is older than item 1418.
+
+1. A match that all see, by a payment of a table's row, where the payment is dated by an event that Ann tied it to, or its amount goes by what she said is one figure, before Bo could read the table; and where no document's limit tells the two apart (her paper is gone, or is open and was declared in a hidden project). The change is recorded once, by Ann's reading of the day or amount. Bo's live read may say "overdue" where the recorded change says "met" to him.
+
+2. One table read from two papers, limited to projects A and B. `documentUnder` of `substrate/money` names one of them, so only the first paper's limit is named, and who is in B alone may be told "overdue" though they see the payment.
+
+3. The same as 1 of the amounts of an event that sets a duty off (`liesOf`, src/condition-read.ts). Ann tied a
+
+#### n04bwzq9w `substrate/organisations` flaw readLine | report by vm:8574 2027-01-02T01:32:37.748Z
+Weight 2, before a screen joins events. Read in the code of item 1418, not run.
+
+Since item 1418 a line's bound that is set by an event lost to the reader (withdrawn for them, before another was joined into it) has an empty `event` and no `at`: it is stated, and can't be told. The assistant reads lines by `read_line` and `lines_of_entity`, and nothing in their words (src/model-uses.ts) says what an empty `event` means. So it may tell a member that no end is stated, or name an event without an id.
+
+Should: the words of each op that hands on lines say that a bound with an empty `event` is stated by something that the member can't be told of now, so that whether the line holds can't be said. Words told to an AI go to Arch first.
+
+#### n2fzp5khc `substrate/organisations` flaw expunge | report by vm:8783 2027-01-02T01:58:41.453Z
+**Weight 4, a comment. By reading on claude/br-p2-joint (0633d1f011), not run.**
+
+The contract's comment on `expunge` says that while a litigation hold stands the store keeps "a copy that nobody can open until a day after the last hold has ended". With the landing of P2 that isn't so: two members together can take such copies out for a lawyer, who reads them (`slice/held-copies`; items 1363 and 1424).
+
+Should: "a copy that nobody can open but a lawyer, by `slice/held-copies`, until a day after the last hold has ended", as the contract of `slice/litigation-holds` says it.
+
+#### n8y9nwfe3 `substrate/people` flaw expungeOfPerson | report by vm:8796 2027-01-02T01:58:41.841Z
+**Weight 4, a comment. By reading on claude/br-p2-joint (0633d1f011), not run.**
+
+The contract's comment on `expungeOfPerson` says that while a litigation hold stands the store keeps "a copy that nobody can open until a day after the last hold has ended". With the landing of P2 that isn't so: two members together can take such copies out for a lawyer, who reads them (`slice/held-copies`; items 1363 and 1424).
+
+Should: "a copy that nobody can open but a lawyer, by `slice/held-copies`, until a day after the last hold has ended", as the contract of `slice/litigation-holds` says it.
+
+#### ngmcxzp3d `substrate/time` flaw eventIdsSeen | report by vm:29630 2027-01-01T08:04:06.730Z
+On substrate/time `eventIdsSeen`, kind flaw. Weight 2. Read in the code of claude/sm-b24-joined (src/ids-seen.ts). Nobody meets it until a screen offers both the joining and the splitting of events; none does.
+An event whose duty was matched as met is joined into another. Then a member takes its papers out again by `splitEvent`, and not by `partEvents`. From then on nobody hears of that match, not even who sees every paper; the duty reads as overdue, for the event split off and, where nothing else met it, for the one kept. Joining the two again doesn't bring the match back.
+Cause: a splitting makes a new event, and the match stays under the id of the one that was joined, of which no attestation is left with the event that stands. Once they are joined again, the papers count as of the event split off, since `since` can't say "until the splitting, and again from the joining on"; counting them as of both would give their readers what was matched to the kept event in between.
+Should: what was matched to an event goes on counting for whoever sees a paper that it had then. Either `by` says until when too (the splitting is logged, `split_out`), or `splitEvent` refuses exactly the papers that an event brought in by a joining and leads to `partEvents`, which loses nothing. The second is smaller.
+Found by reading the code; nothing was run.
+
+Weight 3. Read in the code of item 1395 (src/events.ts, `keepLimits`, `limitsKept`), not run. Nobody reaches it today: no code outside the tests calls `purge`. To be mended before any does.
+
+Once a paper is purged, the record tells no more whom it was limited to. Since 1395 each attestation keeps that, as it stood when its event last had a paper added or was joined. A paper limited after that, and then purged, is told of again to those whom the limit had shut out; one opened after that, and then purged, is lost to those who saw it (weight 2).
+
+Should: what is kept follows the paper's limits until it is purged (8vc2p7, p80hn5). To do: keep them anew when a document's limits change, by the feed of the record, or as it is purged, by the step that purges.
+
+Beside it, weight 2, older, and not followed to the end: `limitsOnce` of substrate/obligations, asked with `null`, finds no limits of a purged paper.
+
+Decided by Arch #46, 1 January 2027. The first half is met: what the call sees of either side of a joining can't be split off, and leads to the parting (`events_joined`, `isParting` in src/event-acts.ts). What is left of it, the first paper of the event kept split off, is ntp0jstd3. Only the second half stays open here, what is kep
+
+#### ntp0jstd3 `substrate/time` flaw splitEvent | report by vm:31809 2027-01-01T13:25:25.937Z
+Weight 2, of a government. Splitting off an event's first paper, with no joining before it, still loses a duty's match: the split off part gets a new id, and what had met a duty under the old one is read by nobody, so that the duty reads "Overdue". No screen splits an event today; the op answers it.
+
+Decided by Arch #46, 1 January 2027: it stays out of landing B1, though that opens this contract, since no package calls `splitEvent`. It is due before any screen splits an event. The mend as drawn: a split that names the event's earliest paper, where the call sees it, is refused, and the member splits off the others instead; 5 lines and a code with its words (scratch/port-b32/units/b32-known/time-paper.md, 3, on the branch claude/port-b32-scratch).
+
+#### nc33tqa2x `substrate/time` flaw isPutOff | report by vm:14895 2027-01-01T22:05:18.396Z
+Weight 3, of a government. Read in the code, not run. `isPutOff` (src/events.ts:680) takes an event that is marked postponed as put off for good, whatever day is held for it since. So what is timed from it stays undetermined, and a duty that is overdue by its new day is never told as that. The canon has it otherwise (0sqc31): "until its new date is held, whatever its status says".
+
+Should: once the record holds the new day itself, entered or found with its source, a postponed event dates again, as a rescheduled one does. An old day with a changed status is no new day. Decided by Arch #46, 1 January 2027; mended with landing B1 if it is as small as it looks.
+
+Walked through by hand, 1 January 2027, and left out of item 1418: some 110 lines of code and 90 of cases, over the bound that Arch set. The small form, in which a postponed event goes by what a rescheduled one goes by, would tell duties as overdue by days that nobody gave as new, in four ways: above all where the event held no day as it was postponed, and the old one is entered later. Even the full form can't tell a day between, found late, from the new one. Today there is a way, by reading: the member states `rescheduled` once the new day governs. The walk and a proposal: scratch/port-b32/units/b32-known/left.md on the branch claude/port-b32-scratch.
+
+#### nw8en5kxb `substrate/time` flaw eventKnownAs | report by vm:8159 2027-01-01T23:40:45.355Z
+On substrate/time `eventKnownAs`, kind flaw. Weight 3; nobody meets it until a screen joins events. Read in the code of claude/br-p1 (time at c3cede3f29, item 1418), not run. It concerns `knownBy` as much. The same text was first added by mistake to nmmpxp948, which is another matter and is met by item 1418; this one stands by itself.
+
+A member saw event A by one paper, and that paper was withdrawn or removed. Then somebody who sees a hidden paper of A joins event B, which the member sees too, into A, so that A's id is the one kept. From then on time answers the member of A's id exactly as it answers one who never knew A: `knownBy`, `knownByEach`, `eventIdsSeen` and `eventKnownAs` tell nothing of what was kept by it before. That is right for what is shown. But a package can't tell the two apart, and for them it must do different things. Where B's id is the one kept it can, since A's id then names nothing to that member.
+
+What goes wrong by it:
+1. slice/determinations: `actToCall` (src/standing.ts) says `gone` or `withdrawn` of an act before the joining and `unknown` after it. So `isActLost` turns from yes to no, and how the whole record reads that act's norms counts again as somebody is judged for. The joining is told by that (8vc2p7).
+2. slice/case-checks: `eventLost` (src/seen.ts) has to work it out itself, from the papers that the whole record knew A by. Of a paper that was purged it can't: `limitedTo` of a purged document says that it was open to all. So an event that a project never knew, by a limited paper, is taken for lost once that is purged, and what a draft says of it falls away. Time keeps whom such a paper was limited to (`keepLimits`), but hands it to nobody.
+
+Cause: `sidesOf` (src/apart.ts) finds both, `keptBefore` and the sides that are apart, and only what follows from them is answered.
+
+Should: one internal answer of time, for a call and an id that something was kept by: whether all that the call had seen of that id's event was withdrawn or gone as it was joined to the one that the call reads now, whichever id was kept. It is shown to nobody, as `knownBy` isn't. Then `eventLost` of slice/case-checks is that one question, and slice/determinations asks the same, in place of a second copy of it.
+
+#### nz8gydgav `substrate/time` flaw timeline | report by Arch #48 2027-01-02T13:11:31.685Z
+On substrate/time `eventsFor` and `timeline`, kind flaw. Weight 2, before any screen joins events (items 1400, 1418). Read in the code, and looked at again on main once item 1418 was merged; not run.
+
+Events of one day, and undated ones, are ordered by the id that stands (`sortKey(when, id)` in `placedInOrder` and `laneOf`, src/event-reads.ts), while each reader is told the id by which they knew the event (app/plane src/event-names.ts). Bo knew A alone, and A was joined into B. He is told A, but it stands in the list where B's id would. Who compares the order with the ids can see that one stands out of place, and so guess that another id is behind it.
+
+Should: order events of one day by the id that the reader is told (`eventKnownAs`), or by something that no id shows. A position to read on from is made of the same key, so both change together. Each event would be asked its name; only one that others were joined into needs it.
+
+#### nc9pcamq5 `substrate/time` flaw knownBy | report by Arch #48 2027-01-02T13:11:36.268Z
+On substrate/time `knownBy`, kind flaw. Weight 3, before any screen joins events (items 1400, 1418). Read in the code, and looked at again on main once item 1418 was merged; not run; nobody reaches it until then.
+
+Bo withdrew all that he saw of event A, as recorded by mistake. Somebody else reads A by another paper still, and A is joined into event B, which Bo reads. To Bo the two are two still. Then Carol, who knows A alone, records a payment of it. What she keeps is kept by A, so that it is hers still once the two are parted. But since the joining it is a payment of the one event.
+
+Bo finds it on B's page, as he should: `knownBy(A, at, as B)` says yes for what was kept since the joining. Its event is then asked for by the kept id, A, which to him is withdrawn. So the payment that he reads on B's page has no day, "the event was withdrawn", while others read B's day. It is untrue, and it lets him guess that A and B were joined.
+
+Where: every package that asks `eventOf` and then `eventWithdrawn` by the id kept, and `knownBy` beside it: money `eventTold` (src/facts.ts), norms and norm-binding `seesEvent` (src/state.ts), analysis and datasets `restSeen` (src/stated.ts), organisations (src/validity.ts), calendar `placedAs` (src/placed.ts), counsel-packets (src/eyes.ts).
+
+Should: what was kept by an id since its event was joined is read as of the event that it was joined to, by whoever reads that one.
+
+Why not in substrate/time alone: `eventOf` and `eventWithdrawn` are given no instant. And if `knownBy(A, at)` said no for what was kept since, Bo's own act on A after the joining would be kept from himself.
+
+Proposed: one read of substrate/time that takes a kept id and its instant, and answers the id to ask by: the event that it was joined to, where the joining is earlier and the two are two to the call (`isOfOtherSince` and `sidesOf` of src/apart.ts judge that already), else the id itself. About ten lines there and some 500 bytes of its contract (99,627 of 100,000 are taken, so it is split first); then one line in each package named. What Bo himself keeps on A after the joining has to be walked first: it should go on reading as of A to him.

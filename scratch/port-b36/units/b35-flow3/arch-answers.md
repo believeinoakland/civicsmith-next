@@ -1,0 +1,2 @@
+# Arch #48, 13:57 UTC; governs over paper-read.md and paper.md
+All eleven as recommended. 1: a right click and a long touch not built, said in the fold, raised on ui/shell, they come with tables. 2: a member's word never takes a proved clash out of sight. 6: mend both. 8: a part stays whole; kept for 4b. 11: Arch looks at vm8xj2 at the fold. 7: one commit of types first, but the types of 4b and 4c only once their paper has been read blind; if that holds the first builder up, the types open in two commits. S's mends go before all this.

@@ -1,0 +1,6 @@
+Merge origin/main into claude/sm-b9-aide
+
+8a asks nothing of the assistant: `readAction` gives it the statements an action carries, by their ids and codes, and no act it offers or drafts takes a new field that must be given.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_012hdw2UEJ4bUswfZ7GAjX6o

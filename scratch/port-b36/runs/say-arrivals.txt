@@ -1,0 +1,1 @@
+Item 715: a case's documents come in with their case, which is the reason; no member is asked, and intake/review reads it from how they came in. Nothing is built for it here.

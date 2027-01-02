@@ -1,0 +1,4 @@
+found/redaction: a cut font's encoding is Windows' also where none was stated, its looks go by its own name without the letters before a plus, and its program states what it adds up to (najfz6f92)
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_012hdw2TKGfrfo71shr4rqwv

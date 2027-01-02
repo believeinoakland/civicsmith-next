@@ -1,0 +1,6 @@
+Two ways are left by which a letter states as a fact what nothing but a member's word shows. Weight 3. Found by reading claude/sm-b27-typed-told, in no test.
+
+1. **The harm of a determination.** A consequence's amount is taken from a calculation that counts a figure not found in the words cited for it (`extent` computed `from` a calculation). `consequence` (`src/points.ts`) makes a point of it, and `determination` (`src/evidence.ts`) gives every point as evidence. A sentence that cites the determination may then state the amount, which a sentence that cites the finding on that same calculation may not (`calculationTexts`, since `n8myk6ymt`).
+2. **The question of a finding.** `heldFinding` and the leg on another question (`src/evidence.ts`, `claiming`) give the question's own words as evidence. "Were 90,000 permits given?" bears out "90,000 permits were given". In a case the question is no evidence (`findingShown` of `slice/case-document`). It is the like of `nvsfk24j6`, of a finding and not of a calculation.
+
+Asked: of 1, no amount from such a calculation among what a determination bears out (`countsUnfound` of `Calculation`; `nbqd1rn2n` asks for the same mark on the figure); of 2, the question's words as `membersWords`, or left out. Breaks: `s9p9w3`, `33kt9c`.

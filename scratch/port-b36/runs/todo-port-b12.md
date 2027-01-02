@@ -1,0 +1,23 @@
+- 1211 MERGED, 28 notices closed; flaws raised nhqzfz69b nednqq20h; 1231 (replies) opened, bg.sh runs; reader on sm-b11-third; worker on sm-b12-unbound (lands with third); sorter on new notices -> p19/b12-sort
+- ORDER by Arch #31: 1225, 1227, 1229 (Port #32) land first, then 1231 (item 1195), then third (item 1196); next free 1197. 1227 first => add PLAN_WORK row to app/plane src/asked.ts in sm-b11-replies
+- sm-b12-unbound 683a16d8a BUILT, READ by coordinator: sound, nothing found. To be merged into sm-b11-third after its reader ends (obligations test/workers/support.ts may meet); ids ng8s4vdq1,nsapf3b8r,n6esmxzas + n398sbkkq; one PR, both pr.md joined
+- third READ, mends 69573bfd6 read by coordinator: sound. unbound merged into it. Older purge flaw raised on startObligations; its reader mends it on sm-b11-third, coordinator reads, then 1 PR (item 1196)
+- sorted 78 new notices (p19/b12-sort); 3 closed; 25 ask-nothing close with ai-capable's PR. Started ai-capable, plans-ends (over third+replies; joins third's PR). bearing-ai asked of Arch
+- Arch: ai-capable=1197, plans-ends=1198, bearing-ai=1199 (go, stand-ins, no found/ai-gate or fleet/agent; agree files with Port #32 before code: slice/assistant, run-kinds, ui/*), next free 1200. n71sdz3xt closes with ai-capable (raised on fleet/agent by Arch): say so in its pr.md. Design worker started -> p19/b12-bearing-ai/design.md
+- third purge mend 5a0d0a8e5 READ by coordinator: sound; waits for plans-ends to join, then PR (1196+1198). 1231: main in, PLAN_WORK row committed, one reader + once-run going; then push + open.sh replies 1231 + bg.sh. ai-capable BUILT 508414394 8571a19b0, reader going. look-paid (1199 piece 1) next, on top of ai-capable; asked Port #32 about files
+- Port #32: go on all 4 pieces of 1199; it waits with ai-catalog/ai-use/ai-accounts (its unit 22) until piece 1, ui/document until piece 4: TELL IT when each lands. Leave ui/feed+ui/home until 1200 is in. Arch: 2 conditions (account limits bind; month's running sum), readings with tradeoffs in PRs, words of the job a draft. Next free item 1203
+- 1231 PUSHED with main+row+mends, bg.sh runs. plans-ends BUILT a429c77cd (joined with third 59b3fdcdf), reader going; then b11-third + plans-ends = 1 PR
+- ai-capable READ, a288b5554 read by coordinator: sound. Open its PR ONLY after 1231 merged (merge main, push, open12.sh ai-capable, bg.sh <n> ids.txt). Then third+plans-ends PR
+- plans-ends READ sound (9d9aeb056 comment, read). JOINED in claude/sm-b12-plans-ends: third+unbound+plans-ends+ai-capable+replies; pr.md joint, ids.txt joint. After 1231 merged: merge main, push, open12.sh plans-ends, bg.sh
+- look-paid BUILT 408ba5369, blind reader going; look-asked (piece 2) worker started on look-paid + joint branch
+- 1231 MERGED, Arch + Port #32 told. 1236 = joint PR (1196,1197,1198), bg.sh runs, ids p19/b12-plans-ends/ids.txt. look-asked worker (piece 2) and look-paid reader going; PR for look-* after 1236
+- look-paid READ (1473e53a9 read by me: sound); its reader mends the month edge (aiLooksCost back:), I read that commit. Land look-paid + look-asked in ONE PR after 1236. My ctx 428K at 18:40: begin nothing new past 500K; pieces 3 (look-kept) and 4 (look-shown) for #13
+- 715801ca5 (look-paid: aiLooksCost back) read
+- 1234, 1233 landed; Port #32 lands no code until told 1236 is in: TELL IT. asked-again unit started (n49jxrq54, nv119fdfb on slice/assistant), over look-asked; next item number to ask: from Arch
+- look-asked BUILT bb2534a07, reader going; look-kept (piece 3) worker started on it. look-paid+look-asked PR after both read and 1236 in
+- look-asked READ (53baa6fda read by me: sound). Joint pr.md + ids.txt in p19/b12-look-asked (pieces 1+2); open12.sh look-asked AFTER 1236 (merge main first); take asked-again in too if read by then
+- asked-again BUILT 1bf98c2e9, blind reader going; number asked of Arch
+- asked-again = item 1206, next free 1207. Arch's condition on From: being checked by look-asked's reader
+- asked-again READ (a7fa9cc99 read by me: sound), look-asked 77d3cbb1a read, both joined in claude/sm-b12-asked-again; its pr.md/ids.txt are the JOINT ones: after 1236: merge main, push, open12.sh asked-again, bg.sh
+- 1236 MERGED, told both. 1238 = pieces 1+2 of 1199 + 1206, bg.sh runs, ids p19/b12-asked-again/ids.txt; after it tell Port #32 (unit 22 free) and Arch
+- 19:08 Bob: 'Give me the prompt. I'll refresh you to keep the session depth at a minimum' => HE starts #13, I don't. Handover on claude/sm-b12-handover (unread by another, not merged). 1238 lander runs in THIS container only: if it hasn't merged, #13 lands it

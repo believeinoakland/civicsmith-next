@@ -1,0 +1,5 @@
+npeg6hj43  flaw  Event  (open)
+  from: report by Arch #29 2026-12-29T13:55:48.268Z
+      It doesn't tell which attestation states each thing the event concerns, nor which states the event it is within, though the tables hold both. So whoever publishes can't tell whether the paper behind such a detail may go (s4een1).
+      
+      Harvest map item 1157 (Bob: a case speaks to exactly which award it refers to); the unit's page: docs/engineering/slices/port/owed/act-named.md. It is that unit's work, after part 3a of notices unit 10 and before a first case is published; 9b-3 doesn't wait for it.

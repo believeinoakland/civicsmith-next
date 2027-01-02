@@ -1,0 +1,189 @@
+(node:9495) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ check /home/user/sm-b22-money
+> node --no-warnings tools/build-cache/src/cli.ts check packages/ui/subjects packages/edge/words
+
+ran and passed: packages/ui/subjects/test/calculation-aside.test.ts
+ran and passed: packages/ui/subjects/test/calculation-held.test.ts
+ran and passed: packages/ui/subjects/test/decided.test.ts
+ran and passed: packages/ui/subjects/test/holders.test.ts
+ran and passed: packages/ui/subjects/test/matched-to.test.ts
+ran and passed: packages/ui/subjects/test/money-aside.test.ts
+ran and passed: packages/ui/subjects/test/money-compared.test.ts
+ran and passed: packages/ui/subjects/test/money-found.test.ts
+ran and passed: packages/ui/subjects/test/money-steps.test.ts
+ran and passed: packages/ui/subjects/test/moved.test.ts
+ran and passed: packages/ui/subjects/test/one-place.test.ts
+ran and passed: packages/ui/subjects/test/power-aside.test.ts
+ran and passed: packages/ui/subjects/test/provisions.test.ts
+ran and passed: packages/ui/subjects/test/standard-aside.test.ts
+ran and passed: packages/ui/subjects/test/standard-gone.test.ts
+ran and passed: packages/ui/subjects/test/taken-in.test.ts
+✔ each op is asked for by its own name (9.382742ms)
+✔ a record that follows nobody, a search that finds nobody and a list that couldn't be read say different things (2.587862ms)
+✔ People opens on the offices by their address, and says of each who holds it by what source, or that it can't tell (2.447124ms)
+✔ an administrator who said that an office is another is given those words alone, and not what a later one said of that other (0.274702ms)
+✔ documents that couldn't be counted are not said to be none (1.321886ms)
+✔ a position is shown with its source, and one with no stated end is never said to be current (11.045801ms)
+✔ what was withdrawn stays readable, with who withdrew it and why, and can't be withdrawn again (1.172636ms)
+✔ two records are claimed the same only of persons, and an organization's offices say which records they keep (2.389939ms)
+✔ a claim is offered no grade above what it rests on earns (5.869886ms)
+✔ a name nobody matched is offered to be matched only where it is one they go by (1.41135ms)
+✔ a date is recorded as exact as it was written, and one that is none is asked for again (0.362962ms)
+✔ a claim is told of the two records it is about, and what both have is no reason that they are two (2.077627ms)
+✔ an office that answers for its own organization is told of in both places (16.948051ms)
+✔ two people of one name in one place are two to match, and a match to somebody else is told as that (1.463071ms)
+✔ nothing is said to be nowhere while it is still asked for, was cut, or is held as something else (7.738261ms)
+✔ a picture says what each thing and step is, and has no name only for what the record has none for (15.838357ms)
+✔ once a fact is stated its act stays to say so, and nothing is chosen for the next (5.411217ms)
+✔ a register that isn't open is followed as that, and a number that is somebody else's is said to be (0.786096ms)
+✔ two terms in one post are told apart where one is chosen to be removed for good (1.09264ms)
+✔ what was removed for good of a person is told from both reads, with its ground and its order, and is never said to be nothing where a read failed (5.875557ms)
+✔ a follow whose looks bring nothing says why, and what our own copy held back is never the source's failing (1.685818ms)
+✔ a match reported as wrong isn't counted as one, and an event put off has no day (1.108934ms)
+✔ a post with no stated end is said of whoever may hold it, and a parent that can't be told is not left out (3.976929ms)
+✔ an event is told by what it concerned, with its number, the other party and the larger event, wherever it was read (0.66994ms)
+✔ each item stands in its own lane, a month stays a month, and what has no date is listed apart (2.040099ms)
+✔ two events whose dates leave their order open are asked about and said to be so, and a cited order is told as cited (1.958286ms)
+✔ an event whose date spans others that don't stand next to it is said to be open against each of them (3.027912ms)
+✔ settling an open order offers the two events and chooses neither (1.295851ms)
+✔ an event not read whole, days chosen, a source unread and an unknown thing are each said, and never taken for none (1.243457ms)
+✔ a date that is about, a span or open at an end is written out (1.444829ms)
+✔ an event rests on a passage with a date its document states, or on the member's word, and never on a passage alone (1.498101ms)
+✔ a finding stays listed with the decision on it, and is decided about the version that was read (1.456742ms)
+✔ a revised flow keeps each step's key and all that the form doesn't show, and names the version it revises (1.446635ms)
+✔ a step added to a revised flow takes the key of none that it has or had (4.994934ms)
+✔ each form of the timeline can be drawn with the others' ways to open (8.345351ms)
+✔ a due date says its rule, what was counted and why the day moved, and where two days are possible gives both (2.830592ms)
+✔ a day that a body states and the team's own are neither of them said to be set by the law (5.522663ms)
+✔ a day that an order, a report or a contract states is asked as whose it is, and only the order's as law's (1.255031ms)
+✔ a duty with limits says them, the amount of each act and how it lies, and sets apart those outside and those whose amount doesn't settle it (1.442263ms)
+✔ limits are stated by figures that are held, with which amount counts said outright, and what another member changed of the trigger stays (1.50627ms)
+✔ a duty that falls due on a day it names is looked for on that day, however far ahead or behind (0.112329ms)
+✔ a fact to confirm shows its value and can be corrected, and an unread due date is never taken for nothing to confirm (0.90946ms)
+✔ a proceeding not registered yet offers that alone, and its court is chosen and not typed (6.465063ms)
+✔ a rule and a kind that the places differ on are shown with what each place says, and such a kind can't be chosen (1.716926ms)
+✔ the roles a party may take are those a line of it may carry (0.08638ms)
+✔ an answer that comes after a duty is held is quoted beside those quoted before, another member's among them (1.080736ms)
+✔ a quotation is taken back alone: one that another member added stays, and one that is gone already sends nothing (1.854306ms)
+✔ what an order or a report requires is held of whoever it names, by its day, which the order sets as law and a report only recommends, with what the office reported (3.633433ms)
+✔ each form of a proceeding can be drawn with the others' ways to open (5.60208ms)
+✔ a duty still to fall due has its day, and what beside it could not be read is said (1.265045ms)
+✔ a proceeding's dates say what was put off or canceled, what has no date and what could not be read (0.895061ms)
+✔ a decision whose citation can't be read as one is not verified (0.56212ms)
+✔ a register's new entries are told, and one that was followed already is said to be as it was (0.809119ms)
+✔ a proceeding entered by its name alone is on the list, and said to have no court yet (0.323204ms)
+✔ a figure whose source names no payee and no day says so, with what would help, and its year is taken for no day (31.275785ms)
+✔ a figure in the trail can be left out, one left out can be put in, and one nobody spoke of either, each with the reason given (11.366208ms)
+✔ two figures compared are told by each thing they differ in, and by nothing where they agree (10.553718ms)
+✔ what was committed against what was paid is noticed at the level looked at, as a question (1.484881ms)
+✔ a trail begun in no project is listed where no project is named (0.425461ms)
+✔ the trails past the first page are reached by turning the page, and the last page is not said to be all there is (10.31671ms)
+✔ whatever was the picture's center stays in it while its own figures are still read, or can't be (1.57159ms)
+✔ a figure is entered with a side its source doesn't name as not stated, and with no kind or stage chosen for the member (6.13709ms)
+✔ a figure is entered as settled as its source calls it, in its words and with their passage, and never as final unasked (9.068963ms)
+✔ the sources of one payment stand together, the latest first and the others behind it, or it is said that their order can't be told (9.158714ms)
+✔ what is said of some figures, and the reason typed for it, is never that of others picked or compared after them (8.30246ms)
+✔ which of two compared is the earlier is still told once the list is turned from them, and of one withdrawn why it isn't (2.414792ms)
+✔ a check that waits counts what the member chooses, for that answer alone, and a period suggested only once it is taken (4.465333ms)
+✔ what was chosen in the form for one contract's sums is gone once another is named or the form closes, and the page's own stays (1.028891ms)
+✔ the amounts of a contract chosen in the form are never drawn as those of the contract the page is of (0.237723ms)
+✔ two sides that sources write alike are two things of the picture (6.593741ms)
+✔ a figure that was only committed is not said to lack the day it moved (0.934745ms)
+✔ a figure the assistant proposed for the trail is put in by taking its proposal up (0.818345ms)
+✔ a rule is told by its force, its access, and whether its text is held, cited alone or was looked for in vain (4.919728ms)
+✔ an act set beside a rule says the same where its outcome is withheld as where none is stated, and is never counted (11.229835ms)
+✔ whether it was in force on a day is said with its reason, and what can't be told is never taken for no (2.315361ms)
+✔ each day a rule was recorded as still in force is listed with its source, and names the one an answer rests on (0.766421ms)
+✔ each adoption, imposition and benchmark is listed and can be withdrawn, and one withdrawn is not listed as binding (1.738735ms)
+✔ an office that relied on a rule and one outside it are listed apart from whom it binds, can be withdrawn, and are recorded with their passage (4.887602ms)
+✔ an office's page lists what it is outside of, and a record of all of a body says which kinds of rule its passage names (4.185997ms)
+✔ nothing is said to bind nobody that a body made, that a law takes in, or whose links could not be read (4.417154ms)
+✔ the words of a rule that couldn't be read, or are only the beginning of its passage, are said to be so (1.490459ms)
+✔ a proposed rule is taken up with what it leaves open alone, and one about a rule held says of which, and can be taken up (1.794367ms)
+✔ a proposed adoption or discretion asks for what its op needs and the proposal doesn't say (2.796577ms)
+✔ a rule is entered as what it is: only a code is called a standard, access that isn't known is held as not known, and what it is to an entry whose text is kept is asked (1.330829ms)
+✔ a share is shown with both counts it was taken from, and one out of none as undetermined (2.059682ms)
+✔ the choices of the form come to a recipe that counts the rows closed within seven days, out of every row (6.236337ms)
+✔ work in analysis is asked for from what the member chose, and for the project they name (2.418928ms)
+✔ what is proposed in analysis is told whole and taken up as it is, changed or in the member's own words, or set aside (4.882949ms)
+✔ a number is read as its column writes figures, and one that could be two numbers is not read (0.259835ms)
+✔ a total is worked out by the method that finds the rows' periods, whatever their column is named (0.114286ms)
+✔ a calculation worked out again is held to the same limit, of the same population, by the same choice among its figures (0.715507ms)
+✔ the form sends what the member chooses of its figures and nothing else, a suggestion only once it is taken, and what is said of a cited figure (11.002352ms)
+✔ where the sources differ every figure stands beside the others, none chosen, and the member's choice is sent by itself (6.752103ms)
+✔ a result is shown with what was chosen of its figures, each it was made from with its period, and each left out with why (1.849262ms)
+✔ a result in a list has what it was taken from, and says where something under it changed (1.020867ms)
+✔ one form stands open where nothing is named, and cells with no sheet are asked about, never dropped (1.761476ms)
+✔ what members could not tell, and where they disagree, is counted apart from yes and no (0.607025ms)
+✔ a sample is drawn from the set as it is frozen by the same press, with the seed the member wrote (0.786649ms)
+✔ a sample of a table's rows is drawn from the table itself with nothing frozen first, and of two tables from the one chosen (1.219025ms)
+✔ a sample nobody has visited is read back whole, and any member counts a visit to one of its things, on the day it was (1.082142ms)
+✔ a table's row that was drawn goes by its number, with its cells under the table's columns and every visit beneath it (3.013373ms)
+✔ a list of uses of powers is told as that among the tables, never as one read from a hidden document, and a table that stands beside another in no order names it as neither newer nor older (0.664556ms)
+✔ a table is read in with what its source says of its data, nothing chosen beforehand, and its page tells it with whose word it is (3.827931ms)
+✔ the author of a spreadsheet is not offered its check, and another member is (0.788494ms)
+✔ a spreadsheet that differs can be accepted, and whoever accepts it is shown what was found, by how many and by which program (0.873149ms)
+✔ any member is shown which time a spreadsheet was worked out was kept with its acceptance, though it isn't the last (1.068183ms)
+✔ every sample drawn is listed where a calculation begins, each leading to its own page (0.324379ms)
+✔ a spreadsheet that wasn't worked out here says why, and counts no cell as none (1.641761ms)
+✔ wherever an answer tells that something read in a letter went, its page says so, where nothing is left in the list too (29.249031ms)
+✔ a reason that nobody looked for, one that a document states none of and one that another reports are three things (6.082224ms)
+✔ a power is entered on the office's page with its rule, its words and what it lets them decide, and then opened (1.114231ms)
+✔ a duty is entered on the office's page by a law or by a policy, each as whose days they are, and then opened (7.824595ms)
+✔ a duty due by a deadline rule of the places is sent by that rule's key, and nothing of a duty is chosen beforehand (2.669845ms)
+✔ a document is said to state none only where it is cited for the act, and what one says is sent with whose it is (2.11905ms)
+✔ an act that can't be shown reads the same whatever the cause, and an empty list never says that there is none (0.445554ms)
+✔ what a document says of acts is asked for by act and document, and what is proposed is taken up, changed or set aside (3.583208ms)
+✔ a member says which event met a duty, of those up to today, and nothing is sent once another's word stands there (8.060467ms)
+✔ a duty is withdrawn with a reason, and then says who did and why, and asks nothing more (1.413372ms)
+✔ a table of acts says what it is of and what it leaves out before any act, and one of a duty's acts is never called uses (2.009369ms)
+✔ who acted, under which rule and how is told by name in a table's cells and in a group of like cases alike (2.256967ms)
+✔ each of the six questions is asked with only what it needs, and worked out only once which acts count was looked at for it (41.662643ms)
+✖ which acts count and which don't stands before the number, and a list behind it has counts and no share (1.358253ms)
+✔ in a list a comparison before a day and since has both numbers and what it counts, and its method tells who by name (2.003075ms)
+✔ those that ended otherwise are asked of one group by its values and every ending but its commonest and “something else”, and not of a tied one (9.440576ms)
+✔ a result or a table that has to stay in the team says so once, by the first reason that holds, on a member's own recipe too, and where that can't be read (8.987759ms)
+✔ a table is made of whole powers, a column that gives a class is asked whether it is of people, and one that names its rows is declared with its identifiers (4.294669ms)
+ℹ tests 126
+ℹ suites 0
+ℹ pass 125
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 6171.268276
+
+✖ failing tests:
+
+test at test/subjects.test.ts:4448:1
+✖ which acts count and which don't stands before the number, and a list behind it has counts and no share (1.358253ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  3 !== 2
+  
+      at TestContext.<anonymous> (file:///home/user/sm-b22-money/packages/ui/subjects/test/subjects.test.ts:4469:10)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1047:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+      at Test.postRun (node:internal/test_runner/test:1173:19)
+      at Test.run (node:internal/test_runner/test:1101:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:744:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 3,
+    expected: 2,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+FAILED: packages/ui/subjects/test/subjects.test.ts
+ran and passed: packages/ui/subjects/test/withdrawn-provisions.test.ts
+FAILED: 203 tasks in 0.5 minutes
+  198 had passed before (0 from the shared cache, 198 from this machine's)
+  5 ran, 0 failed
+  slowest: @civicsmith/edge-words#test 32 s
+  27 new passes kept for everyone, by Cloudflare's API
+  failed, file by file (above): @civicsmith/ui-subjects#test
+  the whole output: .turbo/check-1798765869935.log
+ ELIFECYCLE  Command failed with exit code 1.

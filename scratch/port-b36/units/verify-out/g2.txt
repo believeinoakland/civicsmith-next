@@ -1,0 +1,265 @@
+app/plane/src/tools.ts:402: *  many they are, and the sheet, as that of a finding of lint, is left out, since each is held without a telephone number
+app/plane/src/tools.ts:403: *  or a street address, and a finding's sheet by the name its workbook holds it under. */
+found/readers-civic/src/roster/tables.ts:173:// the line, its address, phone numbers and staff titles removed, leaves exactly one name-shaped span, since a
+found/readers-civic/src/roster/lines.ts:4:// What stays in code: the shape of a personal name in Latin script, of an e-mail address and a phone number. The words
+found/readers-civic/src/roster/lines.ts:7:// blank form, month and weekday names), the words that name a kind of unit, a street address's words, an extension's,
+found/readers-civic/src/roster/lines.ts:57:  readonly phone: RegExp;
+found/readers-civic/src/roster/lines.ts:88:  // A phone number in any numbering plan: one written with its country code (`+` and groups of digits), or a local
+found/readers-civic/src/roster/lines.ts:91:  const PHONE_SRC = `(?:\\+\\d{1,3}(?:[\\s.-]?\\(?\\d{1,5}\\)?){1,6}(?!\\d)|(?:\\(\\d{3}\\)\\s?|\\b\\d{3}[-.\\s])?\\b\\d{3}[-.\\s]\\d{4}\\b)(?:\\s*${ext}\\s*\\d{1,6})?`;
+found/readers-civic/src/roster/lines.ts:93:  // A street address: a number, up to four capitalized words, a street word, and a suite, floor or room.
+found/readers-civic/src/roster/lines.ts:122:    phone: new RegExp(PHONE_SRC, "gi"),
+found/readers-civic/src/roster/lines.ts:362: *  runs across), and how many were removed. Of a line whose words are kept, not only counted, every telephone number
+found/readers-civic/src/roster/lines.ts:363: *  and street address the view's finder knows is removed too. */
+found/readers-civic/src/roster/lines.ts:398:  marked = cutAll(rw.phone, marked);
+found/readers-civic/src/roster/lines.ts:411:// Seven digits or more, with the marks a telephone number is written with. Years and dates are written so too, and so is
+found/readers-civic/src/roster/lines.ts:416:/** A line whose words are kept, without any number long enough to be a telephone's in any plan. */
+found/readers-civic/src/roster/lines.ts:421:/** A line kept as it is printed, without what may be a house number and street that no word of a street shows, "Birch,
+found/readers-civic/src/legistar.ts:45:// The contact fields the API carries, named so a test can hold each one; any other field naming an e-mail, phone,
+found/readers-civic/src/legistar.ts:52:  "PersonPhone",
+found/readers-civic/src/legistar.ts:53:  "PersonPhone2",
+found/readers-civic/src/legistar.ts:66:const CONTACT_NAME = /e-?mail|phone|fax|address|street|city\d|state\d|zip|www|website/i;
+found/readers-civic/contract.ts:237:/** Whether a field's name is a contact field (an e-mail, phone, fax, street or web address of a person or body),
+found/readers-civic/contract.ts:446: *  may be a telephone's, or what may be a street in a line kept whole. */
+found/readers-civic/contract.ts:685:  /** No name-shaped span remains once the line's address, phone numbers and staff titles are removed. */
+found/recognisers/src/content/types/staff-directory.ts:7:// pairing guessed across columns. A directory doesn't say whose a telephone number or a street address is, an office's
+found/recognisers/src/content/types/staff-directory.ts:46:const PHONE = /(?:\(\d{3}\)\s?|\b\d{3}[-.\s])?\b\d{3}[-.]\d{4}\b/g;
+found/recognisers/src/content/types/staff-directory.ts:196:/** A stretch of the text as an entry carries it, its spaces made one: with no telephone number and no street address,
+found/recognisers/src/content/types/staff-directory.ts:198: *  telephone's goes even where nothing says what it is, and isn't told as one. */
+found/recognisers/src/content/types/staff-directory.ts:214:  // An address under "Phone / E-mail" is no number, whatever figures it begins with.
+found/recognisers/src/content/types/staff-directory.ts:225:        if (one.is === "phone" && one.to > lead.length) {
+found/recognisers/src/content/types/staff-directory.ts:278:    const phones = new Set<string>();
+found/recognisers/src/content/types/staff-directory.ts:279:    for (const p of seen.matchAll(PHONE)) {
+found/recognisers/src/content/types/staff-directory.ts:280:      if (phones.size >= ENTRIES_MAX) break;
+found/recognisers/src/content/types/staff-directory.ts:281:      phones.add(p[0].replace(/\D/g, ""));
+found/recognisers/src/content/types/staff-directory.ts:283:    if (phones.size) signals.push({ code: "phone_numbers", count: phones.size });
+found/recognisers/src/content/sections.ts:123: *  as every measured code heading ends its title with one where a street address does not. */
+found/recognisers/src/content/long-numbers.ts:1:// Numbers as long as a telephone's in a line that is kept, where nothing says what they are. Dashes, dots and the comma
+found/recognisers/src/content/long-numbers.ts:8:/** What is written with as many digits and is no telephone's: a date, after another too; years; hours; a postal code
+found/recognisers/src/content/long-numbers.ts:52: *  telephones are written, and not where they are a list of short numbers, such as rooms that follow one another, or a
+found/recognisers/contract.ts:184:  /** Distinct phone numbers (count). */
+found/recognisers/contract.ts:185:  | "phone_numbers";
+found/recognisers/contract.ts:660:  /** What was found in the text's lines and left out of every entity, each named once: telephone numbers, street
+found/recognisers/contract.ts:666:   *  named here, since nothing says that it is a telephone's; but none in an e-mail address or a link, nor a date, years,
+found/redaction/src/values.ts:90:/** A value's headings: its name, and its name after that of each thing that holds it, as "number" in "phone". */
+found/redaction/src/pdf/names.ts:56:    "Base Configs Desc EmbeddedFiles FixedPrint InkList IsMap MaxLen Namespaces OverlayText Path Phoneme PhoneticAlphabet " +
+found/redaction/src/pdf/kept.ts:548:    ...plain("Type S ID C R Lang PhoneticAlphabet Phoneme"),
+found/redaction/src/pdf/kept.ts:867:      else if (describes && /^(?:Lang|Phoneme|PhoneticAlphabet)$/.test(k)) left = undefined;
+found/redaction/contract.ts:311: * over what it doesn't name. So a column under "Phone" that holds years, amounts or an extension is told with that
+found/redaction/contract.ts:326: *   it: "Telephone" isn't told of "Subtotal, 3580245" below it.
+found/redaction/contract.ts:391: * of each thing that holds it, six at most, before it, "phone number" for "number" in "phone"; an element's own attributes
+found/redaction/contract.ts:392: * head its text too, `<field name="phone">`; in JSON a list of lists is a table. Of a plain text those lines are rows that
+found/register-files/src/headings.ts:49:/** Whether a piece of a heading counts or measures addresses or telephone numbers, as "number of addresses" and "phones
+found/register-files/src/headings.ts:50: *  per household" do. "House number of address" and "phone number of address" don't: the number there is a contact's. */
+found/register-files/src/headings.ts:95:export function headingReads(view: View, heading: string): "address" | "phone" | null {
+found/register-files/src/headings.ts:103:    phone_heading_words: ofPhone,
+found/register-files/src/headings.ts:110:  // A piece that counts says nothing of what the others name, as in "phone, total addresses".
+found/register-files/src/headings.ts:111:  const contacts = [...ofPhone, ...ofAddress.filter(({ value }) => value !== "beside_street" && value !== "joining")];
+found/register-files/src/headings.ts:122:  if (find(valued(ofPhone, "word")).length > 0 || isWhole(ofPhone)) return "phone";
+found/register-files/src/contacts.ts:1:// Street addresses and telephone numbers taken out of a register's rows, and what is kept of an address in its place.
+found/register-files/src/contacts.ts:13:  PHONE_LEFT_OUT,
+found/register-files/src/contacts.ts:14:  telephoneHeadings,
+found/register-files/src/contacts.ts:144:  const besideIn = telephoneHeadings(view).inRows(new Map(headings.entries()));
+found/register-files/src/contacts.ts:161:    if (written.trim() === PHONE_LEFT_OUT) written = PHONE_LEFT_OUT;
+found/register-files/CLAUDE.md:21:- **Cutting:** `rowCutter` takes streets and telephone numbers out of a row, with `headingReads`, `addressSaid` and `writeLine`.
+found/register-files/contract.ts:2:// it into rows from any place in it, and takes the street addresses and telephone numbers out of them, keeping of an
+found/register-files/contract.ts:16:  PHONE_LEFT_OUT as PHONE_LEFT_OUT_IMPL,
+found/register-files/contract.ts:226:/** Why a column is never kept: it holds a telephone number, whoever's it is; or nobody has said what it holds. */
+found/register-files/contract.ts:228:export type ColumnLeftOut = "phone" | "not_said";
+found/register-files/contract.ts:266:/** Takes the view of the active profiles and a heading, and answers whether it names a column of street addresses or of
+found/register-files/contract.ts:267: *  telephone numbers, or `null` for neither, and so for a heading that counts or measures them, as "Number of addresses"
+found/register-files/contract.ts:271:export const headingReads: (view: View, heading: string) => "address" | "phone" | null = headingReadsImpl;
+found/register-files/contract.ts:280:/** What stands in a kept file in place of each telephone number, wherever in a cell it stood. It is judged of each cell
+found/register-files/contract.ts:283: *  "612 345 678" is found under "Home"; and so is "5550142" after a cell that names its kind, "Home phone" under "Kind"
+found/register-files/contract.ts:284: *  and the number under "Value" (`inRows` of its `telephoneHeadings`, which says where such a cell speaks), but by no
+found/register-files/contract.ts:288:export const PHONE_LEFT_OUT: "[telephone number left out]" = PHONE_LEFT_OUT_IMPL;
+found/register-files/contract.ts:290:/** What stands in a kept file in place of each street address, found and counted as a telephone number is, and of every
+found/register-files/contract.ts:302:export const ADDRESS_LEFT_OUT: "[street address left out]" = ADDRESS_LEFT_OUT_IMPL;
+found/register-files/contract.ts:304:/** What is kept of an address: never the house number, the unit or the street. A town or a postal code is `null` where
+found/register-files/contract.ts:316:/** A cell after the contacts are taken out of it: `written`, what stands of it from then on, `PHONE_LEFT_OUT` alone
+found/register-files/contract.ts:317: *  where nothing but a telephone number stood, and nothing where the row gives no such cell; `stated`, the same without
+found/register-files/contract.ts:327:/** What takes contacts out of a register's rows: whether it looks for street addresses, which it can't where the view
+found/register-files/contract.ts:329: *  street or telephone number that is looked for and found stands in an answer of it. None is looked for in an `exact`
+intake/interpretation/src/judging.ts:57:    // A signal may hold a line of the document, which keeps no telephone number or street here either.
+intake/interpretation/src/beside.ts:3:// whether it says that a number is a telephone's.
+intake/interpretation/src/beside.ts:4:import { headingLabel, type TelephoneHeadings } from "@civicsmith/found-jurisdictions";
+intake/interpretation/src/beside.ts:16: *  is only looked for that is as long as a telephone's and isn't written as one of another kind is. Words that the same
+intake/interpretation/src/beside.ts:18: *  which no loose name makes a telephone's. `before` is what stands right before them in their row or above them, which
+intake/interpretation/src/beside.ts:31:/** The fewest digits that a word beside them says are a telephone's. */
+intake/interpretation/src/beside.ts:39:/** Whether a line or a cell may head others: "Phone 2" and "Phone 2025" do. */
+intake/interpretation/src/beside.ts:56:export function* headed({ text, pieces }: TextGiven, headings: TelephoneHeadings): Iterable<Beside> {
+intake/interpretation/src/beside.ts:120:function* underLines(lines: readonly string[], isPage: boolean, headings: TelephoneHeadings): Iterable<Beside> {
+intake/interpretation/src/beside.ts:160: *  reader's type says; every other name in a reading is its reader's own code, which says nothing of a telephone. */
+intake/interpretation/src/beside.ts:226: *  number long enough for a telephone's, but for a sum. */
+intake/interpretation/src/drawing.ts:133:    // Nothing is left of its words once a telephone number or a street is left out of them.
+intake/interpretation/src/proposed.ts:5:import { telephoneHeadings } from "@civicsmith/found-jurisdictions";
+intake/interpretation/src/proposed.ts:186:/** Why something said of the document is refused for a telephone number or a street in it. A number goes by the document
+intake/interpretation/src/proposed.ts:196:    yield* headed(given, telephoneHeadings(state.given.view()));
+intake/interpretation/src/proposed.ts:413:    headed(new TextGiven([cleaned]), telephoneHeadings(of.state.given.view())),
+intake/interpretation/src/values.ts:45: *  telephone's may be sent as one. */
+intake/interpretation/src/reading.ts:2:import { telephoneHeadings, type View } from "@civicsmith/found-jurisdictions";
+intake/interpretation/src/reading.ts:214: *  its reader knows alone, none of them a telephone's, and its sums stay whatever another column's heading says. */
+intake/interpretation/src/reading.ts:224:  yield* headed(given, telephoneHeadings(view));
+intake/interpretation/src/ops.ts:212:          "Named facts of it, an object, empty for none. No telephone number, and no person's street.",
+intake/interpretation/src/numbers.ts:1:// The numbers of a text as somebody writes a telephone's: digits run together, or in groups that blanks and signs part.
+intake/interpretation/src/numbers.ts:2:// Whose they are, or that they are a telephone's at all, their digits don't say. The signs between them, and the comma
+intake/interpretation/src/numbers.ts:9:/** The fewest digits of a telephone number that a word beside it tells, and the most of any; and those of one that only
+intake/interpretation/src/numbers.ts:78:/** The numbers of a text long enough to be a telephone's by themselves, but those written as another kind is: all that
+intake/interpretation/src/state.ts:11://   what is no part of a thing named: telephone numbers, streets                                   `contacts.ts`
+intake/interpretation/src/contacts.ts:1:// The one place where telephone numbers and streets are left out: of what a kind's reader found, before it is kept and
+intake/interpretation/src/contacts.ts:7:  type TelephoneHeadings,
+intake/interpretation/src/contacts.ts:8:  telephoneHeadings,
+intake/interpretation/src/contacts.ts:24:const LEFT_OUT: readonly LeftOut[] = ["phone", "street_address"];
+intake/interpretation/src/contacts.ts:27: *  is a matter's place or somebody's home. */
+intake/interpretation/src/contacts.ts:35:/** What the finder reads in a text, a telephone number told apart from a street that follows it: the finder answers the
+intake/interpretation/src/contacts.ts:39:    const phone = phoneWithin(finder, words.slice(place.from, place.to), place.is);
+intake/interpretation/src/contacts.ts:40:    if (phone === null) return [place];
+intake/interpretation/src/contacts.ts:41:    const from = place.from + phone.to;
+intake/interpretation/src/contacts.ts:43:    // What follows the number is a street by itself; or one whose house number the telephone's last digits were taken for.
+intake/interpretation/src/contacts.ts:46:    return [{ is: "phone", from: place.from + phone.from, to: from } as const, ...rest];
+intake/interpretation/src/contacts.ts:49:/** The telephone number in a stretch that a street follows, the longest that leaves one there; else the first
+intake/interpretation/src/contacts.ts:50: *  that shows, where a street without its house number follows; `null` for a stretch of one sort alone. */
+intake/interpretation/src/contacts.ts:51:function phoneWithin(finder: ContactFinder, stretch: string, is: LeftOut): ContactPlace | null {
+intake/interpretation/src/contacts.ts:55:    const [phone] = finder.in(stretch.slice(0, index));
+intake/interpretation/src/contacts.ts:56:    if (phone?.is !== "phone") continue;
+intake/interpretation/src/contacts.ts:57:    first ??= phone;
+intake/interpretation/src/contacts.ts:58:    if (finder.in(stretch.slice(phone.to)).length > 0) parted = phone;
+intake/interpretation/src/contacts.ts:64:/** The numbers of a document that something beside them says are telephones', though they are written just as figures are.
+intake/interpretation/src/contacts.ts:68:  readonly #headings: () => TelephoneHeadings;
+intake/interpretation/src/contacts.ts:71:  constructor(finder: ContactFinder, headings: () => TelephoneHeadings, beside: () => Iterable<Beside>) {
+intake/interpretation/src/contacts.ts:86:      const known = names.get(lead) ?? this.#finder.in(`${lead}612 345 678`).some(({ is }) => is === "phone");
+intake/interpretation/src/contacts.ts:123:  /** The digits of the telephone numbers that some words hold where that name stands before them. */
+intake/interpretation/src/contacts.ts:128:        is !== "phone" || to <= lead.length
+intake/interpretation/src/contacts.ts:150:      found.push({ is: "phone", from: from - signed, to });
+intake/interpretation/src/contacts.ts:213:   *  sum or a count says nothing of a telephone. */
+intake/interpretation/src/contacts.ts:240:  readonly #headings: () => TelephoneHeadings;
+intake/interpretation/src/contacts.ts:246:    let headings: TelephoneHeadings | null = null;
+intake/interpretation/src/contacts.ts:247:    this.#headings = () => (headings ??= telephoneHeadings(view));
+intake/interpretation/src/contacts.ts:262:  ): "phone_in_text" | "street_address_in_text" | null {
+intake/interpretation/src/contacts.ts:265:    if (found.has("phone") || told.some((one) => one.in(words).length > 0)) return "phone_in_text";
+intake/interpretation/CLAUDE.md:53:1. Telephone numbers and streets are left out in one place, as what a reader found is landed, before the words that names are found by are made. Which kinds of document keep streets is one list there, and `NamesRefused` is ju
+intake/interpretation/CLAUDE.md:67:- `contacts.ts`: where telephone numbers and streets are left out, and by which what is proposed or stated is refused. `found/jurisdictions`' finder answers a number and a street right after it as one stretch, which is parted
+intake/interpretation/CLAUDE.md:95:- `found/recognisers`, `readers-civic`, `jurisdictions`: the readers of each kind, and what finds telephone numbers and streets. `found/redaction`: which headings stand over a table's cell. `found/formats`, `passages`, `readi
+intake/interpretation/contract.ts:392: *  `found/jurisdictions`' `contactFinder` reads in it as a telephone number or a street address, which goes by shape
+intake/interpretation/contract.ts:393: *  and cannot tell whose. A telephone number is left out of every thing, whatever the kind of document, and so an
+intake/interpretation/contract.ts:394: *  office's too, which is nobody's own but isn't told from a person's. A street, its house number with it, stays in
+intake/interpretation/contract.ts:395: *  what an agenda, minutes or a staff report names: it may be the place a matter is about or somebody's home, nothing
+intake/interpretation/contract.ts:399: *  what was left out, `phone`, `street_address` or both, in those three `phone` alone. The kind meant is the one whose
+intake/interpretation/contract.ts:403: *  A number that `contactFinder` finds only with the name beside it ("Phone", then "612 345 678") is a telephone's here
+intake/interpretation/contract.ts:410: *  (`telephoneHeadings`, `found/jurisdictions`), and no word in a name. A line of a budget keeps its figures.
+intake/interpretation/contract.ts:1000:   *  `contactFinder` reads as a telephone number, whatever the thing and whoever's it is, by the words quoted, by the
+intake/interpretation/contract.ts:1002:   *  sum, the words before it in its row; or as a street address, in a
+intake/interpretation/contract.ts:1008:  | "phone_in_text"
+slice/answer-check/src/figures.ts:9: *  a telephone number or the number of a house in its street. */
+slice/answer-check/CLAUDE.md:65:No text can tell these, and a member sees them beside the document: whose name it is; that a heading written as a name says something ("Mayor Lee Dead"), which it then says as the document does; and that a name goes on after "an
+slice/answer-check/contract.ts:231: *  `null` for one that is not to be; what finds a telephone number or a street; what finds words that say whether a
+slice/answer-check/contract.ts:268: *  instruction). As in an answer, a telephone number or a street is no reason. */
+slice/answer-check/contract.ts:276:/** The words hold what reads as a telephone number or a street address. An office's reads alike, and counts too; the
+slice/answer-check/contract.ts:293: *  was read says so. An answer is not looked through for a telephone number or a street: it is no part of the record.
+slice/export/src/render-money.ts:43: *  since they may be a street address or a phone number, and nobody judged those of a whole table's standing; and those
+slice/export/src/render-people.ts:57:/** A line's title, in its document's words; one holding a digit is withheld, since it may be a street address or a phone
+slice/export/contract.ts:1463: *  or a parcel; or a line's title that holds a digit, since a document may word an address or phone number into it; or,
+slice/export/contract.ts:1496: *  No home address or phone number is rendered: a person's contact and locality are never read for it; a place
+slice/register-imports/contract.ts:628: *  many cells of each kept column held a telephone number or a street address, which was left out of them
+slice/register-imports/contract.ts:629: *  (`PHONE_LEFT_OUT`, `ADDRESS_LEFT_OUT`).
+slice/register-list/src/described.ts:60:  if (reads === "phone") return { heading, keeps: false, why: "phone" } as const;
+slice/register-list/src/judge.ts:143:    if (reads === "phone" || (reads === "address" && role.holds !== "address"))
+slice/register-list/src/asked.ts:520:): "address" | "phone" | null {
+slice/register-list/src/asked.ts:523:  const holding = (is: "phone" | "street_address"): number =>
+slice/register-list/src/asked.ts:530:  return holding("phone") * 2 > filled.length ? "phone" : null;
+slice/register-list/contract.ts:280: *  the town, the state or country (`region`) and the postal code said to be so, `null` for any other; a street address,
+slice/register-list/contract.ts:444:  PHONE_LEFT_OUT,
+slice/register-list/contract.ts:450: *  address or a telephone number, `null` for neither; and the limit the profiles give such a file, `null` for none. No
+slice/register-list/contract.ts:458:  readonly columns: readonly { readonly heading: string; readonly reads: "address" | "phone" | null }[];
+slice/register-list/contract.ts:460:  /** Whether street addresses can be looked for in its cells (`contactFinder`): not where the active profiles name no
+slice/register-list/contract.ts:530:/** A column said to be kept reads, by its heading, as a telephone number, or as a street address while it is said to
+slice/register-list/contract.ts:531: *  hold something else; told as the facts `column`, its heading, and `reads`, the code `address` or `phone`. The first
+slice/registers/src/cells.ts:10:  PHONE_LEFT_OUT,
+slice/registers/src/cells.ts:109:/** Whether a cell that was left out as a telephone number may read as it did: a number written just as a figure is was left
+slice/registers/src/cells.ts:112:  was === PHONE_LEFT_OUT && isBareNumber(now);
+slice/registers/src/cells.ts:146: *  that isn't kept may name what the next one is, "Home phone" before a number; and which of its answers each kept column
+slice/registers/src/cells.ts:303:  written: written === PHONE_LEFT_OUT ? null : written,
+slice/registers/contract.ts:308:  PHONE_LEFT_OUT,
+slice/registers/contract.ts:514:/** One cell: its column's heading and role; what the source wrote, with `PHONE_LEFT_OUT` or `ADDRESS_LEFT_OUT` and what
+slice/registers/contract.ts:515: *  that says in the place of each telephone number and street address, a postal code only as far as `localityReader`
+slice/registers/contract.ts:516: *  keeps one, and `null` where `PHONE_LEFT_OUT` alone is in the file; and what that reads as. `read` may tell of an
+slice/registers/contract.ts:1165: *  the one after it is, as "Home phone" does of a number (`rowCutter` of `found/register-files`). The columns not kept
+slice/registers/contract.ts:1166: *  and the contacts found are left out before anything else (`PHONE_LEFT_OUT`, `ADDRESS_LEFT_OUT`), so what it answers may be stored. The filter reads
+slice/registers/contract.ts:1295: *  what is kept of both is the same, or differs in those two alone while the views do. And where a telephone number was
+substrate/analysis/src/sheet-cells.ts:4:/** A workbook as captured, as analysis keeps it, a telephone number and a street address left out of each text it holds
+substrate/analysis/src/model-uses.ts:91:            "What it measures, in the source's words, leaving out a telephone number or a street address; null where it doesn't say.",
+substrate/analysis/src/model-uses.ts:98:            words: text("The source's own words, as written, leaving out a telephone number or a street address."),
+substrate/analysis/src/sheet-functions.ts:34:    PERCENTILE.INC PERCENTOF PERCENTRANK PERCENTRANK.EXC PERCENTRANK.INC PERMUT PERMUTATIONA PHI PHONETIC PI
+substrate/analysis/src/workbooks.ts:468:/** A workbook with the telephone numbers and street addresses left out of every text its file holds in a cell, constant
+substrate/analysis/src/cell-contacts.ts:1:// The texts of a workbook's cells without the telephone numbers and street addresses in them: each searched by itself,
+substrate/analysis/src/cell-contacts.ts:2:// and for a telephone number with what stands beside the cell on its sheet too, since a number written just as a figure
+substrate/analysis/src/cell-contacts.ts:10:  PHONE_LEFT_OUT,
+substrate/analysis/src/cell-contacts.ts:11:  type TelephoneHeadings,
+substrate/analysis/src/cell-contacts.ts:12:  telephoneHeadings,
+substrate/analysis/src/cell-contacts.ts:22:/** The fewest digits that a word beside them says are a telephone's. */
+substrate/analysis/src/cell-contacts.ts:32: *  numeral kept as text in a row's cell is as a rule the row's sum, "Telephone" and "45000", and stays, but where the cell
+substrate/analysis/src/cell-contacts.ts:33: *  before it names its kind, "Home phone" under "Kind" and "5550142" under "Value". */
+substrate/analysis/src/cell-contacts.ts:54:function besideIn(file: WorkbookRead, { inRows }: TelephoneHeadings): ReadonlyMap<string, Beside> {
+substrate/analysis/src/cell-contacts.ts:75:    let pairs: ReturnType<TelephoneHeadings["inRows"]> = null;
+substrate/analysis/src/cell-contacts.ts:103:  const beside = besideIn(file, telephoneHeadings(view));
+substrate/analysis/src/cell-contacts.ts:115:            .filter(({ is, from }) => is === "phone" && from >= lead.length)
+substrate/analysis/src/cell-contacts.ts:130:    if (from >= at) left += `${text.slice(at, from)}${is === "phone" ? PHONE_LEFT_OUT : ADDRESS_LEFT_OUT}`;
+substrate/analysis/src/sheet-names.ts:5:/** What takes the telephone numbers and street addresses out of a text. */
+substrate/analysis/src/sheet-names.ts:49:      // A name holds no blank, so no street; and a telephone number has seven digits or more.
+substrate/analysis/src/contacts.ts:1:// What may not be quoted from a source, whichever of its words it stands in: a telephone number or a street address.
+substrate/analysis/src/contacts.ts:19:/** Refuses the first of the quoted words that holds a telephone number or a street address, naming which they are and
+substrate/analysis/CLAUDE.md:48:**The names of a workbook's sheets**, and those it defines, are held under what is left once a telephone number or a street address is taken out (`src/sheet-names.ts`), wherever they stand, with the other names and the tables' c
+substrate/analysis/CLAUDE.md:62:**A workbook's texts**, those quoted in its formulas and defined names too, are held without the telephone numbers and street addresses that stand in them (`withoutContacts`, `src/workbooks.ts`). A cell's text, one that its form
+substrate/analysis/CLAUDE.md:80:`kernel/grammar`, `kernel/store`, `kernel/ops`, `kernel/record`, `kernel/authority` (the types of its two readers), `kernel/passages` (citing, and what is limited afterward), `kernel/provenance` (whether a reason begins with a w
+substrate/analysis/contract.ts:410: *  A telephone number or a street address in the source's words is not taken into the record: they are quoted without
+substrate/analysis/contract.ts:1074: *  of which the file holds no value, or a telephone number or a street address was left out. `allRead` is `false` where a
+substrate/analysis/contract.ts:1344: *  the table's range, is one that a telephone number or a street address was left out of. */
+substrate/analysis-proposals/src/refusals.ts:28:/** Refuses words, a source's own or those a recipe is asked for in, that hold a telephone number or a street address;
+substrate/analysis-proposals/src/model-uses.ts:51:        words: text("The source's own words, as written, leaving out a telephone number or a street address."),
+substrate/analysis-proposals/CLAUDE.md:38:`kernel/grammar`, `kernel/store`, `kernel/ops`, `kernel/record`, `kernel/passages` (what follows an expunging), `kernel/provenance` (whether a reason begins with a web address), `kernel/scheduler`, `kernel/work`, `foun
+substrate/analysis-proposals/contract.ts:124: *  handles of datasets and analysis; the jurisdiction reader, by which a telephone number or a street address is known;
+substrate/analysis-proposals/contract.ts:347: *  telephone number or a street address in them, nothing is held. A proposed table's
+substrate/datasets/src/datasets.ts:344: *  each row as wide as the header, a cell beyond it refusing the schema; a telephone number or a street address left out
+substrate/datasets/src/said.ts:141: *  jurisdiction a period keeps no unit but its two days, and no telephone number or street address is looked for. */
+substrate/datasets/src/leaving.ts:1:// What is left out of a declared table's cells and headings, and of the name of its sheet, before it is held: a telephone
+substrate/datasets/src/leaving.ts:2:// number and a street address, a mark in the place of each. Which cells are kept, replaced whole or searched is judged
+substrate/datasets/src/leaving.ts:10:  PHONE_LEFT_OUT,
+substrate/datasets/src/leaving.ts:11:  telephoneHeadings,
+substrate/datasets/src/leaving.ts:30:   *  one, which say that it is a telephone number, or none. */
+substrate/datasets/src/leaving.ts:68:const unmarked = (heading: string): string => heading.replaceAll(PHONE_LEFT_OUT, " ").replaceAll(ADDRESS_LEFT_OUT, " ");
+substrate/datasets/src/leaving.ts:71: *  nobody's is kept. Under a heading that names an address, and in a text column under one that names a telephone
+substrate/datasets/src/leaving.ts:73: *  yes-and-no, but under a heading that names a telephone number; and in one of text a cell that a workbook stores as
+substrate/datasets/src/leaving.ts:75: *  telephone number, with its heading before it and then with what a cell of its row that names its kind says of it, "Home
+substrate/datasets/src/leaving.ts:76: *  phone" under "Kind" beside "5550142" under "Value". An empty cell stays empty. One that something was left out of
+substrate/datasets/src/leaving.ts:88:  const inRows = telephoneHeadings(view).inRows(new Map(columns.map(({ name }, k) => [k, unmarked(name)])));
+substrate/datasets/src/leaving.ts:101:      const whole = heading === "address" ? ADDRESS_LEFT_OUT : PHONE_LEFT_OUT;
+substrate/datasets/src/leaving.ts:102:      if (heading === "address" || (heading === "phone" && type === "string"))
+substrate/datasets/CLAUDE.md:72:`kernel/grammar`, `kernel/store`, `kernel/ops`, `kernel/record`, `kernel/passages` (what is limited afterward, and whether a passage can be cited), `kernel/provenance` (whether a reason begins with a web address), `kernel/author
+substrate/datasets/contract.ts:43:// Rule: what is left out of a table's cells. A telephone number and a street address are left out of a cell as the table
+substrate/datasets/contract.ts:45:// of each stands `PHONE_LEFT_OUT` or `ADDRESS_LEFT_OUT` of `found/jurisdictions`, and the words around it stay. Under a
+substrate/datasets/contract.ts:46:// heading that names a street address, and in a column of text under one that names a telephone number (`headingReads`
+substrate/datasets/contract.ts:49:// column, of numbers, days or yes-and-no, whose heading names no telephone number; and in a column of text, one that a
+substrate/datasets/contract.ts:53:// kind, "Home phone" under "Kind" beside "5550142" under "Value" (`inRows` of its `telephoneHeadings`, which says
+substrate/datasets/contract.ts:54:// where one does); but a cell that reads as its column's type, under a heading that names a telephone number, by
+substrate/datasets/contract.ts:58:// heading or in such a cell says are a telephone's; and a telephone number typed as a number into a column of amounts.
+substrate/datasets/contract.ts:545: *  cited, and whether the source's words hold a telephone number or a street address, is for the act that says it to
+substrate/datasets/contract.ts:556: *  to the source's end, a telephone number or a street address left out of them and of the header (rule: what is left out
+substrate/datasets/contract.ts:1152: *  telephone numbers and addresses (`Column.contacts`), whether the other columns give it or not; a frozen table of uses, which has neither, is refused
+substrate/entities/src/registry.ts:164:/** Why a person's name is refused for a telephone number or a street address in it, or `null` where it holds neither. */
+substrate/entities/src/shapes.ts:34: *  something ("zhe with descender") or as a barred or dotless one, and a few it names apart; those of phonetic or
+substrate/entities/CLAUDE.md:21:The registry of entities, which is the one registry of subjects: `createEntity` (a closed list of kinds, `ENTITY_KINDS`), aliases (`addAlias`, `withdrawAlias`), a telephone number or a street address refused in a person's name o
+substrate/entities/contract.ts:410:/** A person's label or alias holds what `found/jurisdictions`' `contactFinder` reads as a telephone number or a street
+substrate/entities/contract.ts:413:export type ContactInText = "phone_in_text" | "street_address_in_text";
+substrate/money/src/judge.ts:212:  // A party written as its identifier alone is that number, however like a telephone number it reads; and an
+substrate/money/contract.ts:797:/** A party's words hold what reads as a telephone number or a street address (`found/jurisdictions`' `contactFinder`),
+substrate/money/contract.ts:804:export type ContactInText = "phone_in_text" | "street_address_in_text";
+substrate/organisation-forms/contract.ts:247:/** What is said of a person, or a line's title, holds what `found/jurisdictions`' `contactFinder` reads as a telephone
+substrate/organisation-forms/contract.ts:248: *  number or a street address. Neither is taken into the record, whoever's it is; the document cited keeps it. A street
+substrate/organisation-forms/contract.ts:251:export type ContactInText = "phone_in_text" | "street_address_in_text";
+substrate/organisations/src/contacts.ts:6:/** Why a text is refused for a telephone number or a street address in it, or `null` where it holds neither. */
+substrate/people/src/contacts.ts:6:/** Why a text is refused for a telephone number or a street address in it, or `null` where it holds neither. */
+substrate/people/CLAUDE.md:48:- `found/civil-time`, `found/passages`, `found/query`, `found/jurisdictions` (what looks like a telephone number or an address)
+substrate/people/contract.ts:415: *  fact, as the caller's act. There is no free-text biography. Of a home address its town, postal code and
+ui/find/src/registers-listed.ts:203:      .filter(({ reads }) => reads !== "phone")
+ui/find/src/registers-listed.ts:227:    file.columns.some(({ reads }) => reads === "phone") ? layout("small", said("screen.registers.phones-out")) : null,
+ui/find/src/registers-listed.ts:242:          .filter(({ reads }) => reads !== "phone")
+ui/find/src/registers-listed.ts:283:  const shown = file.columns.filter(({ reads }) => reads !== "phone");

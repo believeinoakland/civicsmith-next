@@ -1,0 +1,11 @@
+# First reading of sm-b21-left (423f5e36d1), 31 December 2026: SOUND, with one mend
+
+1. **slice/following, the tombstone on every AI's proposal beneath a follow: sound.** No answer, list, position or refusal of the package tells of tombstones; they are in the store and an export, as in the six. The history gets no line, and `isTaken` and the note of a hold don't count such a row. With no hold there are two tombstones where there was one.
+2. **Whoever set an AI's proposal aside reads their reason as gone** after another's removal, with a hold or without, the same: as in the six. An open proposal is never left partly removed, since whoever isn't told its words has nothing to remove there; tombstones of open proposals are of another table, so a reason written after a run's words went isn't mistaken for a left one.
+3. **Words kept whole before the change aren't found: right to leave,** no team being installed; they go by name or by what the run had read.
+4. **slice/filings, the key: exact.** A key is a sha256 but where a hold kept the why. Quotes inside a why are escaped in the JSON, so no member's or AI's text matches the search. All kinds of text keep proposals in the one table. No version, approved file or sent letter holds a why.
+5. **The loose end: as the writer said, and wider.** `filingsExpunged` destroyed the why under a hold elsewhere; and on the other grounds the hold elsewhere wasn't recorded or told of. Mended (792b0ffb9b): the whole team's answer first where a machine's why is there, then the text's own, as `removeAll`. The mark waits one more day, and the second look finds nothing. Not chosen: passing `stays` alone, which would keep the why a day with no hold at all.
+6. **Two holds, one between batches, a stop midway, a repeat: sound.** Each batch goes by one answer for the whole team in one transaction; the second call answers 0; a stop between two commits is taken by the next pass; a repeat by another member leaves the later name.
+7. **Like paths in the six:** slice/sweeps `forgetterOf`, on the expunging of a watched document: flaw raised on `startSweeps`. None found in the other five or in slice/following: what comes from beneath there asks the whole team's hold.
+
+Run: slice/filings test/left-words.test.ts, once, 3 cases passed. No whole suite.

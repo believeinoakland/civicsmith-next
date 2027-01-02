@@ -1,0 +1,164 @@
+506 open; old bullets 407 still open 347
+n3qpaaqxy `app/plane` htd9m6 requirement 2026-12-29T19:51 open ['cbep1ppqf'] False An AI looks by itself through material limited to some projects for what bears on another project's question, 
+nf9058kwc `app/plane` vkn739 requirement 2026-12-29T19:29 open ['ctrmgyjc0'] False No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public doc
+nkfkzqmad `app/plane` 72p2gr requirement 2026-12-29T20:10 open ['cf6cygtdb'] False Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+n05fth6ej `edge/words` vkn739 requirement 2026-12-29T19:29 open ['ctrmgyjc0'] False No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public doc
+n5jka1wkf `edge/words` 1vvs96 requirement 2026-12-29T21:11 open ['c5qs5pfj4'] False A case may claim no broken rule: whether it sets an act beside a rule is its owners' choice, in every edition
+nfwn1hqpg `found/images` k8jkfx requirement 2026-12-29T19:28 open ['c31stz66n', 'ctrmgyjc0'] False A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published
+nmd1g960n `found/jurisdictions` vkn739 requirement 2026-12-29T19:29 open ['ctrmgyjc0'] False No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public doc
+n1w719b79 `found/readers-civic` vkn739 requirement 2026-12-29T19:29 open ['ctrmgyjc0'] False No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public doc
+nh4rx41cr `found/recognisers` vkn739 requirement 2026-12-29T19:29 open ['ctrmgyjc0'] False No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public doc
+ng5ppdvaz `found/redaction` vkn739 requirement 2026-12-29T19:29 open ['ctrmgyjc0'] False No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public doc
+npefb15cv `found/register-files` vkn739 requirement 2026-12-29T19:29 open ['ctrmgyjc0'] False No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public doc
+n685s1jqn `intake/capture` vkn739 requirement 2026-12-29T19:29 open ['ctrmgyjc0'] False No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public doc
+n709dk3c5 `intake/gathering` vkn739 requirement 2026-12-29T19:29 open ['ctrmgyjc0'] False No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public doc
+nmwatgjm5 `intake/interpretation` vkn739 requirement 2026-12-29T19:29 open ['ctrmgyjc0'] False No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public doc
+nyb19gk0p `intake/interpretation` 72p2gr requirement 2026-12-29T20:10 open ['cf6cygtdb'] False Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+nzwtxdy9k `intake/interpretation` b386fv requirement 2026-12-29T21:24 open ['cdzb4n32s'] False One accepting act covers every kind of proposal, and the record keeps how it was taken up
+nqarq4mw8 `intake/withholding` vkn739 requirement 2026-12-29T19:29 open ['ctrmgyjc0'] False No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public doc
+nqeevrn0v `kernel/authority` htd9m6 requirement 2026-12-29T19:51 open ['cbep1ppqf'] False An AI looks by itself through material limited to some projects for what bears on another project's question, 
+n2qxdsb3z `kernel/work` b386fv requirement 2026-12-29T21:24 open ['cdzb4n32s'] False One accepting act covers every kind of proposal, and the record keeps how it was taken up
+n3qqe4dcd `kernel/work` 72p2gr requirement 2026-12-29T20:10 open ['cf6cygtdb'] False Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+nnyernaw7 `kernel/work` 8q441g requirement 2026-12-29T20:10 open ['cf6cygtdb', 'c9yrs01b0'] False Work a member asks for stands in the queue of whoever has it until they mark it done
+nzmw3d09e `slice/action-dates` b386fv requirement 2026-12-29T21:24 open ['cdzb4n32s'] False One accepting act covers every kind of proposal, and the record keeps how it was taken up
+nxf26e081 `slice/action` b386fv requirement 2026-12-29T21:24 open ['cdzb4n32s'] False One accepting act covers every kind of proposal, and the record keeps how it was taken up
+n5esbcjhb `slice/ai-accounts` htd9m6 requirement 2026-12-29T19:51 open ['cbep1ppqf'] False An AI looks by itself through material limited to some projects for what bears on another project's question, 
+nvgxrfv8y `slice/ai-accounts` pt2ag7 requirement 2026-12-29T19:51 open ['cbep1ppqf'] False The owner of a project's or the team's AI account can give each member a budget on it for a day or a month
+n5xvj41z8 `slice/ai-catalog` pt2ag7 requirement 2026-12-29T19:51 open ['cbep1ppqf'] False The owner of a project's or the team's AI account can give each member a budget on it for a day or a month
+ntkggmj6c `slice/ai-use` htd9m6 requirement 2026-12-29T19:51 open ['cbep1ppqf'] False An AI looks by itself through material limited to some projects for what bears on another project's question, 
+ny8bwsk43 `slice/ai-use` pt2ag7 requirement 2026-12-29T19:51 open ['cbep1ppqf'] False The owner of a project's or the team's AI account can give each member a budget on it for a day or a month
+nd85s0eda `slice/answer-check` vkn739 requirement 2026-12-29T19:29 open ['ctrmgyjc0'] False No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public doc
+nebb9xdpc `slice/assistant` b386fv requirement 2026-12-29T21:24 open ['cdzb4n32s'] False One accepting act covers every kind of proposal, and the record keeps how it was taken up
+nrb6agbn6 `slice/assistant` 72p2gr requirement 2026-12-29T20:10 open ['cf6cygtdb'] False Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+nsd455c10 `slice/assistant` mspk2c requirement 2026-12-29T19:51 open ['c1zsjq979'] False A test answer that the program failed and a reader finds right counts as right, and how many are so is shown
+ntpjac7bf `slice/assistant` htd9m6 requirement 2026-12-29T19:51 open ['cbep1ppqf'] False An AI looks by itself through material limited to some projects for what bears on another project's question, 
+n0vt4r03z `slice/bias` b386fv requirement 2026-12-29T21:24 open ['cdzb4n32s'] False One accepting act covers every kind of proposal, and the record keeps how it was taken up
+nw4nvp0mx `slice/bias` 72p2gr requirement 2026-12-29T20:10 open ['cf6cygtdb'] False Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+nkskg9gkg `slice/case-check-forms` q0306b requirement 2026-12-29T21:06 open ['c67tge7tr', 'cdzb4n32s'] False Evidence that points the other way may be left out of a case only if the case says so, and no conclusion confl
+npg3f9qz2 `slice/case-check-forms` 1vvs96 requirement 2026-12-29T21:11 open ['c5qs5pfj4'] False A case may claim no broken rule: whether it sets an act beside a rule is its owners' choice, in every edition
+ntnqh71v1 `slice/case-check-forms` wzpvt6 requirement 2026-12-29T19:28 open ['c31stz66n'] False Every photo in a case that wasn't public is checked by members before signing, and one whose format can't be c
+nd1pg3kq2 `slice/case-checks` vkn739 requirement 2026-12-29T19:29 open ['ctrmgyjc0'] False No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public doc
+nn2nv4dk6 `slice/case-checks` wzpvt6 requirement 2026-12-29T19:28 open ['c31stz66n'] False Every photo in a case that wasn't public is checked by members before signing, and one whose format can't be c
+ns7tpv1pm `slice/case-checks` 1vvs96 requirement 2026-12-29T21:11 open ['c5qs5pfj4'] False A case may claim no broken rule: whether it sets an act beside a rule is its owners' choice, in every edition
+nch1md9yb `slice/case-document` 1vvs96 requirement 2026-12-29T21:11 open ['c5qs5pfj4'] False A case may claim no broken rule: whether it sets an act beside a rule is its owners' choice, in every edition
+nzwb5adn8 `slice/case-document` q0306b requirement 2026-12-29T21:06 open ['c67tge7tr', 'cdzb4n32s'] False Evidence that points the other way may be left out of a case only if the case says so, and no conclusion confl
+n2kq5s6kt `slice/case-drafts` 1vvs96 requirement 2026-12-29T21:11 open ['c5qs5pfj4'] False A case may claim no broken rule: whether it sets an act beside a rule is its owners' choice, in every edition
+nkf6dy38e `slice/case-drafts` vkn739 requirement 2026-12-29T19:29 open ['ctrmgyjc0'] False No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public doc
+np51jcfcc `slice/case-drafts` b386fv requirement 2026-12-29T21:24 open ['cdzb4n32s'] False One accepting act covers every kind of proposal, and the record keeps how it was taken up
+n9z8taa4k `slice/case-evidence` 1vvs96 requirement 2026-12-29T21:11 open ['c5qs5pfj4'] False A case may claim no broken rule: whether it sets an act beside a rule is its owners' choice, in every edition
+ncsf3bych `slice/case-evidence` wzpvt6 requirement 2026-12-29T19:28 open ['c31stz66n'] False Every photo in a case that wasn't public is checked by members before signing, and one whose format can't be c
+npghdpn5m `slice/case-evidence` substrate/obligations.occurrenceAt, standsOn contract 2026-12-29T20:53 open ['report by ci 2026-12-29T20:53:29.139Z'] False In the contract of k7jj2s:
+Its author says who must act, and how (merge 9afd600587a0): `substrate/obligations`
+nzg0nsjkx `slice/case-evidence` vkn739 requirement 2026-12-29T19:29 open ['ctrmgyjc0'] False No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public doc
+nqrjqrm7e `slice/case-facts` vkn739 requirement 2026-12-29T19:29 open ['ctrmgyjc0'] False No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public doc
+nhr7t5crd `slice/case-judging` RecordCheck flaw 2026-12-29T20:55 open ['report by vm:6785 2026-12-29T20:55:56.156Z'] False Where a case's own words give a private person's home address or telephone number that stands only in a docume
+nrayatmwm `slice/case-judging` 1vvs96 requirement 2026-12-29T21:11 open ['c5qs5pfj4'] False A case may claim no broken rule: whether it sets an act beside a rule is its owners' choice, in every edition
+nvpzr3tf5 `slice/case-judging` vkn739 requirement 2026-12-29T19:29 open ['ctrmgyjc0'] False No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public doc
+n55514khc `slice/case-preparation` wzpvt6 requirement 2026-12-29T19:28 open ['c31stz66n'] False Every photo in a case that wasn't public is checked by members before signing, and one whose format can't be c
+nsg9pma18 `slice/case-preparation` 1vvs96 requirement 2026-12-29T21:11 open ['c5qs5pfj4'] False A case may claim no broken rule: whether it sets an act beside a rule is its owners' choice, in every edition
+n4f9at9ek `slice/citing` 72p2gr requirement 2026-12-29T20:10 open ['cf6cygtdb'] False Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+nzcxkgx4m `slice/citing` b386fv requirement 2026-12-29T21:24 open ['cdzb4n32s'] False One accepting act covers every kind of proposal, and the record keeps how it was taken up
+n90s94m5j `slice/content` rjqgja requirement 2026-12-29T19:28 open ['c31stz66n', 'ctrmgyjc0'] False What a relied-on finding rests on travels whole in the case file, with its text and fingerprints
+n8q9e0f62 `slice/contradiction-acts` 72p2gr requirement 2026-12-29T20:10 open ['cf6cygtdb'] False Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+na16k6tqx `slice/contradiction-acts` b386fv requirement 2026-12-29T21:24 open ['cdzb4n32s'] False One accepting act covers every kind of proposal, and the record keeps how it was taken up
+n08aq7d0m `slice/counsel-packets` 72p2gr requirement 2026-12-29T20:10 open ['cf6cygtdb'] False Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+nsrpa0pvr `slice/counsel-packets` b386fv requirement 2026-12-29T21:24 open ['cdzb4n32s'] False One accepting act covers every kind of proposal, and the record keeps how it was taken up
+nj3n33ng8 `slice/determinations` b386fv requirement 2026-12-29T21:24 open ['cdzb4n32s'] False One accepting act covers every kind of proposal, and the record keeps how it was taken up
+ngqcx39ws `slice/docket-inbox` 72p2gr requirement 2026-12-29T20:10 open ['cf6cygtdb'] False Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+nn7nnq501 `slice/docket-inbox` b386fv requirement 2026-12-29T21:24 open ['cdzb4n32s'] False One accepting act covers every kind of proposal, and the record keeps how it was taken up
+nqxae5g7a `slice/docket-signing` vkn739 requirement 2026-12-29T19:29 open ['ctrmgyjc0'] False No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public doc
+ny9m7gf7q `slice/docket` HomeDetailsPrinted flaw 2026-12-29T20:53 open ['report by vm:1975 2026-12-29T20:53:44.689Z'] False On a docket nobody can say where anybody can get a document (item 1216, D; `6mfsp9`). `HomeDetailsPrinted` has
+nyhdfmzc8 `slice/docket` vkn739 requirement 2026-12-29T19:29 open ['ctrmgyjc0'] False No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public doc
+nmq8c31th `slice/export` vkn739 requirement 2026-12-29T19:29 open ['ctrmgyjc0'] False No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public doc
+n7ytkpc6q `slice/filings` substrate/obligations.occurrenceAt contract 2026-12-29T20:53 open ['report by ci 2026-12-29T20:53:29.698Z'] False In the contract of k7jj2s:
+Its author says who must act, and how (merge 9afd600587a0): `substrate/obligations`
+n4jsd4230 `slice/find` vkn739 requirement 2026-12-29T19:29 open ['ctrmgyjc0'] False No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public doc
+ng7a0fc87 `slice/following` b386fv requirement 2026-12-29T21:24 open ['cdzb4n32s'] False One accepting act covers every kind of proposal, and the record keeps how it was taken up
+ngr7zdv34 `slice/following` 72p2gr requirement 2026-12-29T20:10 open ['cf6cygtdb'] False Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+nbyvjtek2 `slice/guides` b386fv requirement 2026-12-29T21:24 open ['cdzb4n32s'] False One accepting act covers every kind of proposal, and the record keeps how it was taken up
+ngc7sxdx5 `slice/inquiry` b386fv requirement 2026-12-29T21:24 open ['cdzb4n32s'] False One accepting act covers every kind of proposal, and the record keeps how it was taken up
+nswbxzwgq `slice/operations` b386fv requirement 2026-12-29T21:24 open ['cdzb4n32s'] False One accepting act covers every kind of proposal, and the record keeps how it was taken up
+n0fnmh9z1 `slice/plan-replies` b386fv requirement 2026-12-29T21:24 open ['cdzb4n32s'] False One accepting act covers every kind of proposal, and the record keeps how it was taken up
+nvxrpq0t6 `slice/plan-replies` 72p2gr requirement 2026-12-29T20:10 open ['cf6cygtdb'] False Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+narhywv4g `slice/plans` b386fv requirement 2026-12-29T21:24 open ['cdzb4n32s'] False One accepting act covers every kind of proposal, and the record keeps how it was taken up
+nqy293wxd `slice/public-read` k8jkfx requirement 2026-12-29T19:28 open ['c31stz66n', 'ctrmgyjc0'] False A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published
+nmgfe9dva `slice/question-keeping` b386fv requirement 2026-12-29T21:24 open ['cdzb4n32s'] False One accepting act covers every kind of proposal, and the record keeps how it was taken up
+ny1hrh6fv `slice/question-reading` substrate/obligations.occurrenceAt, standsOn contract 2026-12-29T20:53 open ['report by ci 2026-12-29T20:53:29.139Z'] False In the contract of k7jj2s:
+Its author says who must act, and how (merge 9afd600587a0): `substrate/obligations`
+n5rcay0jg `slice/register-imports` b386fv requirement 2026-12-29T21:24 open ['cdzb4n32s'] False One accepting act covers every kind of proposal, and the record keeps how it was taken up
+nykqckj9y `slice/register-imports` vkn739 requirement 2026-12-29T19:29 open ['ctrmgyjc0'] False No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public doc
+nzr17z6ze `slice/register-imports` 72p2gr requirement 2026-12-29T20:10 open ['cf6cygtdb'] False Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+n0ag9avnr `slice/register-list` vkn739 requirement 2026-12-29T19:29 open ['ctrmgyjc0'] False No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public doc
+nvcrfnd7v `slice/registers` vkn739 requirement 2026-12-29T19:29 open ['ctrmgyjc0'] False No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public doc
+n2k8dnthm `slice/renditions` vkn739 requirement 2026-12-29T19:29 open ['ctrmgyjc0'] False No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public doc
+nhs8ajh2t `slice/renditions` wzpvt6 requirement 2026-12-29T19:28 open ['c31stz66n'] False Every photo in a case that wasn't public is checked by members before signing, and one whose format can't be c
+nmdrtf0tg `slice/renditions` jbyp51 requirement 2026-12-29T19:28 open ['c31stz66n'] False The ceremony's Photos step: marking who and what to obscure
+ngww9tw9f `slice/review-copies` vkn739 requirement 2026-12-29T19:29 open ['ctrmgyjc0'] False No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public doc
+nh1tqc6a0 `slice/review-copies` q0306b requirement 2026-12-29T21:06 open ['c67tge7tr', 'cdzb4n32s'] False Evidence that points the other way may be left out of a case only if the case says so, and no conclusion confl
+njkp3cdfb `slice/run-kinds` 72p2gr requirement 2026-12-29T20:10 open ['cf6cygtdb'] False Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+natrngr7x `slice/standing-acts` b386fv requirement 2026-12-29T21:24 open ['cdzb4n32s'] False One accepting act covers every kind of proposal, and the record keeps how it was taken up
+n9rcjeqx8 `slice/steps` b386fv requirement 2026-12-29T21:24 open ['cdzb4n32s'] False One accepting act covers every kind of proposal, and the record keeps how it was taken up
+nm801e3wp `slice/steps` 72p2gr requirement 2026-12-29T20:10 open ['cf6cygtdb'] False Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+ntw2wh33p `slice/success-records` q0306b requirement 2026-12-29T21:06 open ['c67tge7tr', 'cdzb4n32s'] False Evidence that points the other way may be left out of a case only if the case says so, and no conclusion confl
+nxqy1j7ds `slice/success-records` 1vvs96 requirement 2026-12-29T21:11 open ['c5qs5pfj4'] False A case may claim no broken rule: whether it sets an act beside a rule is its owners' choice, in every edition
+nm7th2stp `slice/sweeps` 72p2gr requirement 2026-12-29T20:10 open ['cf6cygtdb'] False Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+nmbw4kt7v `slice/sweeps` b386fv requirement 2026-12-29T21:24 open ['cdzb4n32s'] False One accepting act covers every kind of proposal, and the record keeps how it was taken up
+nk3nvn9f4 `slice/understanding` b386fv requirement 2026-12-29T21:24 open ['cdzb4n32s'] False One accepting act covers every kind of proposal, and the record keeps how it was taken up
+nz03yhkyx `slice/understanding` 72p2gr requirement 2026-12-29T20:10 open ['cf6cygtdb'] False Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+n0gw6vxmr `slice/use-counts` 7xt021 requirement 2026-12-29T20:57 open ['csafdxazd'] False People of whom no group is stated are counted, as "not stated"
+n7hjpqh4k `slice/use-counts` 8g2s0y requirement 2026-12-29T20:57 open ['csafdxazd'] False Other numbers by race, ethnicity, sex, age or the like over the same acts are published only where they differ
+nscbtw8kt `slice/use-counts` rh116q requirement 2026-12-29T20:57 open ['csafdxazd', 'cn3rfsxc0'] False Outside the team, a group of fewer than ten people is given as "fewer than ten"
+ndqj0jbkf `slice/watches` htd9m6 requirement 2026-12-29T19:51 open ['cbep1ppqf'] False An AI looks by itself through material limited to some projects for what bears on another project's question, 
+nkee7tyqh `slice/wizard-scripts` b386fv requirement 2026-12-29T21:24 open ['cdzb4n32s'] False One accepting act covers every kind of proposal, and the record keeps how it was taken up
+nc38mqvxf `substrate/analysis-proposals` vkn739 requirement 2026-12-29T19:29 open ['ctrmgyjc0'] False No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public doc
+nj2tvtg45 `substrate/analysis-proposals` 72p2gr requirement 2026-12-29T20:10 open ['cf6cygtdb'] False Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+nz65j9ysd `substrate/analysis-proposals` b386fv requirement 2026-12-29T21:24 open ['cdzb4n32s'] False One accepting act covers every kind of proposal, and the record keeps how it was taken up
+n9jzfp9mj `substrate/analysis` vkn739 requirement 2026-12-29T19:29 open ['ctrmgyjc0'] False No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public doc
+nk11dd1v5 `substrate/analysis` CalculationKind flaw 2026-12-29T20:49 open ['report by vm:12116 2026-12-29T20:49:28.692Z'] False What is missing: the tables of what offices did are whole since item 1221 (`freezeUses`, `freezeOccurrences`, 
+n6fk2npam `substrate/datasets` substrate/obligations.Occurrences, occurrenceAt, heldUses, standsOn contract 2026-12-29T20:53 open ['report by ci 2026-12-29T20:53:28.388Z'] False In the contract of k7jj2s:
+Its author says who must act, and how (merge 9afd600587a0): `substrate/obligations`
+nsn5pjyer `substrate/datasets` vkn739 requirement 2026-12-29T19:29 open ['ctrmgyjc0'] False No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public doc
+nkp9wq52w `substrate/entities` vkn739 requirement 2026-12-29T19:29 open ['ctrmgyjc0'] False No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public doc
+n4a2a52ny `substrate/money` b386fv requirement 2026-12-29T21:24 open ['cdzb4n32s'] False One accepting act covers every kind of proposal, and the record keeps how it was taken up
+ng8rfg9n4 `substrate/money` vkn739 requirement 2026-12-29T19:29 open ['ctrmgyjc0'] False No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public doc
+nxx50srhd `substrate/money` factOf flaw 2026-12-29T20:04 open ['report by vm:22817 2026-12-29T20:04:22.184Z'] False Found while building the limits of an amount (`gswtca`) in substrate/obligations; by reading, no run was made.
+ne9149c9h `substrate/norm-binding` 3va9ag requirement 2026-12-29T21:04 open ['cmbabbvx9'] False An office outside a body's policies, laws or adopted standards is recorded once, with the passage that shows i
+nwtshc7jn `substrate/norm-binding` b386fv requirement 2026-12-29T21:24 open ['cdzb4n32s'] False One accepting act covers every kind of proposal, and the record keeps how it was taken up
+nq5hbecpp `substrate/norms` rjqgja requirement 2026-12-29T19:28 open ['c31stz66n', 'ctrmgyjc0'] False What a relied-on finding rests on travels whole in the case file, with its text and fingerprints
+nk5tyf9p7 `substrate/obligations` b386fv requirement 2026-12-29T21:24 open ['cdzb4n32s'] False One accepting act covers every kind of proposal, and the record keeps how it was taken up
+nb3afz1vk `substrate/office-acts` mkze59 requirement 2026-12-29T20:57 open ['cy5zcr5s1'] False `substrate/office-acts`: what an office said and decided on one act
+nyyg7brx1 `substrate/office-acts` b386fv requirement 2026-12-29T21:24 open ['cdzb4n32s'] False One accepting act covers every kind of proposal, and the record keeps how it was taken up
+nqv90gndw `substrate/organisation-forms` vkn739 requirement 2026-12-29T19:29 open ['ctrmgyjc0'] False No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public doc
+nf7p2yv3g `substrate/organisations` vkn739 requirement 2026-12-29T19:29 open ['ctrmgyjc0'] False No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public doc
+nr2fjnv7j `substrate/organisations` b386fv requirement 2026-12-29T21:24 open ['cdzb4n32s'] False One accepting act covers every kind of proposal, and the record keeps how it was taken up
+ncz4pxffp `substrate/people` vkn739 requirement 2026-12-29T19:29 open ['ctrmgyjc0'] False No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public doc
+nwhs66n57 `substrate/ties` b386fv requirement 2026-12-29T21:24 open ['cdzb4n32s'] False One accepting act covers every kind of proposal, and the record keeps how it was taken up
+nsh3m7dap `substrate/time` b386fv requirement 2026-12-29T21:24 open ['cdzb4n32s'] False One accepting act covers every kind of proposal, and the record keeps how it was taken up
+n0c00sk54 `ui/ai` pt2ag7 requirement 2026-12-29T19:51 open ['cbep1ppqf'] False The owner of a project's or the team's AI account can give each member a budget on it for a day or a month
+nzdcymxqa `ui/ai` htd9m6 requirement 2026-12-29T19:51 open ['cbep1ppqf'] False An AI looks by itself through material limited to some projects for what bears on another project's question, 
+n5sj7p4ke `ui/case` b386fv requirement 2026-12-29T21:24 open ['cdzb4n32s'] False One accepting act covers every kind of proposal, and the record keeps how it was taken up
+n8ctnmxqt `ui/case` 1vvs96 requirement 2026-12-29T21:11 open ['c5qs5pfj4'] False A case may claim no broken rule: whether it sets an act beside a rule is its owners' choice, in every edition
+n9tc9gbzc `ui/case` jbyp51 requirement 2026-12-29T19:28 open ['c31stz66n'] False The ceremony's Photos step: marking who and what to obscure
+nh0anrczv `ui/case` wzpvt6 requirement 2026-12-29T19:28 open ['c31stz66n'] False Every photo in a case that wasn't public is checked by members before signing, and one whose format can't be c
+np2v61nnf `ui/case` vkn739 requirement 2026-12-29T19:29 open ['ctrmgyjc0'] False No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public doc
+na16sz1mj `ui/document` htd9m6 requirement 2026-12-29T19:51 open ['cbep1ppqf'] False An AI looks by itself through material limited to some projects for what bears on another project's question, 
+nj8cwc8dc `ui/document` k8jkfx requirement 2026-12-29T19:28 open ['c31stz66n', 'ctrmgyjc0'] False A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published
+ntk6ve987 `ui/document` 72p2gr requirement 2026-12-29T20:11 open ['cf6cygtdb'] False Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+nyk3dcgc0 `ui/document` b386fv requirement 2026-12-29T21:24 open ['cdzb4n32s'] False One accepting act covers every kind of proposal, and the record keeps how it was taken up
+nkd8d6kmn `ui/feed` 72p2gr requirement 2026-12-29T20:10 open ['cf6cygtdb'] False Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+np1t0qdjd `ui/feed` 6mjkke requirement 2026-12-29T20:10 open ['cf6cygtdb'] False Your queue
+nzmdtpps3 `ui/feed` 8q441g requirement 2026-12-29T20:10 open ['cf6cygtdb', 'c9yrs01b0'] False Work a member asks for stands in the queue of whoever has it until they mark it done
+nnetba80e `ui/find` vkn739 requirement 2026-12-29T19:29 open ['ctrmgyjc0'] False No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public doc
+nak3qx7f2 `ui/home` 6mjkke requirement 2026-12-29T20:10 open ['cf6cygtdb'] False Your queue
+n650sb7k2 `ui/published` q0306b requirement 2026-12-29T21:06 open ['c67tge7tr', 'cdzb4n32s'] False Evidence that points the other way may be left out of a case only if the case says so, and no conclusion confl
+n90ynvhbb `ui/published` vkn739 requirement 2026-12-29T19:29 open ['ctrmgyjc0'] False No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public doc
+nj0a0mf1m `ui/published` 1vvs96 requirement 2026-12-29T21:11 open ['c5qs5pfj4'] False A case may claim no broken rule: whether it sets an act beside a rule is its owners' choice, in every edition
+n1cejxc5r `ui/question` b386fv requirement 2026-12-29T21:24 open ['cdzb4n32s'] False One accepting act covers every kind of proposal, and the record keeps how it was taken up
+nx5sx8gg1 `ui/question` 72p2gr requirement 2026-12-29T20:11 open ['cf6cygtdb'] False Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+nn2e1xrf7 `ui/settings` b386fv requirement 2026-12-29T21:24 open ['cdzb4n32s'] False One accepting act covers every kind of proposal, and the record keeps how it was taken up
+ndrqs0vz2 `ui/shell` 6mjkke requirement 2026-12-29T20:11 open ['cf6cygtdb'] False Your queue
+nrgnxj9m9 `ui/shell` 72p2gr requirement 2026-12-29T20:11 open ['cf6cygtdb'] False Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+nsvsxpwhb `ui/shell` 8q441g requirement 2026-12-29T20:11 open ['cf6cygtdb', 'c9yrs01b0'] False Work a member asks for stands in the queue of whoever has it until they mark it done
+n07cg2425 `ui/subjects` 3va9ag requirement 2026-12-29T21:04 open ['cmbabbvx9'] False An office outside a body's policies, laws or adopted standards is recorded once, with the passage that shows i
+n9405thrp `ui/subjects` b386fv requirement 2026-12-29T21:24 open ['cdzb4n32s'] False One accepting act covers every kind of proposal, and the record keeps how it was taken up
+ng68fxx42 `ui/subjects` vkn739 requirement 2026-12-29T19:29 open ['ctrmgyjc0'] False No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public doc

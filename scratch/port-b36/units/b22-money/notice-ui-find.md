@@ -1,0 +1,4 @@
+On ui/find `explore`, kind flaw. Untrue of the record, weight 2.
+Since the mend of n5mvxefq5, `substrate/money` answers a money flow whose period lies before the day asked, with its start alone and marked undetermined. The page says of such a step only that it lies before the day or that its dates don't settle it (`screen.explore.day-untold`), and names every money step "A figure of money".
+Should: of a step of `money_flow` say the stage and the period of the figure itself (committed, adopted, paid; "September 4, 2026"), by `factLabelsOf` of `substrate/money`, whose ids are the hops' ids; and never "paid" of one whose stage isn't paid. Where a label is `null` or can't be read, say that it couldn't be read.
+Cause: src/explore-chains.ts:120, 201 and 233 read `undetermined` alone; src/explore-kinds.ts:142 has one word for the kind.

@@ -1,0 +1,19 @@
+(node:22709) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ check /home/user/sm-b14-reads
+> node --no-warnings tools/build-cache/src/cli.ts check packages/slice/norm-answers
+
+ran and passed: packages/slice/norm-answers/test/lasting.test.ts
+ran and passed: packages/slice/norm-answers/test/answers.test.ts
+ran and passed: packages/slice/norm-answers/test/misled.test.ts
+ran and passed: packages/slice/norm-answers/test/moved.test.ts
+ran and passed: packages/slice/norm-answers/test/passed-over.test.ts
+ran and passed: packages/slice/norm-answers/test/removing.test.ts
+ran and passed: packages/slice/norm-answers/test/sums.test.ts
+Passed: 135 tasks in 0.0 minutes
+  135 had passed before (38 from the shared cache, 97 from this machine's)
+  0 ran, 0 failed
+  9 new passes kept for everyone, by Cloudflare's API
+  @civicsmith/slice-norm-answers#test: 1 of 8 test files had passed before by themselves, 7 ran
+  the whole output: .turbo/check-1798581120761.log

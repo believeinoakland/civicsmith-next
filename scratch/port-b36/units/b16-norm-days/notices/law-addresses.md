@@ -1,0 +1,3 @@
+The way of "5(a)" isn't followed where "5" was renumbered or recodified: the ends of a relation are compared with the portion asked letter for letter (`stands` in src/addresses.ts), so the places it was held under are missing from the answer, and nothing says so. Found by reading the code on main and on claude/ui-action, not by a run.
+
+To mend, by `portionRelation` of `found/passages` (branch claude/sm-b16-norm-days, until it merges): a move of a portion that the one asked lies within moves that one too. What its own number is at the new place isn't stated by the relation, so the answer gives the place that the relation names.

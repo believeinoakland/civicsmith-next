@@ -1,0 +1,362 @@
+nemag8xpe  flaw  PlanShown  (open)
+  from: report by a11-notices 2026-12-24T23:16:18.473Z
+      A known flaw of main (docs/engineering/slices/port/faults-now.md, section 2, C1).
+      
+      What goes wrong: A suspected matter never becomes determined. A member would add another in its place, and what served the first (options, watches, scenarios) stays with the one taken off.
+      
+      What it breaks: 99rc80: a determination makes a matter determined.
+      
+      How sure: Stated in the contract; no run was made.
+      
+      Who mends it, and when: After wave 14 of splits/ORDER.md: the contract job of the package changes the contract before any code is written (531). There is no code and no branch; the design is in docs/engineering/slices/contracts/plans-build.md, section 5, C1.
+
+n4tscx3jk  flaw  startPlans  (open)
+  from: report by a11-notices 2026-12-24T23:16:18.798Z
+      A known flaw of main (docs/engineering/slices/port/faults-now.md, section 2, C2).
+      
+      What goes wrong: A plan cites its questions by an edge, and the record refuses to dismiss or divide a question that is cited. So a question that any plan is about, a closed one included, can never be dismissed.
+      
+      What it breaks: cfwc8v, and `matter_not_live` of this contract, which counts on it.
+      
+      How sure: Stated in the contract; no run was made.
+      
+      Who mends it, and when: After wave 14 of splits/ORDER.md: the contract job of the package changes the contract before any code is written (531). There is no code and no branch; the design is in docs/engineering/slices/contracts/plans-build.md, section 5, C2.
+
+np8r8egk5  flaw  MatterStands  (open)
+  from: report by a11-notices 2026-12-24T23:16:19.115Z
+      A known flaw of main (docs/engineering/slices/port/faults-now.md, section 2, C4).
+      
+      What goes wrong: What is withheld has no form, or is lost: there is no `undetermined`, though a cure may lie in a project the reader can't see; and a member who sees less strips a matter by writing the option again.
+      
+      What it breaks: 8ghvb1.
+      
+      How sure: Stated in the contract; no run was made.
+      
+      Who mends it, and when: After wave 14 of splits/ORDER.md: the contract job of the package changes the contract before any code is written (531). There is no code and no branch; the design is in docs/engineering/slices/contracts/plans-build.md, section 5, C4.
+
+nxm14zc0f  flaw  OptionDate  (open)
+  from: report by a11-notices 2026-12-24T23:16:19.428Z
+      A known flaw of main (docs/engineering/slices/port/faults-now.md, section 2, C5).
+      
+      What goes wrong: An option written again loses its reminders and its tie to the action's clock, or gives them to the wrong date: a date's key can't be given back.
+      
+      What it breaks: dt26kx, n6t54g.
+      
+      How sure: Stated in the contract; no run was made.
+      
+      Who mends it, and when: After wave 14 of splits/ORDER.md: the contract job of the package changes the contract before any code is written (531). There is no code and no branch; the design is in docs/engineering/slices/contracts/plans-build.md, section 5, C5.
+
+n2t9pdhcp  flaw  PLAN_ITEMS  (open)
+  from: report by a11-notices 2026-12-24T23:16:19.755Z
+      A known flaw of main (docs/engineering/slices/port/faults-now.md, section 2, C6).
+      
+      What goes wrong: A mark on a plan can blame the wrong reply (the change may have come weeks before), be settled for a colleague who was never shown it, or never leave.
+      
+      What it breaks: Its own promise that a mark says after which reply it came; rmtb4v.
+      
+      How sure: Stated in the contract; no run was made.
+      
+      Who mends it, and when: After wave 14 of splits/ORDER.md: the contract job of the package changes the contract before any code is written (531). There is no code and no branch; the design is in docs/engineering/slices/contracts/plans-build.md, section 5, C6.
+
+ntyfccyqs  flaw  layOutScenario  (open)
+  from: report by a11-notices 2026-12-24T23:16:20.072Z
+      A known flaw of main (docs/engineering/slices/port/faults-now.md, section 2, C12).
+      
+      What goes wrong: A scenario can't be laid out again once one of its options is done: every option in a phase must still read chosen.
+      
+      What it breaks: Its own promise that a judgment stands on where its phase is still there.
+      
+      How sure: Stated in the contract; no run was made.
+      
+      Who mends it, and when: After wave 14 of splits/ORDER.md: the contract job of the package changes the contract before any code is written (531). There is no code and no branch; the design is in docs/engineering/slices/contracts/plans-build.md, section 5, C12.
+
+n81m164bb  flaw  OptionOrigin  (open)
+  from: report by a11-notices 2026-12-24T23:16:20.397Z
+      A known flaw of main (docs/engineering/slices/port/faults-now.md, section 2, C13).
+      
+      What goes wrong: How a proposal was taken up, as proposed, edited or in the member's own words, isn't told.
+      
+      What it breaks: b386fv: the record keeps which.
+      
+      How sure: Stated in the contract; no run was made.
+      
+      Who mends it, and when: After wave 14 of splits/ORDER.md: the contract job of the package changes the contract before any code is written (531). There is no code and no branch; the design is in docs/engineering/slices/contracts/plans-build.md, section 5, C13.
+
+n8r7adkta  requirement  j69h1r  An export carries every declared table by its export class, naming what travels without rows  (open)
+  change c6b88sc25: Harvest map §6 item 556 (Bob, 25 December 2026, on qrsq7qgqv): a team's copy is of two kinds, a complete one with an administrator's signature and its sources locked, and a reduced one without. What he didn't say is marked in the item as the session's reading.
+  change cq5v1vj7c: Harvest map §6 item 753 (Bob, 25 December 2026, "As recommended." on qs50tj6m6): words that may name who gave the team something are locked with the source part of a complete copy.
+    body before:
+      The export carries every table a package has declared, by its export class. One marked never-exported travels with no rows and is named in the manifest; it is never omitted silently. A table that can be rebuilt travels as its rule, not its rows.
+    body now:
+      The export carries every table a package has declared, by its export class. One marked never-exported travels with no rows and is named in the manifest; it is never omitted silently. A source's tables travel locked in a complete copy, and in a reduced one with no rows, as never-exported. Words that may name who gave the team something, though every reader of their document sees them, travel in the same two ways; after a move members see that such words exist, and read them once a member who holds a passphrase has opened that part. A table that can be rebuilt travels as its rule, not its rows.
+  cited at: packages/slice/plans/contract.ts ((file))
+
+nvj42kkrp  requirement  7px9v2  Details of the action plan from its draft design: dispositions, one active plan per focus, two kinds of time, branches, flags  (open)
+  change c5gehnfen: Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 692 (a session, under Bob's delegation). slice/plans, by its contracts on paper (pull request #665): slice/plan-replies, cut from it, has an entry of its own, and slice/plans says what it keeps; and a lobbying option that names no existing requirement is refused, where it was flagged. The cut was decided while Bob is away and is before him as q8gesdqj9: his answer governs, and this fold is taken back or drawn anew if he decides otherwise. ztvdcy isn't touched: it waits for qc5c2wp2h.
+    standing before:
+      provisional
+    standing now:
+      settled
+    body before:
+      - An option's dispositions: open, chosen, declined, done, blocked.
+      - For one project as focus, a matter is in at most one active plan. A plan with another focus may plan the same matter its own way.
+      - Two kinds of time never mix: a plan's checkpoints are the team's own intentions, and a regulated date names its basis.
+      - A scenario may branch on another matter's outcome.
+      - The machine flags an option whose regulated date is past or unreachable, an outward option bound only to unestablished matters, a branch with no next step, an option bound to a matter no longer live, and a lobbying option that names no existing requirement.
+    body now:
+      - An option's dispositions: open, chosen, declined, done, blocked.
+      - For one project as focus, a matter is in at most one active plan. A plan with another focus may plan the same matter its own way.
+      - Two kinds of time never mix: a plan's checkpoints are the team's own intentions, and a regulated date names its basis.
+      - A scenario may branch on another matter's outcome.
+      - The machine flags an option whose regulated date is past or unreachable, an outward option bound only to unestablished matters, a branch with no next step, an option bound to a matter no longer live, and a lobbying option whose requirement was superseded. A lobbying option that names no existing requirement is refused.
+  cited at: packages/slice/plans/contract.ts (MatterPlanned), packages/slice/plans/contract.ts (Disposition), packages/slice/plans/contract.ts (PhaseStart), packages/slice/plans/contract.ts (PlanCheck)
+
+n4y7ew6m4  contract  kernel/work.newRequestId, askForWork  (open)
+  from: report by ci 2026-12-25T15:03:47.739Z
+      In the contract of y3drm9:
+      Its author says who must act, and how (merge 2f2a19d36622): `kernel/work` `newRequestId`, `askForWork` -> `slice/plans`: the row of a run at a reply is kept by an id drawn first; `cutShort` (slice-plan-replies.ts) has a request that may be `null`, and whoever builds it sees whether that is still needed.
+      
+      askForWork, changed.
+      Before:
+      /** Takes a package's hold, the call's context, one of its kinds, what is asked and the bundle it concerns (or * `null`), and hands the request, with the call's context, to the member's route, whether or not the assistant's is * registered, returning the request's id; or refuses with work's code or the route's own. The asking * package is not told who will do the work, and receives the result only through its receiving op. A context made for a * member who is away only reads, and a request is kept: asking under one is a defect of the asking package, and throws, * reaching no route. */ export const askForWork: <Q extends JsonValue, P extends JsonValue>( hold: WorkHold, ctx: CallContext, kind: WorkKind<Q, P>, ask: Q, subject: Id<string> | null, ) => Promise<Outcome<{ readonly request: WorkRequestId }, KindNotAsked | RouteAbsent | ForeignCode>>;
+      After:
+      /** Takes a package's hold, the call's context, one of its kinds, what is asked, the bundle it concerns (or `null`) * and, where the package drew it first, the request's id (`newRequestId`; left out, work draws one), and hands the * request, with the call's context, to the member's route, whether or not the assistant's is registered, returning the * request's id; or refuses with work's code or the route's own. The asking package is not told who will do the work, * and receives the result only through its receiving op. A context made for a member who is away only reads, and a * request is kept: asking under one is a defect of the asking package, and throws, reaching no route; so is asking * with an id not in the form `newRequestId` makes. */ export const askForWork: <Q extends JsonValue, P extends JsonValue>( hold: WorkHold, ctx: CallContext, kind: WorkKind<Q, P>, ask: Q, subject: Id<string> | null, request?: WorkRequestId, ) => Promise<Outcome<{ readonly request: WorkRequestId }, KindNotAsked | RouteAbsent | ForeignCode>>;
+
+nkg5p4ppm  requirement  ztvdcy  Scenario  (open)
+  change cmsw9n2vy: Harvest map §6 item 718 (Bob, 25 December 2026, "As recommended." on qc5c2wp2h): when a phase of a plan starts, if nobody says so. Drawn with item 692 from the contract of slice/plans on paper.
+    body before:
+      One layout of the chosen options in phases, with checkpoints a member judges.
+    body now:
+      One layout of the chosen options in phases, with checkpoints a member judges. The first phase starts the day it is laid out; one that follows another starts the day that one's checkpoint was judged or, without a checkpoint, the day the last of its options was marked done or declined.
+  cited at: packages/slice/plans/contract.ts ((file))
+
+n4nvaf0kp  contract  slice/watches.linksSeen  (open)
+  from: report by ci 2026-12-26T20:10:41.924Z
+      In the contract of x39jdq:
+      Its author says who must act, and how (merge ce50f32703ce): `slice/watches` `linksSeen` -> `slice/plans`: in `standsTold` (`src/stands.ts`), where a closed plan's copy is told, ask `linksSeen(watches, ctx, links)` once, of the links the copy holds, in place of the watches that `planWatches` lists (`watchesOf`), so that a link taken back after the closing stays in the copy and isn't said to be withheld. `gathered`, which makes the copy, goes on asking `planWatches`.
+
+n6xnwyvs1  contract  substrate/obligations.occurrencesFor  (open)
+  from: report by ci 2026-12-26T21:19:14.329Z
+      In the contract of k7jj2s:
+      Its author says who must act, and how (merge 52934c9f1f26): `substrate/obligations` `occurrencesFor` -> `slice/plans`: call it in the place of the op `occurrencesOf`, in `readFrom` of `src/phases.ts`, so that a phase that waits on an occurrence that didn't come opens under the scheduler's call.
+
+nkfhxjmnn  contract  slice/escalation.EscalationListed  (open)
+  from: report by ci 2026-12-26T21:31:36.118Z
+      In the contract of w4s90j:
+      Its author says who must act, and how (merge 67300805851e): `slice/escalation` `EscalationListed` -> `slice/plans`: `movesOf` of `src/done.ts` reads `reached` in place of `escalationHistory`: each `is` and `at`, in order, `open` and `documentation` first, `open` again after a wait or a reopening. It tells whoever sees the escalation what its history told a member already. `slice/plans` has no code on `main`; it is on `claude/six-plans`.
+      
+      EscalationListed, changed.
+      Before:
+      /** An escalation as it is listed: its id and project; the determination it pursues, the last of its line, or the one it * ended on; how that carries the breach now; its stage and state; which ending it was, `null` for one not ended, and * with "no breach" who judged anew, when and why, else `null`; whoever its proposals go to, the first of who took it * up last and who opened it that still takes part in the project, `null` where neither does; and who opened it, when * and why. */ export type EscalationListed = { readonly escalation: EscalationId; readonly project: Id<string>; readonly determination: DeterminationId; readonly breach: BreachStands["is"]; readonly stage: Stage; readonly state: EscalationState; readonly ended: EscalationEnding | null; readonly judgedAnew: JudgedAnew | null; readonly with: Actor | null; readonly by: Actor; readonly at: Instant; readonly why: Written; };
+      After:
+      /** An escalation as it is listed: its id and project; the determination it pursues, the last of its line, or the one it * ended on; how that carries the breach now; its stage and state; each stage and state it came * to, with when, in order, `open` and `documentation` first, one it came to again once more; which ending it was, `null` for one not ended, and * with "no breach" who judged anew, when and why, else `null`; whoever its proposals go to, the first of who took it * up last and who opened it that still takes part in the project, `null` where neither does; and who opened it, when * and why. */ export type EscalationListed = { readonly escalation: EscalationId; readonly project: Id<string>; readonly determination: DeterminationId; readonly breach: BreachStands["is"]; readonly stage: Stage; readonly state: EscalationState; readonly reached: readonly { readonly is: Stage | EscalationState; readonly at: Instant }[]; readonly ended: EscalationEnding | null; readonly judgedAnew: JudgedAnew | null; readonly with: Actor | null; readonly by: Actor; readonly at: Instant; readonly why: Written; };
+
+nh31m80ag  contract  substrate/obligations.transitionsFor  (open)
+  from: report by ci 2026-12-26T21:48:52.631Z
+      In the contract of k7jj2s:
+      Its author says who must act, and how (merge 4591ff808075): `substrate/obligations` `transitionsFor` -> `slice/plans`: call it in the place of the op `transitionsOf`, in `readNamed` of `src/phases.ts`, so that a phase that waits on an occurrence its duty no longer gives is marked as opened under the scheduler's call.
+
+nj7xbd4jr  requirement  j4zh0b  A response that may itself be an infraction becomes a new suspected matter, linked both ways  (open)
+  change cae6n0rw4: Harvest map §6 item 995 (Bob, 27 December 2026, his own words in chat), with item 991: the evidence decides whether a rule was broken. Part 3: escalations, missed dates, and the entries of other subjects that still called a determination a member's.
+    body before:
+      A response that may itself be an infraction becomes a new matter, suspected until a member determines it against the norm that governs it. The member gives it the same project as its focus or a linked one, and the link is kept both ways.
+    body now:
+      A response that may itself be an infraction becomes a new matter, suspected until a determination states what the evidence shows, against the norm that governs it. The member gives it the same project as its focus or a linked one, and the link is kept both ways.
+  cited at: packages/slice/plans/contract.ts (MatterAsked), packages/slice/plans/contract.ts ((file))
+
+nw6a22vsj  requirement  6yerxn  A member takes every act that commits the team  (open)
+  change cae6n0rw4: Harvest map §6 item 995 (Bob, 27 December 2026, his own words in chat), with item 991: the evidence decides whether a rule was broken. Part 3: escalations, missed dates, and the entries of other subjects that still called a determination a member's.
+    body before:
+      A member takes every act that commits the team: declaring a norm, determining, assessing a consequence or a success, choosing an option, approving, sending, advancing or stopping a stage, resolving, closing.
+    body now:
+      A member takes every act that commits the team: declaring a norm, recording a determination, assessing a consequence or a success, choosing an option, approving, sending, advancing or stopping a stage, resolving, closing.
+  cited at: packages/slice/plans/contract.ts ((file)), packages/slice/plans/contract.ts ((file)), packages/slice/plans/contract.ts ((file)), packages/slice/plans/test/contract-types.ts ((file))
+
+n04cyysz6  requirement  kcwkwe  Recognition is an action, resting on a compliant determination, a success record, or a cure by which the office undid the act  (open)
+  change c81dtamw6: Harvest map §6 item 1015 (27 December 2026, the discussion session, under Bob's delegation of technical questions, item 243; none of it his words): the entry of the new package slice/filing-templates, and what a letter carries of Civicsmith's statement: in an escalation, to whom, to the public, and in recognition of an act undone.
+  change c22jzr636: Harvest map §6 item 1114 (Bob, 28 December 2026, 01:31 UTC, in the canon viewer, on qgd915vf8, "As recommended."): what a case, a letter, a count, a cure and recognition say of an outcome that speaks of a part of a rule. With it, a sentence of item 1095 that stood against his answer on qk0wcfwf2 goes.
+    title before:
+      Recognition is an action, resting on a compliant determination or a success record
+    title now:
+      Recognition is an action, resting on a compliant determination, a success record, or a cure by which the office undid the act
+    body before:
+      Recognition is an action. It may rest on a compliant determination or a success record. Where the fix is only promised, that is shown.
+    body now:
+      Recognition is an action. It may rest on a compliant determination or a success record, or on a cure by which the office undid the act, told as undone. Where the determination speaks of a part of the norm, the thanks name that part and what wasn't looked at. Where the fix is only promised, that is shown.
+  cited at: (nowhere in this package)
+
+njqw705nb  requirement  d349za  Documenting an infraction: an account for an audience, drafted or assembled, sent to invite a response  (open)
+  change c81dtamw6: Harvest map §6 item 1015 (27 December 2026, the discussion session, under Bob's delegation of technical questions, item 243; none of it his words): the entry of the new package slice/filing-templates, and what a letter carries of Civicsmith's statement: in an escalation, to whom, to the public, and in recognition of an act undone.
+    body before:
+      The account may be written for a particular audience (the violating party, the team's members, an oversight office, the public) or broadly for all. Where enabled, the assistant drafts it, and members review, revise and approve each version. Without AI the same account is assembled from the record. Sent to the violating party, it invites their review and response within a stated time. When the team publishes stays its own choice. Reasons for taking another step first include a confidential complaint the office must not learn of, and a deadline that comes first.
+    body now:
+      The account may be written for a particular audience (the violating party, the team's members, an oversight office, the public) or broadly for all. An account sent to the public or the press tells what happened and what shows it, without Civicsmith's statement, which reaches the public in a published case. Where enabled, the assistant drafts it, and members review, revise and approve each version. Without AI the same account is assembled from the record. Sent to the violating party, it invites their review and response within a stated time. When the team publishes stays its own choice. Reasons for taking another step first include a confidential complaint the office must not learn of, and a deadline that comes first.
+  cited at: (nowhere in this package)
+
+nz9hb0f69  requirement  e49y3a  Managing the work as it goes: one timeline, a decision log, reviews, preparation items and "where it stands"  (open)
+  change cmbqt437k: Harvest map §6 item 1046, second part (27 December 2026, the discussion session, under Bob's delegation of technical questions, item 243; none of it his words): a plan's "where it stands" shows no overrides, since the override of a missing determination went with his items 990 and 995.
+    body before:
+      The plan shows one timeline of everything the team has done and every coming date across its actions (the other side's deadlines, the team's own, phase starts, escalation stages), with a short "what's next" by date. It keeps a decision log of every choice, decline and change of course, with reason and date. The team may set its own rhythm for reviewing the plan; a review opens with what changed since the last one, and members record what they decided. Members may list the preparation an option needs, and any member may take up an item, with their own target date; the team sees who took up what. A "where it stands" view shows each plan's waits with their basis, next dates, holds, overrides, declined options and set-aside scenarios with their reasons, escalations and watches.
+    body now:
+      The plan shows one timeline of everything the team has done and every coming date across its actions (the other side's deadlines, the team's own, phase starts, escalation stages), with a short "what's next" by date. It keeps a decision log of every choice, decline and change of course, with reason and date. The team may set its own rhythm for reviewing the plan; a review opens with what changed since the last one, and members record what they decided. Members may list the preparation an option needs, and any member may take up an item, with their own target date; the team sees who took up what. A "where it stands" view shows each plan's waits with their basis, next dates, holds, declined options and set-aside scenarios with their reasons, escalations and watches.
+  cited at: packages/slice/plans/contract.ts ((file)), packages/slice/plans/contract.ts ((file)), packages/slice/plans/contract.ts (WhereItStands), packages/slice/plans/contract.ts ((file)), packages/slice/plans/test/contract-types.ts ((file))
+
+n35xa0x9b  flaw  closePlan  (open)
+  from: report by port-b-9 2026-12-27T14:26:19.263Z
+      What goes wrong: a member's reason for an act is given here as a `Wording`, which takes the mark of a machine's draft: `changePlan`, `closePlan`, `writeOption`, `decideOptions`, `setScenarioAside`. So this contract lets a draft stand where a member gives their reason.
+      
+      What it breaks: `4kb8pd` (no draft is ever placed in a field that states a member's reason for an act) and `dfk3b4`.
+      
+      What would mend it: such a reason is given as plain words, as `slice/project-stances` has it ("A member's reason is given bare, since no machine drafts one"), or a mark on it is refused, as `slice/bias` does. A mark held already is kept. Texts that aren't a reason keep theirs. `src` is not written yet, so here the contract alone changes.
+      
+      How sure: read in the contract's types on 27 December 2026; not run, and the code was only searched for a refusal of such a mark, with none found. Whether something gives such a mark today was not looked for.
+
+nfxc2pq10  contract  slice/action.ActionAsked  (open)
+  from: report by ci 2026-12-27T15:12:58.789Z
+      In the contract of w16ang:
+      Its author says who must act, and how (merge 99e0da9b19e1): `slice/action` `ActionAsked` -> `slice/plans`: an action started from an option may carry statements; without `states` it carries none.
+      
+      ActionAsked, changed.
+      Before:
+      /** What an action states when it is started, unchecked: the project it is made in, or `null`; its kind; a name for it; * what it asks, or `null`; its addressee; what it rests on; whether its text claims that a norm was broken, which one * of any kind may, with the ground where no determination says so; whether whoever it is addressed to owes the team a * reply, or `null` where the member doesn't say; the action, and the reply, it follows, or `null`; and the step it is * started for, or `null`. Its risk is undetermined and its laws are none until a member states them. */ export type ActionAsked = { readonly project: string | null; readonly kind: string; readonly name: Wording; readonly asks: Wording | null; readonly to: AddresseeAsked; readonly rests: readonly BasisAsked[]; readonly claimsBreach: boolean; readonly override: OverrideAsked | null; readonly replyOwed: boolean | null; readonly follows: { readonly action: string; readonly entry: string | null } | null; readonly forStep: string | null; };
+      After:
+      /** What an action states when it is started, unchecked: the project it is made in, or `null`; its kind; a name for it; * what it asks, or `null`; its addressee; what it rests on; the statements of Civicsmith's that it carries, which one of * any kind may, and which may be none or left out, since a letter says nothing else of whether a norm was followed; * whether its text claims that a norm was broken, which one * of any kind may, with the ground where no determination says so; whether whoever it is addressed to owes the team a * reply, or `null` where the member doesn't say; the action, and the reply, it follows, or `null`; and the step it is * started for, or `null`. Its risk is undetermined and its laws are none until a member states them. */ export type ActionAsked = { readonly project: string | null; readonly kind: string; readonly name: Wording; readonly asks: Wording | null; readonly to: AddresseeAsked; readonly rests: readonly BasisAsked[]; readonly states?: readonly StatesAsked[]; readonly claimsBreach: boolean; readonly override: OverrideAsked | null; readonly replyOwed: boolean | null; readonly follows: { readonly action: string; readonly entry: string | null } | null; readonly forStep: string | null; };
+
+n60yvkmtn  requirement  q97db6  Endings: harm addressed part by part, an outcome on the docket, and what the team would do differently  (open)
+  change crxxj14h8: Harvest map §6 item 1095 (Bob, 27 December 2026, on qfyvrj1mv, qvbxdr79y and q0yjp3ex9, typed in chat): some cases claim no broken rule; where a case cites a rule and can state no outcome, it gives the reason; the owner is warned first, and may take the rule out. With it, findings 7 and 8 of docs/engineering/slices/port/owed/duality-canon.md.
+    body before:
+      Harm is addressed by a member's statement for each part. A member's act puts a dated outcome entry on the published case's docket at once, and the determination goes with the case's next edition. Members may draw on a closed plan's summary for the case's next edition. At close, the plan asks what the team would do differently, and the planning run reads the answer when the team plans again.
+    body now:
+      Harm is addressed by a member's statement for each part. A member's act puts a dated outcome entry on the published case's docket at once, and the determination goes with the case's next edition if its owners put it there. Members may draw on a closed plan's summary for the case's next edition. At close, the plan asks what the team would do differently, and the planning run reads the answer when the team plans again.
+  cited at: packages/slice/plans/contract.ts ((file)), packages/slice/plans/contract.ts (PlanListed)
+
+n1eb0j4mz  contract  substrate/obligations.Arising, arisingIn  (open)
+  from: report by ci 2026-12-29T04:55:56.351Z
+      In the contract of k7jj2s:
+      Its author says who must act, and how (merge df7e18a70573): `substrate/obligations` `Arising`, `arisingIn` -> `slice/plans`: an occurrence may be `discharged` with `sourceEnded`; its date goes from the plan, with that and the day said.
+      
+      Arising, changed.
+      Before:
+      /** One obligation arising in a matter, with each occurrence's key, trigger, due date and state as of the instant, and * what could not be read while they were derived, as `Occurrences` states it. */ export type Arising = { readonly obligation: ObligationId; readonly matter: Matter; readonly modality: Modality; readonly obligor: EntityId; readonly occurrences: readonly { readonly key: OccurrenceKey; readonly trigger: OccurrenceTrigger; readonly triggerRemoved: Occurrence["triggerRemoved"]; readonly matchRemoved: Occurrence["matchRemoved"]; readonly due: DueRead; readonly state: OccurrenceState; }[]; readonly unread: readonly SourceUnread[]; };
+      After:
+      /** One obligation arising in a matter, with each occurrence's key, trigger, due date and state as of the instant, where * its source ended before it was due that (`Derivation.sourceEnded`), and what could not be read while they were derived, as `Occurrences` states it. */ export type Arising = { readonly obligation: ObligationId; readonly matter: Matter; readonly modality: Modality; readonly obligor: EntityId; readonly occurrences: readonly { readonly key: OccurrenceKey; readonly trigger: OccurrenceTrigger; readonly triggerRemoved: Occurrence["triggerRemoved"]; readonly matchRemoved: Occurrence["matchRemoved"]; readonly due: DueRead; readonly state: OccurrenceState; readonly sourceEnded?: SourceEnded; }[]; readonly unread: readonly SourceUnread[]; };
+
+n5kr9f1d5  contract  slice/escalation.EscalationListed, ExitShown, EscalationShown  (open)
+  from: report by ci 2026-12-29T05:32:50.759Z
+      In the contract of w4s90j:
+      Its author says who must act, and how (merge 2c0a83233108): `slice/escalation` `EscalationListed`, `ExitShown`, `EscalationShown` -> `slice/plans`, `slice/plan-replies`: `judgedAnew` is gone and `endedBy` stands in its place; `breach` may be `null`; `ended` is `null` too for an ended one of which the call may not be told how it ended, so whoever tells of an end asks `state` first; `pursues` is new.
+      
+      EscalationListed, changed.
+      Before:
+      /** An escalation as it is listed: its id and project; the determination it pursues, the last of its line, or the one it * ended on; how that carries the breach now; its stage and state; each stage and state it came * to, with when, in order, `open` and `documentation` first, one it came to again once more; which ending it was, `null` for one not ended, and * with "no breach" who judged anew, when and why, else `null`; whoever its proposals go to, the first of who took it * up last and who opened it that still takes part in the project, `null` where neither does; and who opened it, when * and why. */ export type EscalationListed = { readonly escalation: EscalationId; readonly project: Id<string>; readonly determination: DeterminationId; readonly breach: BreachStands["is"]; readonly stage: Stage; readonly state: EscalationState; readonly reached: readonly { readonly is: Stage | EscalationState; readonly at: Instant }[]; readonly ended: EscalationEnding | null; readonly judgedAnew: JudgedAnew | null; readonly with: Actor | null; readonly by: Actor; readonly at: Instant; readonly why: Written; };
+      After:
+      /** An escalation as it is listed: its id and project; the determination it pursues, the last of its line, or the one it * ended on; whether that finds a breach now, `null` where how a norm of the line reads is withheld from the call; the norms * it pursues, without those of which how they read is withheld; its stage and state; each stage and state it came to, with * when, in order, `open` and `documentation` first, one it came to again once more; which ending it was, `null` for one not * ended, and where how a norm of the line reads is withheld, since an ending tells how each of them read; who ended it, when * and why, else `null`; whoever its proposals go to, the first of who took it up last and who opened it that still takes * part in the project, `null` where neither does; and who opened it, when and why. */ export type EscalationListed = { readonly escalation: EscalationId; readonly project: Id<string>; readonly determination: DeterminationId; readonly breach: BreachStands["is"] | null; readonly pursues: readonly Pick<NormShown, "norm" | "portion">[]; readonly stage: Stage; readonly state: EscalationState; readonly reached: readonly { readonly is: Stage | EscalationState; readonly at: Instant }[]; readonly ended: EscalationEnding | null; readonly endedBy: { readonly by: Actor; readonly at: Instant; readonly why: Written } | null; readonly with: Actor | null; readonly by: Actor; readonly at: Instant; readonly why: Written; };
+      
+      EscalationShown, changed.
+      Before:
+      /** An escalation as its page reads it: what a list shows; since when it stands at its stage; each edge from there; the * attached actions with their dates; the evaluations, the latest first, each with the replies it judged that the call * may see and whether it is the one in force; the replies that wait to be judged; what ending it wants, and of one * ended as restored what showed it then, `null` for one ended with "no breach", where nothing was put right; the * actions that seek evidence and rest on a determination of the line, which are never attached and meet no condition, * one that the call may not see being left out with nothing to tell of it; what went of when the act was and of what the * norms pursued rest on, as in `OpeningFacts`; whether anything is withheld; and how it read. * * Once `response_evaluation` is entered again no evaluation is in force until a member evaluates (rule: the evaluation * in force), and the page says that the new reply waits. */ export type EscalationShown = EscalationListed & { readonly stageSince: Instant; readonly edges: readonly EdgeShown[]; readonly attached: readonly Attached[]; readonly evaluations: readonly { readonly found: Evaluation; readonly responses: readonly EntryId[]; readonly inForce: boolean; readonly by: Actor; readonly at: Instant; readonly why: Written; }[]; readonly unjudged: readonly EntryId[]; readonly exit: ExitShown | null; readonly context: readonly ActionId[]; readonly removed: readonly RemovedNote[]; readonly withheld: boolean; readonly seen: EscalationSeen; };
+      After:
+      /** An escalation as its page reads it: what a list shows; since when it stands at its stage; each edge from there; the * attached actions with their dates; the evaluations, the latest first, each with the replies it judged that the call * may see and whether it is the one in force; the replies that wait to be judged; what ending it wants, and of one * that ended what settled each norm then; the actions that seek evidence and rest on a determination of the line, which are never attached and meet no condition, * one that the call may not see being left out with nothing to tell of it; what went of when the act was and of what the * norms pursued rest on, as in `OpeningFacts`; whether anything is withheld; and how it read. * * Once `response_evaluation` is entered again no evaluation is in force until a member evaluates (rule: the evaluation * in force), and the page says that the new reply waits. */ export type EscalationShown = EscalationListed & { readonly stageSince: Instant; readonly edges: readonly EdgeShown[]; readonly attached: readonly Attached[]; readonly evaluations: readonly { readonly found: Evaluation; readonly responses: readonly EntryId[]; readonly inForce: boolean; readonly by: Actor; readonly at: Instant; readonly why: Written; }[]; readonly unjudged: readonly EntryId[]; readonly exit: ExitShown; readonly context: readonly ActionId[]; readonly removed: readonly RemovedNote[]; readonly withheld: boolean; readonly seen: EscalationSeen; };
+      
+      ExitShown, changed.
+      Before:
+      /** What an escalation still wants before it may end. For each norm pursued: how the last determination of the line * reads it, `not_judged` where that one leaves it out; and what shows it complied with again, `null` for nothing: that * new determination, by which one that it leaves out reads as the evidence has it for the act; or a cure that stands, one from before the opening too, with the determination that shows it, `null` for a cure * by which the office undid the act, which no determination shows and which is no norm followed. A * promise to do better is neither, and a cure by a determination or a document that the call may not see is as none, after the ending too. A norm that the * call may not see is left out, and the ending asks it all the same. Then whether all that the breach did was put * right, over the parts read under the determination the escalation was opened on or any that took its place since, as * the call sees them, with nothing recorded reading as that. Harm of a breach that only an earlier one found isn't * asked for: it isn't pursued here. And `judgedAnew`: the last determination, where it is live and finds every norm * pursued complied with, which alone lets the escalation end with "no breach"; else `null`. * * The norms and the consequences are never joined into one. A new determination that finds a norm complied with can * mean that it is kept now, or that it never was broken: it doesn't say, and the member who ends says which is meant. * Of one ended as restored, it is what showed it then, whatever became of that since; a cure by a determination that * the call may not see, or that is held no more, reads as none here too, and nothing says which. */ export type ExitShown = { readonly norms: readonly { readonly norm: NormId; readonly portion: PortionPath | null; readonly now: NormShown["outcome"] | "not_judged"; readonly restoredBy: { readonly shownBy: NonNullable<BreachRestored["by"]>; readonly determination: DeterminationId | null; } | null; }[]; readonly consequences: AllAddressed; readonly judgedAnew: JudgedAnew | null; };
+      After:
+      /** What an escalation still wants before it may end. For each norm pursued: how it reads now, `null` where nothing is * stated of it; and what settles it (rule: how a norm pursued is settled), a cure with what it is by, or that there was * no breach, or `null`. One that the last determination leaves out reads `undetermined` while that one does, but where it * wasn't followed. A cure that the call may not see is as none. Then whether all that the breach did was put right, over * the parts of the norms pursued, wherever in the line they are read, as the call sees them (`addressedSeen` of * `breachEnded`), with nothing recorded reading as that. Harm recorded for a norm of which there was no breach is settled * first, as measuring zero (`reviseConsequence` of `slice/breach-effects`). And which ending it may have as far as the call * sees, `null` for neither, and while it is stopped: never both, since `restored` asks for a cure and `no_breach` for none. * * Norms and consequences are never joined into one, and the page says of each norm what settled it, never that the office * put right one it hadn't broken. Of an escalation that ended it is what settled each norm then, whatever became of that * since, but for what the call may not see now, or the record holds no more; `consequences` is `null` where it ended with * "no breach", which asks nothing of them; and `mayEnd` is `null`. Where how a norm of the line reads is withheld, * `consequences` is never told as put right, nor `null` (rule: what is withheld). */ export type ExitShown = { readonly norms: readonly { readonly norm: NormId; readonly portion: PortionPath | null; readonly now: NormShown["reads"]; readonly settled: { readonly cured: Pick<CureShown, "cure" | "by"> } | { readonly noBreach: ShownNoBreach } | null; }[]; readonly consequences: AllAddressed | null; readonly mayEnd: EscalationEnding | null; };
+
+nw6e1shts  contract  slice/action.AddresseeAsked  (open)
+  from: report by ci 2026-12-29T06:18:32.620Z
+      In the contract of w16ang:
+      Its author says who must act, and how (merge e7182a3397c6): `slice/action` `AddresseeAsked` -> `slice/plans`: why nobody is addressed yet is a member's reason and takes no draft's mark, so a machine's proposal of an option (`OptionProposal`) gives none, and a member who takes one up with nobody to address writes it.
+      
+      AddresseeAsked, changed.
+      Before:
+      /** Whom an action is addressed to, unchecked: an office, by its entity; a reporter, by their role and the outlet, * whose name may be given and stays inside the team; an organization or another civic team, by a role in it; a * described audience; or nobody yet, with why. No name is typed in the place of an office or an organization: it is * registered as an entity first. A venue is no addressee: where a filing is delivered is the venue's own fact. */ export type AddresseeAsked = | { readonly is: "office"; readonly office: string } | { readonly is: "press"; readonly role: string; readonly outlet: string; readonly name: string | null } | { readonly is: "organization" | "civic_team"; readonly role: string; readonly of: string } | { readonly is: "audience"; readonly described: Wording } | { readonly is: "undetermined"; readonly why: Wording };
+      After:
+      /** Whom an action is addressed to, unchecked: an office, by its entity; a reporter, by their role and the outlet, * whose name may be given and stays inside the team; an organization or another civic team, by a role in it; a * described audience; or nobody yet, with why. No name is typed in the place of an office or an organization: it is * registered as an entity first. A venue is no addressee: where a filing is delivered is the venue's own fact. */ export type AddresseeAsked = | { readonly is: "office"; readonly office: string } | { readonly is: "press"; readonly role: string; readonly outlet: string; readonly name: string | null } | { readonly is: "organization" | "civic_team"; readonly role: string; readonly of: string } | { readonly is: "audience"; readonly described: Wording } | { readonly is: "undetermined"; readonly why: Reason };
+
+ncz8w2jsw  contract  slice/escalation.EscalationListed, ExitShown, ShownNoBreach  (open)
+  from: report by ci 2026-12-29T07:38:26.356Z
+      In the contract of w4s90j:
+      Its author says who must act, and how (merge 5c19ee75be78): `slice/escalation` `EscalationListed`, `ExitShown`, `ShownNoBreach` -> `slice/plans`, `slice/plan-replies`: tell how a rule reads, or read as one ended, with its `part` and what wasn't looked at; `breach` says `none_shown` in place of `no_breach`, and it is no word that there was none.
+      
+      EscalationListed, changed.
+      Before:
+      /** An escalation as it is listed: its id and project; the determination it pursues, the last of its line, or the one it * ended on; whether that finds a breach now, `null` where how a norm of the line reads is withheld from the call; the norms * it pursues, without those of which how they read is withheld; its stage and state; each stage and state it came to, with * when, in order, `open` and `documentation` first, one it came to again once more; which ending it was, `null` for one not * ended, and where how a norm of the line reads is withheld, since an ending tells how each of them read; who ended it, when * and why, else `null`; whoever its proposals go to, the first of who took it up last and who opened it that still takes * part in the project, `null` where neither does; and who opened it, when and why. */ export type EscalationListed = { readonly escalation: EscalationId; readonly project: Id<string>; readonly determination: DeterminationId; readonly breach: BreachStands["is"] | null; readonly pursues: readonly Pick<NormShown, "norm" | "portion">[]; readonly stage: Stage; readonly state: EscalationState; readonly reached: readonly { readonly is: Stage | EscalationState; readonly at: Instant }[]; readonly ended: EscalationEnding | null; readonly endedBy: { readonly by: Actor; readonly at: Instant; readonly why: Written } | null; readonly with: Actor | null; readonly by: Actor; readonly at: Instant; readonly why: Written; };
+      After:
+      /** An escalation as it is listed: its id and project; the determination it pursues, the last of its line, or the one it * ended on; whether that finds a breach now, `none_shown` where no norm of it reads as not followed, which says of none * that there was no breach, and `null` where how a norm of the line reads is withheld from the call; the norms * it pursues, without those of which how they read is withheld; its stage and state; each stage and state it came to, with * when, in order, `open` and `documentation` first, one it came to again once more; which ending it was, `null` for one not * ended, and where how a norm of the line reads is withheld, since an ending tells how each of them read; who ended it, when * and why, else `null`; whoever its proposals go to, the first of who took it up last and who opened it that still takes * part in the project, `null` where neither does; and who opened it, when and why. */ export type EscalationListed = { readonly escalation: EscalationId; readonly project: Id<string>; readonly determination: DeterminationId; readonly breach: Exclude<BreachStands["is"], "no_breach"> | "none_shown" | null; readonly pursues: readonly Pick<NormShown, "norm" | "portion">[]; readonly stage: Stage; readonly state: EscalationState; readonly reached: readonly { readonly is: Stage | EscalationState; readonly at: Instant }[]; readonly ended: EscalationEnding | null; readonly endedBy: { readonly by: Actor; readonly at: Instant; readonly why: Written } | null; readonly with: Actor | null; readonly by: Actor; readonly at: Instant; readonly why: Written; };
+      
+      ExitShown, changed.
+      Before:
+      /** What an escalation still wants before it may end. For each norm pursued: how it reads now, `null` where nothing is * stated of it; and what settles it (rule: how a norm pursued is settled), a cure with what it is by, or that there was * no breach, or `null`. One that the last determination leaves out reads `undetermined` while that one does, but where it * wasn't followed. A cure that the call may not see is as none. Then whether all that the breach did was put right, over * the parts of the norms pursued, wherever in the line they are read, as the call sees them (`addressedSeen` of * `breachEnded`), with nothing recorded reading as that. Harm recorded for a norm of which there was no breach is settled * first, as measuring zero (`reviseConsequence` of `slice/breach-effects`). And which ending it may have as far as the call * sees, `null` for neither, and while it is stopped: never both, since `restored` asks for a cure and `no_breach` for none. * * Norms and consequences are never joined into one, and the page says of each norm what settled it, never that the office * put right one it hadn't broken. Of an escalation that ended it is what settled each norm then, whatever became of that * since, but for what the call may not see now, or the record holds no more; `consequences` is `null` where it ended with * "no breach", which asks nothing of them; and `mayEnd` is `null`. Where how a norm of the line reads is withheld, * `consequences` is never told as put right, nor `null` (rule: what is withheld). */ export type ExitShown = { readonly norms: readonly { readonly norm: NormId; readonly portion: PortionPath | null; readonly now: NormShown["reads"]; readonly settled: { readonly cured: Pick<CureShown, "cure" | "by"> } | { readonly noBreach: ShownNoBreach } | null; }[]; readonly consequences: AllAddressed | null; readonly mayEnd: EscalationEnding | null; };
+      After:
+      /** What an escalation still wants before it may end. For each norm pursued: how it reads now, `null` where nothing is * stated of it; the part of it that this speaks of, `null` for all of it and where nothing is stated; and what settles it (rule: how a norm pursued is settled), a cure with what it is by, or that there was * no breach, or `null`. One that the last determination leaves out reads `undetermined` while that one does, but where it * wasn't followed. A cure that the call may not see is as none. Then whether all that the breach did was put right, over * the parts of the norms pursued, wherever in the line they are read, as the call sees them (`addressedSeen` of * `breachEnded`), with nothing recorded reading as that. Harm recorded for a norm of which there was no breach is settled * first, as measuring zero (`reviseConsequence` of `slice/breach-effects`). And which ending it may have as far as the call * sees, `null` for neither, and while it is stopped: never both, since `restored` asks for a cure and `no_breach` for none. * * Norms and consequences are never joined into one, and the page says of each norm what settled it, never that the office * put right one it hadn't broken. Of an escalation that ended it is what settled each norm then, whatever became of that * since, but for what the call may not see now, or the record holds no more; `consequences` is `null` where it ended with * "no breach", which asks nothing of them; and `mayEnd` is `null`. Where how a norm of the line reads is withheld, * `consequences` is never told as put right, nor `null` (rule: what is withheld). */ export type ExitShown = { readonly norms: readonly { readonly norm: NormId; readonly portion: PortionPath | null; readonly now: NormShown["reads"]; readonly part: ListPart | null; readonly settled: | { readonly cured: Pick<CureShown, "cure" | "part" | "by"> } | { readonly noBreach: ShownNoBreach } | null; }[]; readonly consequences: AllAddressed | null; readonly mayEnd: EscalationEnding | null; };
+      
+      ShownNoBreach, changed.
+      Before:
+      /** That there was no breach of a norm after all: what it reads; since when; and each change by which it came to, from the * last time it read as not followed on, the newest first, as `OutcomeHad` of `slice/norm-answers` tells it: which outcome * it had until then, whether an answer, the norm or its list then changed, and which answers by which documents, an * answer corrected being one thing left out and another laid. */ export type ShownNoBreach = { readonly reads: Extract<NormShown["reads"], "followed" | "asked_nothing">; readonly since: Instant; readonly changes: readonly Pick<NormShown["had"][number], "outcome" | "until" | "moved" | "by">[]; };
+      After:
+      /** That there was no breach of a norm after all: what it reads, and on which part of it, `null` for all of it; since when; * and each change by which it came to, from the * last time it read as not followed on, the newest first, as `OutcomeHad` of `slice/norm-answers` tells it: which outcome * it had until then, on which part, whether an answer, the norm or its list then changed, and which answers by which documents, an * answer corrected being one thing left out and another laid. */ export type ShownNoBreach = { readonly reads: Extract<NormShown["reads"], "followed" | "asked_nothing">; readonly part: ListPart | null; readonly since: Instant; readonly changes: readonly Pick<NormShown["had"][number], "outcome" | "part" | "until" | "moved" | "by">[]; };
+
+nnw0c5t1z  contract  slice/filings.OutgoingFile, OutgoingShown, Approval, AccountPoint, TextNotice  (open)
+  from: report by ci 2026-12-29T09:21:01.192Z
+      In the contract of g137f4:
+      Its author says who must act, and how (merge 2ce60bdffbe4): `slice/filings` `OutgoingFile`, `OutgoingShown`, `Approval`, `AccountPoint`, `TextNotice` -> `slice/plans`, `slice/plan-replies`: a file names its `statements`, may be withheld as `statement_moved`, and no outcome of one is shown without its paragraph.
+      
+      AccountPoint, changed.
+      Before:
+      /** One point of an account, put together from the record without any AI: what was done, by which office; what the norm * requires; how the two sit; what the breach did; or what is still uncertain. Each is quoted from the record, with * what a sentence that says it would cite, and with its grade where it has one. */ export type AccountPoint = { readonly point: "act" | "norm" | "finding" | "consequence" | "uncertain"; readonly says: string; readonly cites: readonly TextCite[]; readonly grade: Grade | null; };
+      After:
+      /** One point of an account, put together from the record without any AI: what was done, by which office; what the norm * requires; what Civicsmith states of the two (`statement`), where it can be given; how they sit; what the breach did; or * what is still uncertain. Each is quoted from the record, with * what a sentence that says it would cite, and with its grade where it has one. */ export type AccountPoint = { readonly point: "act" | "norm" | "statement" | "finding" | "consequence" | "uncertain"; readonly says: string; readonly cites: readonly TextCite[]; readonly grade: Grade | null; };
+      
+      Approval, changed.
+      Before:
+      /** A member's approval of one version: who, when, how they are credited; what they approved; `text`, the canonical JSON * of exactly that, stored and never made again; the stamp over its bytes, with the team's identity and its stakes as * they stood, the project's `expunged` once it was; the fingerprint of the words alone, the same in every copy that * has the same words, and like the stamp's `sha256` `null` once what it is of went unsent (rule: whose words); whether a later one of the same member took its place; and when and why it was taken back, or * `null`. `file` and `text` are `null` where they are `gone`: `expunged`, by this act, the version's or that of words * the file prints, or, where only a document's passage was removed, in part, `left` being the rest; or `withheld`, * whole, from a call that may not see all they hold. Whoever makes the page puts `text` in the file too, so that the * stamp can be checked. */ export type Approval = { readonly approval: FilingsActId; readonly version: number; readonly by: Actor; readonly at: Instant; readonly file: OutgoingFile | null; readonly text: string | null; readonly gone: "expunged" | "withheld" | null; readonly left: FileLeft | null; readonly stamp: Omit<InBandStamp, "matterStake" | "sha256"> & { readonly sha256: Sha256Hex | null; readonly matterStake: InBandStamp["matterStake"] | "expunged"; }; readonly fingerprint: Sha256Hex | null; readonly replaced: boolean; readonly takenBack: { readonly at: Instant; readonly why: Written } | null; };
+      After:
+      /** A member's approval of one version: who, when, how they are credited; what they approved; `text`, the canonical JSON * of exactly that, stored and never made again; the stamp over its bytes, with the team's identity and its stakes as * they stood, the project's `expunged` once it was; the fingerprint of the words alone, the same in every copy that * has the same words, and like the stamp's `sha256` `null` once what it is of went unsent (rule: whose words); whether a later one of the same member took its place; and when and why it was taken back, or * `null`. `file` and `text` are `null` where they are `gone`: `expunged`, by this act, the version's or that of words * the file prints, or, where only a document's passage was removed, in part, `left` being the rest; or `withheld`, * whole, from a call that may not see all they hold; or `statement_moved`, while the text is not sent and a statement in * it doesn't stand, `withheld` in its place to a call that may not know that. Whoever makes the page puts `text` in the file too, so that the * stamp can be checked. */ export type Approval = { readonly approval: FilingsActId; readonly version: number; readonly by: Actor; readonly at: Instant; readonly file: OutgoingFile | null; readonly text: string | null; readonly gone: "expunged" | "withheld" | "statement_moved" | null; readonly left: FileLeft | null; readonly stamp: Omit<InBandStamp, "matterStake" | "sha256"> & { readonly sha256: Sha256Hex | null; readonly matterStake: InBandStamp["matterStake"] | "expunged"; }; readonly fingerprint: Sha256Hex | null; readonly replaced: boolean; readonly takenBack: { readonly at: Instant; readonly why: Written } | null; };
+      
+      OutgoingFile, changed.
+      Before:
+      /** What an approved text is, whole: its words, language, lines and exhibits. */ export type OutgoingFile = { readonly format: "civicsmith-outgoing/1"; readonly words: string; readonly language: string; readonly lines: readonly FaceLine[]; readonly exhibits: readonly Exhibit[]; };
+      After:
+      /** What an approved text is, whole: its words; those of them that are Civicsmith's statements, each as it stands there; * its language, lines and exhibits. */ export type OutgoingFile = { readonly format: "civicsmith-outgoing/1"; readonly words: string; readonly statements: readonly { readonly as: "civicsmith_states"; readonly words: string }[]; readonly language: string; readonly lines: readonly FaceLine[]; readonly exhibits: readonly Exhibit[]; };
+      
+      OutgoingShown, changed.
+      Before:
+      /** One version of a text as its page reads it: what a list shows, its version, by whom, when and the approvals being * those of the version read, and which is the latest; its words; its sentences; its blanks, open and filled; the * template version its words were last taken from, in it or an earlier version, with whether a later one is in use, or * its profile holds that one no longer, or it was retired since, and whether that version carries the label as it * stands when read; its language, and whether a list of phrasings is held for it; the lines it would carry; what is * shown once; its exhibits and the venue's standard; the approvals and signatories; for one sent, whether the document * sent holds the words approved, as `compareCopy` tells it: `true` where its own text has them, else `undetermined`, * as of a scan, a venue's form, a text not read yet, one that a passage was taken out of, or a version since expunged; * which documents that the call may see might still hold some of a passage taken out of the letter sent, as told when it * went, each of which goes only by an act of its own: the letter's own document is among them where a few of the * passage's words stand once more in it, or a machine read pages beneath a typed letter, on a page that is legible in part alone or of which that isn't known; whether something it rests on * moved since the version was written (rule: what moved); whether anything is withheld; and how it read. Where `words` reads * `null`, its sentences, blanks, lines and exhibits are none, since they would say some of it again. What it says * stays a draft until a member approves it. */ export type OutgoingShown = TextListed & { readonly words: Written; readonly sentences: readonly SentenceShown[]; readonly blanks: readonly BlankFilled[]; readonly template: { readonly template: string; readonly version: number; readonly since: "current" | "later_version" | "retired"; readonly needsReview: boolean; } | null; readonly language: string; readonly phrasingsHeld: boolean; readonly lines: readonly FaceLine[]; readonly notices: readonly TextNotice[]; readonly exhibits: readonly Exhibit[]; readonly standard: VenueStandard | null; readonly approvals: readonly Approval[]; readonly signatories: readonly Signatory[]; readonly latest: number; readonly asApproved: true | "undetermined" | null; readonly passageElsewhere: readonly InformationId[]; readonly basisMoved: boolean; readonly withheld: boolean; readonly seen: TextSeen; };
+      After:
+      /** One version of a text as its page reads it: what a list shows, its version, by whom, when and the approvals being * those of the version read, and which is the latest; its words; its sentences; Civicsmith's statements in it; its blanks, open and filled; the * template version its words were last taken from, in it or an earlier version, with whether a later one is in use, or * its profile holds that one no longer, or it was retired since, and whether that version carries the label as it * stands when read; its language, and whether a list of phrasings is held for it; the lines it would carry; what is * shown once; its exhibits and the venue's standard; the approvals and signatories; for one sent, whether the document * sent holds the words approved, as `compareCopy` tells it: `true` where its own text has them, else `undetermined`, * as of a scan, a venue's form, a text not read yet, one that a passage was taken out of, or a version since expunged; * which documents that the call may see might still hold some of a passage taken out of the letter sent, as told when it * went, each of which goes only by an act of its own: the letter's own document is among them where a few of the * passage's words stand once more in it, or a machine read pages beneath a typed letter, on a page that is legible in part alone or of which that isn't known; whether something it rests on * moved since the version was written (rule: what moved); whether anything is withheld; and how it read. Where `words` reads * `null`, its sentences, blanks, lines and exhibits are none, since they would say some of it again. What it says * stays a draft until a member approves it. */ export type OutgoingShown = TextListed & { readonly words: Written; readonly sentences: readonly SentenceShown[]; readonly statements: readonly StatementPlaced[]; readonly blanks: readonly BlankFilled[]; readonly template: { readonly template: string; readonly version: number; readonly since: "current" | "later_version" | "retired"; readonly needsReview: boolean; } | null; readonly language: string; readonly phrasingsHeld: boolean; readonly lines: readonly FaceLine[]; readonly notices: readonly TextNotice[]; readonly exhibits: readonly Exhibit[]; readonly standard: VenueStandard | null; readonly approvals: readonly Approval[]; readonly signatories: readonly Signatory[]; readonly latest: number; readonly asApproved: true | "undetermined" | null; readonly passageElsewhere: readonly InformationId[]; readonly basisMoved: boolean; readonly withheld: boolean; readonly seen: TextSeen; };
+      
+      TextNotice, changed.
+      Before:
+      /** Something shown once as a text is prepared, never on its face and never a refusal: a legal fact that bears on the * kind, or, once the member says that the text names a pending measure or a candidate, the rule on campaign spending, * each in the profile's words with its citation; that thanks name staff publicly; that a packet for counsel can be * made too (`slice/counsel-packets`); that the template was written for other places; and whether the team has a stake * here beyond its usual one, asked where the risk is not the first tier. */ export type TextNotice = | { readonly notice: "legal_fact" | "campaign_rule"; readonly says: string; readonly citation: string; } | { readonly notice: "thanks_name_staff" | "packet_offered" | "stake_asked" } | { readonly notice: "written_elsewhere"; readonly profiles: readonly string[] };
+      After:
+      /** Something shown once as a text is prepared, never on its face and never a refusal: a legal fact that bears on the * kind, or, once the member says that the text names a pending measure or a candidate, the rule on campaign spending, * each in the profile's words with its citation; that a statement placed rests on a document whose giver may not be * named, so that whoever reads it learns that the team has such a one; that thanks name staff publicly; that a packet for counsel can be * made too (`slice/counsel-packets`); that the template was written for other places; and whether the team has a stake * here beyond its usual one, asked where the risk is not the first tier. */ export type TextNotice = | { readonly notice: "legal_fact" | "campaign_rule"; readonly says: string; readonly citation: string; } | { readonly notice: "source_unnamed" | "thanks_name_staff" | "packet_offered" | "stake_asked" } | { readonly notice: "written_elsewhere"; readonly profiles: readonly string[] };
+
+nyqmhh343  contract  slice/action-keeping.StatementKept, StatementShown  (open)
+  from: report by ci 2026-12-29T09:21:01.531Z
+      In the contract of tcra4d:
+      Its author says who must act, and how (merge 2ce60bdffbe4): `slice/action-keeping` `StatementKept`, `StatementShown` -> `slice/plans`: an outcome is told with its `part` and what wasn't looked at, or not at all.
+      
+      StatementKept, changed.
+      Before:
+      /** One of Civicsmith's statements that an action carries, as it is kept: of which determination and norm, `portion` being * `null` for the whole norm; and the outcome it gave as a member put it there. No member writes an outcome. */ export type StatementKept = { readonly determination: DeterminationId; readonly norm: NormId; readonly portion: PortionPath | null; readonly gave: OutcomeKind; };
+      After:
+      /** One of Civicsmith's statements that an action carries, as it is kept: of which determination and norm, `portion` being * `null` for the whole norm; and the outcome it gave as a member put it there, with the `part` of the norm that it speaks * of and what wasn't looked at, `null` for all of the norm. No member writes an outcome. */ export type StatementKept = { readonly determination: DeterminationId; readonly norm: NormId; readonly portion: PortionPath | null; readonly gave: OutcomeKind; readonly part: ListPart | null; };
+      
+      StatementShown, changed.
+      Before:
+      /** The same as it is read: what it gave, and how it stands, both `null` where that norm's answers are withheld from the * call. */ export type StatementShown = Omit<StatementKept, "gave"> & { readonly gave: OutcomeKind | null; readonly stands: StatementStands | null; };
+      After:
+      /** The same as it is read: what it gave, on which part, and how it stands, all `null` where that norm's answers are * withheld from the call. */ export type StatementShown = Omit<StatementKept, "gave" | "part"> & { readonly gave: OutcomeKind | null; readonly part: ListPart | null; readonly stands: StatementStands | null; };
+
+n627j6xc5  contract  slice/action.StatementRefused  (open)
+  from: report by ci 2026-12-29T09:21:01.850Z
+      In the contract of w16ang:
+      Its author says who must act, and how (merge 2ce60bdffbe4): `slice/action` `StatementRefused` -> `slice/plans`: the reason `no_case`; the way on is the case, or the letter without the statement.
+      
+      StatementRefused, changed.
+      Before:
+      /** Why a statement is not put on an action; the items name its determination and norm. For `no_statement` a fact gives the * `reason`: as `statementOf` of `slice/determinations` has it, asked with `mayStandOutside`, `not_live`, `not_stated`, * `withheld` or `not_publishable`; or `another_project`, where the determination is of another project than the action, or * the action of none, since whoever sees the action reads what it states. `not_publishable` alone names in the items, * after these, each document that counts there and may not stand outside, and none where it is something else that can't * be told there, as that a document is still unread; `statementOf` tells it only to a call that may see all that counts; * any other call is told `withheld`, and nothing more. The member sends facts and what is asked for without it, or * somebody who may opens the document. */ export type StatementRefused = StatementUnknown | NoStatement;
+      After:
+      /** Why a statement is not put on an action; the items name its determination and norm. For `no_statement` a fact gives the * `reason`: as `statementOf` of `slice/determinations` has it, asked with `mayStandOutside`, `not_live`, `not_stated`, * `withheld` or `not_publishable`; or `another_project`, where the determination is of another project than the action, or * the action of none, since whoever sees the action reads what it states; or, asked last, `no_case`, where the outcome is * `not_followed` and no case states the same of the act (`caseStating`), which tells that outcome and so is told to a call * alone that is told it. `not_publishable` alone names in the items, * after these, each document that counts there and may not stand outside, and none where it is something else that can't * be told there, as that a document is still unread; `statementOf` tells it only to a call that may see all that counts; * any other call is told `withheld`, and nothing more. The member sends facts and what is asked for without it, or * somebody who may opens the document; or they prepare the case, which states the rule once its owners put it in, and add * the statement then. */ export type StatementRefused = StatementUnknown | NoStatement;

@@ -1,0 +1,9 @@
+(node:10446) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ typecheck /home/user/sm-23-g
+> node --no-warnings tools/build-cache/src/cli.ts run typecheck
+
+Killed
+ ELIFECYCLE  Command failed with exit code 137.
+exit 137

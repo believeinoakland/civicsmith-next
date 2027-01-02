@@ -1,0 +1,68 @@
+nsy79769n  flaw  findIn  (open)
+  from: report by vm:28724 2027-01-01T03:21:50.310Z; report by vm:21953 2027-01-01T08:01:30.632Z
+      On ui/find `findIn`, kind flaw. Weight 3. Second internal walk, story 3, 1 January 2027, on main c8aa3b89c5; held against the code there. F8, seen once.
+      "Find in this" for a term gives each match as the bare word: "vote", "vote", "page 1" twice, with none of the words around it. A member has to open each to learn which is meant.
+      Way: a document, the minutes of 14 September > Find in this > a term, "vote".
+      Should: each match with the words around it, as Find shows a passage (r36beb: each is a citable address).
+      Cause: the match's passage is the term alone, and src/find-in-found.ts says nothing of a `term` (`readThere`, line 118). Look first whether slice/find `findInThis` can answer the sentence or the line.
+      
+      On ui/find `findIn`, kind flaw. **2-1. Weight 3.** The day of a document can't be recorded from "Find in this" unless it is cited for some open question, and the page doesn't say where it can.
+      
+      Seen: a member found the day in the office's notice of cancellation and pressed "Record a dated fact", Issued: "Choose a question above first. A date is taken from a document only for a question that cites it." The list had two open questions, both of another project; the one that the case rests on is concluded and isn't offered. With one of them chosen: "Refused. No member has cited or asked for this document, so no dates are taken from it. Cite it first." So by this page they would have to cite the paper for a question that it has nothing to do with. Timeline takes the same day with no question, and nothing here or on the document leads there.
+      
+      Should: a member's own asking is enough, as on Timeline (f49wsh: "cites or requests"). Where a question is chosen it is drawn for that.
+      
+      Cause: src/recording.ts:156 calls `recordDatedFacts` of substrate/time, which wants `requestedBy`; `askForDate` there is the act for a member who cites nothing yet, and only ui/subjects src/timeline-forms.ts uses it.
+      
+      Found by walking on 1 January 2027, walk 2 of the case (the case undone), on claude/walk-case b5c490602a; the cause was read there and in no test.
+
+n0nhwsttd  flaw  find  (open)
+  from: report by vm:28741 2027-01-01T03:21:50.741Z; report by vm:2328 2027-01-01T05:10:30.197Z
+      On ui/find `find`, kind flaw. Second internal walk, story 3, 1 January 2027, on main c8aa3b89c5; held against the code there.
+      
+      **F9. Weight 3.** A lead that a member wrote isn't found by its own words, and Find doesn't say that it never looks in leads, as it says of questions and watched addresses. Seen once; nothing in slice/find names leads. Way: write a lead, then Find a word of it. Should: say so, with the way to Leads.
+      **F27. Weight 3.** Find lists a determination as "No title", and neither the project nor its questions lead to it by a name. Seen once. Way: bring a matter to its answer, then Find with nothing typed. Should: what it is of, the act and the norm, in the place of a title. Words: `screen.find.no-title`, src/parts.ts:337.
+      **F10. Weight 4.** Two people named Tobias Fenn stand in the list alike. Should: what tells them apart beside them, as on People (b2hfhj). Seen once.
+      
+      On ui/find `find`, kind flaw. Second internal walk, story 4, 1 January 2027, on main c8aa3b89c5; held against claude/sm-b24-joint too.
+      
+      **4-12. Weight 3, 1 in kind: a withdrawn word about an officer reads as standing.**
+      A member recorded "I saw the harbour master lock the gate with a padlock numbered 4417." for the team, and took it back ("It was 4471, not 4417."). Find shows it to every member as before: "No title | What a member saw · recorded · Changed January 1, 2027 at 12:47 AM | I saw the harbour master lock the gate ...". Nothing says that it was taken back, and it can't be opened. In three searches, by two members.
+      Way: Add > What I saw or heard > for the team > take it back with a reason > Find "padlock", as another member.
+      Should: "Taken back by ann on January 1, 2027", with the reason, beside the words, in each lane (zqz560; a withdrawal is shown where the thing is).
+      Cause: the answer has it (`ObservationTold.withdrawn`, slice/find contract.ts:650), and src/find-results.ts:182 to 195 draws who said it and not that they took it back; the row of a thing found (the first lane) says its state, "recorded", alone. Look too at what the assistant is given of such an account, and whether one taken back can still be cited.
+
+nz0gy96na  flaw  explore  (open)
+  from: report by vm:4986 2027-01-01T03:32:30.541Z; report by vm:17955 2027-01-01T14:55:43.729Z
+      On ui/find `explore`, kind flaw. Weight 3. Second internal walk, story 1 (1-11), 1 January 2027, on main c8aa3b89c5; seen with a picture, and read in the code.
+      Every sum in Explore connections is "A figure of money", so five chains read exactly alike: "Dray and Sons ← A figure of money ← City of Port Ellery", and five lines so named in the picture. Nothing tells which sum it is, or whether it was paid, only committed or adopted; the words lead nowhere, and "Show each step's source" names the document alone. Nothing untrue is said, but a promise can't be told from a payment.
+      Way: People > Dray and Sons > Explore connections, with Money among the kinds.
+      Should: the amount, how far it had gone and its period on the step, with the way to the figure (cn5er6, dpybr6), as the picture on the page of Dray and Sons itself has it: "£72,000 · Committed · September 1, 2026".
+      Cause: src/explore-kinds.ts:148 words a step of `money_flow` by its kind alone, and src/explore-chains.ts:74, `stepSaid`, draws that. ui/subjects src/person-graph.ts:168 to 181 has the words, and says "a figure of money" only where the figure can't be read.
+      
+      On ui/find `explore`, kind flaw.
+      
+      **Third walk, beside A-6. Weight 3. Found by reading, not seen on a screen.** Explore connections offers no question to begin from or go to, though the code means to.
+      Cause: src/explore-seen.ts:288 asks the lanes `subjects, documents, team`, and `offeredIn` (src/choosing.ts:106) keeps of `team` the hits of type `inquiry`. `search` finds the team's questions in the lane `question_reading` (slice/question-reading registers its records there; ui/find src/parts.ts:379 names it), whose hits are `records`. Nothing registers questions with the lane `team` (app/plane src/compose.ts:3137 to 3150 has no text of slice/inquiry), so no hit there is ever of the type `inquiry`.
+      Should: the lane `question_reading` is asked, and its records are offered as questions. test/taken-back.test.ts:29 makes up a hit of `team` of type `inquiry`, which slice/find never gives.
+      
+      Found beside the third walk, 1 January 2027, by reading alone, on claude/br-joint-1396 5b10c67f5f, where it stands, and in no test.
+
+n2j1syav7  flaw  ask  (open)
+  from: report by vm:2657 2027-01-01T05:10:38.848Z
+      On ui/find `ask`, kind flaw. Second internal walk, story 6, 1 January 2027, on main c8aa3b89c5; held against claude/sm-b24-joint too.
+      
+      **6-19. Weight 4.** Of a question kept: "Last looked for ... Not everything could be looked through, so there may be more", and nowhere what wasn't, though the same search by hand beside it says nothing of the kind.
+      Way: Ask > Keep asking this > the kept question after its first look.
+      Should: what couldn't be looked through, as Find's own answer tells it (emxbh9).
+      Cause: `screen.ask.looked-in-part` (edge/words find-screens.ts:621) is said without the tally.
+
+n79jrjch5  requirement  8vc2p7  Hidden and absent answer identically, and a total does not move for a row the viewer may not see  (open)
+  change c9ky71tk3: Harvest map §6 item 1395: to whom is told what was kept of an event before it was joined to another, as built in the pull request of that item. Technical readings of sessions under Bob's delegation; none of it his words.
+    body before:
+      Something hidden and something absent answer identically. A total does not move for a row the viewer may not see.
+    body now:
+      Something hidden and something absent answer identically. A total does not move for a row the viewer may not see.
+      
+      Where two events were joined into one, what a member kept by the id of one is told only to whoever knew the event by that id: before any joining, or by when it was kept. A paper added after the joining opens nothing that was kept before it. Once a paper is purged, what was known by it is told only to those whom it was limited to when its event last got a paper or was joined; what was known by an open one is told to everybody still. So it is with what was placed in a step, matched to a duty or linked to a power; with a calculation of whether a duty was met; with the events by which a rule or an adoption goes, or to which a figure is tied; with a project's progress; with an office's line and what is said of an office's act; with a hypothesis; and with the date of a plan's option, for which what counts is when its basis was last given. So it is with a table or a calculation made since, where it goes by what was matched to a duty or linked to a power, by an office's line, or by the events by which a rule or an adoption goes: it is told only to whoever could be told that.
+  cited at: packages/ui/find/src/explore-seen.ts (firstOf), packages/ui/find/src/explore.ts (explore.draw), packages/ui/find/test/said.test.ts (a thing that isn't there to be seen is said not to be, and one with no name to have none), packages/ui/find/test/told.test.ts (a payment, a rule, a duty or a question to explore from is read at its keeper, whose refusal is what is said)

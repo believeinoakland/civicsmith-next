@@ -1,0 +1,23 @@
+njz8zvetm  flaw  Owed  (open)
+  from: report by vm:7020 2027-01-01T05:16:03.594Z; report by vm:31325 2027-01-01T05:39:05.117Z
+      **A contradiction that an edition discloses is told as owed on its docket, where the edition couldn't give a side's words as they stand.** Weight 2.
+      
+      `src/meant.ts` (`meaningOf`, `fits`) takes a disclosure for a conflict only where the words of the side that the finding holds, as the record has them (`Known.words`), are the very words that the edition states. The edition states others where something is covered in the side's document: `slice/case-checks` then gives a passage as its covered copy has it, and, of a rule or an amount, the sentence `COVERED_SIDE` ("What it says isn't given here, since something is covered in its document."). Neither is equal to the record's words, so the disclosure fits no such conflict.
+      
+      Example: a finding cites a portion of a norm whose document travels as a covered copy, in a contradiction held irreconcilable. The edition discloses it and an owner acknowledged it; the docket tells the owners that it is still to be disclosed, until they sign an entry for it.
+      
+      What it breaks: 1a89rd (what is disclosed is told as not), 8ghvb1.
+      
+      To mend: where the edition carries the side's document as a covered copy, hold the disclosure against the place alone (`words: null`), as for a side whose words the edition doesn't say.
+      
+      Older than claude/br-case-words for rules and for passages with something covered. That branch adds one case: an amount that its passage was found not to have, which a finding holds by that passage, is now given as the amount, and so as `COVERED_SIDE` in such a document, where the passage's own words stood before. Found by reading the code, not by a run.
+      
+      **A contradiction that an edition discloses is told as owed on its docket, where a side had no words when the case was signed and has some now.** Weight 3.
+      
+      `slice/case-checks` states such a side by a sentence (`WORDLESS` in `src/said.ts`), as "Its document is out of use, so what stands there isn't given." or "Nobody has read what stands there." Once the document is in use again, or was read, the record gives the side's words (`Known.words`), and `meaningOf` (`src/meant.ts`) holds the disclosure to them. They differ, so it fits no conflict, and the docket tells the owners that it is still to be disclosed.
+      
+      What it breaks: 1a89rd, 8ghvb1.
+      
+      To mend: nothing in an edition says that a side's words are such a sentence, so `slice/docket-signing` can't tell one from words that are another side's. Either the sentences stand in a contract that both packages read, or `CarriedSide` of `slice/case-document` says that the side had no words. The first needs no change to what is published.
+      
+      Found by reading, beside the mend of the same for a side with something covered in its document (claude/br-case-words, `statedOtherwise`). Older than that branch.

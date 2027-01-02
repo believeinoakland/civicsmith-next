@@ -1,9 +1,0 @@
-{
-  "extends": "../../../tsconfig.base.json",
-  "compilerOptions": {
-    "outDir": "dist",
-    "rootDir": ".",
-    "lib": ["es2023", "dom"]
-  },
-  "include": ["contract.ts", "src"]
-}

@@ -1,0 +1,27 @@
+nak7qjn3r  flaw  determinationsForCases  (open)
+  from: report by vm:6265 2027-01-01T06:34:54.738Z
+      On slice/success-records `determinationsForCases`, kind flaw. **1-11. Weight 2, untrue, to the case's owners: with 1-15 and 1-16 it goes before the others of weight 2.**
+      
+      An owner puts a rule into a case, and reads that no outcome is stated "because the rule's own words may not be published". The rule is a public bylaw. The real cause: nobody had said yet whether a person gave `bylaw-1231.docx`, the document that holds it. No screen tells that; it was found by reading the code. "Open the act, where this can be mended" leads to a page with nothing to mend, and the rule's own page has nothing either. Once "Nobody. It was taken from a public place." was said on the document's page, the outcome's other causes appeared, each with its paper's name: "register-of-bylaws.docx. The case doesn't say who gave it, and nothing shows it to be genuine.", and five more. That is the sentence the bylaw should have had from the start.
+      
+      Way: a rule whose text is an uploaded file of which nobody has said who gave it; a determination by it; Case, "Put it in".
+      
+      Should: where the rule's words can't go because the document that holds them can't, that document is named with its reason, among the others, and the way leads to that document's page. "May not be published" only where that is so (m8t6ry, d35sdn: the owners are told what stands in the way).
+      
+      Cause: src/unstated.ts:55, `whyUnstated`, answers `words_not_given` as soon as the rule's words are `null`, before it asks `whyNot` of any document, the one that holds the words included. The codes are `RuleUnstated` of slice/case-check-forms (`words_not_given`, and `cannotGo` of `not_publishable`, which fits here); the sentence is in edge/words codes/slice-case-checks.ts:59. The way offered is ui/case's.
+      
+      Found by walking on 1 January 2027, walk 1 of the case, on claude/walk-case b5c490602a; the cause was read there and stands so on origin/claude/sm-b25-withdraw 9bf9be138c too. Who mends it and when: item 1393, by Arch.
+
+nwz2hvms2  flaw  OutcomeCarried  (open)
+  from: report by vm:21874 2027-01-01T08:01:27.690Z
+      On slice/success-records `OutcomeCarried`, kind flaw. **2-4, its second half. Weight 2.** An undoing that Matter counts is left out of the case, and nothing that a member can read says why or what to do.
+      
+      Seen: Matter says of the link "The case then brings the office's document and says that the act was undone." The next draft said nothing of it. Case said only, of the sentence that cites it, "A sentence states a fact and cites nothing that shows it ...". One line, on the page of publishing alone, names the outcome by 64 letters and digits and gives seven causes joined by "or". The cause was that nobody had vouched for the fetched copy of the office's page: Matter and Timeline both count such a copy, a case doesn't. The second cause, behind it, is on slice/breach-effects `undoingOf`.
+      
+      Should, by Arch: what Matter counts and a case won't is said beside it in Matter, with the cause and the way: the copy to be vouched for; the day to be read from a line that gives it. On the draft's page too (on ui/case `theCase`), and never several causes joined by "or".
+      
+      Cause: `holds` says only what `carryOutcome` would refuse, and not whether a case could show it. `undoingHeld` and `undoingIn` (src/undone.ts) answer `null` for each of their causes alike; `unbroken` of `DeterminationsForCases` (slice/case-checks) is a list of ids, and slice/case-checks src/notices.ts:382 makes of every one `breach_not_stated`, one sentence for all (`CaseNotice` of slice/case-check-forms, edge/words codes/slice-case-checks.ts:49). A cause behind which stands a paper that the reader may not see is told as now, no more (8vc2p7).
+      
+      By Arch it goes into the landing after item 1392.
+      
+      Found by walking on 1 January 2027, walk 2 of the case (the case undone), on claude/walk-case b5c490602a; the cause was read there and in no test.

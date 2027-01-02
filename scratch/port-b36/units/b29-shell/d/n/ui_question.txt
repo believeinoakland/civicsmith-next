@@ -1,0 +1,19 @@
+n47f38m6b  flaw  question  (open)
+  from: report by vm:17934 2027-01-01T14:55:43.334Z
+      On ui/question `question`, kind flaw.
+      
+      **Third walk, beside A-6. Weight 2. Found by reading, not seen on a screen.** Where a member looks for something to cite, the team's other questions are never found, though the code means to offer them: a finding can't be made to rest on another question from there.
+      Cause: src/seen.ts, `LANES` (by :510), asks `content, passages, documents, team, norms, obligations, analysis`; src/citing.ts:218 takes questions from the hits of `team` of type `inquiry`. `search` finds the team's questions in the lane `question_reading` (slice/question-reading registers its records there; ui/find src/parts.ts:379 names it), whose hits are `records`. Nothing registers questions with the lane `team` (app/plane src/compose.ts:3137 to 3150 has no text of slice/inquiry), so no hit there is ever of the type `inquiry`.
+      Should: `question_reading` stands among `LANES`, and in `RECORDS` of src/citing.ts as a question by its `words`, less the question of the page itself.
+      
+      Found beside the third walk, 1 January 2027, by reading alone, on claude/br-joint-1396 5b10c67f5f, where it stands, and in no test.
+
+nk7xwa5a1  requirement  8vc2p7  Hidden and absent answer identically, and a total does not move for a row the viewer may not see  (open)
+  change c9ky71tk3: Harvest map §6 item 1395: to whom is told what was kept of an event before it was joined to another, as built in the pull request of that item. Technical readings of sessions under Bob's delegation; none of it his words.
+    body before:
+      Something hidden and something absent answer identically. A total does not move for a row the viewer may not see.
+    body now:
+      Something hidden and something absent answer identically. A total does not move for a row the viewer may not see.
+      
+      Where two events were joined into one, what a member kept by the id of one is told only to whoever knew the event by that id: before any joining, or by when it was kept. A paper added after the joining opens nothing that was kept before it. Once a paper is purged, what was known by it is told only to those whom it was limited to when its event last got a paper or was joined; what was known by an open one is told to everybody still. So it is with what was placed in a step, matched to a duty or linked to a power; with a calculation of whether a duty was met; with the events by which a rule or an adoption goes, or to which a figure is tied; with a project's progress; with an office's line and what is said of an office's act; with a hypothesis; and with the date of a plan's option, for which what counts is when its basis was last given. So it is with a table or a calculation made since, where it goes by what was matched to a duty or linked to a power, by an office's line, or by the events by which a rule or an adoption goes: it is told only to whoever could be told that.
+  cited at: packages/ui/question/src/targets.ts (removedFrom), packages/ui/question/test/went-for-good.test.ts (a passage whose document went says who removed it and why to whoever could see it, and else what it said)

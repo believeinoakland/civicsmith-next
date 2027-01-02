@@ -1,0 +1,1 @@
+The question whether Port B may merge its own later pull requests by itself, each once it was read by somebody else and ci is green on today's main, was put to him in chat from then on; he had not answered it when this was written.

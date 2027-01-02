@@ -1,0 +1,96 @@
+comment                      clean leftOut hidden_words unread 0 found 1
+comment markup               SURVIVES leftOut  unread 0 found 1
+template inline tag          SURVIVES leftOut  unread 0 found 1
+noscript inline tag          refused removal_unproven copy_differs found 2
+noscript plain               clean leftOut hidden_words unread 0 found 2
+script html                  SURVIVES leftOut  unread 0 found 1
+srcdoc                       SURVIVES leftOut  unread 0 found 1
+srcdoc nbsp                  SURVIVES leftOut  unread 0 found 1
+srcdoc plain                 clean leftOut hidden_words unread 0 found 1
+data html b64                SURVIVES leftOut  unread 0 found 1
+link data html b64           SURVIVES leftOut  unread 0 found 1
+data html pct                clean leftOut hidden_words unread 0 found 1
+doctype                      SURVIVES leftOut  unread 0 found 1
+bogus comment                SURVIVES leftOut  unread 0 found 1
+end tag attr                 SURVIVES leftOut  unread 0 found 1
+stray end tag                SURVIVES leftOut  unread 0 found 1
+attr name                    SURVIVES leftOut  unread 0 found 1
+attr name val                SURVIVES leftOut  unread 0 found 1
+attr bare words              SURVIVES leftOut  unread 0 found 1
+attr unquoted                SURVIVES leftOut  unread 0 found 1
+tag name                     clean leftOut  unread 0 found 1
+css escape                   SURVIVES leftOut  unread 0 found 1
+css                          clean leftOut hidden_words unread 0 found 1
+meta                         clean leftOut hidden_words unread 0 found 1
+jsonld                       clean leftOut hidden_words unread 0 found 1
+hidden el                    clean leftOut  unread 0 found 2
+nav                          refused removal_unproven still_hidden found 1
+cdata                        clean leftOut hidden_words unread 0 found 1
+pi                           clean leftOut hidden_words unread 0 found 1
+svg image                    refused removal_unproven still_shown found 1
+img unread                   clean leftOut  unread 0 found 1
+textarea                     clean leftOut  unread 0 found 2
+unclosed quote               refused file_unreadable damaged found 2
+num ref in script            SURVIVES leftOut  unread 0 found 1
+unclosed comment tail        clean leftOut hidden_words unread 0 found 1
+tag never ends tail          refused file_unreadable damaged found 2
+xml cdata                    SURVIVES leftOut  unread 0 found 1
+xml tags                     refused removal_unproven still_hidden found 1
+xml entity                   clean leftOut  unread 0 found 1
+rss html                     SURVIVES leftOut  unread 0 found 1
+svg data                     SURVIVES leftOut  unread 0 found 1
+xml attr                     clean leftOut  unread 0 found 2
+json esc                     clean leftOut  unread 0 found 2
+json html                    SURVIVES leftOut  unread 0 found 1
+mbox b64 application/mbox    SURVIVES leftOut  unread 0 found 1
+eml b64 application/mbox FIND kind_not_redacted format
+mbox b64 text/plain          SURVIVES leftOut  unread 0 found 1
+eml b64 text/plain FIND kind_not_redacted format
+mbox b64 message/rfc822 FIND kind_not_redacted format
+eml b64 message/rfc822 FIND kind_not_redacted format
+mbox b64 null                SURVIVES leftOut  unread 0 found 1
+eml b64 null FIND kind_not_redacted format
+mbox qp                      SURVIVES leftOut  unread 0 found 1
+mbox html                    SURVIVES leftOut  unread 0 found 1
+vcard qp                     SURVIVES leftOut  unread 0 found 1
+csv                          refused removal_unproven still_shown found 1
+csv json esc                 SURVIVES leftOut  unread 0 found 1
+csv html                     SURVIVES leftOut  unread 0 found 1
+csv ref                      SURVIVES leftOut  unread 0 found 1
+json nbsp                    SURVIVES leftOut  unread 0 found 1
+json data url                SURVIVES leftOut  unread 0 found 1
+ics fold                     refused removal_unproven still_hidden found 1
+rtf null kind_not_redacted/format | kind_not_redacted/format
+rtf text/plain kind_not_redacted/format | kind_not_redacted/format
+rtf text/csv kind_not_redacted/format | kind_not_redacted/format
+gif null kind_not_redacted/format | kind_not_redacted/format
+gif text/plain kind_not_redacted/format | kind_not_redacted/format
+gif text/csv kind_not_redacted/format | kind_not_redacted/format
+tiff null kind_not_redacted/format | kind_not_redacted/format
+tiff text/plain kind_not_redacted/format | kind_not_redacted/format
+tiff text/csv kind_not_redacted/format | kind_not_redacted/format
+webp null kind_not_redacted/format | kind_not_redacted/format
+webp text/plain kind_not_redacted/format | kind_not_redacted/format
+webp text/csv kind_not_redacted/format | kind_not_redacted/format
+ole null kind_not_redacted/format | kind_not_redacted/format
+ole text/plain kind_not_redacted/format | kind_not_redacted/format
+ole text/csv kind_not_redacted/format | kind_not_redacted/format
+zip null kind_not_redacted/format | kind_not_redacted/format
+zip text/plain kind_not_redacted/format | kind_not_redacted/format
+zip text/csv kind_not_redacted/format | kind_not_redacted/format
+gzip null kind_not_redacted/format | kind_not_redacted/format
+gzip text/plain kind_not_redacted/format | kind_not_redacted/format
+gzip text/csv kind_not_redacted/format | kind_not_redacted/format
+bin null kind_not_redacted/format | kind_not_redacted/format
+bin text/plain kind_not_redacted/format | kind_not_redacted/format
+bin text/csv removal_unproven/copy_differs | true
+eml null true | true
+eml text/plain true | true
+eml text/csv place_unknown/place_kind | true
+png after rows metadata SURVIVES
+png after rows area clean
+png after zlib metadata SURVIVES
+png after zlib area clean
+clean html { ok: true, clean: true, format: 'html' }
+clean pdf irt  true false 4
+clean pdf irt /Type /Annot true false 2

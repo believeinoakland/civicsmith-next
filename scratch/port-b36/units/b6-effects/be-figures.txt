@@ -1,0 +1,35 @@
+(node:1497) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+TAP version 13
+# (node:1512) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:1512) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: figures.cases.ts
+    # Subtest: what went with a letter's old file is told beside a norm of an act with no exact day and beside a figure, and moves no case's check
+    ok 1 - what went with a letter's old file is told beside a norm of an act with no exact day and beside a figure, and moves no case's check
+      ---
+      duration_ms: 6350.259061
+      type: 'test'
+      ...
+    # Subtest: a figure says what stands behind it, and that it moved to whoever sees what did
+    ok 2 - a figure says what stands behind it, and that it moved to whoever sees what did
+      ---
+      duration_ms: 3283.60529
+      type: 'test'
+      ...
+    1..2
+ok 1 - figures.cases.ts
+  ---
+  duration_ms: 13803.758689
+  type: 'test'
+  ...
+1..1
+# tests 3
+# suites 0
+# pass 3
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 14451.454727

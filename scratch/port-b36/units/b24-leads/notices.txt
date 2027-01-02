@@ -1,0 +1,61 @@
+## in ui-home
+nc9n1wz34  contract  substrate/people.PEOPLE_ITEMS  (open)
+  from: report by ci 2027-01-01T01:01:39.307Z
+      In the contract of 7nmas2:
+      Its author says who must act, and how (merge 88d10a2a5f4f): `substrate/people` `PEOPLE_ITEMS` -> `ui/home`: lead from an item of the kind `identity_claim_withdrawn` to its person's page (its act is `claim_identity`; once its maker claims anything of the two records again, the item goes).
+
+## in ui-action
+ngzzwgsts  flaw  action  (open)
+  from: report by vm:4903 2027-01-01T01:42:41.872Z
+      On ui/action `action`, kind flaw. Weight 3. The part of nbarsswsf (first internal walk, A11 and G18) that lies here; it goes with G18 in nnxmg3vdk.
+      `HolderAt` of `substrate/organisation-forms` answers `undetermined: "end_unstated"` with `begun`, the lines that began by the day and state no end. src/choosing.ts:177-179 says `screen.action.holder-untold` of it and names nobody.
+      Should: name each person of `begun` with the day their line began, and say that no end of it is stated, so that whether they still hold the office isn't known. The letter still goes to the office, and nobody is chosen for the member.
+
+## in ui-question
+nefa6r4ma  flaw  question  (open)
+  from: report by vm:9061 2027-01-01T01:25:22.487Z
+      On ui/question `question`, kind flaw. Weight 4. From the first internal walk, E33.
+      A passage of a table read from a CSV file is named "csv!A1:C3". "csv" is no sheet of the file but the name that `found/formats` gives its one table (src/rows/delimited.ts:49), and tells a member nothing.
+      Cause: src/targets.ts:272 says the place's `ref` as it is.
+      To do: for a place in cells whose `sheet` is "csv", say "cells A1:C3", by the extent's own fields. ui/subjects does the same in `placeSaid` of its parts.
+
+## in ui-ai
+ndv3ngsqk  flaw  assistant  (open)
+  from: report by vm:28973 2026-12-31T16:20:47.004Z
+      In the conversation with the assistant, the words over what it proposed aren't true of several kinds. Read in the code on 31 December 2026 (3905f7837d); nothing was run.
+      
+      The words: "Each waits where it is kept, until a member takes it up there or not." (`screen.assistant.proposed-says` in packages/edge/words/src/words/screens.ts, drawn by `madeShown` in packages/ui/ai/src/conversation.ts over everything that a run proposed). The contract says the same: "what was proposed, with the way to where it is held". No screen calls the act that takes these up, and none shows them while they are open; once set aside, the project's list shows them and leads nowhere:
+      
+      - a figure read from a document (`fact` of `proposeToMoney`): `acceptMoneyProposal` is pressed on Money trail alone, for a figure's inclusion in a trail;
+      - what a document says of one time that a duty fell due (`proposeToOfficeActs` with an `obligation` and an `occurrence`): the page Power asks for the acts of a power alone, and the page of a duty asks for none;
+      - dates, events, who took part and how two events are linked (`proposeToTime`): `acceptTimeProposal`;
+      - duties and powers read in a source (`proposeToObligations`): `acceptObligationsProposal`;
+      - people, lines between offices, and that two records are one (`proposeToOrganisations`): `acceptOrganisationsProposal`;
+      - following something (`proposeFollow`): `acceptFollow`;
+      - a standing request, a sweep, or a document to watch (`proposeStanding`): `acceptStanding`;
+      - what is proposed for a followed register (`proposeForRegisters`): `acceptForRegisters`;
+      - a guide (`proposeGuide`): `acceptGuideProposal`.
+      
+      What it does: a member is sent to look for something that no page shows, and what the assistant found for them stays undone without anybody being told. `b386fv`, under "Not built yet", speaks only of what was set aside, so it doesn't cover these.
+      
+      To mend: either a page for each kind that shows the open ones with their acts, or words that say of these kinds that no page takes them up yet. What the assistant says or is told waits for the design of the exchange (items 1306 to 1312).
+
+
+## raised 1 January, 03:00: ui/question question (joined into nefa6r4ma or new)
+On ui/question `question`, kind flaw. Weight 4.
+Whoever lets a question rest on a duty chooses one of the times that it fell due, from a list that gives each as what set it running and its state, such as "Undetermined", with no why; and "Overdue" stands there also where it isn't known whether the law or order behind the duty was in force on the day that counts.
+The way to it: open a question, let it rest on a duty, and look at the list of its times, one of which can't be told or rests on an order whose start isn't stated.
+"Undetermined" is always stated with its reason (8ghvb1), and the contract of `Occurrence` (substrate/obligation-forms) says that whoever shows a state whose source isn't known to have been in force shows that with it.
+Cause: src/citing.ts, `ofDuty`, words `state` and `derivation.sourceEnded` alone; `occurrencesOf` gives it `reason`, `isDueUnfound` and `derivation.sourceInForce` too.
+Should: after the state its reason, by `codeWord("obligations", reason)`; and beside "Overdue" and "Met late", where the source's answer is "undetermined", "screen.due-date.force-beside" with why, as ui/subjects src/due-date.ts says it. ui/matter does the same in the list of a plan; that is a notice of its own.
+## ui/matter actionPlan
+On ui/matter `actionPlan`, kind flaw. Weight 4.
+Whoever lets a step of a plan wait for a duty chooses one of the times that it falls due, from a list that gives each with its day, what it is counted from and its state. "Undetermined" stands there with no why; "Overdue" also where it isn't known whether the law or order behind the duty was in force on the day that counts; and a day that wasn't found in the words cited for it stands like any other.
+The way to it: in a plan, let a step begin with a duty, choose the duty, then "Show the times it falls due".
+"Undetermined" is always stated with its reason (8ghvb1). The contract of `Occurrence` (substrate/obligation-forms) says that whoever shows a state whose source isn't known to have been in force shows that with it, and that a day not found in its passage is told as no law's, order's or paper's.
+Cause: src/plan-laying.ts, the list of `occurrences` and `undated`, words `state`, `trigger.when` and `derivation.dueDate` alone; `occurrencesOf` gives it `reason`, `isDueUnfound` and `derivation.sourceInForce` too.
+Should: after the state its reason, by `codeWord("obligations", reason)`; beside "Overdue" and "Met late", where the source's answer is "undetermined", "screen.due-date.force-beside" with why; and where `isDueUnfound` is there and the reason doesn't say it, the same words that nhxerzkbg (`OptionDate`) asks for beside the plan's other dates, with which this is best mended.
+## slice/plans OptionDate nhxerzkbg
+On slice/plans `OptionDate`, kind flaw. Weight 3. A plan's own pages name whose day it is, of a day that wasn't found in the words cited for it.
+`OptionDate` and the `waits` of `WhereItStands` give `due` with who sets it, and nothing that says its day wasn't found (`isDateUnfound` of slice/action-dates; `isDueUnfound` of `ClockShown`). So ui/matter `dateSaid` (src/plan-options.ts) and `standingShown` (src/plan-going.ts) still say "The body itself said when this is due. It is no deadline the law sets." of it, or the like of a law, a report or a contract. Nothing there calls it late: the check `date_passed` reads `undetermined`, with no why.
+Should: both carry `isDueUnfound?: true` where a day is told to the call, and the two places then say "screen.action.day-not-found" in place of whose day it is, as src/clocks.ts does. The contract of slice/plans stands near its limit of 100,000 bytes, so something there is to be shortened with it.

@@ -1,0 +1,35 @@
+nh4nmf7nb  requirement  1x7a5m  `slice/counsel-packets`: the packets that brief counsel  (open)
+  change cey2dvfs8: Harvest map §6 item 1165 (a session, under Bob's delegation, 29 December 2026; built in pull request 1194): a counsel packet takes Civicsmith's own statement, and the judging of a member's words, from the package that letters take them from.
+    body before:
+      What is prepared for a lawyer the team names, for a claim or for the team's defense: the matters as they stand, a chronology, exhibits, norms, candidate theories and deadlines; and the theories proposed. What a packet must disclose, and its stamp, it asks of `slice/filings`.
+    body now:
+      What is prepared for a lawyer the team names, for a claim or for the team's defense: the matters as they stand, a chronology, exhibits, norms, candidate theories and deadlines; and the theories proposed. What a packet must disclose, its stamp, Civicsmith's own statement in it and whether a member's words accuse, it asks of `slice/filings`.
+  cited at: packages/slice/counsel-packets/CLAUDE.md (package)
+
+ns3vfepyx  requirement  g4s4a6  A counsel packet holds the facts, chronology, exhibits, norms and candidate theories, and never asserts a claim  (open)
+  change cs1nev60w: Harvest map §6 item 1169 (a session, under Bob's delegation, 29 December 2026; built in pull request 1202): the papers that Civicsmith's statement in a counsel packet was worked out from are exhibits of it, as in a letter.
+    body before:
+      A counsel packet holds the facts with their citations, a chronology, exhibits with provenance, the norms' text, candidate legal theories and remedies, each labeled as a candidate, and any deadline that binds a claim. Where it is about a determination, it carries Civicsmith's own statement whole, or none. It never asserts a claim. It is marked as prepared for counsel's review.
+    body now:
+      A counsel packet holds the facts with their citations, a chronology, exhibits with provenance, the papers that Civicsmith's statement was worked out from among them, the norms' text, candidate legal theories and remedies, each labeled as a candidate, and any deadline that binds a claim. Where it is about a determination, it carries Civicsmith's own statement whole, or none. It never asserts a claim. It is marked as prepared for counsel's review.
+  cited at: packages/slice/counsel-packets/contract.ts (TheoryAsked), packages/slice/counsel-packets/contract.ts (PacketStatement), packages/slice/counsel-packets/contract.ts (PacketMarks), packages/slice/counsel-packets/contract.ts (PacketShown), packages/slice/counsel-packets/contract.ts ((file)), packages/slice/counsel-packets/contract.ts (TheoryProposal), packages/slice/counsel-packets/src/assemble.ts (pinsFor), packages/slice/counsel-packets/src/profile.ts (deadlinesOf), packages/slice/counsel-packets/src/show.ts (holdsOf), packages/slice/counsel-packets/src/stated.ts ((file)), packages/slice/counsel-packets/test/contract-types.ts ((file)), packages/slice/counsel-packets/test/workers/packets.cases.ts (Cases.a packet for a claim holds each matter as it stands, what these rest on, the deadlines and what it must disclose), packages/slice/counsel-packets/test/workers/packets.cases.ts (Cases.Civicsmith's own statement stands in a packet whole, on its page and in its file, and moves it when its words do)
+
+nq2btzbfm  requirement  72p2gr  Work a package asks for goes to a member first; the assistant takes it only in a run a member started  (open)
+  change cxv0dhpsw: Harvest map §6 item 1190 (Bob, 29 December 2026, 16:56:10 UTC, "As recommended.", in the viewer, on qvs1ad53m): the members of a project see a request for work, and the first who takes it has it.
+  change cth77hyq9: The fold of item 1190 also carried texts that only describe the code of part 1 of asked work (item 1189, not merged) and of its part 2. It is taken back by the session that made it, minutes after, to fold again only what Bob's ruling decides.
+  change ct7jmfs81: Harvest map §6 item 1190 (Bob, 29 December 2026, 16:56:10 UTC, "As recommended.", in the viewer, on qvs1ad53m): the members of a project see a request for work, and the first who takes it has it. Only what his answer decides; the texts that describe the code of part 1 of asked work come with item 1189.
+    body before:
+      Every piece of work a package asks for goes to the member route, which is always present. A member who wants the assistant's help hands it over by starting a run, and the assistant's route takes work only from a run a member started. Recording a reply to an action starts one too, for options on a plan, where the owner of the account that pays has enabled that.
+    body now:
+      Every piece of work a package asks for goes to the member route, which is always present. A member who wants the assistant's help hands it over by starting a run, and the assistant's route takes work only from a run a member started. Recording a reply to an action starts one too, for options on a plan, where the owner of the account that pays has enabled that.
+      
+      The members who have joined the project that a request concerns see it, those alone who may see all that it names, and the first who takes it has it. Where it concerns no project, it is in the asker's queue alone, and stands on the page of what it is about. A search of the public registers, help with a calculation that rests on the member's own setting for suggestions, and options for a plan that began as a reply was recorded are the asker's alone. Not built yet: as built first, a request goes to the asker alone.
+  cited at: packages/slice/counsel-packets/contract.ts ((file)), packages/slice/counsel-packets/contract.ts ((file)), packages/slice/counsel-packets/test/workers/words.cases.ts (Cases.a theory proposed waits for a member, and is taken into one packet or set aside, for good)
+
+nbe4qx0x0  flaw  WordsAccuse  (open)
+  from: report by worker of notices unit 19 2026-12-29T17:42:47.582Z
+      A quotation in a counsel packet may still be the team's own words, on a path that `sentLetters` of `slice/filings` can't tell of. `quotable` (src/accusing.ts) takes the passages of the documents that a determination was made on, and leaves out those that `sentLetters` knows whole as letters of the team's.
+      
+      Two things pass. A reply recorded as received, laid before the determination, that holds beneath it the letter it answers, or repeats its words: the document is the office's, the quoted words the team's. And a copy of a letter in a file with other bytes. In a letter both are refused since notices unit 19 (`lettersAnswered`, `isCopyOfLetter` of `slice/filings`, src/own-letters.ts, neither in its contract); `wordsAccusing` is given texts alone, without the documents they are of.
+      
+      Read in the code, no case was run. A mend needs either the documents given to `wordsAccusing` with their texts, or an item of `slice/filings` that says of a document and words whose they are.

@@ -1,0 +1,89 @@
+n58czv8kk  flaw  openAnalysisProposals  (open)
+  from: report by vm:8325 2026-12-26T23:40:38.501Z
+      What goes wrong: `openAnalysisProposals` admits the assistant's class and answers it nothing, ever: `openAnalysisProposalsRun` returns an empty page to whoever is no member with their own suggestions on (`src/proposals.ts:331`). A proposal is sent once by looking for it among the open ones of its owner after a stop (`ToolGiven` of `slice/run-kinds`, `proposes.open`), and `proposeToAnalysis` holds the same sent twice twice. So a run could never find what it had sent, and would have a member shown two.
+      
+      What it breaks: `p5p0rd`. `app/plane` therefore gives `proposeToAnalysis` as no tool, nor its three kinds of work, and the assistant proposes no recipe, column type, table structure or explanation of lint (`fahg3b`) until this is mended.
+      
+      How sure: read in the contract's comment and in the code.
+      
+      What should stand: the assistant's own call is answered what it sent itself (`by` is the call's caller), as `openRegisterProposals` of `slice/register-imports` does for a search and `openGuideProposals` of `slice/guides` for a run's own. A member is answered as now.
+
+njqbhzm8w  requirement  m2h4y2  A norm binds a body on a date when the body, or the body it is part of, issued or adopted it, the body relied on it, a binding norm incorporates it, or a held law imposes it  (open)
+  change cqtrxbx3z: Harvest map §6 item 957 (Bob, 27 December 2026, his own words in chat, on q5xdnrxsn, option 1): a policy holds for the whole of the body that issued it, an office that relied on one is held to it, and a finding may rest on uneven use alone.
+  change cwj6cnsjf: Harvest map §6 item 961 (a session, 27 December 2026, under Bob's delegation, from his words in items 957 and 958): a standard that a body adopted and a law that it passed hold for its departments too, on the same terms as its policies.
+    title before:
+      A norm binds a body on a date when the body issued or adopted it, a binding norm incorporates it, or a held law imposes it
+    title now:
+      A norm binds a body on a date when the body, or the body it is part of, issued or adopted it, the body relied on it, a binding norm incorporates it, or a held law imposes it
+    body before:
+      A norm binds a body on a date when, on that date, one of these puts it in force for the body:
+      
+      - the body issued it;
+      - the body adopted it;
+      - a norm that binds the body incorporates it;
+      - a member has recorded that a held law imposes it on the body, citing the passage that says so.
+    body now:
+      A norm binds a body on a date when, on that date, one of these puts it in force for the body:
+      
+      - the body issued it;
+      - the body adopted it;
+      - the body is part of a body that issued it, where it is a policy or a law, or that adopted it, and isn't outside it;
+      - it is a policy, and a member has recorded that the body relied on it to justify one of its decisions, citing that decision;
+      - a norm that binds the body incorporates it;
+      - a member has recorded that a held law imposes it on the body, citing the passage that says so.
+  cited at: packages/substrate/analysis/src/stated.ts (bindingRests)
+
+n3q4z3bj0  requirement  7xt021  People of whom no group is stated are counted, as "not stated"  (open)
+  change cb058fd1t: Harvest map §6 item 973 (Bob, 27 December 2026, his own words in the viewer, on q5aw0bnq8): people may be compared by race, ethnicity, sex, age or the like inside the team, and outside it these facts are given only anonymized, aggregated as figures, or both.
+  new entry:
+    title:
+      People of whom no group is stated are counted, as "not stated"
+    kind:
+      rule
+    standing:
+      settled
+    status:
+      current
+    body:
+      In a comparison by race, ethnicity, sex, age or the like, those of whom no held document states it are counted and shown as "not stated".
+  cited at: (nowhere in this package)
+
+n45a1t77w  requirement  1q03pn  People may be compared by race, ethnicity, sex, age or the like, inside the team  (open)
+  change cb058fd1t: Harvest map §6 item 973 (Bob, 27 December 2026, his own words in the viewer, on q5aw0bnq8): people may be compared by race, ethnicity, sex, age or the like inside the team, and outside it these facts are given only anonymized, aggregated as figures, or both.
+  new entry:
+    title:
+      People may be compared by race, ethnicity, sex, age or the like, inside the team
+    kind:
+      rule
+    standing:
+      settled
+    status:
+      current
+    body:
+      The class by which a member compares the people that acts were done to may be their race, ethnicity, sex, age or the like. The record holds these facts of a person for that.
+  cited at: (nowhere in this package)
+
+naqg4kn79  requirement  7cyfr6  The group a person belongs to is taken from a cited document, never guessed  (open)
+  change cb058fd1t: Harvest map §6 item 973 (Bob, 27 December 2026, his own words in the viewer, on q5aw0bnq8): people may be compared by race, ethnicity, sex, age or the like inside the team, and outside it these facts are given only anonymized, aggregated as figures, or both.
+  new entry:
+    title:
+      The group a person belongs to is taken from a cited document, never guessed
+    kind:
+      rule
+    standing:
+      settled
+    status:
+      current
+    body:
+      A person's race, ethnicity, sex, age or the like is taken only from what a cited document states of that person. It is never inferred from a name, a face or a neighborhood, by a member's table or by a machine.
+  cited at: (nowhere in this package)
+
+ngtayp8ed  contract  substrate/analysis: who must act is not stated  (open)
+  from: report by ci 2026-12-27T04:03:02.417Z
+      In the contract of g5dgnf:
+      The change of this contract (merge 23dbbbe7b2a3) doesn't say which packages must act on it.
+      
+      Lines that can't be read:
+      - `substrate/money`, `substrate/money-sums`, `substrate/contracts`, `substrate/calendar`, `substrate/obligations`, `substrate/organisations` * -> none: comments.
+      
+      Decide who must act, raise it to them with `canon notice <package> <item> <file> --kind contract --packages <package>,...`, and close this one.

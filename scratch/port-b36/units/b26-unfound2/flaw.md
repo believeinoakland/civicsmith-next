@@ -1,0 +1,10 @@
+Weight 1: untrue of an office. What is left of `nfaek133w`, which is met for every date still to be told and for the dates of a plan's options. Found by reading; nothing was run.
+
+Since the unit sm-b26-unfound2 the consumer keeps, at each look, whether the passage that an open date cites gives its day, and that holds while the text can't be read. It doesn't reach these, each of which can still read "Overdue" or "Met late" by a day that its paper was plainly found not to give, once the paper can't be read any more:
+
+1. A date whose passing was told already, or that stood undetermined, on a team with no other date to come that something may move. It is looked at only after as long again as that had stood: of a date told two months ago the next look may be two months away. A member has its page typed out, reads "Undetermined", asks a machine to read the page anew, and the date reads "Overdue" again until the day is there to be read. Nobody is told a second time; the page says it.
+2. A date recorded as met after its day, whose paper is found to lack that day only later. It reads "Met" while the paper can be read and "Met late" when it can't, for good, since nobody looks at a settled date.
+3. A date put on an action for the first time while its paper can't be read, where the option that the action was started from knows that the day is missing. The plan says so and the action says "Overdue", and tells everybody on it. Where a machine read the page anew, no later look can tell either, so it stays so until somebody reads the page.
+4. A date of an action that ended: no look goes to it until the action goes on.
+
+Ways to mend it: look each day at every date not waived that cites a paper, told, met or of an ended action alike, which costs one wake a day for a team that has one (the daily round of `slice/plans` costs the same for its dates); and let `stateClock` be told by `slice/plans` what the option's date of the same passage and day is kept as, as `isDayMissing` of `src/write.ts` already asks of the other dates of the action.

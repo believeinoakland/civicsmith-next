@@ -1,0 +1,5 @@
+Your file: money-paper.md. Packages: substrate/money (159 bytes left), money-sums, contracts, and app/plane as far as these need it.
+1. What of substrate/money's contract is split off or shortened first, without losing a promise, and who is opened by it.
+2. nqabjj78k and nvfsxd2z9 (what rests on a figure's event is worked out anew; a doubt is told from any number of steps beneath; the sentence in ui/find comes with B3), nwwkcj1y7 with nrkkjfmbe as one mend, and the comments of nd472nkfm, nqpvcpgcg, n47q82fds as far as they lie in these packages.
+3. In the same opening: money hands on since when a table's row was seen (nkzcjq4c2, whose other half is B2's), and moneyMoved and Target, which the handover page (docs/harvest/PORT-B-HANDOVER.md, "The flaws raised by #28") has as first of its list, since a page may tell something stale or too firm by them: find their notices.
+Item 1400's first half changes how an event's id is told (b29-known-id, door in app/plane): what money keeps and compares stays by the id that stands.

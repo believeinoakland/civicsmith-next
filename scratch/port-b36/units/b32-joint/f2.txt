@@ -1,0 +1,11 @@
+packages/substrate/people
+packages/substrate/policies
+packages/substrate/standards
+packages/substrate/obligation-forms
+packages/substrate/judgments
+packages/substrate/obligations
+packages/substrate/office-acts
+packages/substrate/datasets
+packages/substrate/analysis
+packages/substrate/analysis-proposals
+packages/substrate/patterns

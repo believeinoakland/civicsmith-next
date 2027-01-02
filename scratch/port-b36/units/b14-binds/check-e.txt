@@ -1,0 +1,16 @@
+(node:30897) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ check /home/user/sm-b14-binds
+> node --no-warnings tools/build-cache/src/cli.ts check packages/substrate/norm-binding
+
+Passed: 29 tasks in 1.1 minutes
+  27 had passed before (0 from the shared cache, 27 from this machine's)
+  2 ran, 0 failed
+  slowest: @civicsmith/substrate-norm-binding#test 64 s
+  7 new passes kept for everyone, by Cloudflare's API
+  the whole output: .turbo/check-1798591899468.log
+
+real	4m29.727s
+user	1m14.241s
+sys	0m5.112s

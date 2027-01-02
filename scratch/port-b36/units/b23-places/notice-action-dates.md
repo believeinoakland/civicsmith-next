@@ -1,0 +1,3 @@
+On slice/action-dates `judgeClockBasis`, kind flaw. Weight 3. Read from the code, beside n8qqnrppr.
+A date of an action cites a place in a document (`cites`), and only whether the document is seen is asked (src/basis.ts:38). No bound of any kind is asked of the place: page 9,000 of a paper of three pages stands, and so does any name in a place. slice/plan-replies (src/proposals.ts:82) does the same of what it proposes.
+Should: `judgeBasis` asks `placeInDocument` of `slice/content`, on which both packages depend already, as every other citing act does. An option's date is then served when it is adopted; what slice/plan-replies only proposes needs the same.

@@ -1,0 +1,12 @@
+--- a/packages/substrate/money-sums/contract.ts
++++ b/packages/substrate/money-sums/contract.ts
+@@ -280,7 +280,8 @@
+  *    `sayWhetherSame` settles it.
+  *  - `choice_needed`, `choice_meets_none`, `choice_meets_several`, `latest_untold` (`found/calc`'s `StatesWait`): the
+  *    states of one figure give different amounts, and nothing was chosen, or the choice leaves none of them, or more
+- *    than one. All its states are shown, in id order and none leading.
++ *    than one. All its states are shown, in id order and none leading, each with what of it, or of the figure it was
++ *    read from, wasn't found in the words cited (`inText`, `beneath`). Such a one can be chosen all the same.
+  *  - `period_asked_unread`: the jurisdiction doesn't say on which day a week begins, or gives no fiscal year for the
+  *    body, so the period asked for can't be placed. */
+ // canon:dk2vmd — Where sources differ and the member hasn't chosen, a list leads with the latest, and a calculation shows them all and waits

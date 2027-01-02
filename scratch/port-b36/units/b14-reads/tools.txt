@@ -1,0 +1,27 @@
+(node:21946) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/sm-b14-reads
+> node --no-warnings tools/build-cache/src/cli.ts once packages/app/plane/test/tools.test.ts
+
+✔ no part is given more tools than every provider takes, each tells a model of itself, and all work can be handed in (14.873382ms)
+✔ what is sought in the registers for a project is its members' to do, and a search is the asker's alone (0.488496ms)
+✔ an answer's words are of what it names by id: held, just removed, and of whose work (9.982712ms)
+✔ a table, by its key, and a file, by its digest, are of the documents they are seen by (0.557984ms)
+✔ of several ways to see a table, one stands for the rest only where it is open to everybody (0.261767ms)
+✔ work in analysis is handed over only by a member whose suggestions are on, and none of it looks for more than it is handed (0.564378ms)
+✔ options are looked for only in a run asked for them, for a plan not closed that the member may act on (0.480238ms)
+✔ what a member had done already is no proposal of a run's (0.197849ms)
+✔ a document's own words are given by the place a person reads, and a page is one (4.482222ms)
+✔ that no document names somebody is a look only where all were read and nothing was left out (0.659936ms)
+✔ a proposal is made for its run's project and no other, wherever its form names one (0.515937ms)
+✔ what was sent before a stop is found among its owner's open ones by its content, and no other is (1.642602ms)
+ℹ tests 12
+ℹ suites 0
+ℹ pass 12
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 12744.373771
+ran and passed: packages/app/plane/test/tools.test.ts

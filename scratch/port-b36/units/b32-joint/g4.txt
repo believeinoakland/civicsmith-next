@@ -1,0 +1,9 @@
+packages/substrate/analysis
+packages/substrate/analysis-proposals
+packages/substrate/patterns
+packages/slice/question-reading
+packages/slice/citing
+packages/slice/watches
+packages/slice/contradiction
+packages/slice/contradiction-acts
+packages/slice/docket-signing

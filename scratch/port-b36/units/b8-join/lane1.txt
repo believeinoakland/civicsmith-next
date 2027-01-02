@@ -1,0 +1,5 @@
+slice/plans shapes exit 0 ℹ pass 1 ℹ fail 0 
+slice/plans plans exit 0 ℹ pass 3 ℹ fail 0 
+slice/plans matters exit 0 ℹ pass 8 ℹ fail 0 
+slice/plans options exit 0 ℹ pass 10 ℹ fail 0 
+slice/plans reading exit 0 ℹ pass 6 ℹ fail 0 

@@ -1,0 +1,738 @@
+diff --git a/packages/found/jurisdictions/contract.ts b/packages/found/jurisdictions/contract.ts
+index 6a2e589da..b468211dc 100644
+--- a/packages/found/jurisdictions/contract.ts
++++ b/packages/found/jurisdictions/contract.ts
+@@ -640,8 +640,9 @@ export type LanguageWordKind = (typeof languageWordKinds)[number];
+  *  beside an address it is `town`, `region`, `postal_code` or `fact`, which is any other thing told of one. Of a word
+  *  of counting it is the side of the address or number it stands on: `before`, as in "number of addresses", or `after`,
+  *  as in "address count". Of a word that heads a list it is what stands under it: `name`, a name or a title; `who`, the
+- *  person by what they are; or `fact`, any other thing told of one; or else `number`, what follows the name of a number;
+- *  `joining`, "and"; or `within`, "of", after which a word heads nothing by itself.
++ *  person by what they are; `which`, which of several a thing is ("primary"); or `fact`, any other thing told of one; or
++ *  `kind` and `value`, the headings of two columns that name nothing of their own ("Kind", "Value"); or else `number`,
++ *  what follows the name of a number; `joining`, "and"; or `within`, "of", after which a word heads nothing by itself.
+  *
+  *  The value is a month's or weekday's number (Monday 1), a number word's value, the unit a time word is (`minutes`,
+  *  `hours`, `days`, `business_days`, `weeks`, `months`, `years`), the conjunction a word is (`and`, `or`), the part of a
+@@ -975,7 +976,7 @@ export const contactCutter: (view: View) => ContactCutter = contactCutterImpl;
+ export const headingLabel: (heading: string) => string = headingLabelImpl;
+ 
+ /** What tells of a line that isn't parted into cells, as on a page of a PDF, which of its words stand over a column of
+- *  telephone numbers. It is for whoever keeps what it reads, where nobody can say that a figure is no number: in doubt
++ *  telephone numbers, and of a table's row which cell names another a telephone's. It is for whoever keeps what it reads, where nobody can say that a figure is no number: in doubt
+  *  nothing is a heading. Pure; none throws.
+  *
+  *  `inLine` answers their labels, as `headingLabel` writes them, in the line's order. A line of headings is one made up of
+@@ -996,12 +997,28 @@ export const headingLabel: (heading: string) => string = headingLabelImpl;
+  *  `isAnothers` says whether the words that stand between a figure and what is before it on its line name another thing's
+  *  number: "Permit", "account" or "Case no.", as `contactFinder` has it, and "Parcel". What it takes for one only with
+  *  "no.", "file" or "order", does so here too where nothing else stands there, "Purchase order", or in small letters; so
+- *  "Jimmy Page" names nobody's file, and "Page" alone does. */
++ *  "Jimmy Page" names nobody's file, and "Page" alone does.
++ *
++ *  `inRows` is for a table whose rows name the kind of a value in a cell of their own, "Home phone" before "5550142".
++ *  It takes the headings of the columns, by the columns' places from the left, and answers `null` where no two of them are
++ *  such a pair; else what takes a row's cells, by the same places, and the place of one, and answers the label to put
++ *  before that cell, as `headingLabel` writes it, empty where no cell speaks for it. **The first cell speaks for the next
++ *  only where that one's heading names nothing of its own:** "Value", "Details" and "Contact" do not, nor does "Number";
++ *  "Request", "Amount", "Value ($)", a year and an empty heading do, or may. The first one's heading must be a kind's
++ *  too, "Kind", "Type", "Contact type" or "Phone type", since under "Item" a budget's line stands and under "Source" the
++ *  way that a request came in; and nothing filled may stand between the two. The first cell is a telephone's with who or
++ *  which before it and nothing more, "Phone", "Owner's cell", "Fax 2", and no total; "Home" and "Office" alone are where
++ *  the first heading says "phone". Under "Number" it must say whose or which. The next holds digits alone, 7 or more, with
++ *  an extension or none, in no shape of a sum, a day, years, a docket's or a parcel's number; and in no round thousands
++ *  where the first says only "Phone". */
+ // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+ export type TelephoneHeadings = {
+   readonly inLine: (line: string) => readonly string[];
+   readonly isTotal: (words: string) => boolean;
+   readonly isAnothers: (words: string) => boolean;
++  readonly inRows: (
++    headings: ReadonlyMap<number, string>,
++  ) => ((cells: ReadonlyMap<number, string>, at: number) => string) | null;
+ };
+ /** Takes a view, and returns what tells the headings of telephone numbers in its language. It is made once and asked of
+  *  many lines. */
+diff --git a/packages/found/jurisdictions/src/heading-lines.ts b/packages/found/jurisdictions/src/heading-lines.ts
+index dc19f8af2..f37475326 100644
+--- a/packages/found/jurisdictions/src/heading-lines.ts
++++ b/packages/found/jurisdictions/src/heading-lines.ts
+@@ -5,6 +5,8 @@ import { compile, isObj, type Raw } from "./checks.ts";
+ import { contactFinder, headingLabel } from "./contacts.ts";
+ import { languageWords } from "./languages/words.ts";
+ import { wordPiece } from "./localities.ts";
++import { DASHES, isOfAnother } from "./phone-runs.ts";
++import { plainSigns } from "./signs.ts";
+ 
+ /** A figure as no shape tells a telephone's, so that the word beside it alone does. */
+ const PLAIN = "612 345 678";
+@@ -22,6 +24,37 @@ const BESIDE = new Set(["name", "title", "address", "postal_code", "employee_id"
+ type Is = "plain" | "side" | "beside" | "extension" | "who" | "fact" | "number" | "joining" | "within";
+ type Word = { readonly is: Is; readonly leads: readonly string[]; readonly isClose: boolean };
+ 
++/** The most columns between a cell that names the kind of a value and that value, as many as a row's words are told
++ *  across, and the longest such cell. */
++const REACH = 20;
++const KIND_CHARS = 60;
++/** The fewest digits of a figure that such a cell alone makes a telephone's. */
++const FEWEST = /(?:\d\D*){7}/;
++/** A cell that holds digits and what parts a number's, and nothing else. */
++const DIGITS_ALONE = new RegExp(`^\\+?[\\d\\s()./\u00b7${DASHES}]+$`);
++/** Such a cell that is a figure of another kind: with a sign, or in an account's brackets; in thousands after one or two
++ *  digits; with decimals; a day run together, with its time or not; a docket's or a parcel's number; two long figures
++ *  that a dash joins. */
++const FIGURE = new RegExp(
++  [
++    `[${DASHES}(]\\s?\\d+(?:[. ]\\d+)*\\s?\\)?`,
++    "\\d{1,2}(?:([. ])\\d{3})(?:\\1\\d{3})*",
++    "\\d+(?: \\d{3})*\\.\\d{1,2}",
++    "(?:19|20)\\d\\d(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\\d|3[01])(?:\\s?\\d{4}|\\s?\\d{6})?",
++    "(?:0?[1-9]|1[0-2])(?:0[1-9]|[12]\\d|3[01])(?:19|20)\\d\\d",
++    `(?:\\d\\d|(?:19|20)\\d\\d)[${DASHES}]\\d{3,}`,
++    `\\d{3}([${DASHES}.])\\d{4}\\2\\d{2,3}(?:\\2\\d\\d)?`,
++    `\\d{7,}\\s?[${DASHES}]\\s?\\d{7,}`,
++  ]
++    .map((one) => `^(?:${one})$`)
++    .join("|"),
++);
++/** One in round thousands, as a budget's are. */
++const ROUND = /000$/;
++
++/** What the heading of one of two columns is, the kind of a thing and the thing: whether it names a telephone too. */
++type PairHeading = { readonly is: "kind" | "value" | "number"; readonly isOfPhones: boolean };
++
+ const wordsOf = (text: string) => [...text.matchAll(/\p{L}[\p{L}\p{M}'’-]*/gu)];
+ 
+ export function telephoneHeadings(view: View): TelephoneHeadings {
+@@ -47,7 +80,7 @@ export function telephoneHeadings(view: View): TelephoneHeadings {
+     (Array.isArray(headers) ? headers : []).flatMap((one: Raw) =>
+       isObj(one) && of(String(one["role"])) ? (compile(one["pattern"]) ?? []) : [],
+     );
+-  const list = (value: Is | "name") => patterns("list_heading_words", value);
++  const list = (value: Is | "name" | "which" | "kind" | "value") => patterns("list_heading_words", value);
+   const references = patterns("reference_words");
+   const others: readonly (readonly [Is, readonly RegExp[]])[] = [
+     [
+@@ -61,7 +94,7 @@ export function telephoneHeadings(view: View): TelephoneHeadings {
+     ],
+     ["extension", patterns("extension_words")],
+     ["who", list("who")],
+-    ["fact", [...list("fact"), ...roster((role) => !BESIDE.has(role)), ...patterns("parcel_words")]],
++    ["fact", [...list("fact"), ...list("which"), ...roster((role) => !BESIDE.has(role)), ...patterns("parcel_words")]],
+     ["number", list("number")],
+     ["joining", list("joining")],
+     ["within", list("within")],
+@@ -115,6 +148,55 @@ export function telephoneHeadings(view: View): TelephoneHeadings {
+     fits(references, word) || numbered.some((number) => fits(references, `${word} ${number}`));
+   const [before, after] = [patterns("counting_heading_words", "before"), patterns("counting_heading_words", "after")];
+   const totals = patterns("totals");
++  const isTotal = (written: string): boolean => {
++    const all = wordsOf(written).map(([word]) => word);
++    const [first = "", last = ""] = [all[0], all.at(-1)];
++    if (all.length === 0 || all.length > WORDS_MOST) return false;
++    return all.some((word) => fits(totals, word)) || fits(before, first) || fits(after, last);
++  };
++
++  const pairWords = (["kind", "value", "number"] as const).map((is) => [is, list(is)] as const);
++  /** A heading of two such columns, `null` where it names a thing of its own, a year or a currency among them. */
++  function pairHeading(heading: string): PairHeading | null {
++    const plain = heading
++      .replace(/(\p{Ll}\p{M}*)(\p{Lu})/gu, "$1 $2")
++      .replace(/[_:.\p{Pd}]+/gu, " ")
++      .replace(/(?<![\p{Nd}])\p{Nd}(?![\p{Nd}])/u, " ");
++    const all = plain.split(/\s+/).filter((word) => word !== "");
++    // Each such heading has a word that is one by itself, so no other of a sheet's cells costs a look by the finder.
++    if (all.length > WORDS_MOST || !all.some((word) => pairWords.some(([, words]) => fits(words, word)))) return null;
++    const left = all.filter((word) => !/\p{L}/u.test(word) || !isPlain(word));
++    const is = pairWords.find(([, words]) => fits(words, left.join(" ")))?.[0];
++    return is === undefined ? null : { is, isOfPhones: left.length < all.length };
++  }
++  const [whose, numbers] = [[...list("who"), ...list("which")], list("number")];
++  /** The word by which a cell that names a value's kind says that it is a telephone's, and whether it says whose or which
++   *  too, as "Home phone" does; `null` where any of its words says another thing. */
++  function phoneKind(written: string, isOfPhones: boolean): { readonly word: string; readonly isOnes: boolean } | null {
++    if (written.length > KIND_CHARS || isTotal(written)) return null;
++    // Whatever the words leave, but for one figure that tells several apart, says more than they do.
++    if (!/^[\s():.,/\p{Pd}]*\d?[\s():.,/\p{Pd}]*$/u.test(written.replace(/\p{L}[\p{L}\p{M}'’-]*/gu, ""))) return null;
++    const all = wordsOf(written).filter(([word]) => !fits(numbers, word));
++    let told: string | null = null;
++    for (const [n, { 0: whole, index }] of all.entries()) {
++      const word = whole.replace(/['’]s$/, "");
++      const next = all[n + 1];
++      const isJoined = next !== undefined && /^\s+$/.test(written.slice(index + whole.length, next.index));
++      if (isPlain(word) && !(isJoined && isAnother(word, next[0]))) told = word;
++      else if (isLabel(word)) told ??= isOfPhones ? word : null;
++      // Who or which stands before the word: "Phone owner" is no telephone.
++      else if (told !== null || !fits(whose, word)) return null;
++    }
++    return told === null ? null : { word: told, isOnes: all.length > 1 };
++  }
++  const extension = new RegExp(`,?\\s*${wordPiece(view, "extension_words")}\\s*\\d{1,6}$`, "iu");
++  /** Whether a cell holds a telephone's digits alone, in no other thing's shape. */
++  function isNumberAlone(cell: string, isOnes: boolean): boolean {
++    if (!FEWEST.test(cell)) return false;
++    const digits = plainSigns(cell).trim().replace(extension, "");
++    if (!DIGITS_ALONE.test(digits) || !FEWEST.test(digits)) return false;
++    return !FIGURE.test(digits) && !isOfAnother(digits) && (isOnes || !ROUND.test(digits));
++  }
+ 
+   return {
+     inLine: (line) => {
+@@ -135,17 +217,37 @@ export function telephoneHeadings(view: View): TelephoneHeadings {
+         return isAlone || (isBeside && !isOfNext) ? leads : [];
+       });
+     },
+-    isTotal: (written) => {
+-      const all = wordsOf(written).map(([word]) => word);
+-      const [first = "", last = ""] = [all[0], all.at(-1)];
+-      if (all.length === 0 || all.length > WORDS_MOST) return false;
+-      return all.some((word) => fits(totals, word)) || fits(before, first) || fits(after, last);
+-    },
++    isTotal,
+     isAnothers: (written) => {
+       if (reference.test(written)) return true;
+       const all = wordsOf(written).map(([word]) => word);
+       const last = all.at(-1);
+       return last !== undefined && isThing(last) && (all.every(isThing) || /^\p{Ll}/u.test(last));
+     },
++    inRows: (headings) => {
++      const kindOf = new Map<
++        number,
++        { readonly at: number; readonly kind: PairHeading; readonly value: PairHeading }
++      >();
++      let last: { readonly at: number; readonly kind: PairHeading } | null = null;
++      for (const [at, heading] of headings) {
++        const read = pairHeading(heading);
++        if (read?.is === "kind") last = { at, kind: read };
++        else if (read !== null && last !== null && at - last.at <= REACH) kindOf.set(at, { ...last, value: read });
++      }
++      if (kindOf.size === 0) return null;
++      return (cells, at) => {
++        const pair = kindOf.get(at);
++        if (pair === undefined) return "";
++        const [cell, said] = [cells.get(at) ?? "", cells.get(pair.at) ?? ""];
++        if (!FEWEST.test(cell)) return "";
++        for (let between = pair.at + 1; between < at; between++) if (/\S/.test(cells.get(between) ?? "")) return "";
++        const phone = phoneKind(said, pair.kind.isOfPhones);
++        if (phone === null || !isNumberAlone(cell, phone.isOnes)) return "";
++        // "Number" may be over any numbers, and a request comes in by "Phone" too.
++        const isAnyones = pair.value.is === "number" && !pair.kind.isOfPhones && !pair.value.isOfPhones;
++        return isAnyones && !phone.isOnes ? "" : headingLabel(phone.word);
++      };
++    },
+   };
+ }
+diff --git a/packages/found/jurisdictions/src/languages/en.ts b/packages/found/jurisdictions/src/languages/en.ts
+index d40e7db1d..241dc3386 100644
+--- a/packages/found/jurisdictions/src/languages/en.ts
++++ b/packages/found/jurisdictions/src/languages/en.ts
+@@ -758,10 +758,24 @@ export const en: {
+       },
+       {
+         pattern: {
+-          re: R`first|last|middle|positions?|roles?|occupation|seats?|wards?|districts?|precincts?|departments?|dept|divisions?|units?|sections?|agency|agencies|organizations?|company|affiliation|city|town|state|county|zip|zipcode|postal|code|street|mailing|rooms?|floor|building|locations?|dates?|time|days?|start|end|begins?|ends?|terms?|appointments?|appointed|elected|sworn|expiration|expires?|years?|status|type|category|notes?|comments?|remarks|fund|amount|items?|topic|subject|language|main|direct|primary|secondary|alternate|personal|private|public|business|daytime|day|evening|emergency`,
++          re: R`first|last|middle|positions?|roles?|occupation|seats?|wards?|districts?|precincts?|departments?|dept|divisions?|units?|sections?|agency|agencies|organizations?|company|affiliation|city|town|state|county|zip|zipcode|postal|code|street|mailing|rooms?|floor|building|locations?|dates?|time|days?|start|end|begins?|ends?|terms?|appointments?|appointed|elected|sworn|expiration|expires?|years?|status|type|category|notes?|comments?|remarks|fund|amount|items?|topic|subject|language`,
+         },
+         value: "fact",
+       },
++      {
++        pattern: {
++          re: R`main|direct|primary|secondary|alternate|personal|private|public|business|daytime|day|evening|emergency`,
++        },
++        value: "which",
++      },
++      // What names nothing of its own in the headings of two columns, the kind of a thing and the thing: "Kind", "Value".
++      {
++        pattern: {
++          re: R`(?:contact )?(?:kinds?|types?|fields?|labels?)(?: of(?: contact)?)?|contact (?:method|means)`,
++        },
++        value: "kind",
++      },
++      { pattern: { re: R`(?:contact )?(?:values?|details?|info|information|entry)|contacts?` }, value: "value" },
+       { pattern: { re: R`no` }, value: "number" },
+       { pattern: { re: R`nos|num|numbers?` }, value: "number" },
+       { pattern: { re: R`and` }, value: "joining" },
+diff --git a/packages/found/jurisdictions/src/lists.ts b/packages/found/jurisdictions/src/lists.ts
+index f1fbcd42b..a056ec7e4 100644
+--- a/packages/found/jurisdictions/src/lists.ts
++++ b/packages/found/jurisdictions/src/lists.ts
+@@ -312,7 +312,17 @@ export const languageWordValues = Object.freeze({
+   phone_heading_words: Object.freeze(["word", "whole"] as const),
+   address_part_heading_words: Object.freeze(["town", "region", "postal_code", "fact"] as const),
+   counting_heading_words: Object.freeze(["before", "after"] as const),
+-  list_heading_words: Object.freeze(["name", "who", "fact", "number", "joining", "within"] as const),
++  list_heading_words: Object.freeze([
++    "name",
++    "who",
++    "fact",
++    "which",
++    "number",
++    "joining",
++    "within",
++    "kind",
++    "value",
++  ] as const),
+ } as const);
+ export const dataVocabulary = Object.freeze({
+   vote_values: ["value", "label", "citation", "basis"],
+diff --git a/packages/found/jurisdictions/src/phone-runs.ts b/packages/found/jurisdictions/src/phone-runs.ts
+index eb8ea2bcb..57d821e87 100644
+--- a/packages/found/jurisdictions/src/phone-runs.ts
++++ b/packages/found/jurisdictions/src/phone-runs.ts
+@@ -97,6 +97,9 @@ function isRange(written: string): boolean {
+   const apart = Number(high) - Number(low);
+   return low.length > 0 && low.length === high.length && apart > 0 && apart < RANGE_MOST[low.length === 4 ? 0 : 1];
+ }
++/** Whether digits beside a slight sign are another thing's by their shape. */
++export const isOfAnother = (written: string): boolean =>
++  (NO_SLIGHT.test(written) && !BRAZILIAN.test(written)) || isRange(written);
+ /** A letter right after digits that is no extension's. */
+ const LETTERED = /(?!x\d)\p{L}/iuy;
+ 
+@@ -314,11 +317,7 @@ export function otherPhonesFinder(view: View): (text: string, known: readonly Co
+       return { place, next: next ?? cut, isCut: cut !== null };
+     };
+     /** Whether a slight sign makes no number of a stretch by its shape, which is another thing's. */
+-    const isNoSlight = ({ from, to }: ContactPlace): boolean => {
+-      const written = text.slice(from, to);
+-      if (NO_SLIGHT.test(written) && !BRAZILIAN.test(written)) return true;
+-      return isRange(written);
+-    };
++    const isNoSlight = ({ from, to }: ContactPlace): boolean => isOfAnother(text.slice(from, to));
+     /** The longest that ends where a word follows, in parentheses or as a slighter sign, or null. A slight one makes a
+      *  number only of as many digits as one has, that nothing right before names and whose shape is no other thing's. */
+     const wordedBefore = (end: number, isSlight: boolean): ContactPlace | null => {
+diff --git a/packages/found/jurisdictions/test/localities.test.ts b/packages/found/jurisdictions/test/localities.test.ts
+index 33681a70f..29d93d470 100644
+--- a/packages/found/jurisdictions/test/localities.test.ts
++++ b/packages/found/jurisdictions/test/localities.test.ts
+@@ -1034,6 +1034,41 @@ test("of a line of headings the telephone's are told, and none in a name or a se
+   for (const words of ["Ann Lee ", "Jimmy Page ", "Phone "]) assert.equal(isAnothers(words), false, words);
+ });
+ 
++// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
++test("a cell that names a value's kind says that the next is a telephone's only where its heading names nothing of its own", () => {
++  const { inRows } = telephoneHeadings(viewOf("oakland-alameda"));
++  const placed = (row: string) => new Map(row.split("|").map((cell, at) => [at, cell]));
++  const said = (headings: string, row: string) =>
++    inRows(placed(headings))?.(placed(row), row.split("|").length - 1) ?? "";
++  for (const [headings, row, word] of [
++    ["Kind|Value", "Home phone|5550142", "phone"],
++    ["Name|Contact type|Note|Details", "Ana Lee|Owner's cell||612 345 678 ext. 4", "cell"],
++    ["Type|Number", "Work Phone 2|5550142", "Phone"],
++    ["Phone 1 - Type|Phone 1 - Value", "Home|5550142", "Home"],
++  ] as const)
++    assert.equal(said(headings, row), `\u2013 ${word}: `, row);
++  for (const [headings, row] of [
++    // The next one's heading names a thing, or may.
++    ...["Amount", "Request", "Permit", "Value ($)", "Value 2025", "2025", ""].map((one) => [
++      `Kind|${one}`,
++      "Phone|5550142",
++    ]),
++    // So may the first one's: a budget's line, and the way that a request came in.
++    ...["Item", "Source", "Work type", ""].map((one) => [`${one}|Value`, "Telephone|5550142"]),
++    ["Type|Number", "Phone|5550142"],
++    ["Kind|Value|Value 2", "Phone|5550142|5550143"],
++    ...["Telephone expense", "Total phone", "Complaint by phone", "Mobile home", "Home", "Phones"].map((one) => [
++      "Kind|Value",
++      `${one}|5550142`,
++    ]),
++    ...["45000", "1250000.00", "1 250 000", "(1250000)", "1250000 calls", "20250101", "2024-2025", "24-005512"].map(
++      (one) => ["Kind|Value", `Home phone|${one}`],
++    ),
++    ["Kind|Value", "Telephone|1250000"],
++  ] as const)
++    assert.equal(said(headings as string, row as string), "", `${headings}: ${row}`);
++});
++
+ test("a comma that parts a number from the next cell is told from an amount's", () => {
+   for (const [text, read] of [
+     ["Ana,612 345 678,214", "Ana,612 345 678;214"],
+diff --git a/packages/found/register-files/contract.ts b/packages/found/register-files/contract.ts
+index 813aef0f7..f81003f15 100644
+--- a/packages/found/register-files/contract.ts
++++ b/packages/found/register-files/contract.ts
+@@ -280,8 +280,10 @@ export type ColumnCut = "left_out" | "address" | "town" | "region" | "postal_cod
+ /** What stands in a kept file in place of each telephone number, wherever in a cell it stood. It is judged of each cell
+  *  as it arrives, before anything is stored, in every column but those of numbers, amounts and days, by
+  *  `found/jurisdictions`' `contactFinder`, by itself and with its column's heading before it (`headingLabel`), so that
+- *  "612 345 678" is found under "Home", but not by another cell of its row; whoever reads the file counts the cells by column. Whose a number is, the
+- *  source seldom says, so an office's is left out as a person's is. */
++ *  "612 345 678" is found under "Home"; and so is "5550142" after a cell that names its kind, "Home phone" under "Kind"
++ *  and the number under "Value" (`inRows` of its `telephoneHeadings`), but by no other cell of its row; whoever
++ *  reads the file counts the cells by column. Whose a number is, the source seldom says, so an office's is left out as a
++ *  person's is. */
+ // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+ export const PHONE_LEFT_OUT: "[telephone number left out]" = PHONE_LEFT_OUT_IMPL;
+ 
+@@ -336,7 +338,8 @@ export type RowCutter = {
+ /** Takes the view of the active profiles, what becomes of each column, and each column's heading in the same order, and
+  *  returns the cutter. It is made once and asked of many rows. It works from these alone, so the same cells under the
+  *  same view and headings are always cut alike; whoever compares two readings of a row holds the headings to be the same.
+- *  A heading only adds numbers to what is found without it. As many headings as columns, or it is a defect and throws. */
++ *  A heading only adds numbers to what is found without it, and so does a cell that names a number's kind, which speaks
++ *  for it from a `left_out` column too. As many headings as columns, or it is a defect and throws. */
+ // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+ // canon:3gq50j — Public registers brought in whole or in part, mechanically, unassisted first
+ export const rowCutter: (view: View, columns: readonly ColumnCut[], headings: readonly string[]) => RowCutter =
+diff --git a/packages/found/register-files/src/contacts.ts b/packages/found/register-files/src/contacts.ts
+index 744b75072..f7e8d5cd8 100644
+--- a/packages/found/register-files/src/contacts.ts
++++ b/packages/found/register-files/src/contacts.ts
+@@ -11,6 +11,7 @@ import {
+   type Locality,
+   localityReader,
+   PHONE_LEFT_OUT,
++  telephoneHeadings,
+   type View,
+ } from "@civicsmith/found-jurisdictions";
+ import type { AddressKept, AddressSaid, CellCut, ColumnCut, RowCutter } from "../contract.ts";
+@@ -140,8 +141,9 @@ export function rowCutter(view: View, columns: readonly ColumnCut[], headings: r
+   };
+ 
+   const labels = headings.map(headingLabel);
++  const besideIn = telephoneHeadings(view).inRows(new Map(headings.entries()));
+ 
+-  const wordsCut = (cell: string, around: Around, label: string): CellCut => {
++  const wordsCut = (cell: string, around: Around, leads: readonly string[]): CellCut => {
+     const places = find.in(cell);
+     const [first] = places;
+     if (places.length === 1 && first?.is === "street_address") {
+@@ -150,9 +152,11 @@ export function rowCutter(view: View, columns: readonly ColumnCut[], headings: r
+         return addressCut(cell, around);
+     }
+     let written = places.length === 0 ? cell : cutter.cut(cell);
+-    // A number written just as a figure is, "612 345 678", is told by its heading alone.
+-    const under = label === "" ? "" : cutter.cut(label + written);
+-    if (label !== "" && under.startsWith(label)) written = under.slice(label.length);
++    // A number written just as a figure is, "612 345 678", is told by its heading alone, or by the cell that names its kind.
++    for (const label of leads) {
++      const under = label === "" ? "" : cutter.cut(label + written);
++      if (label !== "" && under.startsWith(label)) written = under.slice(label.length);
++    }
+     // Of a cell that held a number and nothing else, no blanks are kept.
+     if (written.trim() === PHONE_LEFT_OUT) written = PHONE_LEFT_OUT;
+     return { written, stated: written, address: null, emptied: written !== cell };
+@@ -165,10 +169,10 @@ export function rowCutter(view: View, columns: readonly ColumnCut[], headings: r
+     emptied,
+   });
+ 
+-  const cellCut = (cell: string, as: ColumnCut, around: Around, label: string): CellCut => {
++  const cellCut = (cell: string, as: ColumnCut, around: Around, leads: readonly string[]): CellCut => {
+     if (cell.trim() === "" || as === "exact") return asWritten(cell);
+     if (as === "address") return addressCut(cell, around);
+-    if (as !== "postal_code") return wordsCut(cell, around, label);
++    if (as !== "postal_code") return wordsCut(cell, around, leads);
+     const kept = postalOf(cell.trim()) ?? "";
+     return asWritten(kept, kept !== cell.trim());
+   };
+@@ -181,11 +185,14 @@ export function rowCutter(view: View, columns: readonly ColumnCut[], headings: r
+         const cell = at === null ? "" : (cells[at] ?? "").trim();
+         return cell === "" ? null : cell;
+       };
++      const row = besideIn === null ? null : new Map(cells.map((cell, at) => [at, cell ?? ""]));
+       return columns.flatMap((as, at) => {
+         if (as === "left_out") return [];
+         const { town = null, region = null, postalCode = null } = around[at] ?? {};
+         const beside = { town: cellAt(town), region: cellAt(region), postalCode: cellAt(postalCode) };
+-        return [cellCut(cells[at] ?? "", as, beside, labels[at] ?? "")];
++        return [
++          cellCut(cells[at] ?? "", as, beside, [labels[at] ?? "", row === null ? "" : (besideIn?.(row, at) ?? "")]),
++        ];
+       });
+     },
+   };
+diff --git a/packages/found/register-files/test/contacts.test.ts b/packages/found/register-files/test/contacts.test.ts
+index 7341ff97f..2939a0222 100644
+--- a/packages/found/register-files/test/contacts.test.ts
++++ b/packages/found/register-files/test/contacts.test.ts
+@@ -45,6 +45,12 @@ test("no street and no telephone number stands in a row, in whatever column each
+     under.cut(["612 345 678", "612 345 678", "(207) 555-0100", "612 345 678"]).map((cell) => cell.written),
+     [PHONE_LEFT_OUT, "612 345 678", PHONE_LEFT_OUT, "612 345 678"],
+   );
++  // What a cell of the row that names the number's kind says, kept or not; the way a request came in says nothing.
++  const kinds = rowCutter(VIEW, ["left_out", "words", "words", "words"], ["Kind", "Value", "Source", "Request"]);
++  assert.deepEqual(
++    kinds.cut(["Home phone", "5550142", "Phone", "5550142"]).map((cell) => cell.written),
++    [PHONE_LEFT_OUT, "Phone", "5550142"],
++  );
+   // However long a cell is.
+   const blanks = " ".repeat(500_000);
+   assert.deepEqual(written(["words"], `20 Quay Street${blanks}x`), [`${ADDRESS_LEFT_OUT}${blanks}x`]);
+diff --git a/packages/substrate/analysis/contract.ts b/packages/substrate/analysis/contract.ts
+index e26ed4381..747d66c71 100644
+--- a/packages/substrate/analysis/contract.ts
++++ b/packages/substrate/analysis/contract.ts
+@@ -1369,8 +1369,9 @@ export type WorkbookGiven = Pick<Calculation, "period"> & Pick<WorkbookBinding,
+ /** Takes a captured spreadsheet, its question and period, and a project as focus (or `null`), and holds it as a
+  *  calculation whose engine is that workbook, keyed by the captured file, as the caller's act. Of a text in a cell, or
+  *  quoted in a formula or in what a defined name refers to, what `contactCutter` of `found/jurisdictions` takes out is
+- *  not held, nor of a cell or its formula what it takes out after the headings over the cell or, but for a numeral kept as text, after
+- *  its row's words (`CellBeside` of `found/redaction`); a cell the file types stays. Nor is it held of a table's column
++ *  not held, nor of a cell or its formula what it takes out after the headings over the cell or after its row's words
++ *  (`CellBeside` of `found/redaction`), these for a numeral kept as text only where a cell names its kind (`inRows` of
++ *  `found/jurisdictions`); a cell the file types stays. Nor is it held of a table's column
+  *  that these name; a defined name or a table's that holds any is held as another, the same wherever it stands; and the
+  *  name of a sheet is held and answered everywhere under what is left of it, its place after that in
+  *  parentheses where two would be alike. Lint and a recompute go by the file's own cells. It carries no rung, on the ground of an observation. */
+diff --git a/packages/substrate/analysis/src/cell-contacts.ts b/packages/substrate/analysis/src/cell-contacts.ts
+index 17dbbaf8f..bb3743fd9 100644
+--- a/packages/substrate/analysis/src/cell-contacts.ts
++++ b/packages/substrate/analysis/src/cell-contacts.ts
+@@ -8,6 +8,8 @@ import {
+   contactFinder,
+   headingLabel,
+   PHONE_LEFT_OUT,
++  type TelephoneHeadings,
++  telephoneHeadings,
+   type View,
+ } from "@civicsmith/found-jurisdictions";
+ import { type CellBeside, tableDown } from "@civicsmith/found-redaction";
+@@ -22,18 +24,29 @@ const DIGITS = /(?:\d\D*){5}/u;
+ /** A figure as a program stores one that is kept as text. */
+ const NUMERAL = /^\s*[+-]?\d*\.?\d+\s*$/;
+ 
++/** What stands beside a cell; and, where the table's headings let a cell of its row name its kind, the label that this one
++ *  puts before a text, empty where it says nothing of it. */
++type Beside = CellBeside & { readonly kindOf?: (text: string) => string };
++
+ /** The words that a cell is searched after: the headings of its column; and, but for a numeral, those of its row. A
+- *  numeral kept as text in a row's cell is as a rule the row's sum, "Telephone" and "45000", and stays. */
+-function leadsOf({ column, row, before }: CellBeside, text: string): ReadonlySet<string> {
++ *  numeral kept as text in a row's cell is as a rule the row's sum, "Telephone" and "45000", and stays, but where the cell
++ *  before it names its kind, "Home phone" under "Kind" and "5550142" under "Value". */
++function leadsOf({ column, row, before, kindOf }: Beside, text: string): ReadonlySet<string> {
+   const ofRow = NUMERAL.test(text) ? [] : [row, before].flatMap((words) => (words ? [`${words}\t`] : []));
+-  const leads = new Set([...column.map(headingLabel), ...ofRow]);
++  const leads = new Set([...column.map(headingLabel), ...ofRow, kindOf?.(text) ?? ""]);
+   leads.delete("");
+   return leads;
+ }
+ 
++/** The nearest words before a cell in its row or handed down to it, by their column, where nothing filled stands between. */
++function kindBefore(before: string, at: number): readonly (readonly [number, string])[] {
++  const [, words = "", blanks = ""] = /^([^\t]+)(\t*)$/.exec(before) ?? [];
++  return words === "" ? [] : [[at - 1 - blanks.length, words]];
++}
++
+ /** What stands beside those cells of a file whose text may hold such a number, by sheet and address: each with a formula,
+  *  whatever the file says it came to, since an engine may find another text there. */
+-function besideIn(file: WorkbookRead): ReadonlyMap<string, CellBeside> {
++function besideIn(file: WorkbookRead, { inRows }: TelephoneHeadings): ReadonlyMap<string, Beside> {
+   type Placed = readonly [at: Cell, cell: string, text: string, isFormula: boolean];
+   const sheets = new Map<string, Map<number, Placed[]>>();
+   const texts = [
+@@ -49,16 +62,26 @@ function besideIn(file: WorkbookRead): ReadonlyMap<string, CellBeside> {
+     rows.set(at.row, row);
+     row.push([at, cell, text, isFormula]);
+   }
+-  const beside = new Map<string, CellBeside>();
++  const beside = new Map<string, Beside>();
+   for (const [sheet, rows] of sheets) {
+     const table = tableDown();
+-    for (const [, row] of [...rows].sort(([a], [b]) => a - b)) {
++    // The last headings above of which one is a kind's and one its value's, down to a row with nothing in it.
++    let pairs: ReturnType<TelephoneHeadings["inRows"]> = null;
++    let last = 0;
++    for (const [number, row] of [...rows].sort(([a], [b]) => a - b)) {
+       row.sort(([a], [b]) => a.column - b.column);
++      if (number > last + 1) pairs = null;
++      last = number;
++      const names = pairs;
+       const said = table.next(row.map(([at, , text]) => [at.column - 1, text]));
+       for (const [at, cell, text, isFormula] of row) {
+         const one = said.get(at.column - 1);
+-        if (one !== undefined && (isFormula || DIGITS.test(text))) beside.set(`${sheet}!${cell}`, one);
++        if (one === undefined || !(isFormula || DIGITS.test(text))) continue;
++        const kind = kindBefore(one.before, at.column);
++        const kindOf = (words: string) => names?.(new Map([...kind, [at.column, words]]), at.column) ?? "";
++        beside.set(`${sheet}!${cell}`, names === null || kind.length === 0 ? one : { ...one, kindOf });
+       }
++      pairs = inRows(new Map(row.map(([at, , text]) => [at.column, text]))) ?? pairs;
+     }
+   }
+   return beside;
+@@ -67,7 +90,7 @@ function besideIn(file: WorkbookRead): ReadonlyMap<string, CellBeside> {
+ // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+ export function cellCutter(view: View, file: WorkbookRead): CellCutter {
+   const finder = contactFinder(view);
+-  const beside = besideIn(file);
++  const beside = besideIn(file, telephoneHeadings(view));
+   return ({ sheet, cell }, text) => {
+     const by = beside.get(`${sheet}!${cell}`);
+     const leads = by === undefined ? [] : [...leadsOf(by, text)];
+diff --git a/packages/substrate/analysis/test/workers/workbooks.cases.ts b/packages/substrate/analysis/test/workers/workbooks.cases.ts
+index b1a4cf9dd..6280637bb 100644
+--- a/packages/substrate/analysis/test/workers/workbooks.cases.ts
++++ b/packages/substrate/analysis/test/workers/workbooks.cases.ts
+@@ -673,6 +673,13 @@ export const Cases = casesObject({
+           { formula: "B2", cached: { number: "7" } },
+           { formula: '"612 345 674"', cached: { text: "" } },
+         ],
++        // A cell that names a value's kind, down to a row with nothing in it; and a budget's line.
++        [{ text: "Kind" }, null, { text: "Value" }],
++        [{ text: "Home phone" }, null, { text: "5550142" }],
++        [null, null, { text: "5550143" }],
++        [],
++        [{ text: "Item" }, null, { text: "Amount" }],
++        [{ text: "Telephone" }, null, { text: "5550144" }],
+       ];
+       const id = await added(w, spreadsheet([{ name: "Model", rows }]));
+       const { differing } = await wrote(w, recomputeWorkbook, { calculation: id });
+@@ -683,6 +690,10 @@ export const Cases = casesObject({
+       const held = everyRow(s);
+       const kept = [670, 671, 672, 673, 674, 678, 679].filter((end) => held.includes(`612 345 ${end}`));
+       assert.deepEqual([kept, held.includes("45000")], [[670, 674], true]);
++      assert.deepEqual(
++        ["5550142", "5550143", "5550144"].map((one) => held.includes(one)),
++        [false, false, true],
++      );
+     },
+ 
+   // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+diff --git a/packages/substrate/datasets/contract.ts b/packages/substrate/datasets/contract.ts
+index 919a9b14c..0871b3a67 100644
+--- a/packages/substrate/datasets/contract.ts
++++ b/packages/substrate/datasets/contract.ts
+@@ -42,11 +42,13 @@
+ // column, of numbers, days or yes-and-no, whose heading names no telephone number; and in a column of text, one that a
+ // workbook stores as a number, a day or a yes-or-no. Every other cell is searched, by `contactFinder`, under the
+ // profiles active then, by itself and with the heading of its column before it (`headingLabel` of
+-// `found/jurisdictions`), so that "612 345 678" under "Home" is found; but a cell that reads as its column's type, under a
+-// heading that names a telephone number, by itself alone, since it may be an amount. An empty cell stays empty. A cell with a mark is held and read with it, is no value to anything
+-// that is counted, matched, resolved or written, and is not undetermined. So these stay: a street that nothing shows to
+-// be one ("100 Broadway"); seven digits run together that no word beside them or in their column's heading says are a
+-// telephone's; and a telephone number typed as a number into a column of amounts.
++// `found/jurisdictions`), so that "612 345 678" under "Home" is found, and after a cell of its row that names its
++// kind, "Home phone" under "Kind" beside "5550142" under "Value" (`inRows` of its `telephoneHeadings`, which says
++// where one does); but a cell that reads as its column's type, under a heading that names a telephone number, by
++// itself alone, since it may be an amount. An empty cell stays empty. A cell with a mark is held and read with it, is
++// no value to anything that is counted, matched, resolved or written, and is not undetermined. So these stay: a street
++// that nothing shows to be one ("100 Broadway"); seven digits run together that no word beside them, in their column's
++// heading or in such a cell says are a telephone's; and a telephone number typed as a number into a column of amounts.
+ // A heading is searched as a cell of text is, unless the member says that its column's are none of a person's: it is held
+ // and answered with the mark, its place in the header after that in parentheses where two would be alike; it is given as
+ // the file has it or as it is held, and the file's own heading row is known by either. The name of the sheet a table is
+diff --git a/packages/substrate/datasets/src/datasets.ts b/packages/substrate/datasets/src/datasets.ts
+index 26ffd32a4..5ff34537e 100644
+--- a/packages/substrate/datasets/src/datasets.ts
++++ b/packages/substrate/datasets/src/datasets.ts
+@@ -374,6 +374,7 @@ function build(
+     }
+     if (given.slice(width).some((cell) => cell !== null && cell.trim() !== "")) return null;
+     const row: (string | null)[] = [];
++    const besideOf = leaving.besideOf(given);
+     for (let k = 0; k < width; k++) {
+       const place = `${number}:${read.firstColumn + k}`;
+       const column = cols[k] as Column;
+@@ -393,6 +394,7 @@ function build(
+             (leaving.columns[k]?.(isStoredNumber ? plainDigits(written) : written, {
+               isOfType: why === null,
+               isStoredTyped: isStoredNumber || kind === "date" || kind === "boolean",
++              beside: besideOf(k),
+             }) ?? null);
+       if (cut !== null) {
+         row.push(cut);
+diff --git a/packages/substrate/datasets/src/leaving.ts b/packages/substrate/datasets/src/leaving.ts
+index d2197c253..fcd36474b 100644
+--- a/packages/substrate/datasets/src/leaving.ts
++++ b/packages/substrate/datasets/src/leaving.ts
+@@ -8,6 +8,7 @@ import {
+   hasLeftOut,
+   headingLabel,
+   PHONE_LEFT_OUT,
++  telephoneHeadings,
+ } from "@civicsmith/found-jurisdictions";
+ import { headingReads } from "@civicsmith/found-register-files";
+ import type { Column, TableLeftOut, TableRow } from "../contract.ts";
+@@ -18,11 +19,16 @@ type CellRead = {
+   readonly isOfType: boolean;
+   /** Whether a workbook stores it as a number, a day or a yes-or-no. */
+   readonly isStoredTyped: boolean;
++  /** What a cell of its row that names its kind says of it (`besideOf`). */
++  readonly beside: string;
+ };
+ 
+ type Leaving = {
+   /** Whether a street could be told at all under the profiles. */
+   readonly streetsSought: boolean;
++  /** For a row, what a cell of it that names a value's kind says of the cell in a column: the words to read before that
++   *  one, which say that it is a telephone number, or none. */
++  readonly besideOf: (row: readonly (string | null)[]) => (column: number) => string;
+   /** For each column, what a cell of it is held as where something is left out of it; `null` where nothing is. */
+   readonly columns: readonly ((cell: string, read: CellRead) => string | null)[];
+ };
+@@ -66,20 +72,28 @@ const unmarked = (heading: string): string => heading.replaceAll(PHONE_LEFT_OUT,
+  *  number, the whole cell goes. A cell that reads as its column's type is kept in any other column of numbers, days or
+  *  yes-and-no, but under a heading that names a telephone number; and in one of text a cell that a workbook stores as
+  *  one of these. Any other cell is searched, by itself and, but for one of numbers or days under a heading that names a
+- *  telephone number, with its heading before it. An empty cell stays empty. One that something was left out of before it came
+- *  here, as in a file made from a table held, is as one that something is left out of now. */
++ *  telephone number, with its heading before it and then with what a cell of its row that names its kind says of it, "Home
++ *  phone" under "Kind" beside "5550142" under "Value". An empty cell stays empty. One that something was left out of
++ *  before it came here, as in a file made from a table held, is as one that something is left out of now. */
+ // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+ export function leavingOf({ view }: Jurisdiction, columns: readonly Column[]): Leaving {
+   const cutter = contactCutter(view);
+-  const searched = (cell: string, label = "") => {
+-    const own = cutter.cut(cell);
+-    const under = label === "" ? own : cutter.cut(label + own);
+-    const cut = under.startsWith(label) ? under.slice(label.length) : own;
++  const searched = (cell: string, ...labels: readonly string[]) => {
++    const cut = labels.reduce((own, label) => {
++      const under = label === "" ? own : cutter.cut(label + own);
++      return under.startsWith(label) ? under.slice(label.length) : own;
++    }, cutter.cut(cell));
+     return cut === cell ? null : cut;
+   };
++  const inRows = telephoneHeadings(view).inRows(new Map(columns.map(({ name }, k) => [k, unmarked(name)])));
+   const orAsLeft = (cell: string) => (hasLeftOut(cell) ? cell : null);
+   return {
+     streetsSought: cutter.readsStreets,
++    besideOf: (row) => {
++      if (inRows === null) return () => "";
++      const cells = new Map(row.map((cell, k) => [k, cell ?? ""]));
++      return (column) => inRows(cells, column);
++    },
+     columns: columns.map(({ name, type, contacts }) => {
+       if (contacts !== undefined) return orAsLeft;
+       const heading = headingReads(view, unmarked(name));
+@@ -88,9 +102,12 @@ export function leavingOf({ view }: Jurisdiction, columns: readonly Column[]): L
+       if (heading === "address" || (heading === "phone" && type === "string"))
+         return (cell) => (cell.trim() === "" ? null : whole);
+       if (type === "string")
+-        return (cell, { isStoredTyped }) => (isStoredTyped ? null : (searched(cell, label) ?? orAsLeft(cell)));
+-      return (cell, { isOfType }) =>
+-        isOfType && heading === null ? null : (searched(cell, isOfType ? "" : label) ?? orAsLeft(cell));
++        return (cell, { isStoredTyped, beside }) =>
++          isStoredTyped ? null : (searched(cell, label, beside) ?? orAsLeft(cell));
++      return (cell, { isOfType, beside }) => {
++        if (isOfType && heading === null) return null;
++        return (isOfType ? searched(cell) : searched(cell, label, beside)) ?? orAsLeft(cell);
++      };
+     }),
+   };
+ }
+diff --git a/packages/substrate/datasets/test/workers/tables.cases.ts b/packages/substrate/datasets/test/workers/tables.cases.ts
+index 8ad5b6401..e5821d867 100644
+--- a/packages/substrate/datasets/test/workers/tables.cases.ts
++++ b/packages/substrate/datasets/test/workers/tables.cases.ts
+@@ -171,6 +171,18 @@ export const Cases = casesObject({
+         ["Library", "800"],
+       ]);
+       assert.deepEqual(budget.leftOut?.cells, []);
++      // A cell that names its value's kind, and one that says how a request came in.
++      const kinds = value(
++        await table(
++          w,
++          "Name,Kind,Value,Source,Request\r\nCy Diaz,Home phone,5550142,Phone,5550143\r\nCy Diaz,Permit,5550144,Mail,7\r\n",
++          ["Name", "Kind", "Value", "Source", "Request"].map((name) => column(name)),
++        ),
++      ).written;
++      assert.deepEqual(await rows(kinds.key), [
++        ["Cy Diaz", "Home phone", PHONE, "Phone", "5550143"],
++        ["Cy Diaz", "Permit", "5550144", "Mail", "7"],
++      ]);
+       // A number to call, in whatever form a workbook writes it; and a mark that the file came with.
+       const calls = spreadsheet([
+         { name: "Calls", rows: [[{ text: "phone" }], [{ number: "5.105550123E9" }], [{ text: PHONE }]] },

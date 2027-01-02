@@ -1,0 +1,8 @@
+# The built part of unit 4, read: 2263066a16 against origin/claude/sm-b24-late (1 January 2027). Nothing run
+**SOUND.** No mend was needed in the code, so there is no commit of the reader's. (The rest of that diff, found/rule-questions and the documents, came with the merge of br-undo and is no work of this unit.)
+- `doubtOnDue` (due-working.ts) does what unit 1's paper-read.md asks: nothing where no day is told; nothing beside `due_day_not_found`, unless it can't be told of the stated day (`null`), which is another one; the stated day before the event's.
+- On a proceeding's page: day, state with reason, both doubts, end of the source, link. The next time takes `sourceInForce` and `sourceEnded` from its derivation, none of whose other names hides a field that is read there. What went of the answer on the source is told by `wentOf`, also of those that have come.
+- On the duty's page: in the list, beside the one time, and in the working. `doubtBeside` is as it was, now by the shared `doubtOnForce`.
+- Old cases were brought up to date as the contract answers; the new cases were walked through by hand, and agree with the code.
+**pr.md was wrong in one ruling, and is mended:** ruling 3 said that nothing is said of "this day" where no day is told, on the duty's page too. In the working (`workedOut`) a duty's own stated day keeps its doubt also where nothing is owed or the day is undetermined, beside whose day it is called. That was so before this unit, on purpose, and stays.
+Not run here, as left.md says: the suites of ui/subjects and edge/words. types.log is of an earlier state: `whyUntold` is exported now.

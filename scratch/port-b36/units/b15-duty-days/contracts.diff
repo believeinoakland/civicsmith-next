@@ -1,0 +1,402 @@
+diff --git a/packages/found/civil-time/contract.ts b/packages/found/civil-time/contract.ts
+index 8668952f8..548c82c2f 100644
+--- a/packages/found/civil-time/contract.ts
++++ b/packages/found/civil-time/contract.ts
+@@ -342,6 +342,12 @@ export type NoteCode =
+   | "anchor_twice"
+   /** Whether the extension counts from the last day before or after its roll is open, so both readings are kept. */
+   | "extension_start_open"
++  /** The last of one's own days (`OwnDays`) is a closed one, and whether the text lets it move to the next open one isn't
++   *  known, so both days are kept (`from`, `to`). */
++  | "last_day_closed"
++  /** The last of one's own days is `from`, and the closed days aren't known: were it one, and did the text let it move, it
++   *  would be due on the next open day, `to` or any later one. */
++  | "last_day_unknown"
+   /** The rule's text changes while the time runs (`from`), and which text governs is open, so both readings are kept. */
+   | "rule_amended_open"
+   /** The venue's cutoff or receipt rule moves the day of receipt (`from`, `to`), and whether it holds for the office
+@@ -586,18 +592,20 @@ export interface RuleQuery {
+ /** A due date's basis kind. */
+ export type BasisKind = "rule" | "commitment" | "dependency" | "window";
+ 
+-/** Whose a stated date is, one that nothing was counted for: a law's or an order's (`law`); a report's, which recommends
+- *  it (`report`); a contract's, which binds its parties to it (`contract`); the body's own (`body`); or the team's own
+- *  (`team`). */
++/** Whose a stated date is, one that no jurisdiction's rule was counted for: a law's or an order's (`law`); a report's,
++ *  which recommends it (`report`); a contract's, which binds its parties to it (`contract`); the body's own (`body`); or
++ *  the team's own (`team`). All but the team may state how many days after another it is (`OwnDays`) in its place. */
+ // canon:f1g411 — Every due date carries its basis kind from the start
+ // canon:008vds — A contract's deadline is a commitment that binds its parties, never a legal deadline unless a law or order makes it one
+ export type StatedBy = "law" | "report" | "contract" | "body" | "team";
+ 
+ /**
+  * What sets a due date, told of every answer about one, a refused, an undetermined and a canceled one too: its basis
+- * kind; whether law sets it, which only a rule does; and, where the date is stated and not counted, whose it is. A date
++ * kind; whether law sets it, which only a rule does; and, where the date is stated, whose it is. A date
+  * a law or an order states is of the kind `rule`; one a report recommends or a contract states is told as the report's
+- * or the contract's, under `commitment`, and no law sets it. `statedBy` is absent from what is counted.
++ * or the contract's, under `commitment`, and no law sets it. So with a date that comes so many days after another, as one
++ * of these says itself (`OwnDays`): an answer with a due date tells the two apart by its trace, any other doesn't, so what
++ * is said of `statedBy` must be true of both. `statedBy` is absent from what a jurisdiction's rule or a lead counts.
+  */
+ // canon:f1g411 — Every due date carries its basis kind from the start
+ // canon:fgdedr — Only a rule may be called a deadline the law sets
+@@ -619,11 +627,33 @@ export type Lead =
+       readonly closures?: string;
+     };
+ 
++/** How many days after another a law, an order, a report, a contract or the body itself says that something is due, in its
++ *  own text: a whole number from 1 to 3,650, every day counted (`calendar`) or those alone that the office is open
++ *  (`business`). None after it is that day itself, which is a stated date. */
++// canon:f1g411 — Every due date carries its basis kind from the start
++export type OwnDays = { readonly days: number; readonly count: "calendar" | "business" };
++
++/** What one's own number of days is counted from and on: the date, the jurisdiction, and the office whose closed days
++ *  count, `null` for none. */
++export type OwnDaysFrom = {
++  readonly after: OwnDays;
++  readonly from: When;
++  readonly citation: JsonValue;
++  readonly jurisdiction: Jurisdiction;
++  readonly office: Office | null;
++  readonly factOf?: FactOf | null;
++};
++
+ /**
+  * What `due` derives: a rule's count; a date that a law or an order states itself, that a report recommends or that a
+  * contract states, each with its citation; the body's stated date with its citation; the team's own date; or a lead
+- * before the event it must precede, with why. That the citation is of a law, an order, a report or a contract is the
+- * caller's to know.
++ * before the event it must precede, with why; or so many days after a date, as one of these four itself says, the day
++ * counted from never being one of them. Nothing here knows whether the text lets a last day that is closed move.
++ * So where, every day counted, it is a closed one, the due date is uncertain between that day and the next open one
++ * (`last_day_closed`); and where the closed days aren't known, between that day and a later one that has no end, an open
++ * interval of EDTF (`last_day_unknown`), so that nothing is told as overdue by it. Business days whose closed days aren't
++ * known are undetermined, as a rule's are.
++ * That the citation is of a law, an order, a report or a contract is the caller's to know.
+  */
+ // canon:f1g411 — Every due date carries its basis kind from the start
+ export type DueQuery =
+@@ -636,6 +666,8 @@ export type DueQuery =
+       readonly date: When;
+       readonly citation: JsonValue;
+     }
++  | ({ readonly basis: "rule"; readonly statedBy: "law" } & OwnDaysFrom)
++  | ({ readonly basis: "commitment"; readonly statedBy?: "report" | "contract" } & OwnDaysFrom)
+   | { readonly basis: "window"; readonly date: When }
+   | {
+       readonly basis: "dependency";
+@@ -665,11 +697,22 @@ export interface DependencyTrace extends RuleTrace {
+   readonly why: JsonValue;
+ }
+ 
+-/** A due date with what sets it (`DueSetBy`). One of the kind `rule` was counted by a rule where it has no `statedBy`,
+- *  and else is the day that a law or an order states, with the trace of a stated date. */
++/** How one's own number of days was counted (`OwnDays`): as a rule's, with whose it is; its `rule` is `null`, its
++ *  `citation` the passage that says how many, and its `roll` empty, since a note (`last_day_closed`, `last_day_unknown`)
++ *  tells of a last day that may move. */
++export interface OwnDaysTrace extends RuleTrace {
++  readonly basisKind: "rule" | "commitment";
++  readonly statedBy: "law" | "report" | "contract" | "body";
++}
++
++/** A due date with what sets it (`DueSetBy`). One of the kind `rule` was counted by a jurisdiction's rule where it has no
++ *  `statedBy`, and else by what a law or an order states: the day, or how many days, as its trace tells apart. */
+ export type DueAnswer =
+   | (RuleAnswer & { readonly basisKind: "rule"; readonly lawSet: true })
+-  | ({ readonly due: Due; readonly trace: StatedTrace } & Extract<DueSetBy, { readonly statedBy: StatedBy }>)
++  | ({ readonly due: Due; readonly trace: StatedTrace | OwnDaysTrace } & Extract<
++      DueSetBy,
++      { readonly statedBy: StatedBy }
++    >)
+   | { readonly due: Due; readonly basisKind: "dependency"; readonly lawSet: false; readonly trace: DependencyTrace }
+   | ((Undetermined | Refusal<"date_invalid" | "zone_invalid" | "edtf_unsupported">) & DueSetBy);
+ 
+@@ -991,7 +1034,8 @@ export const due: (query: DueQuery) => DueAnswer = dueImpl;
+ /**
+  * Whether a due date has passed at the caller's instant, on that instant's local day in the due's zone. For an
+  * uncertain due, the team's side reads the earliest candidate and the body's only the latest; between them it is
+- * possibly overdue. Answered bare, since the due it reads already carries its trace; a caller that stores it records
++ * possibly overdue. Where the latest has no end, it is undetermined once the earliest has passed, and not overdue before
++ * that. Answered bare, since the due it reads already carries its trace; a caller that stores it records
+  * `runtimeVersions()` beside it.
+  */
+ // canon:h2szh7 — Every answer counted on a rule or read from a profile carries a trace, down to the time-zone data's version
+diff --git a/packages/substrate/calendar/contract.ts b/packages/substrate/calendar/contract.ts
+index 9ede80845..363b817e3 100644
+--- a/packages/substrate/calendar/contract.ts
++++ b/packages/substrate/calendar/contract.ts
+@@ -26,6 +26,7 @@ import type {
+   DueSetBy,
+   FactStatus,
+   Lead,
++  OwnDays,
+   Instance as RecurrenceInstance,
+   When,
+ } from "@civicsmith/found-civil-time";
+@@ -254,7 +255,7 @@ export const registerOfficeReader: (calendar: Calendar, reader: OfficeReader) =>
+ 
+ /** One live deadline as its owner holds it: its id or key (the owner's, held opaque, such as an occurrence's key) and
+  *  what its due date is counted from. */
+-export type LiveDeadline = { readonly deadline: string; readonly ask: DueAsk };
++export type LiveDeadline = { readonly deadline: string; readonly ask: DueAsk | OwnDaysAsk };
+ 
+ /** A source of live deadlines: takes the call's context, and answers the live deadlines its owner holds that the call
+  *  may see, or refuses with its owner's code. */
+@@ -889,6 +890,23 @@ export type DueAsk =
+   | { readonly basis: "window"; readonly date: When }
+   | { readonly basis: "dependency"; readonly precedes: EventId; readonly lead: Lead; readonly why: string };
+ 
++/** What a due date is counted from where a law or an order, the body itself, a report or a contract says in its own text
++ *  how many days after another it is due (`OwnDays` of `found/civil-time`): the day counted from, that text's passage, and
++ *  the office on whose calendar it is counted, as a rule is, `null` for the jurisdiction's own. Whose it is, is the
++ *  asker's word, as in `DueAsk`, and where the day is an event's, whether that was put off or canceled is the asker's to
++ *  judge first. An owner of duties alone asks this: `proposeDeadline` takes none. */
++// canon:f1g411 — Every due date carries its basis kind from the start
++// canon:qe1kkf — A body's time duty is an obligation; this dimension supplies its due date and the calendar
++export type OwnDaysAsk = {
++  readonly after: OwnDays;
++  readonly from: When;
++  readonly cites: CitedPassage;
++  readonly office: EntityId | null;
++} & (
++  | { readonly basis: "rule"; readonly statedBy: "law" }
++  | { readonly basis: "commitment"; readonly statedBy?: "report" | "contract" }
++);
++
+ /** No rule of that key is in the jurisdiction's deadlines. */
+ export type RuleUnknown = "rule_unknown";
+ 
+@@ -915,7 +933,9 @@ export type DueProposed = DueDate & { readonly removed: readonly RemovedNote[] }
+  *  the governing calendar (the office's, found through the governing lines, or the venue's, with its hours), with each
+  *  local fact's confirmation read from calendar's own record, and answers the due date with its basis kind, its trace
+  *  and whether law sets it (only a rule does), or undetermined with why. A day stated is answered as it is, with whose
+- *  it is (`statedBy`) and its citation in its trace: no rule, office or calendar is read for it. Counted from an event,
++ *  it is (`statedBy`) and its citation in its trace: no rule, office or calendar is read for it. One's own number of days
++ *  (`OwnDaysAsk`) is counted on the governing calendar, for no level, and may be uncertain by a last day that is closed,
++ *  or may be (`last_day_closed`, `last_day_unknown`). Counted from an event,
+  *  or before one, it goes by that event's status as the call may see it: nothing is owed for one canceled, and for one
+  *  put off the date is undetermined (`anchor_postponed`), whatever day it still holds, until its new day is known
+  *  (`Event.putOff` of `substrate/time`). An office is one of the active profiles' by the entry it was made from
+@@ -937,7 +957,7 @@ export type DueProposed = DueDate & { readonly removed: readonly RemovedNote[] }
+ export const dueDate: (
+   calendar: Calendar,
+   ctx: CallContext,
+-  ask: DueAsk,
++  ask: DueAsk | OwnDaysAsk,
+ ) => Outcome<DueDate, RuleUnknown | EventUnknown | EntityUnknown | VenueUnknown | WhenStale> = dueDateImpl;
+ 
+ /** The due date as an op for members and the assistant: proposed from a rule and the anchor named, or from any other
+diff --git a/packages/substrate/obligation-forms/contract.ts b/packages/substrate/obligation-forms/contract.ts
+index f7f8e0544..f4ee15104 100644
+--- a/packages/substrate/obligation-forms/contract.ts
++++ b/packages/substrate/obligation-forms/contract.ts
+@@ -12,13 +12,13 @@
+ // it alone calls; other packages take them from there.
+ 
+ import type { Figure } from "@civicsmith/found-calc";
+-import type { DateTime, Lead, StatedBy } from "@civicsmith/found-civil-time";
++import type { DateTime, Lead, OwnDays, StatedBy } from "@civicsmith/found-civil-time";
+ import type { PortionPath } from "@civicsmith/found-passages";
+ import type { Grade, SearchLevel } from "@civicsmith/kernel-dimension";
+ import type { Branded, Id, Instant, Outcome } from "@civicsmith/kernel-grammar";
+ import type { ForeignCode, OffendingItems } from "@civicsmith/kernel-ops";
+ import type { Actor } from "@civicsmith/kernel-store";
+-import type { DueAsk, DueDate } from "@civicsmith/substrate-calendar";
++import type { DueAsk, DueDate, OwnDaysAsk } from "@civicsmith/substrate-calendar";
+ import type { ClauseRef, Period as ContractPeriod } from "@civicsmith/substrate-contracts";
+ import type { AsJson, CitedPassage, DocumentId, EntityId } from "@civicsmith/substrate-entities";
+ import type { MoneyFactId, MoneyKind, Phase, Stage } from "@civicsmith/substrate-money";
+@@ -176,7 +176,9 @@ export type Trigger =
+  *  `null`; a day that a law or an order states itself, with its citation, which is a rule's too (`statedBy` is `law`);
+  *  the body's own stated date with its citation; a day that a report recommends or that a contract states, with its
+  *  citation, told as the report's or the contract's and set by no law (`statedBy` is `report` or `contract`); the
+- *  team's own date; or a lead before the trigger's event, with why. A stated date of `null` is the trigger's own. The
++ *  team's own date; or a lead before the trigger's event, with why. A stated date of `null` is the trigger's own. In the
++ *  place of the day, what states it may say how many days after the trigger it is due (`after`, `OwnDays` of
++ *  `found/civil-time`), as "within five days of the award" does: counted on the obligor's calendar. The
+  *  other side's stated deadline is never a duty's basis.
+  *
+  *  A day is taken as law's only where a held norm that is a law or an order (a statute, a regulation, an ordinance, or a
+@@ -184,9 +186,9 @@ export type Trigger =
+  *  whatever the source, as where a law makes a contract's deadline a legal one or sets the day by which a report's
+  *  recommendation is answered. So a contract's clause alone sets no legal deadline. A day is taken as a report's only of
+  *  an obligation whose source is a recommendation, and as a contract's only of one whose source is a clause
+- *  (`StatedDayRefused`). That the passage cited states the day is the member's to say, as of every citation. The day
+- *  stands though the law or order is no longer in force, which `InForceRead` says beside it of a source, and
+- *  `substrate/norms` of a norm named here. */
++ *  (`StatedDayRefused`). The same holds of how many days. That the passage cited states either is the member's to say, as
++ *  of every citation. The day stands though the law or order is no longer in force, which `InForceRead` says beside it of
++ *  a source, and `substrate/norms` of a norm named here. */
+ // canon:f1g411 — Every due date carries its basis kind from the start
+ // canon:qe1kkf — A body's time duty is an obligation; this dimension supplies its due date and the calendar
+ // canon:008vds — A contract's deadline is a commitment that binds its parties, never a legal deadline unless a law or order makes it one
+@@ -199,6 +201,20 @@ export type DueBasis =
+       readonly date: AsJson<DateTime> | null;
+       readonly cites: CitedPassage;
+     }
++  | {
++      readonly basis: "rule";
++      readonly statedBy: "law";
++      readonly norm: NormId | null;
++      readonly after: OwnDays;
++      readonly cites: CitedPassage;
++    }
++  | { readonly basis: "commitment"; readonly after: OwnDays; readonly cites: CitedPassage }
++  | {
++      readonly basis: "commitment";
++      readonly statedBy: "report" | "contract";
++      readonly after: OwnDays;
++      readonly cites: CitedPassage;
++    }
+   | { readonly basis: "commitment"; readonly date: AsJson<DateTime> | null; readonly cites: CitedPassage }
+   | {
+       readonly basis: "commitment";
+@@ -360,7 +376,7 @@ export type DueRead = AsJson<DueDate>;
+  *  by its index among the exceptions of the version named, which a later revision never re-points; or, for a pay
+  *  obligation, to the money facts that discharge it, which records the discharge and dates it by the facts' own
+  *  dates. With the obligation's version current when it was made, the reason, who and when. A later match corrects an
+- *  earlier one, which is kept.
++ *  earlier one, which is kept, or takes it back (`MatchTakenBack`).
+  *
+  *  An event put off with no new day known, or canceled (`substrate/time`'s `dateGiven`), meets nothing on the day it
+  *  still holds: the occurrence it matches reads undetermined (`match_undated`) until its new day is known, or a member
+@@ -388,9 +404,24 @@ export type Match = {
+   readonly at: Instant;
+ };
+ 
++/** That a member took back what was said to have met an occurrence, with no other in its place: the match, kept as it was
++ *  made; and who took it back, when and why. It takes back the match that this member saw govern. For whoever may see what
++ *  that match names, it counts no more, nor does one that it had corrected, so that no match governs until a later one, and
++ *  measured evidence counts again. Whoever may not see it is told nothing of either act: what governed for them governs
++ *  still, and the change of state that the taking back makes is recorded as resting on that match, so that they are told
++ *  only of what changes after it. A match that the member who took it back couldn't see stands for whoever can. */
++// canon:nee22w — Matching an event to an occurrence is a member's act, recorded with who, when and why, and correctable by a later act that keeps the earlier one
++// canon:m3nb22 — A count is a disclosure
++export type MatchTakenBack = {
++  readonly match: Match;
++  readonly reason: string;
++  readonly by: Actor;
++  readonly at: Instant;
++};
++
+ /** What changed an occurrence's state, a closed list the interface words: the first state derived for it; its due
+  *  date passed unmet; a member's match came to govern; measured evidence came to count; or its source, its in-force
+- *  answer, its obligation's version or an amount that its condition goes by changed what is derived. */
++ *  answer, its obligation's version, an amount that its condition goes by, or a match taken back changed what is derived. */
+ export type TransitionCause = "first_derived" | "due_passed" | "matched" | "evidence_read" | "source_changed";
+ 
+ /** The causes, in the order above. */
+@@ -449,7 +480,8 @@ export type Derivation = {
+ /** One occurrence as of the instant asked, shaped as a milestone of the open contracting standard: its key; its
+  *  trigger; its due date; its state, with the reason when undetermined; the date it was met (`null` unless met or met
+  *  late); the governing match as known then, or `null`; the measured evidence read; its derivation; and its recorded
+- *  transitions, in the order recorded. `triggerRemoved` is what the call is told went from the event that set it running
++ *  transitions, in the order recorded. `matchTakenBack` is there only where no match governs for the call because the one
++ *  that would was taken back. `triggerRemoved` is what the call is told went from the event that set it running
+  *  (`Event.removed` of `substrate/time`), whose day may be an older one now: empty where nothing did, and for any other
+  *  trigger; and `matchRemoved` what went of an event or a payment matched to it, or of a calculation that measured it where no match
+  *  governs, without which an earlier one counts, or none, so that it may be met no more, or on another day. No recorded change has either.
+@@ -464,7 +496,9 @@ export type Derivation = {
+  *  may be due after the term, and the period doesn't say whether the contract was renewed. Where a source's
+  *  being in force on the day that sets it off isn't known the occurrence stands as
+  *  its dates and matches, or its trigger's condition, say, overdue too, and its derivation's `sourceInForce` says beside it that it isn't, with why:
+- *  whoever shows such a state shows that with it. A trigger with no day known is judged by its dates alone. Each call is
++ *  whoever shows such a state shows that with it. A trigger with no day known is judged by its dates alone. Of an obligation
++ *  since withdrawn, nothing falls overdue after that: what was still to come stands as it did when it was withdrawn, by its
++ *  due date and its source both, though a match may still say that it was met. Each call is
+  *  answered by what it may see of the source. "Overdue" reaches members as "Noticed" with its derivation, never a violation;
+  *  those words are the interface's. */
+ // canon:tnxf4b — The removal of cited material is never silent
+@@ -483,6 +517,7 @@ export type Occurrence = {
+   readonly reason: UndeterminedReason | null;
+   readonly met: AsJson<DateTime> | null;
+   readonly match: Match | null;
++  readonly matchTakenBack?: MatchTakenBack;
+   readonly evidence: readonly ({ readonly source: string } & MeasuredEvidence)[];
+   readonly derivation: Derivation;
+   readonly transitions: readonly Transition[];
+@@ -687,4 +722,5 @@ export const isOccurrenceKey: (value: unknown) => value is OccurrenceKey = isOcc
+  *  date is worked out, and for the live deadlines `substrate/calendar` reads. */
+ // canon:f1g411 — Every due date carries its basis kind from the start
+ // canon:008vds — A contract's deadline is a commitment that binds its parties, never a legal deadline unless a law or order makes it one
+-export const dueAsked: (fields: ObligationFields, trigger: OccurrenceTrigger) => DueAsk | null = dueAskedImpl;
++export const dueAsked: (fields: ObligationFields, trigger: OccurrenceTrigger) => DueAsk | OwnDaysAsk | null =
++  dueAskedImpl;
+diff --git a/packages/substrate/obligations/contract.ts b/packages/substrate/obligations/contract.ts
+index d20e66bf8..f8bae53be 100644
+--- a/packages/substrate/obligations/contract.ts
++++ b/packages/substrate/obligations/contract.ts
+@@ -69,6 +69,7 @@ import type {
+   EventOutside,
+   InForceRead,
+   Match,
++  MatchTakenBack,
+   Matter,
+   MeasuredEvidence,
+   Modality,
+@@ -160,6 +161,7 @@ export type {
+   EventOutside,
+   InForceRead,
+   Match,
++  MatchTakenBack,
+   Matter,
+   MeasuredEvidence,
+   Modality,
+@@ -438,8 +440,8 @@ export const bindingReader: (obligations: Obligations) => BindingReader = bindin
+ export const commitmentsReader: (obligations: Obligations) => CommitmentsReader = commitmentsReaderImpl;
+ 
+ /** Takes the handle, and answers the source `substrate/calendar`'s `registerLiveDeadlines` is filled with, under the
+- *  name `obligations`: each occurrence of an adopted obligation the call may see whose last recorded transition leaves
+- *  it pending, overdue or undetermined, keyed by its occurrence's key, with what its due date is counted from (the
++ *  name `obligations`: each occurrence of an adopted obligation the call may see whose last recorded transition that it
++ *  sees leaves it pending, overdue or undetermined, keyed by its occurrence's key, with what its due date is counted from (the
+  *  obligation's basis applied to the occurrence's trigger as it stands now, as its derivation asks calendar's
+  *  `dueDate`). One that can come before its trigger is listed as far ahead as `startObligations` says. An occurrence
+  *  whose basis has nothing to count from (no date stated and a trigger placed nowhere) is no live deadline, nor is one
+@@ -703,7 +705,8 @@ export const reviseObligation: Op<
+ > = reviseObligationImpl;
+ 
+ /** Takes an obligation and a reason, and withdraws it, as the caller's act: it stays, shown withdrawn with who, when
+- *  and why, and derives no occurrence triggered after its withdrawal, but one whose due date had come by then. */
++ *  and why, and derives no occurrence triggered after its withdrawal, but one whose due date had come by then. One
++ *  triggered before and not yet due then never comes overdue (`Occurrence`). */
+ export const withdrawObligation: Op<
+   { readonly obligation: string; readonly reason: string },
+   { readonly obligation: ObligationId; readonly withdrawn: Withdrawal },
+@@ -1022,12 +1025,15 @@ export const dutiesEnded: (
+ export type ExceptionUnknown = "exception_unknown";
+ /** Money facts are matched to an occurrence of an obligation whose performance cites none. */
+ export type NotAPayObligation = "not_a_pay_obligation";
++/** No match governs that the call sees, so there is none to take back. */
++export type NothingMatched = "nothing_matched";
+ 
+ /** Takes an obligation, an occurrence's key, one of an event, a held exception of the current version (by its index)
+  *  or the money facts that pay it, and a reason, and records the caller's match with the current version; a later
+- *  match governs, the earlier kept. The occurrence is found as `occurrenceAt` finds it at the present, and refused as
+- *  it refuses it: one not found while something went unread is `occurrence_unread`, and what went unread is
+- *  `occurrenceAt`'s to say. Only a member matches; the machine proposes no match. */
++ *  match governs, the earlier kept. With none of the three it takes back the one that the caller sees govern, answers
++ *  `MatchTakenBack`, and is `nothing_matched` where they see none, whatever others see. The occurrence is found as
++ *  `occurrenceAt` finds it at the present, and refused as it refuses it: one not found while something went unread is
++ *  `occurrence_unread`, and what went unread is `occurrenceAt`'s to say. Only a member matches; the machine proposes no match. */
+ // canon:nee22w — Matching an event to an occurrence is a member's act, recorded with who, when and why, and correctable by a later act that keeps the earlier one
+ // canon:y4pe10 — From a clause to a question
+ export const matchOccurrence: Op<
+@@ -1039,7 +1045,7 @@ export const matchOccurrence: Op<
+     readonly payment: readonly string[] | null;
+     readonly reason: string;
+   },
+-  Match,
++  Match | MatchTakenBack,
+   | ArgumentsMalformed
+   | TextMalformed
+   | NotAMember
+@@ -1050,6 +1056,7 @@ export const matchOccurrence: Op<
+   | ExceptionUnknown
+   | FactUnknown
+   | NotAPayObligation
++  | NothingMatched
+   | HypothesisCited
+   | HypothesesUnreadable,
+   "authored"

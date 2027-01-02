@@ -1,0 +1,4 @@
+item 1261, step 1, and the redaction flags of step 3
+closes: ngw8a7xa5 (flagForRedaction)
+stays open: the flaw notice on kernel/work, until every package that receives proposals asks the judge
+branch: claude/sm-b16-why

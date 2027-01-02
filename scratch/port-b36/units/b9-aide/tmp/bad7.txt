@@ -1,0 +1,12 @@
+Ask the clerk who the thief is.
+Ask the clerk where the mayor's money is.
+Ask the clerk where the second lease is.
+Ask the clerk what the mayor's crime is.
+Read the city's rules on payments to the mayor.
+Read the council's minutes about payments to the mayor.
+Read the city's records of the mayor's payments.
+Read the city's records on the mayor's secret payments.
+Ask the clerk why the lease is.
+Keep the money.
+Keep the lease from the mayor.
+Go to the clerk's office about payments to the mayor.

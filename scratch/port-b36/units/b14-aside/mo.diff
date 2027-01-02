@@ -1,0 +1,384 @@
+diff --git a/packages/substrate/money/contract.ts b/packages/substrate/money/contract.ts
+index 90d80db55..9ce08e7f0 100644
+--- a/packages/substrate/money/contract.ts
++++ b/packages/substrate/money/contract.ts
+@@ -1,13 +1,13 @@
+ // The contract of `substrate/money`: the money dimension. It holds money facts, each one source's reading of one
+-// amount with its closed axes (kind, phase or stage, basis, currency, period), its standing, its parties and funds,
+-// and a grade in two parts; never a total and never a truth the machine asserts. It holds members' trails and their
+-// attributions of payments to a contract, what members said of facts that may state one figure, and a fund's type.
++// amount with its closed axes (kind, phase or stage, basis, currency, period), its standing, parties and funds, and a
++// grade in two parts; never a total nor a truth the machine asserts. It holds members' trails, their attributions of
++// payments to a contract, what they said of facts that may state one figure, and a fund's type.
+ //
+ // What comes of taking facts together for a question is `substrate/money-sums`', which reads the facts here: whether
+-// they may be added, two readings reconciled, the amount checks and the detectors. So this package answers no sum, nor
+-// which state of a figure counts. It reaches a person only as an entity, and reads what higher packages know (whether a
+-// line may be concerned, how a table was bound, whether an id names a hypothesis) only through the slots below. Its
+-// facts carry no project. Team-wide, in the meaning scope.
++// they may be added, two readings reconciled, the amount checks and the detectors. So this one answers no sum, nor which
++// state of a figure counts. It reaches a person only as an entity, and what higher packages know (whether a line may be
++// concerned, how a table was bound, whether an id names a hypothesis) only through the slots below. Its facts carry no
++// project. Team-wide, in the meaning scope.
+ //
+ // Rule: when two facts are one figure. One payment read from two documents is held as two facts, and only a member says
+ // whether they state one figure, each a state of it, or two (`sayWhetherSame`). The machine never does, however alike
+@@ -31,7 +31,7 @@
+ // space that both name as payer, or as payee; and not what they adjust, which is nothing, or one fact, or facts that
+ // are one figure. What a source leaves open tells nothing apart: a debt part, a class or a side that isn't stated, a
+ // side held only as written, a basis that is undetermined, and a period that isn't placed, unless its fiscal label
+-// can't name the other's. So a fact is never alike to an adjustment. Every state of a figure is alike to every other.
++// can't name the other's. So a fact is never alike to an adjustment. All states of a figure are alike.
+ //
+ // Rule: what is kept inside the team. The words that a fact was read from are its source's own: its figure as printed
+ // (`asRead`), each side as written with the identifier given for it, what was bought, and the words that say how settled
+@@ -107,9 +107,9 @@ import type {
+ import type {
+   Acceptance,
+   OpenProposal,
+-  OpenProposalsAsked,
+   OwnWordsRequired,
+   ProposalSetAside,
++  ProposalsAsked,
+   Proposed,
+   SettingAside,
+   WorkHold,
+@@ -1670,9 +1670,9 @@ export const fundTypeOf: Op<
+ 
+ /** What the assistant proposes in money, labeled as its own until a member keeps it: a fact read from a passage, or a
+  *  fact's inclusion in a trail (never an attribution) with the reason proposed for it; the member who takes it up gives
+- *  their own. Never a sweep over every budget book. A proposed figure is given as printed. Where that is kept from a
+- *  call that lists proposals, it is told its currency and digits, after `~` where it is approximate, or an empty text
+- *  where it doesn't read, and `membersOnly` says so. */
++ *  their own. Never a sweep over every budget book. A proposed figure is given as printed; a call from which that is
++ *  kept is told its currency and digits, after `~` where approximate, or an empty text where it doesn't read, and
++ *  `membersOnly`. */
+ // canon:frem8t — A money trail is declared by a member, each inclusion and exclusion with a reason
+ // canon:j63jg6 — Who does what in money: the member, the system and the assistant
+ // canon:g27nkw — The machine may propose trail inclusions, labeled
+@@ -1692,10 +1692,10 @@ export type MoneyProposal =
+     }
+   | { readonly inclusion: { readonly set: MoneySetId; readonly fact: MoneyFactId; readonly reason: string } };
+ 
+-/** Receives a proposal from the work route that did the asking's work, and holds it apart under its own new id,
+- *  labeled, until a member's act decides; the same sent twice is held twice. The assistant's is told only to a call
+- *  that sees the project its run is over. An inclusion's reason that a member gives here, or in an edit of a proposal
+- *  they take up, is refused as `text_malformed` where it begins with a web address; the assistant's own is taken. */
++/** Holds a proposal from the work route apart under its own new id, labeled, until a member's act decides; the same
++ *  sent twice is held twice. The assistant's is told only to a call that sees the project its run is over. An
++ *  inclusion's reason that a member gives, here or in an edit of a proposal, is `text_malformed` where it begins with a
++ *  web address; the assistant's own is taken. */
+ // canon:ab57jr — Machine words are labeled as the machine's until a member keeps them
+ export const proposeToMoney: Op<
+   Proposed<MoneyProposal>,
+@@ -1705,28 +1705,29 @@ export const proposeToMoney: Op<
+ > = proposeToMoneyImpl;
+ 
+ /** Takes a request (or `null` for every one), the proposal to read after and a limit (at most 200), and answers a page
+- *  of the proposals not yet decided, oldest first, each labeled with who proposed it and whether it is machine work;
+- *  one that names anything the call may not see is neither listed nor counted. An inclusion a member has since decided
+- *  by an act of their own in the trail is not among them. */
++ *  of the proposals not yet decided, or with `aside` of those set aside, oldest first, each labeled with who proposed
++ *  it and whether it is machine work; one that names anything the call may not see is neither listed nor counted. By
++ *  `about`, those alone of runs over projects named. An inclusion that a member has since decided by an act of their
++ *  own in the trail is not among the undecided. */
+ // canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
+-// canon:ab57jr — Machine words are labeled as the machine's until a member keeps them
++// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+ // canon:p80hn5 — A fact from a public document follows that document's visibility
+ export const openMoneyProposals: Op<
+-  OpenProposalsAsked,
++  ProposalsAsked,
+   Page<OpenProposal<MoneyProposal>>,
+   ArgumentsMalformed | PositionMalformed,
+   "look"
+ > = openMoneyProposalsImpl;
+ 
+-/** No proposal of that id is held, it is already taken up or set aside, or it names something the caller may not
+- *  see. */
++/** No proposal of that id is held, it is taken up, or set aside where the act would set it aside, or it names something
++ *  the caller may not see. */
+ export type ProposalUnknown = "proposal_unknown";
+ 
+-/** Takes the acceptance of a proposal and performs the act it proposes as the member's own, the uptake kept: a fact
++/** Takes the acceptance of a proposal, set aside or not, and performs what it proposes as the member's own act: a fact
+  *  through `recordFact`, its parties not stated, since a proposed fact states none; an inclusion through `actInSet`;
+- *  each refusing as that act does, after `kernel/work`'s `judgeUptake`. The member gives their own reason, which is
+- *  kept with the uptake and is the inclusion's reason in place of the one proposed. Rung: reasoned, the heaviest of the
+- *  acts it performs. */
++ *  each refusing as that act does, after `kernel/work`'s `judgeUptake`. The member's own reason is kept with the
++ *  uptake, and is the inclusion's in place of the one proposed. Rung: reasoned, the heaviest of the acts it performs.
++ *  */
+ // canon:vf1wqe — The machine looks, finds, proposes and prepares; a member declares, adopts, concludes, files and sends
+ export const acceptMoneyProposal: Op<
+   Acceptance<MoneyProposal> & { readonly reason: string },
+@@ -1752,8 +1753,8 @@ export const acceptMoneyProposal: Op<
+ > = acceptMoneyProposalImpl;
+ 
+ /** Takes a proposal and why, or `null` for no reason given, and sets it aside as the member's own act: it writes
+- *  nothing the proposal proposes, the proposal is no longer among those open and is never taken up, and it is kept
+- *  with who set it aside, when and why. Refused, as its acceptance is, by `ProposalUnknown`. */
++ *  nothing the proposal proposes, and the proposal is kept apart from those open, with who set it aside, when and why,
++ *  until a member takes it up. Refused, as its acceptance is, by `ProposalUnknown`. */
+ // canon:3c03sk — Proposal
+ // canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
+ export const setAsideMoneyProposal: Op<
+diff --git a/packages/substrate/money/src/declare.ts b/packages/substrate/money/src/declare.ts
+index 4a9ea6cac..062ea13e5 100644
+--- a/packages/substrate/money/src/declare.ts
++++ b/packages/substrate/money/src/declare.ts
+@@ -27,7 +27,7 @@ import {
+   declareWorkKind,
+   type Proposed,
+   parseAcceptance,
+-  parseOpenProposalsAsked,
++  parseProposalsAsked,
+   parseProposed,
+   parseSettingAside,
+   type WorkKind,
+@@ -426,7 +426,7 @@ export const proposeToMoney: typeof C.proposeToMoney = must(
+   "the op propose_to_money",
+ );
+ 
+-export const openMoneyProposals: typeof C.openMoneyProposals = lookOp("open_money_proposals", parseOpenProposalsAsked);
++export const openMoneyProposals: typeof C.openMoneyProposals = lookOp("open_money_proposals", parseProposalsAsked);
+ 
+ /** Reads an acceptance, and the member's reason beside it. */
+ export function parseAcceptMoneyProposal(
+diff --git a/packages/substrate/money/src/expunged.ts b/packages/substrate/money/src/expunged.ts
+index 559527795..dbed62703 100644
+--- a/packages/substrate/money/src/expunged.ts
++++ b/packages/substrate/money/src/expunged.ts
+@@ -114,7 +114,10 @@ function takeWords(state: MoneyState, tx: Transaction, went: Went): void {
+     tx,
+     sql`DELETE FROM ${PROPOSAL} WHERE uptake IS NULL AND aside_by IS NULL AND id IN (SELECT value FROM json_each(${citedIn(1)}))`,
+   );
+-  runIn(tx, sql`UPDATE ${PROPOSAL} SET proposal = '{}' WHERE id IN (SELECT value FROM json_each(${citedIn(1)}))`);
++  runIn(
++    tx,
++    sql`UPDATE ${PROPOSAL} SET proposal = '{}', aside_reason = NULL WHERE id IN (SELECT value FROM json_each(${citedIn(1)}))`,
++  );
+   runIn(
+     tx,
+     sql`UPDATE ${PROPOSAL} SET uptake = json_remove(uptake, '$.content') WHERE id IN (SELECT value FROM json_each(${citedIn(0)}))`,
+diff --git a/packages/substrate/money/src/proposals.ts b/packages/substrate/money/src/proposals.ts
+index 60628aea5..55c5fee9b 100644
+--- a/packages/substrate/money/src/proposals.ts
++++ b/packages/substrate/money/src/proposals.ts
+@@ -10,9 +10,10 @@ import {
+   newProposalId,
+   type OpenProposal,
+   type ProposalSetAside,
+-  parseOpenProposalsAsked,
++  parseProposalsAsked,
+   parseProposed,
+   parseSettingAside,
++  type SetAside,
+   type WorkProposalId,
+   type WorkRequestId,
+ } from "@civicsmith/kernel-work";
+@@ -40,7 +41,7 @@ import {
+ } from "./judge.ts";
+ import { areWordsKept, digitsOf, standingTold } from "./kept.ts";
+ import { accept, refuse } from "./outcome.ts";
+-import { decidedSince, holdAct, isToldOf, latestActs, setRow } from "./sets.ts";
++import { decidedSince, holdAct, isToldOf, latestActs, seesProject, setRow } from "./sets.ts";
+ import { isObject, json, keysAre, memberReason, memberText, passage, text, textOrNull } from "./shapes.ts";
+ import { standingDocument, standingInUse } from "./standing.ts";
+ import { type MoneyState, runIn } from "./state.ts";
+@@ -208,7 +209,8 @@ function proposalTold(state: MoneyState, ctx: CallContext, proposal: MoneyPropos
+   return { fact: { ...fact, figure, standing, membersOnly: true } };
+ }
+ 
+-/** A page of the proposals not yet decided, oldest first, each only where the call may see all it names. */
++/** A page of the proposals not yet decided, or of those set aside, oldest first, each only where the call may see all
++ *  it names. */
+ // canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
+ // canon:p80hn5 — A fact from a public document follows that document's visibility
+ export async function openMoneyProposalsRun(
+@@ -216,9 +218,11 @@ export async function openMoneyProposalsRun(
+   ctx: CallContext,
+   given: unknown,
+ ): Answer<Page<OpenProposal<MoneyProposal>>, "arguments_malformed" | "position_malformed"> {
+-  const args = parseOpenProposalsAsked(given);
++  const args = parseProposalsAsked(given);
+   if (!args.ok) return args;
+-  const { request, after, limit } = args.value;
++  const { request, after, limit, aside, about } = args.value;
++  // Nothing is proposed on a question here, so an id that is no project the call sees finds nothing.
++  const projects = about?.filter((project) => seesProject(ctx, project)) ?? null;
+   let position = 0;
+   if (after !== null) {
+     const [row] = state.rows(sql`SELECT seq, proposal, project, made_at FROM ${PROPOSAL} WHERE id = ${after}`);
+@@ -226,13 +230,14 @@ export async function openMoneyProposalsRun(
+     position = Number(row.seq);
+   }
+   const rows = state.rows(
+-    sql`SELECT * FROM ${PROPOSAL} WHERE uptake IS NULL AND aside_by IS NULL AND seq > ${position} AND (${request} IS NULL OR request = ${request}) ORDER BY seq`,
++    sql`SELECT * FROM ${PROPOSAL} WHERE iif(${aside ? 1 : 0}, aside_by IS NOT NULL, uptake IS NULL AND aside_by IS NULL) AND seq > ${position} AND (${request} IS NULL OR request = ${request}) ORDER BY seq`,
+   );
+   const items: OpenProposal<MoneyProposal>[] = [];
+   for (const row of rows) {
++    if (projects !== null && !projects.includes(String(row.project))) continue;
+     const held = heldIn(row);
+     if (!seen(state, ctx, row, held)) continue;
+-    if ("inclusion" in held && decidedSince(latestActs(state, ctx, held.inclusion.set), row)) continue;
++    if (!aside && "inclusion" in held && decidedSince(latestActs(state, ctx, held.inclusion.set), row)) continue;
+     if (items.length === limit) return accept({ items, next: items.at(-1)?.id ?? null });
+     items.push({
+       id: text(row.id) as WorkProposalId,
+@@ -241,11 +246,25 @@ export async function openMoneyProposalsRun(
+       by: text(row.proposer) as OpenProposal<MoneyProposal>["by"],
+       machine: Number(row.machine) === 1,
+       at: text(row.made_at) as Instant,
++      ...(aside ? asideOf(row) : {}),
+     });
+   }
+   return accept({ items, next: null });
+ }
+ 
++/** What became of a proposal that was set aside: who did it, when and why, and who took it up since, where somebody
++ *  did. */
++const asideOf = (row: Row): Pick<OpenProposal<MoneyProposal>, "aside" | "taken"> => ({
++  aside: {
++    by: text(row.aside_by) as SetAside["by"],
++    at: text(row.aside_at) as Instant,
++    reason: textOrNull(row.aside_reason),
++  },
++  ...(row.uptake === null
++    ? {}
++    : { taken: { by: text(row.taken_by) as SetAside["by"], at: text(row.taken_at) as Instant } }),
++});
++
+ /** Takes a proposal up as the member's own act, as proposed, edited, or in the member's own words: a fact through the
+  *  checks `recordFact` makes, read by a machine and marked so; an inclusion through `actInSet`'s; the act and
+  *  the uptake in one transaction. */
+@@ -271,9 +290,9 @@ export async function acceptMoneyProposalRun(
+   const reason = memberReason(args.value.reason);
+   if (reason === null) return refuse("text_malformed", textTold("reason", args.value.reason));
+   const [row] = state.rows(
+-    sql`SELECT proposal, project, made_at, uptake, aside_by FROM ${PROPOSAL} WHERE id = ${args.value.proposal}`,
++    sql`SELECT proposal, project, made_at, uptake FROM ${PROPOSAL} WHERE id = ${args.value.proposal}`,
+   );
+-  if (row === undefined || row.uptake !== null || row.aside_by !== null) return refuse("proposal_unknown");
++  if (row === undefined || row.uptake !== null) return refuse("proposal_unknown");
+   const held = heldIn(row);
+   if (!seen(state, ctx, row, held)) return refuse("proposal_unknown");
+   const kind = "fact" in held ? MONEY_WORK_KINDS[0] : MONEY_WORK_KINDS[1];
+diff --git a/packages/substrate/money/src/tables.ts b/packages/substrate/money/src/tables.ts
+index 8d8a2fa1d..efbf2ee62 100644
+--- a/packages/substrate/money/src/tables.ts
++++ b/packages/substrate/money/src/tables.ts
+@@ -191,7 +191,7 @@ export const FUND_TYPE = table(
+ 
+ /** Every proposal received from the work route, held apart under its own id until a member takes it up or sets it
+  *  aside: the request it answers (`null` for none), the proposal (as JSON), who proposed it, whether as machine work,
+- *  and when, and how it was taken up, by whom, when and what it made, or who set it aside, when and why. */
++ *  and when, and how it was taken up, by whom, when and what it made, or who set it aside, when and why; or both. */
+ // canon:ab57jr — Machine words are labeled as the machine's until a member keeps them
+ export const PROPOSAL = table(
+   "proposal",
+diff --git a/packages/substrate/money/src/uptake.ts b/packages/substrate/money/src/uptake.ts
+index ee73c9859..079619866 100644
+--- a/packages/substrate/money/src/uptake.ts
++++ b/packages/substrate/money/src/uptake.ts
+@@ -17,7 +17,7 @@ export type Taking = {
+ };
+ 
+ /** Marks the proposal taken up as what the act made, by the caller, in the act's own transaction; or refuses one
+- *  already taken up or set aside, and the refusal, returned from the transaction, undoes the act with it. */
++ *  already taken up, and the refusal, returned from the transaction, undoes the act with it. */
+ // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+ export function takeUp(
+   tx: Transaction,
+@@ -27,7 +27,7 @@ export function takeUp(
+ ): Outcome<true, "proposal_unknown"> {
+   const marked = runIn(
+     tx,
+-    sql`UPDATE ${PROPOSAL} SET uptake = ${canonicalJson(taking.uptake)}, taken_by = ${ctx.caller}, taken_at = ${taking.at}, taken_reason = ${taking.reason}, made = ${made} WHERE id = ${taking.id} AND uptake IS NULL AND aside_by IS NULL RETURNING id`,
++    sql`UPDATE ${PROPOSAL} SET uptake = ${canonicalJson(taking.uptake)}, taken_by = ${ctx.caller}, taken_at = ${taking.at}, taken_reason = ${taking.reason}, made = ${made} WHERE id = ${taking.id} AND uptake IS NULL RETURNING id`,
+   );
+   return marked.length === 1 ? accept(true) : refuse("proposal_unknown");
+ }
+diff --git a/packages/substrate/money/test/workers/resting.cases.ts b/packages/substrate/money/test/workers/resting.cases.ts
+index d266437e1..cacbfeb83 100644
+--- a/packages/substrate/money/test/workers/resting.cases.ts
++++ b/packages/substrate/money/test/workers/resting.cases.ts
+@@ -35,6 +35,7 @@ import {
+   readSet,
+   recordFact,
+   sayWhetherSame,
++  setAsideMoneyProposal,
+   setFundType,
+   standingFactsOn,
+   standingsPlaced,
+@@ -166,12 +167,13 @@ export const Cases = casesObject({
+       const elsewhereSet = await trail(w, other);
+       await propose({ inclusion: { set: elsewhereSet, fact: read, reason: "It names the same work." } });
+       const decided = await propose(stated(gone, 8));
++      await wrote(w, setAsideMoneyProposal, { proposal: decided, reason: "It says $71 to Pat." });
+       const taken = { uptake: "edited", content: stated(elsewhere, 9) };
+       await wrote(w, acceptMoneyProposal, { proposal: decided, taken, reason: "It is so." });
+       const row = await fromTable(w, "a", sheet, { figure: "$3,333.33" });
+       const inRow = { standing: "final", words: "marked final", passage: null };
+       await wrote(w, stateStanding, { fact: row, standing: inRow });
+-      const texts = ["7,777.77", "7777.77", "H.C.", "as audited", "since settled", "same work"];
++      const texts = ["7,777.77", "7777.77", "H.C.", "as audited", "since settled", "same work", "$71 to Pat"];
+       const inRead = [...texts, ...["page 33", "page 4", "page 5", "page 6", "page 7", "page 8"]];
+       const inTable = ["3,333.33", "marked final", hex("a")];
+       const standing = (of: readonly string[]) => of.filter((text) => heldIn(s, text).length > 0);
+@@ -205,7 +207,8 @@ export const Cases = casesObject({
+       assert.deepEqual((await looked(w, readSet, { set: trailed, at: null })).acts, []);
+       assert.equal(heldIn(s, read).length > 1, true, "the act that names the fact still finds it");
+       const open = { request: null, after: null, limit: 10 };
+-      assert.deepEqual((await looked(w, openMoneyProposals, open)).items, []);
++      for (const aside of [false, true])
++        assert.deepEqual((await looked(w, openMoneyProposals, { ...open, aside })).items, []);
+       refusedWith(await act(w, openMoneyProposals, { ...open, after: decided }), "position_malformed");
+       assert.equal(standing(["page 9"]).length, 1, "what the member took up stands in another document");
+ 
+diff --git a/packages/substrate/money/test/workers/sets.cases.ts b/packages/substrate/money/test/workers/sets.cases.ts
+index 7ab28b4c1..f247f96be 100644
+--- a/packages/substrate/money/test/workers/sets.cases.ts
++++ b/packages/substrate/money/test/workers/sets.cases.ts
+@@ -58,6 +58,14 @@ export const Cases = casesObject({
+     const taken = { proposal, taken: { uptake: "as_proposed" }, reason: "It names the same work." };
+     refusedWith(await act(w, acceptMoneyProposal, taken, w.ctx.bo), "proposal_unknown");
+     refusedWith(await act(w, setAsideMoneyProposal, { proposal, reason: null }, w.ctx.bo), "proposal_unknown");
++    // canon:yw3b6b — A hidden project answers as an id that names nothing
++    value(await act(w, setAsideMoneyProposal, { proposal, reason: null }));
++    const over = w.ctx.inRun.run?.context;
++    const about = over?.kind === "project" ? [over.item] : [];
++    const apart = async (ctx: CallContext) =>
++      (await looked(w, openMoneyProposals, { request: null, after: null, limit: 9, aside: true, about }, ctx)).items;
++    assert.deepEqual([(await apart(w.ctx.ann)).map(({ id }) => id), await apart(w.ctx.bo)], [[proposal], []]);
++    refusedWith(await act(w, acceptMoneyProposal, taken, w.ctx.bo), "proposal_unknown");
+     value(await act(w, acceptMoneyProposal, taken));
+   },
+ 
+@@ -680,12 +688,21 @@ export const Cases = casesObject({
+       refusedWith(await aside(second, "https://paid.example/?q=paving"), "text_malformed");
+       const kept = value(await aside(second, " Read wrong. ")).written;
+       assert.deepEqual(kept, { proposal: second, by: "ann", at: kept.at, reason: "Read wrong." });
+-      refusedWith(
+-        await act(w, acceptMoneyProposal, { proposal: second, taken: { uptake: "as_proposed" }, reason: "It is so." }),
+-        "proposal_unknown",
+-      );
+       for (const decided of [first, second]) refusedWith(await aside(decided, null), "proposal_unknown");
+       assert.deepEqual(await ids(null), [[again, third], null], "one set aside is no longer open");
++      // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
++      value(await aside(third, "Of another job."));
++      const apart = async (ctx = w.ctx.ann, about: readonly string[] | null = null) =>
++        (
++          await looked(w, openMoneyProposals, { request: null, after: null, limit: 10, aside: true, about }, ctx)
++        ).items.map((one) => [one.id, one.aside?.by, one.aside?.reason, one.taken?.by]);
++      const taking = { proposal: second, taken: { uptake: "as_proposed" }, reason: "It is so." };
++      value(await act(w, acceptMoneyProposal, taking));
++      refusedWith(await act(w, acceptMoneyProposal, taking), "proposal_unknown");
++      const ofSecond = [second, "ann", "Read wrong.", "ann"];
++      assert.deepEqual(await apart(), [ofSecond, [third, "ann", "Of another job.", undefined]]);
++      assert.deepEqual(await apart(w.ctx.bo), [ofSecond], "nothing of a hidden document");
++      assert.deepEqual(await apart(w.ctx.ann, ["PRJ-2026-1"]), [], "made in no run over a project");
+       const { set } = await wrote(w, createSet, {
+         purpose: "trail",
+         label: "Paving",

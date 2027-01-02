@@ -1,0 +1,26 @@
+Probes: probe.cases.ts, probe2.cases.ts, probe3.cases.ts beside this file (run in workerd over the package's own test world).
+
+V1 defect packages/slice/determinations/src/changed.ts:57-85 (turnsOn), 186-190
+What a norm turns on is read only as it stands NOW, never by what the look pinned. When an event by which the norm is bound loses its document, the adoption (or relation) naming it is gone from every read, so its event is in no list and the date_moved cascade that was told is not matched. Probe P1: a policy adopted from event E, E read from one document, determination "compliant"; the document is expunged; the cascade ["date_moved", E] is in the feed; binds goes "binds" -> "benchmark" for ann, who saw it all; changed=false, stirred=[], standing live. origin/main compared readings and told norm_reads_otherwise. Breaks fgqh1e, tnxf4b, NormShown.changed.
+
+V2 defect packages/slice/determinations/src/changed.ts:57-125
+Changes of ANOTHER version of the norm's instrument are never marked, but for its declaration: its event's date, relations, known-through records and its "expunged" are in neither `things` nor `events` (only `later`, a codifier copy's, gives events). Probe P3: HSO 7/21 and a second version from event E both cover the act's day: inForce "undetermined"; E is openly placed after the act: inForce "in_force"; changed=false, stirred=[]. standing.ts does count these (`versions`). Breaks fgqh1e and NormShown.changed/Stirred.
+
+V3 defect packages/slice/determinations/src/changed.ts:189,201-215 (leftByLook), 178-190
+A hidden change is lost by the look of one who was not told of it, once an open change took away what it was on. Probe P2: adoption from event E; E's day moves for ann alone (paper limited to DUES); the adoption is openly withdrawn; bo looks. ann: changed true -> false, stirred [] though nobody who was told of the move of E looked. Same where bo looked first and it was kept as `left`: `left.filter(bearing.has)` drops it after the withdrawal, and the next look by bo ends it. Breaks reevaluate's promise "A norm's change ... that they weren't told of stays told to others".
+
+V4 defect packages/substrate/norms/src/expunged.ts:208 with packages/slice/determinations/src/moves.ts:74, standing.ts normMovedSince
+One removal counts as two changes and makes a determination fall. Probe P11: a policy whose period starts at event E and whose end cites the same document as dates E; determination compliant; the document is expunged once. Feeds: date_moved(E), norm "expunged". Determination reads undetermined, because norm_moved, which edge/words tells as "was changed more than once since". The norm was changed once, isn't found out of force (undetermined, accepted for "compliant"), and e2accy asks for more than one change. Before this change only the date counted (live). The same for a relation or override whose event and citation lie in one document, which design section 4 calls the commonest case.
+
+V5 defect packages/substrate/norms/src/facts.ts:487-490 used by changes-seen.ts:18-21
+normChangesSeen tells the assistant of a known-through record whose source lies in a standard's text kept inside the team. Reads keep such a record from it (knownSeen, src/norms.ts:289; NormRead "or lies in a text kept from them, is left out"), and factSeen applies textKnown to portions and forces alone. Probe P7: a paywalled code, recordKnownThrough from its own text; the assistant's page goes to changed=true, stirred norm_reads_otherwise, while everything it may read is as before. Breaks 8vc2p7, 5cajqx and ChangesSeen ("whoever may see all that it was on").
+
+V6 gap packages/slice/determinations/src/determining.ts:103-107 (recorded)
+A move of the act's event, or a thing flagged, that the member who supersedes was not told of is lost: only norms' changes are carried to the new determination. Probe P5: ann is told event_moved, bo is not; bo supersedes; the new determination tells ann nothing, and the superseded one can be looked at no more. The comment says "What the one before it left to be told to others is told of this one too". Breaks cqpe2q, a7tmjt, fn7snk and Stirred.
+
+V7 gap packages/substrate/norm-binding (no consumer after an expunging)
+When the document that an adoption or imposition cites is expunged, nothing tells it: no "withdrawn" in bindingsChangedAfter, so no mark and no count towards a fall. Probe P4: the resolution's document is expunged; binds "binds" -> "benchmark" for ann; changed=false, stirred=[]; the feed holds only the resolution's own "expunged", under a norm that is no lead. Row "The document an adoption cites is expunged: whoever saw it" of the design's table doesn't hold; origin/main told norm_reads_otherwise. Breaks fgqh1e, tnxf4b.
+
+From the account (read after the above was written):
+A1 gap seen-once.ts:17-31 in norms and norm-binding: an event is kept by the documents the acting member saw alone, so whoever read it by another document is not told once those are gone. ChangesSeen promises "by who could see it as it went". By reading.
+A2 gap packages/slice/determinations/src/forces.ts (knownMoved, `gone`): a known-through record whose document went counts though it said nothing of the act's day; two such records in one expunged document make a breach read undetermined, though nothing its refusal turns on was changed. By reading.

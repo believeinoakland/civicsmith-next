@@ -1,0 +1,8 @@
+n8j5b8n0x  flaw  question  (open)
+  from: report by vm:26838 2026-12-31T22:19:00.766Z
+      First internal walk, D10 (its second place), D12, F15, D8, D9.
+      1. Weight 2. Work on this > "Ask whether a newer copy holds it": "Nearly the same words. 92% alike. ¶2. Cite it there instead". Neither text is shown: the one says 21 days and no notice, the other 14 days and a notice. Should show both, with what differs (vcecev, 6g50yn). See the notice on ui/home, queue: one mend for both.
+      2. Weight 3. While the member's queue says "A passage this question rests on now reads differently", the question's own page says under "Needs a second look" "Nothing that could be read here has changed." and "No finding is known to need a second look." Should: the same as the queue. Cause, as far as seen: src/second-look.ts draws these from `reevaluations`, while what the queue tells comes by the notices of newer copies, which src/seen.ts:583 can ask.
+      3. Weight 3. A calculation cited stands as "It came to 0.620000000000. Checked by ann". Should: "124 of 200, 62%" (07x2fv: the share with its denominator); and ann made it and accepted it herself: "accepted by ann". Cause: src/targets.ts:571-579.
+      4. Weight 3. A grade of one's own: "That grade is stronger than what the record shows there. Grade the record gives there: none. Choose a lower one, or add what would earn it." With "none" no lower one is to be seen, and nothing says what would earn one. Should: how to raise it (vcecev).
+      5. Weight 4. In "Concluded by": "...¶2: It has not been established.: It has no grade." Two sentences joined by ".:", neither saying which grade it is of.

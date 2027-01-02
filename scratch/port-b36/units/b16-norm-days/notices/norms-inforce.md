@@ -1,0 +1,5 @@
+Asked of a whole norm (`path: null`), `inForce` says "in force" though a portion of it was repealed, amended or overridden by that day, and nothing in the answer says so: `relationEnds` (src/inforce.ts) passes over a relation on a portion where the whole is asked, and `versionAt` over every override. `slice/norm-answers` hands on what a rule judged whole was asked with (`forceOn`, src/list.ts) and takes the answer as it stands, so an act can be told as "not followed" falsely, where the rule asked lay in that very portion. Found by reading the code, not by a run.
+
+To mend, with the rest of this notice: a relation or an override on a portion leaves the whole undetermined for whoever judges a rule by it, and says which change it was. Whoever asks only whether the law is in force is not to be unsettled by it (`versionInForce` and `binds` for what a law imposes, the search by days, the calendar).
+
+This was first raised on `readNormAnswers` of `slice/norm-answers` (joined there to nhqchj493), which is the wrong place: nothing is to be mended for it there.

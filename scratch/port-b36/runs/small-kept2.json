@@ -1,0 +1,32 @@
+{
+ "plan": "the small units of the handoff's order of work: flaws found on main are mended at once, and nothing lands over a fault beneath it (rulings 481, 525, 531 and 533).",
+ "scratch": "/tmp/claude-0/s/149517234607/scratchpad/p19/small-kept2",
+ "trailer": "Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com> and, on the next line, Claude-Session: https://claude.ai/code/session_012hdw2UEJ4bUswfZ7GAjX6o (and name no model anywhere else)",
+ "session": "https://claude.ai/code/session_012hdw2UEJ4bUswfZ7GAjX6o",
+ "chains": [
+  [
+   {
+    "check": "blind",
+    "old": "none is needed; step 2 and the triage of old tests in step 4 don't apply",
+    "make": true,
+    "short": "flb2-kept2",
+    "wt": "/home/user/sm-b3-kept2",
+    "branch": "claude/sm-b3-kept2",
+    "dir": "packages/slice/looks",
+    "npm": "@civicsmith/slice-looks",
+    "owed": "slice/looks`",
+    "workers": true,
+    "base": "origin/main",
+    "name": "what a look or an import tells of a kept text is told to members alone",
+    "mode": "a flaw mended in a finished package",
+    "title": "The log of looks and a register's import tell an assistant no words of a text kept inside the team",
+    "read": "the notices whole: `n9mqv0s0c` (slice/looks), `ng824g28q` (slice/register-imports); the entries `5cajqx`, `8vc2p7`, `8ghvb1`, `m3nb22`; docs/harvest/rulings/882.md; docs/engineering/slices/port/owed/flb2-kept.md and fl22-v.md, with their one rule and list of readers; `keptFrom` of intake/text; `registerKeptReader` of substrate/ties and how app/plane fills it; `stepFinds` of slice/steps",
+    "notes": "What holds for this unit: (1) No fault is written down and left (BUILDERS.md, rules 6 and 7): one you can mend at once in what this unit changes, you mend; any other gets a flaw notice at once, on the exact item. `n9mqv0s0c` and `ng824g28q`: this unit's. (2) Add no test, check or report that this task doesn't name. (3) A changed contract item raises a notice for its users: change only the items this task names, and keep the words of the others. (4) A step that the permission check refuses is left alone and told of: not done in smaller steps, with another tool or by a script. (5) Push only your own branch, never force. Change no package that this task doesn't name, and run one `pnpm check` at a time. (6) A question that would be Bob's stops nothing: decide it by your recommendation, build it so, and give it in the account with its context, the options, their costs and the one chosen. Whoever lands the unit looks for his newest answers first (`canon questions answered`), and where none settles it raises it in the viewer, ending \"Do you agree, Bob?\". **What this unit starts from:** origin/main, with unit V (915) and the last kept texts (939) on it. Its last mends are read blind a second time before it lands, so auto-merge stays off.",
+    "task": "(Technical, decided by the session with Arch #16, items 208 and 243.) Before any code, design.md in your scratch folder: every item of the three packages whose answer can reach an assistant or an outside client and holds words of a document, or what was taken from them, and what it says when the text is kept. Then mend `n9mqv0s0c` (slice/looks, by a slot that app/plane fills with `keptFrom`, unfilled answering as closed; slice/steps, which hands such a subject on) and `ng824g28q` (slice/register-imports, in `readingAs`) as they say, by unit V's one rule and in the form of the packages that asked before: a member and the scheduler's own call are answered as now, what is left out is said by `membersOnly` or the package's own form. Judge every count, code, order and page mark too: what gives the words away goes with them, what doesn't may stay.\nContracts: slice/looks stood at 88,483 bytes, slice/register-imports at 83,465; none may pass 100,000. Tests: one case for each package, in the suite that holds its like; no other. The packages: slice/looks, slice/steps, slice/register-imports, with the start in app/plane and words in edge/words. \"Must act\" by package on docs/engineering/slices/port/owed/flb2-kept2.md.",
+    "land": "What holds this unit back (it governs over step b): nothing but an open pull request that changes the same FILES as this branch, and then only until it has merged; whoever merges second merges the other in. Documents alone hold nobody, and 407 and 410 are open on purpose. In place of step e, by item 533: run `canon notices --below` for the packages the branch changes, and read each notice it names. The branch may land past a notice on a flaw, or on a changed requirement, that it doesn't touch and that can't be met at once: the description names each by its id and says in a few words why. This pull request closes `n9mqv0s0c` and `ng824g28q`, each if it is met whole, and no other. Notices on packages that this branch doesn't change stay with their own jobs. Before the pull request is opened, and again after main is merged in, run `canon package-keys --check --since origin/main`, write each list it names with `canon package-keys <folder>`, and commit it: `ci` fails on one that is out of date.  As long as another open pull request that changes the same files has auto-merge on, end with \"WAITS TO LAND\" and its number.",
+    "probes": "each item of the three packages for an assistant, an outside client, a member signed in and away, and the scheduler: a reference drawn from a kept text, from another part of the same document, from another document of the same bytes; one not looked at that the frontier names; a step that hands on such a look; an import whose file is a document with a kept text, its headings, what it says it covers, what was left out or emptied, `last` of `imports`; counts, order, codes, page marks, refusals and hashes that give the words away; a correction that freed the place; a kept mark made after the look or the import; the slot unfilled; the opposite: a member or the scheduler told less than before"
+   }
+  ]
+ ],
+ "open": true
+}

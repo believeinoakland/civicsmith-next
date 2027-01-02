@@ -1,0 +1,11 @@
+n7mc6ajsm  flaw  ProposedRecipe  (open)
+  from: report by vm:14590 2027-01-01T02:46:34.430Z
+      Weight 2, before the job is offered or asked of any AI: a wrong answer passes. Found by reading pull request 1437 (item 1386); nothing was run.
+      
+      1. **A "not" is dropped.** In a recipe's condition `"not": "true"`, written as text, is dropped as a remark beside the condition (`src/conditions.ts:95`), and the condition then keeps the opposite rows. Ruling 15 of the pull request says that anything but a remark sends the recipe back. Wanted: a "not" that isn't true or false, in whatever form, goes back as a fault; "true" and "false" as text may be read as what they say. No other field that changes which rows are kept may be dropped silently.
+      2. **A grouping that fails its proof twice stands, and nobody is told** (`src/table-recipe.ts:359` filters it out): groups by a column of which nearly every cell differs, and rows that all fall into one group. Item 1378 has the stronger AI asked then, which isn't built. Until it is, the result has to say so in a field of its own, so that a screen can tell the member, such as "Every row is a group of its own".
+      3. The proof on one group isn't made where names had to be read (`src/table-recipe.ts:211`). Wanted: made once they are read.
+      
+      The test gate's piece G3 scores by what comes out, so mend these before it.
+      
+      (The same text was joined by mistake to `nwjk5fnrp`, which is about answering from the record; this notice is the one to go by.)

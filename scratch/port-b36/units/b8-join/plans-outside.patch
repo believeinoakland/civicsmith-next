@@ -1,0 +1,1389 @@
+diff --git a/docs/engineering/slices/port/owed/six-plans.md b/docs/engineering/slices/port/owed/six-plans.md
+new file mode 100644
+index 000000000..d726af5d1
+--- /dev/null
++++ b/docs/engineering/slices/port/owed/six-plans.md
+@@ -0,0 +1,120 @@
++# `six-plans`: the code of `slice/plans`
++
++Written part by part from its contract, by [`six-plans-contracts.md`](six-plans-contracts.md). All six stand: the spine; matters, and a plan opened and changed; options; scenarios; what a reply changes; keeping it going, reading it, closing it, what members are told; and the join to `app/plane`, `edge/words` and `ui/find`.
++
++## Met
++
++- `slice/plans`: `n8r7adkta`: each table says how it leaves the team; none is a source's, and none is of the class of a complete copy alone.
++- `slice/plans`: `DemandKindReader`, `gate` and `tellsOfSource` of `slice/project-stances` are asked; no `registerOpened`.
++- `slice/plans`: `nemag8xpe`: `matter_determined` and `matter_suspected`, the matter keeping its id and all that serves it.
++- `slice/plans`: of `n4tscx3jk`, that no plan cites a question by an edge, so one that a plan is about can be set aside; `mattersOutside`, `planReader` and `plansResting`.
++- `slice/plans`: of `np8r8egk5`, `undetermined` for where a matter stands; and an option written again by who sees less of it keeps the matters, the addressee, the bases, the norm and the offer they weren't shown.
++- `slice/plans`: `nxm14zc0f`: a date has a key, given back as the option is written again, by which its reminders and its tie to the clock stay its own.
++- `slice/plans`: `nkg5p4ppm`: a phase starts by what happens, and by no act: the first the day it is laid out, one after another once that one's checkpoint is judged or, without one, the last of its options is done or declined.
++- `slice/plans`: `ntyfccyqs`: an option that stands in a phase already may stay there, whatever became of it.
++- `slice/plans`: `nvj42kkrp`: `checksOf`, the requirement superseded among them; one that names none is refused as the option is written.
++- `slice/plans`: of `np8r8egk5`, a scenario laid out again by who sees less of it keeps the starts they weren't shown.
++- `slice/plans`: of `n81m164bb`, `OptionOrigin` tells how a proposal was taken up.
++- `slice/plans`: `n2t9pdhcp`: a mark says after which reply the change was found, is given only to who sees that reply and what the change turned on, is settled only by an act of a member who was shown it, and goes with its reply.
++- `slice/plans`: `registerConsumer` for `plan-reexamination`, `takeReminder` as a date comes to stand on the clock, `everyDutyMet` once a day, and `plansRebuild`.
++- `slice/plans`: of `np8r8egk5`, where a plan stood as it closed: each word is kept with what it turned on, and reads `undetermined` to who may not see that, but for a cure.
++- `app/plane`: `startPlans`, `registerPlanReader`, `registerMarkable` for `plan`, `plansExpungedUnderHold`, `mattersOutside` under `MATTER`, `plansResting`, the texts a search finds, the readings and the rebuild; `ShortReader` in `src/planning.ts`. With it `n4tscx3jk` is met whole here.
++- `edge/words`: the acts, items, refusals, facts and codes of `slice/plans`; `ui/find`: a plan can be marked.
++- `slice/plans`: `nv3rc4ezc` of `slice/escalation`: when an escalation came to a stage or a state is read of `reached`, at once and in every call; `n6xnwyvs1`: `readFrom` calls `occurrencesFor`; and `readNamed` calls `transitionsFor`, for an occurrence that its duty, written again, no longer gives. So a phase that waits on either is marked as opened after a reply.
++- `slice/plans`: `n4nvaf0kp`: a closed plan's copy is told by `linksSeen`.
++- `slice/plans`, of "Every package that raises items": the values that come with each code are below, under "Decided".
++
++## Owes
++
++- `slice/plan-replies`: fills `registerReplyFollower`, and words what is its own in `edge/words`.
++- Whoever draws the screen of a plan says beside its litigation holds, always, that there may be others (`holdsOver`): `screen.plan.other-holds` of `edge/words`.
++- `slice/plan-replies`: arms the scheduler once an adoption has landed, so that this is done then, as `adoptInto` says.
++
++## Decided
++
++- A matter's cures are read under the last determination of its line that finds the breach, as `slice/determinations` keeps them, though the plan's matter wasn't moved on yet.
++- The offers for a matter that may be an infraction stay whatever became of it, documenting it among them. The chance to fix is offered again after each other sending and each stage its escalation was moved to.
++- Recognition for an escalation that ended as restored is offered only where the call sees all that its determinations found; what is withheld could be another norm.
++- A matter is suspected again though its question was set aside since: a determination named in error can always be undone. Where the member can't see that question the matter reads as never suspected.
++- A finding withheld can't be told from another thing of a determination that is, so with any part withheld a matter reads `undetermined`, unless a finding seen is short or the project has no bar. *Tradeoff:* it reads so too where only a passage is withheld.
++- What promises were met is `null` for a matter not asked about yet, since it could rest on one that isn't.
++
++- Who wrote an option, and when, is told of what it states now: the last who wrote it. Who took a proposal up is told in its origin.
++- An option's support is of the matters that the call sees, as its item says, and `withheld` says that there may be others.
++- A mark that stands and that the call isn't given counts among what is withheld of the option.
++- An action started from an option rests on the determination or the question of each live matter it serves that the call sees. Where the option speaks to nobody, or that is withheld, `beforeStartingOption` gives an addressee that is `undetermined`, with no words, for the member to complete.
++- A matter counts as not documented where what may show otherwise is withheld from the member. *Tradeoff:* they are asked for a reason that a colleague wouldn't be; any words answer it.
++- A date whose rule, office or venue is held no more reads as undetermined, and never `null`, which says that its event is withheld.
++- A reminder needs a day after today, as `slice/plans` asks of a day to look again. One who is let in by a published case alone is answered `plan_unknown`.
++- How an option stands is noted for the consumer in the commit that writes it, so that a change before the first reply is found. As a proposal is taken up nothing may be waited for, so how well its matters are borne out is noted by the consumer, at once after: an option with no such row is work for it.
++- `slice/plans` asks who holds an office of `substrate/organisations` by its op `holderAt`, so nothing more is given at the start.
++- Two dependencies more: `found/civil-time`, as the contracts' page says, and `kernel/provenance`, for `beginsWithAddress` (`pv4be6`).
++- An act has an id kind of its own, `PLANACT`, opaque: an expunging takes no other package's act for one of these.
++- A removal under a hold is told once for a plan and an expunging, whatever number of acts it named.
++- An expunging's own reason can't be expunged, and so is refused where it begins with a web address.
++
++- A phase follows another only once that one has started, and never starts before it; so what comes of options done before their phase started, or of a judgment made before that phase started anew, waits for that phase. Where the other goes back, so does it.
++- A phase with no checkpoint is over the first time all its options read done or declined as it was laid out then, since the other was laid out to follow it. An option taken up again, or added since, closes nothing that has started.
++- Of a phase's judgments the last alone can count. Laid out in other words, judged, and laid out in the first words again, it is asked anew. *Tradeoff:* the older judgment is history though its words are back.
++- A phase taken out of a scenario and laid out again later is a new one: it starts from that day, and no earlier judgment counts for it.
++- While a scenario is set aside no judgment of it counts and no checkpoint has a day, as the rule says, so what a judgment started reads as not started until it is restored.
++- "The first occurrence" of a duty is the one set running first of those recorded by then, so one found out only later, though set running earlier, undoes no start. Where the duty has one that gives no day, or its state isn't recorded yet, a phase that hasn't started reads `undetermined`.
++- An option that isn't of the plan is refused as one not chosen (`phase_option_not_chosen`), since the act has no code of its own for it; and a phase of another shape as `phase_malformed`, with the field.
++- An occurrence that can't be confirmed as the duty's, because what starts them can't be read, is refused as `occurrence_unread`, by the code of `substrate/obligations`, whose sentence says to try again.
++- A start given back as it was read is judged for nothing, though its matter was taken off since.
++- The checks leave out options declined or done, scenarios set aside and a closed plan: nothing of these can still go wrong as laid out. A date that may fall on either side of the day reads `undetermined`; one for which nothing is owed is none. A last checkpoint with nothing after it is pointed out too, since a judgment there leads nowhere.
++- `date_before_phase` counts from the first day a phase still may start: a checkpoint before it, and the day after a duty falls due where the phase waits for it to be overdue.
++- `slice/plans` marks as opened, at the next reply, a phase that a member's own judgment or decision started since it was laid out: the contract compares with how it stood when written or last compared.
++
++- What is compared is kept apart for each date and each matter of an option, so a mark turns on those that changed alone, and a member who can't see another of them is given it all the same.
++- What is compared is a digest under the secret of the team's copy, since a day in it may be read of an event whose source is expunged later (`qx9bnd`, item 925). It leaves in no copy. The other digests kept or given are of ids, days of the plan's own and what is under the same secret, and none of words.
++- A change in how well a matter is borne out, where nothing else of it changed, came of a finding. So the mark is given only to who sees all that the determination rests on, as that word itself is told. *Tradeoff:* it is kept from who misses only a passage.
++- A phase opened by a duty is told as opened only to who sees the event or the request that set the duty running and the change of state recorded, with all that it rests on; one opened by an escalation, only to who sees that escalation. The change is asked for by itself (`changeSeen` of `substrate/obligations`), so another of the same day, seen or not, tells nothing of it.
++- A checkpoint's day that hangs on a duty goes to nobody who may not see the change that opened its phase (`changeLimits` of `substrate/obligations`), nor to anybody who may not see the request that set the duty running, which that names beside. *Tradeoff:* where that can't be told, as for measured evidence, it is told as nobody's, though its member might have seen it.
++- While a phase's start can't be told, what was last known of it stays, so nothing is marked as opened twice for a moment in which it couldn't be read. One that couldn't be told when it was laid out is marked once its start holds.
++- The next routes are marked on every plan the reply reaches, by the guide for the action's kind and what the member recorded that the reply decided. Where nothing was recorded of that, or the profiles disagree on the guide, there are none.
++- A reply to an action of no project reaches the plans of none that have a matter about a question or a determination the action rests on, one of the same line among them, or that its option served. By "share a matter" the action's own are meant, since two going plans of no project can't have one matter.
++- A plan opened in the very millisecond of a reply counts as opened before it.
++- Since when promises are kept is the moment it was first found so, up to a day late, and stays while it is so. `everyDutyMet` answers alike where no duty was adopted and where one isn't met; the two are told apart by asking again beside a document whose duties are met. In a copy put back it is the day it is asked there.
++- A copy put back compares from the consumer's first firing, before any reply is read: a rebuild may not wait, and how well a matter is borne out must be waited for. *Tradeoff:* what changes in the seconds before that firing is taken in and not marked.
++- A page of the feed of dates that touches no reminder here wakes nobody, and is passed with the next that does, or once fifty lines are unread.
++- A plan is compared again from the start where a member wrote to it meanwhile.
++
++- A day of the rhythm counts only where it is after the day of the last review, of the rhythm's setting or of the plan's going on. So one set today, from today, comes first at its next day; and a review recorded on its day ends it. Of several that came, the item and the page name the first. *Tradeoff:* a week more for a rhythm that begins the day it is set.
++- Whoever took up a day to look again did so for that pause; and a checkpoint, for the phase while it is laid out. The reviews and an item of preparation stay with who took them up.
++- Reviews may be taken up before a rhythm is set. A day of one's own is given for preparation alone, and has to be ahead: any other is `day_malformed`.
++- A day that goes to a project's owners, or to nobody, reads `with: null` on the page; the item says which. Where only some of the owners see what the day hangs on, the item names those.
++- An item about a day is shown to whoever sees the plan in full, and to nobody whom a published case alone let in: it asks for an act, and they may take none.
++- What a checkpoint asks is known by the act that wrote its condition, so that expunging the words tells nobody of the day anew.
++- The items' values: of a day, `day` and `member` (`null` for owners or nobody), and by their ids `scenario`, `phase` and `act` of a checkpoint, `option` and `act` of preparation; of a reminder, `day`, `option`, `date`, `act` and `due`; of who left, `member`, `days` and `milestones`, as counts, what they are standing in the item's instances.
++- The item for a member who left the team is keyed by when they last left it (`lastDepartureReader` of `kernel/members`), so one who comes back and leaves again is told of anew, as one who left the project is.
++- `whereItStands` lists every checkpoint still to be judged, one whose day has come too, since leaving it out would tell of nothing outstanding; and of the watches those that still run.
++- The copy kept at closing is told by the same function as the present (`standsTold`), of the same facts. A date's words and the passage it was taken from are not in it; how it was counted is shown only while it still falls the same.
++- Whether anything of a plan is withheld is, for its history and its notes, that of its page, or that an act on it isn't told to the call. What turned on a cure they may not see is never said to be.
++- An act may be listed under a matter that was taken off since, to who sees what that matter was about.
++- A plan listed by a question is about it while the matter is suspected; once determined, it is listed by the determination.
++- `slice/plans` calls `ownProjects`, `projectHistory` and `participants` of `kernel/authority` in the owner's own session, so nobody is told who left while a call is made for them.
++- `ShortReader` reads a finding of another team by `acceptedFindings` of `slice/import`, and not from its document as the contracts' page says: the same strength, answered at once and in every call. One held and not published yet it grades from `chainOf` of `slice/question-reading`, as `strengthOf` does for a member, in a call of any class; so a change of support that comes of a held finding is marked too.
++- `closePlan` is `terminal` and never undone, and asks for no password: it destroys nothing.
++- `slice/restore`'s test starts nothing for this package, as for `slice/filings` and `slice/escalation`: its list of packages not started takes none that has a table made again from others.
++- `tools/world`, `intake-fetch`: a test that starts `slice/follow-readings` leaves out the stand-in for follows, as one that starts sweeps does already.
++- `edge/words`: a closed plan stays closed, so `plan_closed` no longer says to reopen it, for `slice/watches` too.
++- Two dependencies in tests alone come with the real journal and watches: `tools/world-following`, `tools/world-standing-acts`.
++- A reminder is kept with since when its member had then been in the plan's project without a break, as `slice/project-journal` keeps its own: so it ended once they left, though they were back before anybody looked. One of who takes no part there, an administrator, or of a plan of no project, has no such time: it stays, and is told while they see the plan. *Tradeoff:* an administrator who leaves a project whose plan they go on seeing asks again.
++- A watch linked to a plan that closed is told in its copy to whoever could see the link, one taken back since too (`linksSeen` of `slice/watches`); one gone from the record is told to nobody, and no longer said to be withheld.
++- A reply whose routes a later one's took the place of still marked the plan, and is told by `repliesThatMarked`, as one settled by a review is.
++- What an act put in the place of what stood is told with the act (`PlanAct.put`), as the call may see it now: so an earlier title, wording, layout, decision or judgment is read at the act that made it, and no read of versions is added. Whether something of what was put is withheld counts among what the history and the notes say of the plan.
++- A judgment is kept with what its phase had started by, to whoever judged it. By that it is told, or not, to who may not see the cure, whatever is laid out or cured since; and the copy kept at closing holds each checkpoint as it stood, and as it stood without the cure it turned on, since a member who can't see one cure may have linked another.
++- A mark on a phase is settled by a new layout or a setting aside only where the member who does that was given it; for any other it stands until an act of their own. *Tradeoff:* it may name a phase as it was laid out before.
++- An offer given back as it was read stays while the option serves all that it served, or where the whole record has it: it may stand by a cure that the member can't see. So one that nothing makes stand any longer may stay too, as an option may stay in its phase.
++- A refusal tells a field at fault and a state in the way by their codes, with this package as whose they are; an option that nobody has decided is told as `undecided`, since `open` is said of a plan. A field that no phase has is told as it was sent.
++
++## Must act
++
++- `slice/plans` `PlanAct`, `PutByAct`, `planHistory` -> none: the act has a new field (`put`), by which the promises that what stood before stays in the history, that an option's earlier wording stays readable and that a scenario's earlier layout does are kept. `slice/plan-replies` reads no history of a plan.
++- `slice/plans` `startPlans`, `PlansStart` -> none: it is given `joinedSince` and `lastDeparture` too, by which a reminder ends as its member leaves the project, and an owner is told each time a member leaves the team. `app/plane` gives both here.
++- `slice/plans` `ScenarioShown`, `layOutScenario` -> none: a checkpoint as it is read gives its days (`afterDays`), so that it can be given back as it was; and an occurrence that can't be told to be the duty's is `occurrence_unread`.
++- `slice/plans` `remindMeOfOption`, `PlanCheck`, `repliesThatMarked`, `PLAN_ITEMS`, `adoptInto` -> none: comments say when a reminder ends, of what nothing is pointed out, that a reply whose routes ended is told, that a leaving is told each time, and that whoever adopts arms the scheduler. `slice/plan-replies`, the one user of the last, has no code yet and is told on this page, under "Owes".
++- `slice/plans` `OfferUnknown` -> none: an offer given back is judged anew less often.
++- `slice/plans` `PLAN_TEAM_TEXTS`, `repliesThatMarked`, `MatterShown` -> none: comments and the head's rules "whose words" and "what is withheld" say what the code does: where a search's words stand and how many, a position never given, and that a determined matter is seen with its norm.
++- `slice/plans` * -> none: what else is bound stands as its contract had it. `slice/plan-replies` and `slice/assistant`, which use it, are contracts alone.
+diff --git a/packages/app/plane/CLAUDE.md b/packages/app/plane/CLAUDE.md
+index a7669935f..fccdf712e 100644
+--- a/packages/app/plane/CLAUDE.md
++++ b/packages/app/plane/CLAUDE.md
+@@ -15,24 +15,25 @@ Generated by `canon package-keys packages/app/plane`; never written by hand.
+ 
+ ## The code
+ 
+-| Where               | What                                                                                                          |
+-| ------------------- | ------------------------------------------------------------------------------------------------------------- |
+-| `src/compose.ts`    | Every package started, each after those it depends on, and then the slots: what one package makes for another |
+-| `src/own.ts`        | The lists: the packages, their readings, who says what rests on a document, and the rebuilds                  |
+-| `src/bound.ts`      | The kernel over one storage object, and what gives a package its holds                                        |
+-| `src/above.ts`      | What things are called, for the feed and for a question's item, and what stands one step above one            |
+-| `src/offices.ts`    | What a member who concludes is shown as they are asked whether it is a finding against an office              |
+-| `src/dates.ts`      | What the packages beneath are given of an action's dates and of what the team did outwardly                   |
+-| `src/escalating.ts` | What the timeline and a case's record of actions are given of escalations                                     |
+-| `src/filings.ts`    | What the packages beneath are given of the texts prepared to be sent                                          |
+-| `src/holds.ts`      | What litigation holds are given: the cases a call may see, and each package's feed of removals under a hold   |
+-| `src/published.ts`  | What the published record judges by: a document's bytes, and the archives that hold them                      |
+-| `src/profiles.ts`   | The jurisdiction, read from the profiles chosen, with the zone the team stated                                |
+-| `src/outside.ts`    | What reaches outside: the fleet's clients, the team's own network, the redactor, the report on each part      |
+-| `src/door.ts`       | HTTP: a request made a call, a file or a published page, and the answer                                       |
+-| `src/strangers.ts`  | Slowing whoever keeps asking with no credential                                                               |
+-| `src/watched.ts`    | What two packages that look at addresses say together of one that didn't change                               |
+-| `src/program.ts`    | The object, which starts, serves and keeps the alarm, and the entry, which hands requests to it               |
++| Where               | What                                                                                                                    |
++| ------------------- | ----------------------------------------------------------------------------------------------------------------------- |
++| `src/compose.ts`    | Every package started, each after those it depends on, and then the slots: what one package makes for another           |
++| `src/own.ts`        | The lists: the packages, their readings, who says what rests on a document, and the rebuilds                            |
++| `src/bound.ts`      | The kernel over one storage object, and what gives a package its holds                                                  |
++| `src/above.ts`      | What things are called, for the feed and for a question's item, and what stands one step above one                      |
++| `src/offices.ts`    | What a member who concludes is shown as they are asked whether it is a finding against an office                        |
++| `src/dates.ts`      | What the packages beneath are given of an action's dates and of what the team did outwardly                             |
++| `src/escalating.ts` | What the timeline and a case's record of actions are given of escalations                                               |
++| `src/filings.ts`    | What the packages beneath are given of the texts prepared to be sent                                                    |
++| `src/planning.ts`   | What plans are given, whether a finding falls short of a project's bar, and what the packages beneath are given of them |
++| `src/holds.ts`      | What litigation holds are given: the cases a call may see, and each package's feed of removals under a hold             |
++| `src/published.ts`  | What the published record judges by: a document's bytes, and the archives that hold them                                |
++| `src/profiles.ts`   | The jurisdiction, read from the profiles chosen, with the zone the team stated                                          |
++| `src/outside.ts`    | What reaches outside: the fleet's clients, the team's own network, the redactor, the report on each part                |
++| `src/door.ts`       | HTTP: a request made a call, a file or a published page, and the answer                                                 |
++| `src/strangers.ts`  | Slowing whoever keeps asking with no credential                                                                         |
++| `src/watched.ts`    | What two packages that look at addresses say together of one that didn't change                                         |
++| `src/program.ts`    | The object, which starts, serves and keeps the alarm, and the entry, which hands requests to it                         |
+ 
+ ## A package that gets its code
+ 
+diff --git a/packages/app/plane/package.json b/packages/app/plane/package.json
+index 46248e582..701e2e508 100644
+--- a/packages/app/plane/package.json
++++ b/packages/app/plane/package.json
+@@ -98,6 +98,7 @@
+     "@civicsmith/slice-looks": "workspace:*",
+     "@civicsmith/slice-network": "workspace:*",
+     "@civicsmith/slice-operations": "workspace:*",
++    "@civicsmith/slice-plans": "workspace:*",
+     "@civicsmith/slice-project-journal": "workspace:*",
+     "@civicsmith/slice-project-stances": "workspace:*",
+     "@civicsmith/slice-projects": "workspace:*",
+diff --git a/packages/app/plane/src/compose.ts b/packages/app/plane/src/compose.ts
+index ad138f7ec..e1ef81c94 100644
+--- a/packages/app/plane/src/compose.ts
++++ b/packages/app/plane/src/compose.ts
+@@ -440,6 +440,15 @@ import {
+   registerRestingSources,
+   startOperations,
+ } from "@civicsmith/slice-operations";
++import {
++  mattersOutside,
++  PLAN_ITEMS,
++  PLAN_TEAM_TEXTS,
++  PLAN_TYPES,
++  PLANS_PACKAGE,
++  plansResting,
++  startPlans,
++} from "@civicsmith/slice-plans";
+ import {
+   PROJECT_JOURNAL_ITEMS,
+   PROJECT_JOURNAL_PACKAGE,
+@@ -771,6 +780,7 @@ import { casesOf, holdFeeds } from "./holds.ts";
+ import { officeFinder } from "./offices.ts";
+ import { checkerOf, fleetOf, ownHosts, ownNetwork, partsProbe, redactor, sheetEngine } from "./outside.ts";
+ import { PACKAGES, PLANE_PACKAGE, PLANE_PROJECTS, READINGS, RESTING, rebuildsOf } from "./own.ts";
++import { plansReaders, shortReader } from "./planning.ts";
+ import { heldCasesOf, preparationsWorked } from "./prepared.ts";
+ import { jurisdictionOf } from "./profiles.ts";
+ import { archivesHolding, digestsOfDocuments } from "./published.ts";
+@@ -2428,6 +2438,22 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
+   );
+   // canon:6v3f9w — Nothing named in a litigation hold is purged
+   kept(registerBundleAction(litigation, COUNSEL_PACKETS_PACKAGE.name, (bundle) => actionOfPacket(packets, bundle)));
++  const plans = kept(
++    startPlans({
++      ...holds(PLANS_PACKAGE),
++      ...common,
++      record: recordOf(PLANS_PACKAGE, PLAN_TYPES),
++      items: itemsOf(PLANS_PACKAGE, PLAN_ITEMS),
++      ...{ stances, journal, actions, dates, escalations, filings, inquiries, watches },
++      ...{ obligations, norms, time, calendar },
++      holds: litigation,
++      lastDeparture: lastDepartureReader(members),
++      determinations: determining,
++      profiles: jurisdiction,
++      short: shortReader({ reading, stances, publication, importing }),
++    }),
++  );
++  for (const register of plansReaders(plans, { watches })) kept(register());
+   const guides = kept(
+     startGuides({
+       ...holds(GUIDES_PACKAGE),
+@@ -2469,7 +2495,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
+       preparing,
+       journal,
+     },
+-    ...{ guides, actions, dates, escalations, filings, packets },
++    ...{ guides, actions, dates, escalations, filings, packets, plans },
+   });
+   for (const [name, feed] of Object.entries(feeds)) kept(registerRemovedUnderHold(litigation, name, feed));
+   kept(registerRemovedUnderHold(litigation, "slice/litigation-holds", holdsExpungedUnderHold(litigation)));
+@@ -2527,6 +2553,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
+       NRF: apart,
+       NBF: apart,
+       CASE: apart,
++      MATTER: mattersOutside(plans),
+       THEME: apart,
+       ENT: apart,
+     })(asked);
+@@ -2565,6 +2592,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
+     [ACTION_DATES_PACKAGE.name]: datesResting(dates),
+     [FILINGS_PACKAGE.name]: textsResting(filings),
+     [COUNSEL_PACKETS_PACKAGE.name]: packetsResting(packets),
++    [PLANS_PACKAGE.name]: plansResting(plans),
+   };
+   for (const { name } of RESTING) kept(registerRestingReader(withholding, name, resting[name] as RestingReader));
+   // canon:25dvvb — Material unlawful to possess is met by discovery and action, never by pre-screening
+@@ -2682,6 +2710,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
+     ...ACTION_TEAM_TEXTS,
+     ...PROJECT_JOURNAL_TEAM_TEXTS,
+     ...FILINGS_TEAM_TEXTS,
++    ...PLAN_TEAM_TEXTS,
+     ...PROJECTS_TEAM_TEXTS,
+   ] as readonly TeamText[])
+     kept(registerTeamText(finding, text));
+@@ -2777,6 +2806,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
+     dates,
+     filings,
+     packets,
++    plans,
+     pursued,
+   };
+   for (const rebuild of rebuildsOf(started)) kept(registerOwnerRebuild(restoring, rebuild));
+diff --git a/packages/app/plane/src/holds.ts b/packages/app/plane/src/holds.ts
+index 6dd31a422..7639041d4 100644
+--- a/packages/app/plane/src/holds.ts
++++ b/packages/app/plane/src/holds.ts
+@@ -30,6 +30,7 @@ import { entriesExpungedUnderHold } from "@civicsmith/slice-import-arrivals";
+ import { appliedExpungedUnderHold } from "@civicsmith/slice-import-lens";
+ import type { CaseReader, RemovedUnderHold, RemovedUnderHoldSource } from "@civicsmith/slice-litigation-holds";
+ import { wordsExpungedUnderHold } from "@civicsmith/slice-looks";
++import { type Plans, plansExpungedUnderHold } from "@civicsmith/slice-plans";
+ import { journalExpungedUnderHold } from "@civicsmith/slice-project-journal";
+ import { projectsExpungedUnderHold } from "@civicsmith/slice-project-stances";
+ import { projectWorkExpungedUnderHold } from "@civicsmith/slice-projects";
+@@ -216,6 +217,7 @@ export type HoldFeedsGiven = {
+   readonly dates: ActionDates;
+   readonly filings: Filings;
+   readonly packets: CounselPackets;
++  readonly plans: Plans;
+ };
+ 
+ /** Every package's feed, by its name. Where a line doesn't say what the hold was asked of, it is said here, or `null`:
+@@ -278,4 +280,5 @@ export const holdFeeds = (given: HoldFeedsGiven): Readonly<Record<string, Remove
+   "slice/action-dates": (after, most) => datesExpungedUnderHold(given.dates, after, most),
+   "slice/filings": (after, most) => filingsExpungedUnderHold(given.filings, after, most),
+   "slice/counsel-packets": (after, most) => packetsExpungedUnderHold(given.packets, after, most),
++  "slice/plans": (after, most) => plansExpungedUnderHold(given.plans, after, most),
+ });
+diff --git a/packages/app/plane/src/own.ts b/packages/app/plane/src/own.ts
+index 62c451447..80893bc41 100644
+--- a/packages/app/plane/src/own.ts
++++ b/packages/app/plane/src/own.ts
+@@ -142,6 +142,7 @@ import {
+   type Operating,
+   operationsRebuild,
+ } from "@civicsmith/slice-operations";
++import { PLANS_PACKAGE, PLANS_READINGS, type Plans, plansRebuild } from "@civicsmith/slice-plans";
+ import {
+   PROJECT_JOURNAL_PACKAGE,
+   PROJECT_JOURNAL_READINGS,
+@@ -371,6 +372,7 @@ export const PACKAGES: readonly PackageDeclaration[] = [
+   ESCALATION_PACKAGE,
+   FILINGS_PACKAGE,
+   COUNSEL_PACKETS_PACKAGE,
++  PLANS_PACKAGE,
+   GUIDES_PACKAGE,
+   RUN_WEB_PACKAGE,
+   EXPORT_PACKAGE,
+@@ -476,6 +478,7 @@ export const READINGS: readonly OwnerReadings[] = [
+   ESCALATION_READINGS,
+   FILINGS_READINGS,
+   COUNSEL_PACKETS_READINGS,
++  PLANS_READINGS,
+   GUIDES_READINGS,
+   RUN_WEB_READINGS,
+   EXPORT_READINGS,
+@@ -519,6 +522,7 @@ export const RESTING: readonly Declared[] = [
+   ACTION_DATES_PACKAGE,
+   FILINGS_PACKAGE,
+   COUNSEL_PACKETS_PACKAGE,
++  PLANS_PACKAGE,
+ ];
+ 
+ /** The root's own name to the record and to ops, through which it reads whether a document is held and seen, and what the
+@@ -601,6 +605,7 @@ export const rebuildsOf = (made: {
+   readonly dates: ActionDates;
+   readonly filings: Filings;
+   readonly packets: CounselPackets;
++  readonly plans: Plans;
+   readonly pursued: Projects;
+ }): readonly OwnerRebuild[] => [
+   recordRebuild(made.scopes, made.everyProject, made.randomness),
+@@ -653,6 +658,7 @@ export const rebuildsOf = (made: {
+   actionDatesRebuild(made.dates),
+   filingsRebuild(made.filings),
+   counselPacketsRebuild(made.packets),
++  plansRebuild(made.plans),
+   projectsRebuild(made.pursued),
+   NETWORK_REBUILD,
+   CONTRADICTION_REBUILD,
+diff --git a/packages/app/plane/src/planning.ts b/packages/app/plane/src/planning.ts
+new file mode 100644
+index 000000000..9f032e074
+--- /dev/null
++++ b/packages/app/plane/src/planning.ts
+@@ -0,0 +1,61 @@
++// What `slice/plans` is given and gives: whether a finding falls short of a project's bar, made of the packages that keep
++// findings; and what the packages beneath are given of plans, once all have started.
++import {
++  againstBar,
++  type FrozenStrength,
++  freezeStrength,
++  GRADING_VERSION,
++  gradeFinding,
++} from "@civicsmith/slice-basis";
++import { acceptedFindings, type Importing } from "@civicsmith/slice-import";
++import { type Plans, planMarkable, planReader, type ShortReader } from "@civicsmith/slice-plans";
++import { barOf, type ProjectStances } from "@civicsmith/slice-project-stances";
++import { findingAt, type Publication } from "@civicsmith/slice-publication";
++import { chainOf, type QuestionReading } from "@civicsmith/slice-question-reading";
++import { registerMarkable, registerPlanReader, type Watches } from "@civicsmith/slice-watches";
++
++type Short = {
++  readonly reading: QuestionReading;
++  readonly stances: ProjectStances;
++  readonly publication: Publication;
++  readonly importing: Importing;
++};
++
++/** Whether a finding falls short of a project's bar, by the strength its own case froze: as the edition published it; as
++ *  another team's edition did; and of one held and not published yet, as its version would be. `null` where the bar or
++ *  the strength can't be read in the call. */
++// canon:mfsxfm — Action plan
++export const shortReader =
++  ({ reading, stances, publication, importing }: Short): ShortReader =>
++  async (ctx, project, finding) => {
++    const bar = barOf(stances, ctx, project);
++    if (!bar.ok) return null;
++    if (bar.value === null) return false;
++    const frozen = async (): Promise<FrozenStrength | null> => {
++      if (finding.from === "accepted") return acceptedFindings(importing)(finding.finding)?.strength ?? null;
++      if (finding.from === "published") {
++        const at = findingAt(publication, finding.at, finding.finding);
++        return at.ok ? at.value.strength : null;
++      }
++      const { finding: question, version } = finding;
++      // As `strengthOf` grades it for a member, whatever the call's class: the plans' consumer asks it too.
++      const asked = { question, version, stands: new Map(), audience: "public", credits: [] } as const;
++      const chain = await chainOf(reading, ctx, asked);
++      if (!chain.ok) return null;
++      const strength = gradeFinding(GRADING_VERSION, chain.value.facts, question);
++      return strength.ok ? freezeStrength(strength.value) : null;
++    };
++    const strength = await frozen();
++    return strength === null ? null : againstBar(bar.value.bar, strength).stands === "short";
++  };
++
++/** Each with the slot it fills, as registrations the root makes one after another. What a plan rests on of a document,
++ *  what a search finds, how a matter stands outside and what was removed under a hold are registered with every other
++ *  package's. */
++export const plansReaders = (plans: Plans, { watches }: { readonly watches: Watches }) =>
++  [
++    // canon:xjs68v — When its plan closes or is met, the member is asked once whether to keep a watch until a date or stop it
++    () => registerPlanReader(watches, planReader(plans)),
++    // canon:yjtmcf — Watch mark
++    () => registerMarkable(watches, "plan", planMarkable(plans)),
++  ] as const;
+diff --git a/packages/app/plane/tsconfig.json b/packages/app/plane/tsconfig.json
+index 3d8e777c7..63c8feec0 100644
+--- a/packages/app/plane/tsconfig.json
++++ b/packages/app/plane/tsconfig.json
+@@ -405,6 +405,12 @@
+     },
+     {
+       "path": "../../slice/filings"
++    },
++    {
++      "path": "../../slice/basis"
++    },
++    {
++      "path": "../../slice/plans"
+     }
+   ]
+ }
+diff --git a/packages/edge/words/package.json b/packages/edge/words/package.json
+index d25ab41f2..ade2975cf 100644
+--- a/packages/edge/words/package.json
++++ b/packages/edge/words/package.json
+@@ -110,6 +110,7 @@
+     "@civicsmith/slice-looks": "workspace:*",
+     "@civicsmith/slice-network": "workspace:*",
+     "@civicsmith/slice-operations": "workspace:*",
++    "@civicsmith/slice-plans": "workspace:*",
+     "@civicsmith/slice-project-journal": "workspace:*",
+     "@civicsmith/slice-project-stances": "workspace:*",
+     "@civicsmith/slice-public-docket": "workspace:*",
+@@ -183,7 +184,6 @@
+     "@civicsmith/slice-escalation": "workspace:*",
+     "@civicsmith/slice-litigation-holds": "workspace:*",
+     "@civicsmith/slice-plan-replies": "workspace:*",
+-    "@civicsmith/slice-plans": "workspace:*",
+     "@civicsmith/slice-projects": "workspace:*",
+     "@civicsmith/slice-success-records": "workspace:*",
+     "@civicsmith/slice-understanding": "workspace:*",
+diff --git a/packages/edge/words/src/words/acts.ts b/packages/edge/words/src/words/acts.ts
+index f0251e6be..21d184f2d 100644
+--- a/packages/edge/words/src/words/acts.ts
++++ b/packages/edge/words/src/words/acts.ts
+@@ -7,6 +7,35 @@ import type { ActPair } from "../bind.ts";
+ import { OUTSIDE_ACTS } from "./outside/acts.ts";
+ 
+ export const ACTS = {
++  open_plan: [
++    "Open a plan",
++    "A plan opens for what you name. Whoever sees its project may work on it, and nothing in it is published.",
++  ],
++  change_plan: ["Change the plan", "The plan changes as you say. What stood before stays in its history."],
++  write_option: ["Write this option", "It stands in the plan undecided. Earlier wordings stay readable."],
++  decide_options: [
++    "Decide",
++    "The plan says what your team does with these options, who decided and why. It can be decided anew at any time.",
++  ],
++  remind_me_of_option: ["Remind me", "You alone are reminded, on the day you set."],
++  start_option: ["Start this option", "An action begins from it. Nothing is sent, and an option is started only once."],
++  lay_out_scenario: ["Lay out this scenario", "Its phases start as you say. The earlier layout stays readable."],
++  set_scenario_aside: [
++    "Set aside, or take up again",
++    "A scenario set aside is kept whole, and its checkpoints ask for nothing.",
++  ],
++  judge_checkpoint: [
++    "Judge this checkpoint",
++    "What waits on your answer starts by it. You can judge it again, and the earlier answer stays in the history.",
++  ],
++  prepare_option: ["Say what it needs", "Whoever sees the plan sees it among what has to be prepared."],
++  take_up_item: ["Take this up", "What it asks for goes to you from now on. Another member can take it up after you."],
++  record_review: [
++    "Record this review",
++    "What you decided is kept with the plan. The next review opens with what changed since.",
++  ],
++  comment_on_plan: ["Comment", "Whoever sees the plan reads it. It is never published."],
++  save_report: ["Keep this report", "It is kept with the plan, and never published."],
+   record_pressure: ["Record pressure", "What came is kept as evidence. Nothing is started against whoever sent it."],
+   mark_recorded_pressure: [
+     "Say what this is",
+@@ -1625,6 +1654,14 @@ export const WARNED_ACTS = {
+     "End this escalation",
+     "It ends for good, as you say it did: with the rules kept again and what the breach did put right, or since there was no breach. It can't be opened again.",
+   ],
++  close_plan: [
++    "Close this plan",
++    "It closes for good, and keeps a copy of where it stood. Its actions, escalations and watches go on.",
++  ],
++  expunge_from_plan: [
++    "Remove these words for good",
++    "The words you chose are destroyed wherever the plan keeps them. Who did what and when stays, and so does your reason, so don't repeat the words in it. This can never be undone.",
++  ],
+   expunge_from_escalation: [
+     "Remove these words for good",
+     "The reasons you chose are destroyed. Who did what and when stays, and so does every stage. This can never be undone.",
+diff --git a/packages/edge/words/src/words/codes/index.ts b/packages/edge/words/src/words/codes/index.ts
+index fb024a056..42f3fde37 100644
+--- a/packages/edge/words/src/words/codes/index.ts
++++ b/packages/edge/words/src/words/codes/index.ts
+@@ -207,6 +207,7 @@ import { litigationHolds } from "./slice-litigation-holds.ts";
+ import { looks, looksFrontierChannel, looksUnmet } from "./slice-looks.ts";
+ import { network } from "./slice-network.ts";
+ import { operations, operationsFoundUnreachableFound, operationsLookBecause } from "./slice-operations.ts";
++import { optionDisposition, planActDid, planCheckStands, plans, preparationStands } from "./slice-plans.ts";
+ import { projectJournal } from "./slice-project-journal.ts";
+ import { projectStances, projectStancesStanceEntryDid, projectStancesUnmet } from "./slice-project-stances.ts";
+ import { projects, projectsReportLineSays } from "./slice-projects.ts";
+@@ -417,6 +418,11 @@ export const VOCABULARIES = {
+   escalation,
+   "escalation.escalation-act.did": escalationActDid,
+   "escalation.whether-escalated.stands": escalationWhether,
++  plans,
++  "plans.disposition": optionDisposition,
++  "plans.preparation.stands": preparationStands,
++  "plans.plan-check.stands": planCheckStands,
++  "plans.plan-act.did": planActDid,
+   export: exported,
+   "counsel-packets": counselPackets,
+   filings,
+diff --git a/packages/edge/words/src/words/codes/slice-plans.ts b/packages/edge/words/src/words/codes/slice-plans.ts
+new file mode 100644
+index 000000000..6a0cf6ff5
+--- /dev/null
++++ b/packages/edge/words/src/words/codes/slice-plans.ts
+@@ -0,0 +1,208 @@
++// The words of `slice/plans`' codes: how a plan and its matters stand, what an option is and what became of it, what a plan
++// points out and is marked with, and what was done to it. How an escalation stands and ended has its words under
++// `slice/escalation`.
++
++import type * as Plans from "@civicsmith/slice-plans";
++import { type At, type Codes, type Elsewhere, vocabulary } from "../../bind.ts";
++
++/** What a refusal tells as a fact of its own: which part of what was given is at fault, and how a scenario or an
++ *  option stands, one that nobody has decided being `undecided`. The contract has no type of it. */
++type Told =
++  | "after_days"
++  | "answers_hostile"
++  | "basis"
++  | "by"
++  | "checkpoint"
++  | "condition"
++  | "dates"
++  | "decided"
++  | "detail"
++  | "differently"
++  | "field"
++  | "from"
++  | "key"
++  | "look_again"
++  | "matters"
++  | "name"
++  | "note"
++  | "on"
++  | "options"
++  | "phases"
++  | "reason"
++  | "rule"
++  | "says"
++  | "serves"
++  | "starts"
++  | "summary"
++  | "takes_up"
++  | "tier"
++  | "title"
++  | "wants"
++  | "why"
++  | "why_first"
++  | "in_use"
++  | "aside"
++  | "undecided"
++  | Exclude<Plans.Disposition, "open">;
++
++/** The codes a person meets in this package's answers, and may choose among in what they ask. */
++type Met = Codes<
++  | Plans.PlanState
++  | Plans.MatterStands
++  | Plans.OptionSupport
++  | At<Plans.StandingOffer, "offer">
++  | Plans.OptionCategory
++  | Plans.OptionUptake
++  | Plans.PlanNote["is"]
++  | Plans.PlanMark["marks"]
++  | At<Plans.PlanCheck, "check">
++  | At<Plans.Written, "gone">
++>;
++/** Codes of other packages among them, by the vocabulary that has their words. */
++const ELSEWHERE = { determinations: ["expunged", "source"] } as const satisfies Elsewhere<Met>;
++
++export const plans = vocabulary<Met | Told, Readonly<Record<never, never>>, typeof ELSEWHERE>()(
++  {
++    open: "Open",
++    paused: "Paused",
++    closed: "Closed",
++
++    undetermined: "Undetermined",
++    nothing_yet: "Nothing has been done about it yet",
++    documented: "An account of it was approved",
++    fix_offered: "The chance to fix it was offered",
++    acting: "Your team has acted on it",
++    stopped: "No longer pursued",
++    fixed: "Fixed",
++    ended: "Ended",
++
++    established: "Determined",
++    short: "Determined, on a finding below the project's bar",
++    hypothetical: "Suspected, and not established",
++    none_live: "None of what it serves is still to be planned for",
++
++    document: "Describe and document it",
++    chance_to_fix: "Offer them the chance to fix it",
++    recognition: "Recognize that it was fixed",
++
++    mitigation: "Limiting the harm",
++    legal: "Legal",
++    awareness: "Making it known",
++    journalistic: "Journalism",
++    grassroots: "Organizing people",
++    other: "Something else",
++
++    as_proposed: "Taken up as it was proposed",
++    edited: "Taken up with changes",
++    own_words: "Taken up in a member's own words",
++
++    review: "Review",
++    comment: "Comment",
++    report: "Report",
++
++    date_changed: "A date of this option changed.",
++    premise_changed: "Something this option rests on changed.",
++    phase_opened: "What this phase waited for has happened.",
++    next_routes: "Next steps that your place's guide gives after such a reply",
++
++    date_passed: "A date that this option hangs on has passed.",
++    date_before_phase: "A date of this option comes before the phase it is in can start.",
++    matters_not_live: "Nothing this option serves is still to be planned for.",
++    outward_on_suspected: "This option speaks to somebody, and what it serves is only suspected.",
++    restores_superseded: "The rule this option would restore has been superseded.",
++    judgment_leads_nowhere: "Nothing follows one of the answers to this checkpoint.",
++    no_answer_to_hostility: "This scenario has no phase for a refusal, obstruction or retaliation.",
++
++    after_days: "Days until the checkpoint",
++    answers_hostile: "Whether the phase answers a hostile response",
++    basis: "Why the date is due",
++    by: "The day you set yourself",
++    checkpoint: "Checkpoint",
++    condition: "Condition of the checkpoint",
++    dates: "Dates",
++    decided: "What was decided",
++    detail: "Details",
++    differently: "What your team would do differently",
++    field: "Field",
++    from: "First day",
++    key: "Phase",
++    look_again: "The day to look again",
++    matters: "Matters",
++    name: "Name",
++    note: "Note",
++    on: "The day of the reminder",
++    options: "Options",
++    phases: "Phases",
++    reason: "Reason",
++    rule: "How often",
++    says: "Words",
++    serves: "The matters it serves",
++    starts: "When the phase starts",
++    summary: "Summary",
++    takes_up: "The offer it takes up",
++    tier: "How much harm a wrong filing could do",
++    title: "Title",
++    wants: "What your team wants of it",
++    why: "Why",
++    why_first: "Why this goes before documenting the matter",
++    in_use: "In use",
++    aside: "Set aside",
++    undecided: "Undecided",
++    chosen: "Chosen",
++    declined: "Declined",
++    done: "Done",
++    blocked: "Blocked",
++  },
++  ELSEWHERE,
++);
++
++/** What the team does with an option. */
++export const optionDisposition = vocabulary<Plans.Disposition>()({
++  open: "Undecided",
++  chosen: "Chosen",
++  declined: "Declined",
++  done: "Done",
++  blocked: "Blocked",
++});
++
++/** How something an option needs prepared stands. */
++export const preparationStands = vocabulary<Plans.Preparation["stands"]>()({
++  wanted: "Wanted",
++  done: "Done",
++  dropped: "No longer needed",
++});
++
++/** Whether what a plan points out is so. */
++export const planCheckStands = vocabulary<Plans.PlanCheck["stands"]>()({
++  holds: "It is so.",
++  undetermined: "It can't be told.",
++});
++
++/** Each act on a plan, as its history says it. */
++export const planActDid = vocabulary<Plans.PlanAct["did"]>()({
++  opened: "Opened the plan",
++  title: "Changed its title",
++  matter_added: "Added a matter",
++  matter_determined: "Said which determination a matter became",
++  matter_suspected: "Set a matter back to suspected",
++  matter_removed: "Took a matter off",
++  infraction: "Said whether a matter may be a violation",
++  wants: "Said what is wanted of a matter",
++  rhythm: "Set how often the plan is reviewed",
++  paused: "Paused the plan",
++  resumed: "Resumed the plan",
++  option_written: "Wrote an option",
++  option_adopted: "Took up a proposed option",
++  option_decided: "Decided on an option",
++  option_started: "Started an option",
++  scenario_laid_out: "Laid out a scenario",
++  scenario_aside: "Set a scenario aside",
++  scenario_restored: "Took a scenario up again",
++  checkpoint_judged: "Judged a checkpoint",
++  preparation: "Said what an option needs prepared, or how that stands",
++  taken_up: "Took something up",
++  marked: "Marked after a reply",
++  reviewed: "Reviewed the plan",
++  closed: "Closed the plan",
++  expunged: "Removed words for good",
++});
+diff --git a/packages/edge/words/src/words/items.ts b/packages/edge/words/src/words/items.ts
+index 66597791b..303ce6feb 100644
+--- a/packages/edge/words/src/words/items.ts
++++ b/packages/edge/words/src/words/items.ts
+@@ -512,6 +512,29 @@ export const ITEMS = {
+         "The escalation with {office} may move on to its next stage, by what the record holds now. Move it on, or say why not.",
+     },
+   },
++  plan_day_due: {
++    name: "A day your team set in a plan",
++    says: {
++      checkpoint_due: "A checkpoint of this plan is to be judged. Its day was {day}. Say whether its condition is met.",
++      review_due: "This plan is due to be looked over. Its day was {day}. Record what you decide.",
++      look_again: "This plan is paused until {day}. Look at it again: let it go on, or pause it anew.",
++      preparation_due:
++        "Something an option of this plan needs was to be ready by {day}. Say how it stands, or set another day.",
++    },
++  },
++  option_reminder: {
++    name: "A reminder you asked for",
++    says: { reminder: "You asked to be reminded on {day} of a date that an option of this plan hangs on." },
++  },
++  plan_member_left: {
++    name: "What was with somebody who left",
++    says: {
++      plan_days_of_one_who_left:
++        "{member} was to be told of days set in the plans named here, and takes no part here now. Days not dealt with yet: {days}. Take them up, or ask somebody to.",
++      milestones_of_one_who_left:
++        "{member} had asked to be reminded of milestones named here, and takes no part here now. Milestones: {milestones}. Ask to be reminded yourself if somebody should be.",
++    },
++  },
+   determination_undetermined: {
+     name: "A determination to look at again",
+     says: {
+diff --git a/packages/edge/words/src/words/outside/refusals.ts b/packages/edge/words/src/words/outside/refusals.ts
+index 20df85c4f..04aa818ea 100644
+--- a/packages/edge/words/src/words/outside/refusals.ts
++++ b/packages/edge/words/src/words/outside/refusals.ts
+@@ -354,6 +354,10 @@ export const REFUSED_WORDS = {
+   "refusal.fact.index": "Piece",
+   "refusal.fact.state": "How it stands",
+   "refusal.fact.stage": "Stage",
++  "refusal.fact.phase": "Phase, by its own name",
++  "refusal.fact.date": "Date, by its own id",
++  "refusal.fact.clock": "Date of the action, by its own id",
++  "refusal.fact.occurrence": "Which time the duty fell due, by its own id",
+   "refusal.fact.lacks": "Still wanted",
+   "refusal.fact.consequences": "What the breach did",
+   "refusal.fact.ground": "Reasons",
+diff --git a/packages/edge/words/src/words/refusals.ts b/packages/edge/words/src/words/refusals.ts
+index ce7c786c8..c86aeaadf 100644
+--- a/packages/edge/words/src/words/refusals.ts
++++ b/packages/edge/words/src/words/refusals.ts
+@@ -63,6 +63,7 @@ import type * as LitigationHolds from "@civicsmith/slice-litigation-holds";
+ import type * as Looks from "@civicsmith/slice-looks";
+ import type * as Network from "@civicsmith/slice-network";
+ import type * as Operations from "@civicsmith/slice-operations";
++import type * as Plans from "@civicsmith/slice-plans";
+ import type * as ProjectJournal from "@civicsmith/slice-project-journal";
+ import type * as ProjectStances from "@civicsmith/slice-project-stances";
+ import type * as Projects from "@civicsmith/slice-projects";
+@@ -155,6 +156,7 @@ type OfOps =
+   | RefusedBy<typeof Packets>
+   | RefusedBy<typeof Determinations>
+   | RefusedBy<typeof Escalation>
++  | RefusedBy<typeof Plans>
+   | RefusedBy<typeof SuccessRecords>
+   | RefusedBy<typeof Action>
+   | RefusedBy<typeof ActionDates>
+@@ -2255,6 +2257,87 @@ export const REFUSALS = {
+     "Copy it from the register's page.",
+   ],
+   link_answered: ["You already answered whether to keep this.", "There is nothing more to do."],
++  // Plans.
++  aside_not_so: ["This scenario is set aside already, or isn't.", "Read the plan again to see how it stands."],
++  checkpoint_not_due: [
++    "This checkpoint can't be judged yet: its phase hasn't started, its day hasn't come, or neither can be told.",
++    "Read the scenario to see what the phase waits for.",
++  ],
++  checkpoint_unknown: ["The scenario has no such phase, or that phase has no checkpoint.", "Read the scenario again."],
++  date_on_clock: [
++    "This date stands among the dates of the action that the option started.",
++    "Ask to be reminded of it there.",
++  ],
++  documenting_not_begun: [
++    "Nobody has begun to document what this option is about.",
++    "Document it first, or say why this goes before it. Any reason is taken.",
++  ],
++  matter_not_live: [
++    "This is no longer something to plan for: the question was set aside or divided, or a later determination took its place.",
++    "Choose what stands in its place.",
++  ],
++  matter_planned: [
++    "Another plan of the same project is about this already.",
++    "Work on that plan, or close it before you take this up here.",
++  ],
++  matters_malformed: [
++    "No matter is named, or one is named twice.",
++    "Name at least one thing the plan is about, each once.",
++  ],
++  not_its_determination: [
++    "This matter can't become that determination, or was never suspected first.",
++    "Choose the determination that took the earlier one's place, or add this as a matter of its own.",
++  ],
++  offer_unknown: ["What this option serves has no such offer.", "Choose one of the offers shown beside the matter."],
++  option_date_unknown: ["The option has no such date.", "Read the option again, and choose one of its dates."],
++  option_not_chosen: ["Your team hasn't chosen this option.", "Choose it first."],
++  option_not_outward: [
++    "This option speaks to nobody outside the team, so it starts no action.",
++    "Prepare it here, and mark it done.",
++  ],
++  option_started: [
++    "This option was started, so what it says stays as it is.",
++    "Change the action it started, or write another option.",
++  ],
++  option_unknown: ["The plan has no such option.", "Read the plan again, and choose one of its options."],
++  outcome_unknown: [
++    "The determination judges no such rule that you can see.",
++    "Read the determination, and choose a rule it judges.",
++  ],
++  outcome_says: [
++    "This matter was determined, and the determination says whether a rule was broken.",
++    "Judge it anew if you see it otherwise.",
++  ],
++  pause_not_so: [
++    "The plan is paused already, or isn't, or no day was set to look at it again.",
++    "Read the plan again to see how it stands.",
++  ],
++  phase_malformed: [
++    "This phase isn't described completely, has the key of another, or could only start after itself.",
++    "Check when it starts, and after which phase.",
++  ],
++  phase_option_not_chosen: [
++    "An option newly put in this phase isn't one your team has chosen.",
++    "Choose the option first, or leave it out of the phase.",
++  ],
++  plan_moved: ["The plan changed since you read it.", "Read it again, then make your change."],
++  reminder_refused: [
++    "A reminder can be asked for only of a date that a chosen option has, while its plan isn't closed.",
++    "Choose the option first, or take one of the dates it has.",
++  ],
++  requirement_missing: [
++    "An option that lobbies has to name the rule already there that it would restore or enforce.",
++    "Name that rule, or say that the option doesn't lobby.",
++  ],
++  rhythm_malformed: [
++    "How often to review the plan can't be read.",
++    "Choose how often, by the week, the month or the year.",
++  ],
++  scenario_unknown: ["The plan has no such scenario.", "Read the plan again, and choose one of its scenarios."],
++  tier_not_for_this: [
++    "How much harm a wrong filing could do is said only of a legal option.",
++    "Leave it out, or make the option a legal one.",
++  ],
+   matter_unknown: ["That is not one of this plan's matters.", "Choose one the plan has."],
+   not_a_reading: ["You did not bring this document in yourself.", "The member who captured it can add it."],
+   not_flagged: ["Nobody has marked this for a second look.", "There is nothing more to do."],
+@@ -2271,7 +2354,7 @@ export const REFUSALS = {
+     "Choose one of the rules offered.",
+   ],
+   other_subject: ["This names something other than what is followed here.", "Follow the other thing separately."],
+-  plan_closed: ["This plan has been closed.", "Reopen it, or begin another."],
++  plan_closed: ["This plan was closed, and stays closed.", "Begin another plan."],
+   policy_stands: [
+     "Civicsmith watches every policy your team holds until it is replaced, so nobody stops this.",
+     "You can turn off being told about it.",
+@@ -3922,6 +4005,14 @@ export const OWNERS_REFUSALS = {
+       "Open the determination to see what it finds.",
+     ],
+   },
++  plans: {
++    plan_unknown: ["There is no such plan that you can see.", "Go back to the list of plans."],
++    preparation_unknown: [
++      "The plan lists nothing of that name to prepare.",
++      "Read the option again to see what it needs.",
++    ],
++    text_malformed: REASON_TEXT_MALFORMED,
++  },
+   "success-records": {
+     case_unknown: [
+       "There is no published case of this project by that name.",
+@@ -4126,6 +4217,7 @@ export const OWNERS_REFUSALS = {
+   "contradiction-acts": OwnRefusals<typeof ContradictionActs>;
+   determinations: OwnRefusals<typeof Determinations>;
+   escalation: OwnRefusals<typeof Escalation>;
++  plans: OwnRefusals<typeof Plans>;
+   "success-records": OwnRefusals<typeof SuccessRecords>;
+   datasets: OwnRefusals<typeof Datasets>;
+   docket: OwnRefusals<typeof Docket>;
+diff --git a/packages/edge/words/src/words/screens.ts b/packages/edge/words/src/words/screens.ts
+index ceb747124..d9c0c3ba0 100644
+--- a/packages/edge/words/src/words/screens.ts
++++ b/packages/edge/words/src/words/screens.ts
+@@ -9515,6 +9515,8 @@ export const SCREEN_WORDS = {
+   "screen.subject.zone-needed": {
+     en: "A day can't be recorded without a time zone, and none is known for your team's place. An administrator sets it in the team's settings.",
+   },
++  // Beside the litigation holds on a plan, an empty list too, to every member alike (`WhereItStands` of `slice/plans`).
++  "screen.plan.other-holds": { en: "There may be other litigation holds, which you can't see.", protected: true },
+   "screen.subject.zone-waiting": {
+     en: "The time zone of your team's place is still being read. Try again in a moment.",
+   },
+diff --git a/packages/edge/words/test/read.ts b/packages/edge/words/test/read.ts
+index 6f7c2aac2..5168bd37c 100644
+--- a/packages/edge/words/test/read.ts
++++ b/packages/edge/words/test/read.ts
+@@ -286,6 +286,10 @@ export const READ_AS: Readonly<
+   "slice/standing-acts": {
+     refusal: ["ActMovedOn", "AddressClosed", "ProjectUnknown"],
+   },
++  "slice/plans": {
++    plans: ["MatterShown", "PlanListed"],
++    "action-keeping": ["OptionTo", "PutByAct"],
++  },
+   "slice/project-journal": {
+     // Said under `projects`, the source that each item of the lane names.
+     projects: ["ProjectsLaneKind"],
+@@ -574,7 +578,7 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
+   limits_not_told: ["slice/ai-catalog", "slice/web-search"],
+   line_unknown: ["substrate/money"],
+   link_unknown: ["substrate/judgments"],
+-  matter_unknown: ["slice/watches"],
++  matter_unknown: ["slice/plans", "slice/watches"],
+   moved: ["slice/project-stances", "slice/understanding"],
+   norm_unknown: ["substrate/norms", "substrate/obligations"],
+   not_a_contract: ["substrate/contracts", "substrate/money"],
+@@ -637,6 +641,7 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
+   phone_in_text: ["intake/interpretation", "substrate/entities", "substrate/money", "substrate/organisations"],
+   place_malformed: ["intake/text", "slice/content"],
+   place_outside: ["intake/text", "slice/content"],
++  plan_closed: ["slice/plans", "slice/watches"],
+   plan_unknown: [],
+   policy_over: ["slice/bias"],
+   portion_unknown: ["substrate/norms", "substrate/obligations"],
+@@ -662,6 +667,7 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
+     "ui/feed",
+   ],
+   positions_unreadable: ["substrate/interest-checks", "substrate/money-sums"],
++  preparation_unknown: ["slice/case-preparation"],
+   project_not_joined: ["intake/acquisition", "slice/content", "slice/looks"],
+   project_unknown: [
+     "slice/case-drafts",
+@@ -691,7 +697,7 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
+   ],
+   reading_unknown: ["slice/review-copies"],
+   reason_malformed: ["kernel/instance", "slice/standing-acts"],
+-  reason_missing: ["slice/ai-catalog", "slice/bias", "slice/understanding", "substrate/datasets"],
++  reason_missing: ["slice/ai-catalog", "slice/bias", "slice/plans", "slice/understanding", "substrate/datasets"],
+   recurrence_malformed: ["substrate/calendar", "substrate/obligations"],
+   relation_unknown: ["substrate/entities", "substrate/ties"],
+   rows_over: ["substrate/money", "substrate/organisations"],
+diff --git a/packages/edge/words/test/say.test.ts b/packages/edge/words/test/say.test.ts
+index dc0d1a1c3..c886b3f89 100644
+--- a/packages/edge/words/test/say.test.ts
++++ b/packages/edge/words/test/say.test.ts
+@@ -395,6 +395,9 @@ test("a sentence of an item asks only for the values its package gives with that
+     action_date_passed: ["day", "from", "citation"],
+     action_dates_left: ["member", "dates"],
+     escalation_stage_proposed: ["office"],
++    plan_day_due: ["day"],
++    option_reminder: ["day"],
++    plan_member_left: ["member", "days", "milestones"],
+     engine_worse: ["engine", "version", "was", "now", "documents", "probe", "on"],
+     security_tool_in_trouble: ["tool"],
+     question_surfaced: ["words"],
+diff --git a/packages/edge/words/test/unmet-types.ts b/packages/edge/words/test/unmet-types.ts
+index bd89cc10e..09b39a767 100644
+--- a/packages/edge/words/test/unmet-types.ts
++++ b/packages/edge/words/test/unmet-types.ts
+@@ -1425,6 +1425,11 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
+   "slice/success-records": {
+     starting: ["RegistrationRefused", "SlotFilled"],
+   },
++  "slice/plans": {
++    between_packages: ["PlanAt"],
++    names: ["PlansConsumer"],
++    shape: ["OptionOrigin", "PhaseStart"],
++  },
+   "slice/project-journal": {
+     starting: ["RegistrationRefused"],
+     names: ["ProjectJournalConsumer"],
+diff --git a/packages/substrate/obligations/CLAUDE.md b/packages/substrate/obligations/CLAUDE.md
+index 1d4778cbd..a69a27a1b 100644
+--- a/packages/substrate/obligations/CLAUDE.md
++++ b/packages/substrate/obligations/CLAUDE.md
+@@ -16,7 +16,7 @@ Generated by `canon package-keys packages/substrate/obligations`; never written
+ 
+ ## The contract
+ 
+-The obligations dimension. The one obligation object, a duty, a prohibition or a power (`ObligationFields`, `Obligation`), held only by a member's act naming the clause (`declareObligation`, `reviseObligation`, `withdrawObligation`; a generic obligation from a profile's rule through `proposeFromRule`); its source one of six kinds (`ObligationSource`: a held norm, a court's source (a judgment of kind `court` or `agency`), a grand jury's or audit's recommendation cited from its report, measured practice, a dependency, or a contract's clause by `substrate/contracts`' `ClauseRef`), its due date's basis one of four (`DueBasis`), counted by `substrate/calendar`'s `dueDate`. Reads: `readObligation`, `obligationsOf`, `obligationOf`, what a short name is made of, by ids (`namesOfObligations`), and what an obligation is seen by, by which the documents behind it are found (`obligationRests`); "in force" derived on every read (`InForceRead`), and, for a person named obligor under a law, whether it binds them (`Obligation.obligorBinding`; undetermined is held, a benchmark refused). Occurrences derived on read as of a named instant (`occurrencesOf`; those of an event with no date apart, in `undated`; one alone by its key, with what its trigger's date and its source's text rest on, by `occurrenceAt`; those one item of a trigger source started, by `startedBy`), matched by members to an event, a held exception or, for a pay obligation, the money facts that pay it (`matchOccurrence`), their state changes recorded append-only in this scope by the consumer `obligation-transitions` alone (it reads an event trigger's events through `substrate/time`'s `eventsConcerning`, window after window by the days they fall in and those with no date apart, stating what it could not reach, and a contract's period through `substrate/contracts`' `periodOf`), read by date (`transitionsOf`, for a call of any class `transitionsFor`, and `stateKnownOn`) and, once overdue, by the slice that shows "Noticed" (`overdueNoticed`); what stands overdue as it is asked (`overdueNow`), and the feed of what was done to obligations (`obligationsChangedAfter`), for the packages above; `arisingIn`, which tells a member of no duty they may not see, and `everyDutyMet`, which only a sight of every project may ask; `setAgainst`. Powers read as their instruments (`powersOf`), their uses linked by members (`usesOfPower`, `linkUse`, `heldUses`). The assistant's proposals: `proposeToObligations`, `openObligationsProposals` (those not yet decided, labeled, of one request or all), `acceptObligationsProposal`, `setAsideObligationsProposal`, of the two kinds `OBLIGATIONS_WORK_KINDS` the composition root binds, each proposal held under its own id (`kernel/work`'s) and taken up by it, several to a request or to none. Four slots: `registerOccurrenceEvidence` (filled with `substrate/analysis`' evidence), `registerTriggerSource` (the slices' sources, `slice/action`'s requests among them, each answering a window or one item), `registerProceedingReader` (a reader over `substrate/judgments`' `proceedingOf`, judgments being beside it at level 4) and `registerHypothesisTest` (`slice/understanding`'s test, by an id's form alone). It fills three lower slots through `bindingReader` (`substrate/people`'s `registerBindingReader`), `commitmentsReader` (`substrate/norm-binding`'s `registerCommitmentsReader`) and `liveDeadlines` (`substrate/calendar`'s `registerLiveDeadlines`, under the name `obligations`).
++The obligations dimension. The one obligation object, a duty, a prohibition or a power (`ObligationFields`, `Obligation`), held only by a member's act naming the clause (`declareObligation`, `reviseObligation`, `withdrawObligation`; a generic obligation from a profile's rule through `proposeFromRule`); its source one of six kinds (`ObligationSource`: a held norm, a court's source (a judgment of kind `court` or `agency`), a grand jury's or audit's recommendation cited from its report, measured practice, a dependency, or a contract's clause by `substrate/contracts`' `ClauseRef`), its due date's basis one of four (`DueBasis`), counted by `substrate/calendar`'s `dueDate`. Reads: `readObligation`, `obligationsOf`, `obligationOf`, what a short name is made of, by ids (`namesOfObligations`), and what an obligation is seen by, by which the documents behind it are found (`obligationRests`); "in force" derived on every read (`InForceRead`), and, for a person named obligor under a law, whether it binds them (`Obligation.obligorBinding`; undetermined is held, a benchmark refused). Occurrences derived on read as of a named instant (`occurrencesOf`; those of an event with no date apart, in `undated`; one alone by its key, with what its trigger's date and its source's text rest on, by `occurrenceAt`; those one item of a trigger source started, by `startedBy`), matched by members to an event, a held exception or, for a pay obligation, the money facts that pay it (`matchOccurrence`), their state changes recorded append-only in this scope by the consumer `obligation-transitions` alone (it reads an event trigger's events through `substrate/time`'s `eventsConcerning`, window after window by the days they fall in and those with no date apart, stating what it could not reach, and a contract's period through `substrate/contracts`' `periodOf`), read by date (`transitionsOf`, for a call of any class `transitionsFor`, and `stateKnownOn`; whether a call may see one of them, `changeSeen`, and who may, `changeLimits`) and, once overdue, by the slice that shows "Noticed" (`overdueNoticed`); what stands overdue as it is asked (`overdueNow`), and the feed of what was done to obligations (`obligationsChangedAfter`), for the packages above; `arisingIn`, which tells a member of no duty they may not see, and `everyDutyMet`, which only a sight of every project may ask; `setAgainst`. Powers read as their instruments (`powersOf`), their uses linked by members (`usesOfPower`, `linkUse`, `heldUses`). The assistant's proposals: `proposeToObligations`, `openObligationsProposals` (those not yet decided, labeled, of one request or all), `acceptObligationsProposal`, `setAsideObligationsProposal`, of the two kinds `OBLIGATIONS_WORK_KINDS` the composition root binds, each proposal held under its own id (`kernel/work`'s) and taken up by it, several to a request or to none. Four slots: `registerOccurrenceEvidence` (filled with `substrate/analysis`' evidence), `registerTriggerSource` (the slices' sources, `slice/action`'s requests among them, each answering a window or one item), `registerProceedingReader` (a reader over `substrate/judgments`' `proceedingOf`, judgments being beside it at level 4) and `registerHypothesisTest` (`slice/understanding`'s test, by an id's form alone). It fills three lower slots through `bindingReader` (`substrate/people`'s `registerBindingReader`), `commitmentsReader` (`substrate/norm-binding`'s `registerCommitmentsReader`) and `liveDeadlines` (`substrate/calendar`'s `registerLiveDeadlines`, under the name `obligations`).
+ 
+ **What an obligation says, and the words of an occurrence,** its key, state, match, recorded change and derivation, are items of `substrate/obligation-forms`, passed on here by name: a new part of an obligation's fields, or of the one form in which every read tells an occurrence, goes there, and what an act is asked or one read alone answers stays here. Whoever changes a behavior that a comment there tells changes that comment in the same pull request. The nine items of its last section, by which a form is read, are not passed on.
+ 
+diff --git a/packages/substrate/obligations/contract.ts b/packages/substrate/obligations/contract.ts
+index fcd3e1635..3e5fd232f 100644
+--- a/packages/substrate/obligations/contract.ts
++++ b/packages/substrate/obligations/contract.ts
+@@ -84,7 +84,7 @@ import type {
+   VocabularyUnknown,
+ } from "@civicsmith/substrate-obligation-forms";
+ import type { BindingReader, Organisations } from "@civicsmith/substrate-organisations";
+-import type { EventId, EventKind, Time } from "@civicsmith/substrate-time";
++import type { EventId, EventKind, LimitedTo, Time } from "@civicsmith/substrate-time";
+ import {
+   acceptObligationsProposal as acceptObligationsProposalImpl,
+   arisingIn as arisingInImpl,
+@@ -113,6 +113,8 @@ import { obligationsExpungedUnderHold as obligationsExpungedUnderHoldImpl } from
+ import { obligationsChangedAfter as obligationsChangedAfterImpl } from "./src/feed.ts";
+ import {
+   bindingReader as bindingReaderImpl,
++  changeLimits as changeLimitsImpl,
++  changeSeen as changeSeenImpl,
+   commitmentsReader as commitmentsReaderImpl,
+   everyDutyMet as everyDutyMetImpl,
+   heldUses as heldUsesImpl,
+@@ -1032,6 +1034,36 @@ export const stateKnownOn: (
+   day: string,
+ ) => Outcome<Transition | null, DateMalformed | ObligationUnknown | OccurrenceUnknown> = stateKnownOnImpl;
+ 
++/** Takes the handle, the call's context and one recorded change, by its obligation, its occurrence, the state it came to
++ *  and the instant that was derived as of, and answers whether the call may see it, by all it rests on as `transitionsOf`
++ *  says. One never recorded, or gone since, answers as one the call may not see. It answers at once, whatever the call's
++ *  class. */
++// canon:p80hn5 — A fact from a public document follows that document's visibility
++// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
++export const changeSeen: (
++  obligations: Obligations,
++  ctx: CallContext,
++  change: Pick<Transition, "obligation" | "occurrence" | "state" | "asOf">,
++) => boolean = changeSeenImpl;
++
++/** Who may see a recorded change of state: `limitedTo`, by all it rests on that this package can ask about; and `item`, the
++ *  item of a trigger source that set its occurrence running, `null` for a trigger of another kind. Who sees that item is
++ *  its own package's to say, and whoever may not see it may not see the change. */
++// canon:p80hn5 — A fact from a public document follows that document's visibility
++export type ChangeLimits = { readonly limitedTo: LimitedTo; readonly item: Id<string> | null };
++/** Takes the handle, the context of the scheduler's own calls and one recorded change, as `changeSeen` does, and answers
++ *  who may see it, for a package that chooses whom something goes to: shown to nobody. It never names as let in who may
++ *  not see it, that `item` aside, and may leave out who may: an event counts as limited by each of its
++ *  attestations, and a change that rests on measured evidence or on a money fact of a table, whose days were recorded
++ *  without where they were read, or that isn't recorded, as seen by nobody. A matter's proceeding limits nobody: it is an
++ *  entity, which every member sees. */
++// canon:p80hn5 — A fact from a public document follows that document's visibility
++export const changeLimits: (
++  obligations: Obligations,
++  whole: CallContext,
++  change: Pick<Transition, "obligation" | "occurrence" | "state" | "asOf">,
++) => ChangeLimits = changeLimitsImpl;
++
+ /** A position in the feed of overdue occurrences: what the last change read says of itself, telling nothing of how many
+  *  were recorded before it. Made only by `overdueNoticed`. */
+ // canon:m3nb22 — A count is a disclosure
+diff --git a/packages/substrate/obligations/src/behind.ts b/packages/substrate/obligations/src/behind.ts
+index a4c9b2f9e..4854e6d9a 100644
+--- a/packages/substrate/obligations/src/behind.ts
++++ b/packages/substrate/obligations/src/behind.ts
+@@ -76,7 +76,7 @@ function normsIn(state: ObligationsState, ctx: CallContext, fields: ObligationFi
+ 
+ /** The document a money fact was read from, or the fact it was taken from; none for one of a table, whose document only
+  *  `substrate/datasets` knows. */
+-function factIn(state: ObligationsState, ctx: CallContext, id: string): readonly string[] {
++export function factIn(state: ObligationsState, ctx: CallContext, id: string): readonly string[] {
+   const read = factOf(state.money, ctx, id);
+   if (!read.ok) return [];
+   const { source } = read.value;
+diff --git a/packages/substrate/obligations/src/handle.ts b/packages/substrate/obligations/src/handle.ts
+index 3d3246e6a..e5b088fde 100644
+--- a/packages/substrate/obligations/src/handle.ts
++++ b/packages/substrate/obligations/src/handle.ts
+@@ -36,7 +36,14 @@ import { obligationOfRead, obligationRestsRead } from "./reads.ts";
+ import { dayBand, isWords, text, whole } from "./shapes.ts";
+ import { ObligationsState } from "./state.ts";
+ import { OBLIGATION } from "./tables.ts";
+-import { liveDeadlinesRead, overdueNoticedRead, stateKnownOnRead, transitionsRun } from "./transitions.ts";
++import {
++  changeLimitsRead,
++  changeSeenRead,
++  liveDeadlinesRead,
++  overdueNoticedRead,
++  stateKnownOnRead,
++  transitionsRun,
++} from "./transitions.ts";
+ 
+ /** Fills a slot that takes one filler, unless obligations has served a call or the slot is filled. */
+ function fillOnce(state: ObligationsState, filled: boolean, fill: () => void): Outcome<true, SlotClosed> {
+@@ -199,6 +206,12 @@ export const occurrencesFor: typeof C.occurrencesFor = (obligations, ctx, ask) =
+ export const transitionsFor: typeof C.transitionsFor = (obligations, ctx, ask) =>
+   transitionsRun(ObligationsState.of(obligations).serve(), ctx, ask);
+ 
++export const changeSeen: typeof C.changeSeen = (obligations, ctx, change) =>
++  changeSeenRead(ObligationsState.of(obligations).serve(), ctx, change);
++
++export const changeLimits: typeof C.changeLimits = (obligations, whole, change) =>
++  changeLimitsRead(ObligationsState.of(obligations).serve(), whole, change);
++
+ export const startedBy: typeof C.startedBy = (obligations, ctx, source, item, asOf) =>
+   startedByRun(ObligationsState.of(obligations).serve(), ctx, source, item, asOf);
+ 
+diff --git a/packages/substrate/obligations/src/rests.ts b/packages/substrate/obligations/src/rests.ts
+index ef2dea664..cd179f12b 100644
+--- a/packages/substrate/obligations/src/rests.ts
++++ b/packages/substrate/obligations/src/rests.ts
+@@ -11,8 +11,16 @@ import { clauseAt } from "@civicsmith/substrate-contracts";
+ import { type EntityId, entityOf } from "@civicsmith/substrate-entities";
+ import { factOf, type MoneyFactId } from "@civicsmith/substrate-money";
+ import { type NormId, normOf } from "@civicsmith/substrate-norms";
+-import { type AttestationId, type Event, type EventId, eventOf } from "@civicsmith/substrate-time";
++import {
++  type AttestationId,
++  type Event,
++  type EventId,
++  eventOf,
++  type LimitedTo,
++  limitedTo,
++} from "@civicsmith/substrate-time";
+ import type {
++  ChangeLimits,
+   Derivation,
+   EvidenceAsk,
+   InForceRead,
+@@ -23,7 +31,8 @@ import type {
+   OccurrenceTrigger,
+   Transition,
+ } from "../contract.ts";
+-import { type Gone, goneSeen, seenHeld } from "./held.ts";
++import { factIn } from "./behind.ts";
++import { type Gone, goneSeen, seenBy, seenHeld } from "./held.ts";
+ import { isObject, json, placeless, text } from "./shapes.ts";
+ import type { ObligationsState } from "./state.ts";
+ 
+@@ -262,3 +271,56 @@ export function transitionSight(
+     return restsSeen(state, ctx, row, gone) ? transitionOf(row, gone) : null;
+   };
+ }
++
++/** The limits of what nobody is taken to see. */
++const NOBODY: LimitedTo = [[]];
++/** What a change that nobody is taken to see is limited to. */
++export const SEEN_BY_NOBODY: ChangeLimits = { limitedTo: NOBODY, item: null };
++/** The limits on who may see a recorded change, by all that `transitionSight` judges, read with a sight of the whole
++ *  record: a trigger source's item is named and not judged, and a matter's proceeding, an entity, limits no member. What
++ *  can't be told is seen by nobody: so too, which of an event's attestations a reader has to see is not told apart, and
++ *  each of them counts. */
++// canon:p80hn5 — A fact from a public document follows that document's visibility
++export function limitsOf(state: ObligationsState, whole: CallContext, row: Record<string, unknown>): ChangeLimits {
++  const held = seenHeld(state, whole, row.obligation);
++  const rests = json<Rests>(row.rests);
++  const read = documentsOf(row);
++  if (held === null || rests.evidence !== null || read === null) return SEEN_BY_NOBODY;
++  // What went with a text is as limited as that text was, or as it is where it is held still.
++  const under = (gone: ReturnType<Gone>) => (id: string) => {
++    const went = gone.get(id);
++    return went?.limitedTo ?? limitedTo(state.time, went?.document ?? (id as Id<string>));
++  };
++  const factUnder = (gone: ReturnType<Gone>) => (id: string) => {
++    const documents = gone.has(id) ? [id] : factIn(state, whole, id);
++    return documents.length === 0 ? NOBODY : documents.flatMap(under(gone));
++  };
++  const then = held.gone(text(row.recorded_at) as Instant);
++  const by = under(then);
++  const byEvent = (id: string): LimitedTo => {
++    const event = eventOf(state.time, whole, id);
++    return event.ok ? event.value.attestations.flatMap((one) => by(one.id)) : NOBODY;
++  };
++  const named = held.versions.flatMap(({ fields, at }): LimitedTo => {
++    const gone = held.gone(at);
++    const { held: documents, facts } = seenBy(state, () => whole, fields, gone);
++    return [...documents.flatMap((id) => (id === null ? NOBODY : under(gone)(id))), ...facts.flatMap(factUnder(gone))];
++  });
++  const trigger = json<OccurrenceTrigger>(row.trigger);
++  const inForce = idsIn(json<{ readonly sourceInForce: InForceRead }>(row.derivation).sourceInForce);
++  const dated = rests.dated ?? [];
++  const events = [
++    ...[rests.match?.event ?? null, trigger.kind === "event" ? trigger.ref : null],
++    ...[...dated.map(({ event }) => event), ...inForce.filter((id) => id.startsWith("EVT-"))],
++  ];
++  const statuses = [rests.status ?? null, ...dated.map(({ putOffBy }) => putOffBy)];
++  const others = [...inForce.filter((id) => !id.startsWith("EVT-")), ...read];
++  const limits = [
++    ...named,
++    ...[...new Set(events)].flatMap((id) => (id === null ? [] : byEvent(id))),
++    ...statuses.flatMap((id) => (id === null ? [] : by(id))),
++    ...others.flatMap(by),
++    ...(rests.match?.payment ?? []).flatMap(factUnder(then)),
++  ];
++  return { limitedTo: limits, item: trigger.kind === "source" ? (trigger.ref as Id<string>) : null };
++}
+diff --git a/packages/substrate/obligations/src/transitions.ts b/packages/substrate/obligations/src/transitions.ts
+index 1a7d43aa5..76e1c9ad0 100644
+--- a/packages/substrate/obligations/src/transitions.ts
++++ b/packages/substrate/obligations/src/transitions.ts
+@@ -10,6 +10,7 @@ import type { LiveDeadline } from "@civicsmith/substrate-calendar";
+ import type { Page } from "@civicsmith/substrate-entities";
+ import { dueAsked, isOccurrenceKey, occurrenceKeyOf } from "@civicsmith/substrate-obligation-forms";
+ import type {
++  ChangeLimits,
+   ObligationId,
+   Occurrence,
+   OccurrenceKey,
+@@ -28,7 +29,7 @@ import { lastAhead } from "./how-far.ts";
+ import { givenNow, recorded } from "./named.ts";
+ import { dayOf, deriveOccurrence, type Instance, instancesOf, windowStart } from "./occurrences.ts";
+ import { accept, must, refuse } from "./outcome.ts";
+-import { daysStand, type Rests, sameMatch, transitionSight } from "./rests.ts";
++import { daysStand, limitsOf, type Rests, SEEN_BY_NOBODY, sameMatch, transitionSight } from "./rests.ts";
+ import { canonical, isCalendarDateText, json, pageLimit, placeless, secondOf, text, textOrNull } from "./shapes.ts";
+ import { inTransaction, type ObligationsState, runIn } from "./state.ts";
+ import { EVENTS_UNREAD, OBLIGATION, RUN, TRANSITION } from "./tables.ts";
+@@ -310,6 +311,36 @@ export function transitionsConsumer(state: ObligationsState): ConsumerSpec {
+ const positionOf = ({ obligation, occurrence, state, asOf }: Transition): string =>
+   canonical([obligation, occurrence, state, asOf]);
+ 
++/** The recorded change of a key, where the call may see it. */
++function changeOf(
++  state: ObligationsState,
++  seen: (row: Record<string, unknown>) => unknown,
++  [obligation, occurrence, reached, asOf]: readonly [string, string, string, string],
++): Record<string, unknown> | undefined {
++  return state
++    .rows(
++      sql`SELECT * FROM ${TRANSITION} WHERE obligation = ${obligation} AND occurrence = ${occurrence} AND state = ${reached} AND as_of = ${asOf}`,
++    )
++    .find((row) => seen(row) !== null);
++}
++/** Whether the call may see one recorded change; one never recorded answers as one it may not. */
++// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
++export const changeSeenRead = (
++  state: ObligationsState,
++  ctx: CallContext,
++  { obligation, occurrence, state: reached, asOf }: Pick<Transition, "obligation" | "occurrence" | "state" | "asOf">,
++): boolean => changeOf(state, transitionSight(state, ctx), [obligation, occurrence, reached, asOf]) !== undefined;
++
++/** Who may see one recorded change, asked with a sight of the whole record. */
++export function changeLimitsRead(
++  state: ObligationsState,
++  whole: CallContext,
++  { obligation, occurrence, state: reached, asOf }: Pick<Transition, "obligation" | "occurrence" | "state" | "asOf">,
++): ChangeLimits {
++  const row = changeOf(state, transitionSight(state, whole), [obligation, occurrence, reached, asOf]);
++  return row === undefined ? SEEN_BY_NOBODY : limitsOf(state, whole, row);
++}
++
+ /** Where in the order recorded a page after the position goes on from, or `null` where the position names no recorded
+  *  change the call may see. */
+ // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+@@ -325,12 +356,7 @@ function placeAfter(
+     return null;
+   }
+   if (!Array.isArray(named) || named.length !== 4 || !named.every((one) => typeof one === "string")) return null;
+-  const [obligation, occurrence, reached, asOf] = named as [string, string, string, string];
+-  const [made] = state
+-    .rows(
+-      sql`SELECT * FROM ${TRANSITION} WHERE obligation = ${obligation} AND occurrence = ${occurrence} AND state = ${reached} AND as_of = ${asOf}`,
+-    )
+-    .filter((row) => seen(row) !== null);
++  const made = changeOf(state, seen, named as [string, string, string, string]);
+   return made === undefined ? null : Number(made.write_order);
+ }
+ 
+diff --git a/packages/substrate/obligations/test/workers/transitions.cases.ts b/packages/substrate/obligations/test/workers/transitions.cases.ts
+index f0b9d4a24..b15925ef3 100644
+--- a/packages/substrate/obligations/test/workers/transitions.cases.ts
++++ b/packages/substrate/obligations/test/workers/transitions.cases.ts
+@@ -17,6 +17,7 @@ import type { Page } from "@civicsmith/substrate-entities";
+ import { attest, chooseGoverning, setStatus } from "@civicsmith/substrate-time";
+ import { casesObject } from "@civicsmith/workers-test/cases";
+ import {
++  changeLimits,
+   liveDeadlines,
+   type MeasuredEvidence,
+   matchOccurrence,
+@@ -588,6 +589,9 @@ export const Cases = casesObject({
+       ["overdue"],
+     );
+     assert.deepEqual(await all(w, { obligation: respond }, w.ctx.bo), []);
++    // Whom something may go to by that change turns on the request too, which is named for whoever chooses.
++    const [change = assert.fail("no change")] = await all(w, { obligation: respond });
++    assert.deepEqual(changeLimits(w.obligations, w.ctx.ada, change), { limitedTo: [], item: "REQ-1" });
+     const feed = value(overdueNoticed(w.obligations, w.ctx.ann, null, 500));
+     assert.deepEqual(
+       feed.items.map((t) => t.obligation),
+diff --git a/packages/ui/find/src/parts.ts b/packages/ui/find/src/parts.ts
+index ea9f60338..d66aa42ce 100644
+--- a/packages/ui/find/src/parts.ts
++++ b/packages/ui/find/src/parts.ts
+@@ -273,10 +273,10 @@ export const kindsAmong = (held: readonly string[]): readonly string[] =>
+ /** The kind by which a member's own mark and the team's flags name a thing, `null` where none can be set on it. A kind
+  *  that `slice/watches` doesn't read itself is markable only once its owner has registered it there
+  *  (`registerMarkable`), and until then every mark on one is refused; so a kind joins these when it is registered, as
+- *  those of questions and actions are. */
++ *  those of questions, actions and plans are. */
+ // canon:crnvxr — Find
+ export const markedKind = (kind: string): string | null =>
+-  ["document", "subject", "follow", "inquiry", "action"].includes(kind) ? (KINDS[kind]?.[1] ?? null) : null;
++  ["document", "subject", "follow", "inquiry", "action", "plan"].includes(kind) ? (KINDS[kind]?.[1] ?? null) : null;
+ 
+ /** Something held, by its name. */
+ export const itemNamed = (kind: string, id: string, name: string | null): View => {
+diff --git a/packages/ui/find/test/find.test.ts b/packages/ui/find/test/find.test.ts
+index d7f80154c..2d06c0dd7 100644
+--- a/packages/ui/find/test/find.test.ts
++++ b/packages/ui/find/test/find.test.ts
+@@ -350,11 +350,11 @@ test("watching and flagging are offered only for a kind that a mark can be set o
+     const view = onPicked({ remember: () => {} }, kinds.map(listed), kinds);
+     return { acts: actsIn(view), keys: keysIn(view) as readonly string[] };
+   };
+-  for (const { acts } of [picked("document"), picked("inquiry"), picked("action")])
++  for (const { acts } of [picked("document"), picked("inquiry"), picked("action"), picked("plan")])
+     assert.ok(acts.includes("mark_watched") && acts.includes("flag_second_look"));
+-  assert.deepEqual(picked("plan").acts, ["hold_selection"]);
++  assert.deepEqual(picked("watch").acts, ["hold_selection"]);
+   // Nor is a member sent to pick one of several, where none can be marked.
+-  assert.ok(!picked("plan", "watch").keys.includes("screen.find.mark-one"));
++  assert.ok(!picked("watch", "watch").keys.includes("screen.find.mark-one"));
+ });
+ 
+ // canon:2fvj3r — Expunging
+diff --git a/tools/world/src/intake-fetch.ts b/tools/world/src/intake-fetch.ts
+index 0c0f10d8f..2974d3e94 100644
+--- a/tools/world/src/intake-fetch.ts
++++ b/tools/world/src/intake-fetch.ts
+@@ -44,9 +44,11 @@ const started = starter("intake-fetch", (w) => {
+     }),
+   );
+   const mandates = new Map<string, MandateReader>();
+-  const isSweeping = w.forgetters.includes(packageName("slice-sweeps"));
++  // Each kind that a package of its own answers for, where the test starts that one.
++  const answering = { sweep: "slice-sweeps", follow: "slice-follow-readings", run: null } as const;
+   for (const kind of ["sweep", "follow", "run"] as const) {
+-    if (kind === "sweep" && isSweeping) continue;
++    const its = answering[kind];
++    if (its !== null && w.forgetters.includes(packageName(its))) continue;
+     value(registerMandateReader(fetching, kind, (ctx, act) => mandates.get(kind)?.(ctx, act) ?? null));
+     value(registerActReader(provenance, kind, () => true));
+   }

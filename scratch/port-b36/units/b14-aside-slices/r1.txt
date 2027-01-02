@@ -1,0 +1,568 @@
+--- a/packages/slice/counsel-packets/src/assemble.ts
++++ b/packages/slice/counsel-packets/src/assemble.ts
+@@ -261,7 +261,7 @@ function write(
+   takeProposals(
+     state,
+     tx,
+-    packet,
++    { packet, by: ctx.caller, at },
+     given.theories.map(({ proposal }) => proposal),
+   );
+   return { packet, version };
+--- a/packages/slice/counsel-packets/src/declare.ts
++++ b/packages/slice/counsel-packets/src/declare.ts
+@@ -24,7 +24,7 @@ import { type MeaningScope, type PackageDeclaration, parsePackageName } from "@c
+ import {
+   declareWorkKind,
+   openProposalsShape,
+-  parseOpenProposalsAsked,
++  parseProposalsAsked,
+   parseProposed,
+   parseSettingAside,
+   proposedShape,
+@@ -182,7 +182,7 @@ export const PARSE = {
+     const proposal = theory(sent.value.proposal);
+     return proposal.ok ? accept({ request: sent.value.request, proposal: proposal.value }) : proposal;
+   },
+-  openTheories: parseOpenProposalsAsked,
++  openTheories: parseProposalsAsked,
+   setTheoryAside: parseSettingAside,
+   expungeFromPackets: parser<ArgsOf<typeof C.expungeFromPackets>>(
+     record({ what: listOf(either(record({ act: text }), record({ proposal: text }))), ground, reason: text }),
+@@ -251,9 +251,7 @@ export const openTheories: typeof C.openTheories = look("open_theories", PARSE.o
+   purpose: "Lists the theories proposed for a lawyer's briefing that no member has decided on yet.",
+   args: openProposalsShape,
+ });
+-export const setTheoryAside: typeof C.setTheoryAside = act("set_theory_aside", PARSE.setTheoryAside, "terminal", {
+-  asksPassword: false,
+-});
++export const setTheoryAside: typeof C.setTheoryAside = act("set_theory_aside", PARSE.setTheoryAside, "reversible");
+ export const expungeFromPackets: typeof C.expungeFromPackets = act(
+   "expunge_from_packets",
+   PARSE.expungeFromPackets,
+--- a/packages/slice/counsel-packets/src/state.ts
++++ b/packages/slice/counsel-packets/src/state.ts
+@@ -42,12 +42,12 @@ import { KEPT, MARK_KEY, PACKET, PIN, PROPOSAL, PROPOSAL_WORDS, THEORY, VERSION,
+ import { accept, keyOf, must, refuse } from "./values.ts";
+ 
+ /** How a proposed theory stands, and what moves it on. Taken, it may be named again by the packet that took it, and
+- *  by no other; set aside, nothing moves it. */
++ *  by no other; set aside, a packet may still take it. */
+ // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+ export const THEORY_MOVES = {
+   open: { take: "taken", set_aside: "aside" },
+   taken: {},
+-  aside: {},
++  aside: { take: "taken" },
+ } as const satisfies Readonly<Record<string, Readonly<Partial<Record<"take" | "set_aside", string>>>>>;
+ export type TheoryState = keyof typeof THEORY_MOVES;
+ /** The state a move leads to, or `null` where a theory that stands so isn't moved by it. */
+--- a/packages/slice/counsel-packets/src/tables.ts
++++ b/packages/slice/counsel-packets/src/tables.ts
+@@ -9,6 +9,7 @@ const table = (
+   name: string,
+   create: (table: Creating) => readonly Statement[],
+   more: Partial<Parameters<typeof declareTable>[0]> = {},
++  since: readonly ((table: Creating) => readonly Statement[])[] = [],
+ ): TableDeclaration =>
+   must(
+     declareTable({
+@@ -18,7 +19,7 @@ const table = (
+       purge: "clear",
+       exportClass: "exported",
+       bundleColumn: null,
+-      migrations: [{ step: 1, statements: create }],
++      migrations: [create, ...since].map((statements, at) => ({ step: at + 1, statements })),
+       ...more,
+     }),
+     `the table ${name}`,
+@@ -79,7 +80,8 @@ export const REMOVED = table("removed", (t) => [
+ ]);
+ /** How a proposed theory stands (`THEORY_MOVES`), and what it names (`names`): each matter and norm, with whose it was
+  *  then, by which the proposal is still told of once one is held no longer. Once a packet took it, it goes with that packet in a
+- *  purge, its words too; until then it is of no bundle (`packet` is `NULL`). */
++ *  purge, its words too; until then it is of no bundle (`packet` is `NULL`). Who set it aside and when stay as a packet
++ *  takes it, beside who took it. */
+ export const PROPOSAL = table(
+   "proposal",
+   (t) => [
+@@ -87,6 +89,7 @@ export const PROPOSAL = table(
+     sql`CREATE INDEX ${t}_by_request ON ${t} (request)`,
+   ],
+   { key: ["proposal"], exportClass: "never", bundleColumn: "packet" },
++  [(t) => [sql`ALTER TABLE ${t} ADD COLUMN taken_by TEXT`, sql`ALTER TABLE ${t} ADD COLUMN taken_at TEXT`]],
+ );
+ /** What a proposal says, and why it was set aside. */
+ export const PROPOSAL_WORDS = table(
+--- a/packages/slice/counsel-packets/src/theories.ts
++++ b/packages/slice/counsel-packets/src/theories.ts
+@@ -1,4 +1,5 @@
+-// The theories proposed: asked for, held apart, listed, set aside, and taken into a packet by a member.
++// The theories proposed: asked for, held apart, listed, set aside, and taken into a packet by a member,
++// set aside before or not.
+ import type { Id } from "@civicsmith/kernel-grammar";
+ import type { CallContext, ForeignCode } from "@civicsmith/kernel-ops";
+ import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
+@@ -6,8 +7,9 @@ import {
+   askForWork,
+   newProposalId,
+   type OpenProposal,
+-  type OpenProposalsAsked,
++  type ProposalsAsked,
+   type Proposed,
++  type SetAside,
+   type SettingAside,
+   type WorkProposalId,
+ } from "@civicsmith/kernel-work";
+@@ -44,6 +46,9 @@ export type HeldProposal = {
+   readonly by: C.PacketShown["by"];
+   readonly machine: boolean;
+   readonly at: C.PacketShown["at"];
++  /** Who set it aside and when, or `null`; and who took it into its packet and when, or `null`. */
++  readonly aside: Omit<SetAside, "reason"> | null;
++  readonly taken: Omit<SetAside, "reason"> | null;
+ };
+ const heldOf = (row: Row): HeldProposal =>
+   ({
+@@ -57,6 +62,8 @@ const heldOf = (row: Row): HeldProposal =>
+     by: row.by_actor,
+     machine: Number(row.machine) === 1,
+     at: row.at,
++    aside: row.aside_by === null ? null : { by: row.aside_by, at: row.aside_at },
++    taken: row.taken_by === null ? null : { by: row.taken_by, at: row.taken_at },
+   }) as unknown as HeldProposal;
+ 
+ /** What a proposal says, or `null` once that is expunged. */
+@@ -78,9 +85,9 @@ function seen(eyes: Eyes, held: HeldProposal): HeldProposal | null {
+   return held.names.every((one) => eyes.sees(one, made) !== "withheld") ? held : null;
+ }
+ 
+-/** Whose a theory of a packet is: the proposal's that it names, open or taken by this packet already; else that of the
+- *  same words in an earlier version, so that a later one neither takes it from who wrote it nor drops the machine's
+- *  label; else the caller's own. */
++/** Whose a theory of a packet is: the proposal's that it names, open, set aside or taken by this packet already; else
++ *  that of the same words in an earlier version, so that a later one neither takes it from who wrote it nor drops the
++ *  machine's label; else the caller's own. */
+ // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+ // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
+ export function proposalFor(
+@@ -136,12 +143,20 @@ export function proposalFor(
+   return accept({ by: held.by, machine: held.machine, proposal: held.proposal, uptake } satisfies From);
+ }
+ /** Marks the proposals a version took as taken by its packet, those it had taken before left as they are. */
+-export function takeProposals(state: State, tx: Transaction, packet: C.PacketId, named: readonly (string | null)[]) {
++export function takeProposals(
++  state: State,
++  tx: Transaction,
++  { packet, by, at }: Omit<SetAside, "reason"> & { readonly packet: C.PacketId },
++  named: readonly (string | null)[],
++) {
+   for (const proposal of named) {
+     const [row] = proposal === null ? [] : state.rows(sql`SELECT * FROM ${PROPOSAL} WHERE proposal = ${proposal}`);
+     const to = row === undefined ? null : theoryMoved(heldOf(row).state, "take");
+     if (to === null) continue;
+-    runIn(tx, sql`UPDATE ${PROPOSAL} SET state = ${to}, packet = ${packet} WHERE proposal = ${proposal}`);
++    runIn(
++      tx,
++      sql`UPDATE ${PROPOSAL} SET state = ${to}, packet = ${packet}, taken_by = ${by}, taken_at = ${at} WHERE proposal = ${proposal}`,
++    );
+     runIn(tx, sql`UPDATE ${PROPOSAL_WORDS} SET packet = ${packet} WHERE proposal = ${proposal}`);
+   }
+ }
+@@ -227,22 +242,41 @@ export async function proposeRun(state: State, ctx: CallContext, sent: Proposed<
+   });
+ }
+ 
+-export async function openRun(state: State, ctx: CallContext, asked: OpenProposalsAsked) {
++/** What became of a proposal that was set aside. */
++const asideOf = (state: State, { proposal, aside, taken }: HeldProposal) => {
++  const [why] = state.rows(sql`SELECT words FROM ${PROPOSAL_WORDS} WHERE proposal = ${proposal} AND slot = 'reason'`);
++  return {
++    aside: { ...aside, reason: why === undefined ? null : String(why.words) },
++    ...(taken === null ? {} : { taken }),
++  };
++};
++
++// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
++export async function openRun(state: State, ctx: CallContext, asked: ProposalsAsked) {
+   const eyes = new Eyes(state, ctx);
+   const from = asked.after === null ? null : proposalSeen(eyes, asked.after);
+   // After one that isn't held, nothing follows, nor after one the call may not see, which so answers alike.
+   // canon:yw3b6b — A hidden project answers as an id that names nothing
+   if (asked.after !== null && from === null) return accept([]);
+   const open: TheoryState = "open";
++  const { aside = false, about = null } = asked;
++  const isAbout = ({ project, names }: HeldProposal): boolean =>
++    about === null ||
++    [project, ...names.map(({ named }) => (named.is === "question" ? named.question : null))].some(
++      (one) => one !== null && about.includes(one),
++    );
++  // One that a packet took is told of to whoever may know of that packet alone.
++  const isTold = ({ packet }: HeldProposal): boolean => packet === null || eyes.packet(packet) !== null;
+   const found: OpenProposal<C.TheoryProposal>[] = [];
+   for (const row of state.rows(
+-    sql`SELECT * FROM ${PROPOSAL} WHERE state = ${open} AND n > ${from?.n ?? 0} AND (${asked.request} IS NULL OR request = ${asked.request}) ORDER BY n`,
++    sql`SELECT * FROM ${PROPOSAL} WHERE iif(${aside ? 1 : 0}, aside_by IS NOT NULL, state = ${open}) AND n > ${from?.n ?? 0} AND (${asked.request} IS NULL OR request = ${asked.request}) ORDER BY n`,
+   )) {
+     const held = seen(eyes, heldOf(row));
+     const proposal = held === null ? null : saidBy(state, held.proposal);
+-    if (held === null || proposal === null) continue;
++    if (held === null || proposal === null || !isAbout(held) || !isTold(held)) continue;
+     const { proposal: id, request, by, machine, at } = held;
+-    found.push({ id, request, proposal, by, machine, at } as OpenProposal<C.TheoryProposal>);
++    const became = aside ? asideOf(state, held) : {};
++    found.push({ id, request, proposal, by, machine, at, ...became } as OpenProposal<C.TheoryProposal>);
+     if (found.length === asked.limit) break;
+   }
+   return accept(found);
+--- a/packages/slice/docket-inbox/src/declare.ts
++++ b/packages/slice/docket-inbox/src/declare.ts
+@@ -18,7 +18,7 @@ import {
+   declareWorkKind,
+   openProposalsShape,
+   parseAcceptance,
+-  parseOpenProposalsAsked,
++  parseProposalsAsked,
+   parseProposed,
+   parseSettingAside,
+   proposedShape,
+@@ -169,7 +169,7 @@ export const PARSE = {
+   claimsSetAside: parser<ArgsOf<typeof C.claimsSetAside>>(page),
+   askForResponses: parser<ArgsOf<typeof C.askForResponses>>({ case: text }),
+   suggestResponse: carrying(parseProposed<C.ResponseSuggestion>, ({ proposal }) => suggestion(proposal)),
+-  openSuggestedResponses: parseOpenProposalsAsked,
++  openSuggestedResponses: parseProposalsAsked,
+   takeUpResponse: takingUp,
+   setResponseAside: parseSettingAside,
+   expungeFromDocketInbox: parser<ArgsOf<typeof C.expungeFromDocketInbox>>({
+@@ -228,7 +228,7 @@ export const takeUpResponse: typeof C.takeUpResponse = act("take_up_response", P
+ export const setResponseAside: typeof C.setResponseAside = act(
+   "set_response_aside",
+   PARSE.setResponseAside,
+-  "terminal",
++  "reversible",
+ );
+ export const expungeFromDocketInbox: typeof C.expungeFromDocketInbox = act(
+   "expunge_from_docket_inbox",
+--- a/packages/slice/docket-inbox/src/expunging.ts
++++ b/packages/slice/docket-inbox/src/expunging.ts
+@@ -28,6 +28,7 @@ import {
+   DECIDED_WORDS,
+   EXPUNGED,
+   SUGGESTION,
++  TAKEN,
+   TO_EXPUNGE,
+   WENT,
+ } from "./tables.ts";
+@@ -193,7 +194,7 @@ export const filingExpunged =
+   (open, { filing, ground, by, at, hold }) => {
+     const tx = joinTransaction(open, state.given.store);
+     const rows = state.rows(
+-      sql`SELECT d.* FROM ${DECIDED} d JOIN ${DECIDED_WORDS} w ON w.suggestion = d.suggestion WHERE d.filing = ${filing}`,
++      sql`SELECT d.* FROM ${DECIDED} d JOIN ${DECIDED_WORDS} w ON w.suggestion = d.suggestion WHERE d.filing = ${filing} OR d.suggestion IN (SELECT suggestion FROM ${TAKEN} WHERE filing = ${filing})`,
+     );
+     for (const one of suggestionsHeld(state, DECIDED_WORDS, rows)) {
+       const left = expunge(tx, DECIDED_WORDS, { suggestion: one.thing }, ground, by, hold);
+--- a/packages/slice/docket-inbox/src/state.ts
++++ b/packages/slice/docket-inbox/src/state.ts
+@@ -7,13 +7,13 @@
+ //    which of them each act here moves one, are data in `sent.ts`.
+ //
+ // 2. A suggestion. How one stands is told by where its row is: `suggestion` for an open one, `suggestion_decided` for
+-//    any other.
++//    any other; and one set aside that was taken up since has a row of `suggestion_taken` too.
+ //
+ //    | It stands | By | Who may | It leaves by |
+ //    |---|---|---|---|
+ //    | open | `suggestResponse` | the assistant in a run, or a member's session | being taken up or set aside |
+ //    | taken up, how, and as which filing | `takeUpResponse`, in the filing's own commit | a member who holds contribute and sees its document | nothing |
+-//    | set aside, with or without a reason | `setResponseAside` | the same | nothing |
++//    | set aside, with or without a reason | `setResponseAside` | the same | being taken up, as an open one is, that it was set aside staying kept |
+ //    | gone, being expunged while it was open | `expungeFromDocketInbox` by whoever sees it, or the consumer with its document, or with the file of it that an AI had read, once that gave way | the same | nothing |
+ //
+ //    That the words of a decided one were expunged is no state: it stands as it stood. An open one is nothing but what
+@@ -33,7 +33,7 @@
+ // | how many were sent, and whether a bound is reached | `boundOfKind` of `intake/inbox` |
+ // | whether a suggestion was made of a file that gave way since | `readBefore` of `kernel/passages`, by when it was made |
+ // | what a suggestion says | `suggestion` while it is open, `suggestion_words` after |
+-// | which filing a suggestion was taken up as | `suggestion_decided` |
++// | which filing a suggestion was taken up as | `suggestion_taken` for one that had been set aside, else `suggestion_decided` |
+ // | that words were expunged, on what ground, why, and whether a hold stood | `expunged` |
+ // | what an expunging named and that hasn't gone yet | `to_expunge` |
+ // | who may see a suggestion whose document is gone | `wholeRestriction` of `kernel/record` |
+--- a/packages/slice/docket-inbox/src/suggestions.ts
++++ b/packages/slice/docket-inbox/src/suggestions.ts
+@@ -1,5 +1,5 @@
+-// What is suggested to be a response, and what a member makes of it. An open suggestion is held until a member decides;
+-// how one stands is told by the table its row is in (`state.ts`).
++// What is suggested to be a response, and what a member makes of it. An open suggestion is held until a member decides,
++// and one set aside may be taken up later; how one stands is told by the table its row is in (`state.ts`).
+ import { documentFacts } from "@civicsmith/intake-capture";
+ import { canonicalJson, type Id, type Instant } from "@civicsmith/kernel-grammar";
+ import type { CallContext, ForeignCode } from "@civicsmith/kernel-ops";
+@@ -12,13 +12,14 @@ import {
+   newDraftId,
+   newProposalId,
+   type OpenProposal,
++  type SetAside,
+   type Uptake,
+ } from "@civicsmith/kernel-work";
+ import { DOCKET_TEXT_MAX, type FilingStated, fileFor, foreseeFiling, judgeOutline } from "@civicsmith/slice-docket";
+ import type * as C from "../contract.ts";
+ import { type ArgsOf, RESPONSE_WORK, type Result } from "./declare.ts";
+-import { actRefused, add, caseOf, keepSession, runIn, type State } from "./state.ts";
+-import { DECIDED, DECIDED_OVER, DECIDED_WORDS, EXPUNGED, SUGGESTION } from "./tables.ts";
++import { actRefused, add, caseOf, keepSession, projectOf, runIn, type State } from "./state.ts";
++import { DECIDED, DECIDED_OVER, DECIDED_WORDS, EXPUNGED, SUGGESTION, TAKEN, WENT } from "./tables.ts";
+ import { accept, must, naming, refuse, textRefused, wrongField } from "./values.ts";
+ 
+ // ---- who sees one ----
+@@ -46,13 +47,16 @@ export function suggestionsSeen<S extends Seeable>(state: State, ctx: CallContex
+   });
+ }
+ 
+-// ---- one that is open ----
++// ---- one that is open, or set aside ----
+ 
+-type Open = Seeable & { readonly at: Instant; readonly id: string; readonly proposal: C.ResponseSuggestion } & Pick<
+-    Row,
+-    "request" | "machine" | "by_actor"
+-  >;
+-const readOpen = (row: Row): Open => ({
++/** One as it is held. `aside` is who set it aside, when and why, and `taken` who took it up since, each `null` where
++ *  nobody did. */
++type Held = Seeable & { readonly aside: SetAside | null; readonly taken: Omit<SetAside, "reason"> | null } & {
++  readonly at: Instant;
++  readonly id: string;
++  readonly proposal: C.ResponseSuggestion;
++} & Pick<Row, "request" | "machine" | "by_actor">;
++const readOpen = (row: Row): Held => ({
+   id: String(row.suggestion),
+   at: String(row.at) as Instant,
+   document: String(row.document) as Id<string>,
+@@ -60,6 +64,8 @@ const readOpen = (row: Row): Open => ({
+   request: row.request ?? null,
+   machine: row.machine ?? null,
+   by_actor: row.by_actor ?? null,
++  aside: null,
++  taken: null,
+   proposal: {
+     case: String(row.case_id),
+     edition: Number(row.edition),
+@@ -70,18 +76,45 @@ const readOpen = (row: Row): Open => ({
+     summary: row.summary === null ? null : String(row.summary),
+   },
+ });
+-/** Those of at most 200 open ones that the call may see. One that an AI made of a file of its document that gave way since,
++/** One that a member set aside, from the tables of those decided. */
++// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
++const readAside = (row: Row): Held => {
++  const [who, name] = [String(row.from_who), String(row.from_name)];
++  const from = who === "holder" ? { who, grant: Number(row.from_grant), name } : { who, name };
++  const by = (one: Row[string] | undefined) => String(one) as SetAside["by"];
++  return {
++    ...readOpen({ ...row, from_json: canonicalJson(from) }),
++    aside: {
++      by: by(row.decided_by),
++      at: String(row.decided_at) as Instant,
++      reason: row.reason === null ? null : String(row.reason),
++    },
++    taken: row.taken_by === null ? null : { by: by(row.taken_by), at: String(row.taken_at) as Instant },
++  };
++};
++type Asked = { readonly suggestion?: string | null; readonly request?: string | null; readonly from?: Place | null };
++type Place = { readonly id: string; readonly at: string };
++/** At most 200 of those set aside whose words are held, oldest first: the one named, or those that answer a request, or
++ *  all, after a place. */
++const asideAfter = (state: State, { suggestion = null, request = null, from = null }: Asked) =>
++  state
++    .rows(
++      sql`SELECT d.*, w.from_name, w.why, w.summary, w.reason, o.project AS over, t.taken_by, t.taken_at FROM ${DECIDED} d JOIN ${DECIDED_WORDS} w ON w.suggestion = d.suggestion AND w.why <> ${WENT} LEFT JOIN ${DECIDED_OVER} o ON o.suggestion = d.suggestion LEFT JOIN ${TAKEN} t ON t.suggestion = d.suggestion WHERE d.decided = 'set_aside' AND (${suggestion} IS NULL OR d.suggestion = ${suggestion}) AND (${request} IS NULL OR d.request = ${request}) AND (${from?.id ?? null} IS NULL OR (d.at, d.suggestion) > (${from?.at ?? null}, ${from?.id ?? null})) ORDER BY d.at, d.suggestion LIMIT ${FACTS}`,
++    )
++    .map(readAside);
++/** Those of at most 200 that the call may see. One that an AI made of a file of its document that gave way since,
+  *  as a letter's does once a passage is taken out of it, may quote what went: from that moment nobody sees it, and the
+  *  consumer removes it. */
+ // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+-const openOnes = (state: State, ctx: CallContext, all: readonly Open[]): readonly Open[] =>
++const openOnes = (state: State, ctx: CallContext, all: readonly Held[]): readonly Held[] =>
+   suggestionsSeen(state, ctx, all).filter(
+     ({ machine, document, at }) => machine !== 1 || !readBefore(state.given.record, document, at),
+   );
+-/** An open suggestion the call may see; `null` for any other, all alike. */
+-const openSeen = (state: State, ctx: CallContext, suggestion: string): Open | null => {
+-  const rows = state.rows(sql`SELECT * FROM ${SUGGESTION} WHERE suggestion = ${suggestion}`).map(readOpen);
+-  return openOnes(state, ctx, rows)[0] ?? null;
++/** A suggestion that the call may see and take up, open or set aside; `null` for any other, all alike. */
++const untakenSeen = (state: State, ctx: CallContext, suggestion: string): Held | null => {
++  const open = state.rows(sql`SELECT * FROM ${SUGGESTION} WHERE suggestion = ${suggestion}`).map(readOpen);
++  const aside = asideAfter(state, { suggestion });
++  return openOnes(state, ctx, [...open, ...aside.filter(({ taken }) => taken === null)])[0] ?? null;
+ };
+ 
+ const unknown = (suggestion: string) => refuse("suggestion_unknown", naming(suggestion));
+@@ -154,21 +187,33 @@ const hiddenRun = (state: State, ctx: CallContext): string | null => {
+ export async function openRun(
+   state: State,
+   ctx: CallContext,
+-  { request, after, limit }: ArgsOf<typeof C.openSuggestedResponses>,
++  { request, after, limit, aside = false, about = null }: ArgsOf<typeof C.openSuggestedResponses>,
+ ): Promise<Result<typeof C.openSuggestedResponses>> {
+   const found: OpenProposal<C.ResponseSuggestion>[] = [];
+   let from = after === null ? null : timeOf(state, after);
+   // Reading from the start instead would tell again what was read, and not say so.
+   if (after !== null && from === null) return refuse("arguments_malformed");
++  const { projects } = ctx.sight;
++  const named = about?.filter((id) => projects === "all" || (projects as readonly string[]).includes(id)) ?? null;
++  const isAbout = ({ over, proposal }: Held): boolean => {
++    if (named === null) return true;
++    const of = named.length === 0 ? null : caseOf(state, proposal.case);
++    return [over, of === null ? null : projectOf(state, of.case)].some((one) => one !== null && named.includes(one));
++  };
+   for (;;) {
+-    const rows = state
+-      .rows(
+-        sql`SELECT * FROM ${SUGGESTION} WHERE (${request} IS NULL OR request = ${request}) AND (${from?.id ?? null} IS NULL OR (at, suggestion) > (${from?.at ?? null}, ${from?.id ?? null})) ORDER BY at, suggestion LIMIT ${FACTS}`,
+-      )
+-      .map(readOpen);
++    const [id, at] = [from?.id ?? null, from?.at ?? null];
++    const rows = aside
++      ? asideAfter(state, { request, from })
++      : state
++          .rows(
++            sql`SELECT * FROM ${SUGGESTION} WHERE (${request} IS NULL OR request = ${request}) AND (${id} IS NULL OR (at, suggestion) > (${at}, ${id})) ORDER BY at, suggestion LIMIT ${FACTS}`,
++          )
++          .map(readOpen);
+     for (const one of openOnes(state, ctx, rows)) {
+-      const { id, request: answers, proposal, by_actor: by, machine, at } = one;
+-      const shown = { id, request: answers, proposal, by, machine: machine === 1, at };
++      if (!isAbout(one)) continue;
++      const { id, request: answers, proposal, by_actor: by, machine, at, aside: set, taken } = one;
++      const became = { ...(set === null ? {} : { aside: set }), ...(taken === null ? {} : { taken }) };
++      const shown = { id, request: answers, proposal, by, machine: machine === 1, at, ...became };
+       found.push(shown as unknown as OpenProposal<C.ResponseSuggestion>);
+       if (found.length === limit) return accept(found);
+     }
+@@ -179,7 +224,7 @@ export async function openRun(
+ }
+ /** Where the suggestion that a reader names as the last it read stands in the order, decided or expunged meanwhile or
+  *  not; `null` for one that nothing here knows. */
+-const timeOf = (state: State, id: string): { readonly id: string; readonly at: string } | null => {
++const timeOf = (state: State, id: string): Place | null => {
+   const [row] = state.rows(
+     sql`SELECT at FROM ${SUGGESTION} WHERE suggestion = ${id} UNION ALL SELECT at FROM ${DECIDED} WHERE suggestion = ${id} UNION ALL SELECT suggested_at FROM ${EXPUNGED} WHERE thing = ${id} AND what = 'suggestion'`,
+   );
+@@ -194,8 +239,15 @@ type Decision = {
+   readonly filing: string | null;
+   readonly reason: string | null;
+ };
+-/** Moves an open suggestion to the tables of those decided, with what was decided, by whom and when. */
+-const decide = (tx: Transaction, ctx: CallContext, one: Open, how: Decision, at: string): void => {
++/** Moves an open suggestion to the tables of those decided, with what was decided, by whom and when; or keeps of one
++ *  set aside that it is taken up. */
++const decide = (tx: Transaction, ctx: CallContext, one: Held, how: Decision, at: string): void => {
++  if (one.aside !== null) {
++    const { filing, uptake } = how;
++    add(tx, TAKEN, { suggestion: one.id, document: one.document, uptake, filing, taken_by: ctx.caller, taken_at: at });
++    keepSession(tx, ctx, "take_up_response", one.id);
++    return;
++  }
+   const { id: suggestion, document, proposal, request, machine, by_actor, over } = one;
+   const { from, why, summary, case: case_id, edition, kind } = proposal;
+   const from_grant = from.who === "holder" ? from.grant : null;
+@@ -212,7 +264,7 @@ const decide = (tx: Transaction, ctx: CallContext, one: Open, how: Decision, at:
+ 
+ /** Which of what the member states is not of what was suggested. */
+ const otherThan = (
+-  { proposal }: Open,
++  { proposal }: Held,
+   { taken, states }: ArgsOf<typeof C.takeUpResponse>,
+ ): "case" | "edition" | "document" | null => {
+   for (const field of ["case", "edition"] as const) if (states[field] !== proposal[field]) return field;
+@@ -225,7 +277,7 @@ const otherThan = (
+ // canon:711200 — A published case says, from the record, which of its parts the assistant drafted
+ const marked = (
+   state: State,
+-  { proposal, machine }: Open,
++  { proposal, machine }: Held,
+   states: FilingStated,
+   uptake: Uptake<C.ResponseSuggestion>["uptake"],
+ ): FilingStated => {
+@@ -242,7 +294,7 @@ const marked = (
+  *  was proposed was not taken up as proposed, whatever the call says. */
+ // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+ const uptakeOf = (
+-  { proposal }: Open,
++  { proposal }: Held,
+   states: FilingStated,
+   { uptake }: Uptake<C.ResponseSuggestion>,
+ ): Uptake<C.ResponseSuggestion>["uptake"] => {
+@@ -262,7 +314,7 @@ export async function takeUpRun(
+   const { docket } = state.given;
+   const barred = actRefused(state, ctx);
+   if (barred !== null) return refuse(barred);
+-  const open = openSeen(state, ctx, args.proposal);
++  const open = untakenSeen(state, ctx, args.proposal);
+   if (open === null) return unknown(args.proposal);
+   const other = otherThan(open, args);
+   if (other !== null) return refuse("suggestion_other", { ...naming(open.id), facts: [wrongField(other)] });
+@@ -275,10 +327,10 @@ export async function takeUpRun(
+     found: { by: open.machine === 1 ? "assistant" : "member" },
+   });
+   // Another member who took it up meanwhile may be all that this call is refused for.
+-  if (!foreseen.ok) return openSeen(state, ctx, open.id) === null ? unknown(open.id) : foreseen;
++  if (!foreseen.ok) return untakenSeen(state, ctx, open.id) === null ? unknown(open.id) : foreseen;
+   return state.transact(ctx, (tx): Result<typeof C.takeUpResponse> => {
+     // Another member may have decided on it, or it may have gone out of sight, while this call waited.
+-    const still = openSeen(state, ctx, open.id);
++    const still = untakenSeen(state, ctx, open.id);
+     if (still === null) return unknown(open.id);
+     const filed = fileFor(docket, tx, ctx, foreseen.value);
+     if (!filed.ok) return filed;
+@@ -296,8 +348,8 @@ export async function setSuggestionAsideRun(
+   const barred = actRefused(state, ctx);
+   if (barred !== null) return refuse(barred);
+   return state.transact(ctx, (tx): Result<typeof C.setResponseAside> => {
+-    const open = openSeen(state, ctx, proposal);
+-    if (open === null) return unknown(proposal);
++    const open = untakenSeen(state, ctx, proposal);
++    if (open === null || open.aside !== null) return unknown(proposal);
+     const malformed = reason === null ? null : textRefused("reason", reason, DOCKET_TEXT_MAX.reason, "prose");
+     if (malformed !== null) return malformed;
+     const at = state.instant();
+--- a/packages/slice/docket-inbox/src/tables.ts
++++ b/packages/slice/docket-inbox/src/tables.ts
+@@ -56,7 +56,7 @@ export const SUGGESTION = table(
+   ],
+   { mode: "mutable", key: ["suggestion"], bundleColumn: "document", exportClass: "never" },
+ );
+-/** What was decided of one: taken up, how and as which filing, or set aside. */
++/** What was first decided of one: taken up, how and as which filing, or set aside. */
+ export const DECIDED = table(
+   "suggestion_decided",
+   (t) => [
+@@ -66,6 +66,16 @@ export const DECIDED = table(
+   ],
+   { key: ["suggestion"], bundleColumn: "document" },
+ );
++/** That one set aside was taken up later, how, as which filing, by whom and when; its row of `DECIDED` stays. */
++// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
++export const TAKEN = table(
++  "suggestion_taken",
++  (t) => [
++    sql`CREATE TABLE ${t} (suggestion TEXT PRIMARY KEY, document TEXT NOT NULL, uptake TEXT NOT NULL, filing TEXT NOT NULL, taken_by TEXT NOT NULL, taken_at TEXT NOT NULL, write_order INTEGER NOT NULL)`,
++    sql`CREATE INDEX ${t}_by_filing ON ${t} (filing)`,
++  ],
++  { key: ["suggestion"], bundleColumn: "document" },
++);
+ /** What the name and the why of a suggestion are once they went and a member's reason stays; no suggestion has such. */
+ export const WENT = "";
+ /** What it said in words, and why it was set aside. An expunging alone takes a row; one that leaves the member's reason
+@@ -138,6 +148,7 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
+   DECIDED,
+   DECIDED_WORDS,
+   DECIDED_OVER,
++  TAKEN,
+   ACT_SESSION,
+   EXPUNGED,
+   TO_EXPUNGE,

@@ -1,0 +1,183 @@
+(node:6212) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ check /home/user/sm-b5-two
+> node --no-warnings tools/build-cache/src/cli.ts check packages/kernel/dimension packages/substrate/analysis packages/substrate/calendar packages/substrate/contracts packages/substrate/datasets packages/substrate/entities packages/substrate/interest-checks packages/substrate/judgments packages/substrate/law packages/substrate/money packages/substrate/money-sums packages/substrate/norm-binding packages/substrate/norms packages/substrate/obligation-forms packages/substrate/obligations packages/substrate/organisations packages/substrate/patterns packages/substrate/people packages/substrate/policies packages/substrate/standards packages/substrate/ties packages/substrate/time packages/substrate/traverse packages/edge/words packages/app/plane
+
+--- @civicsmith/substrate-entities#test
+✖ failing tests:
+
+test at ../../../tools/workers-test/suite.ts:124:17
+✖ a withdrawn identifier is kept out of the entity and of every read by value; withdrawing refuses in order (772.61598ms)
+  Error [AssertionError]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+  + { found: 'none', removed: [] }
+  - { found: 'none' }
+                   ^
+      at test/workers/identifiers.cases.ts:160:12
+      at ../../../tools/workers-test/cases.ts:36:9 {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    operator: 'deepStrictEqual',
+    diff: 'simple',
+    durableObjectId: '6cb4d2ef9a165367db13bf6826a3c82c7c1d06819193d40426ca04f55ea7ac1a',
+    remote: true,
+    [cause]: undefined
+  }
+
+test at ../../../tools/workers-test/suite.ts:124:17
+✖ the scheduler's class reads who holds an identifier, for analysis' background writes of a table's rows (114.799557ms)
+  Error [AssertionError]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+  + { entity: 'ENT-2026-0001', found: 'entity', removed: [] }
+  - { entity: 'ENT-2026-0001', found: 'entity' }
+      at test/workers/identifiers.cases.ts:172:12
+      at ../../../tools/workers-test/cases.ts:36:9 {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    operator: 'deepStrictEqual',
+    diff: 'simple',
+    durableObjectId: '6cb4d2ef9a165367db13bf6826a3c82c7c1d06819193d40426ca04f55ea7ac1a',
+    remote: true,
+    [cause]: undefined
+  }
+
+test at ../../../tools/workers-test/suite.ts:124:17
+✖ an identifier read on a date answers the entity holding it, none, or undetermined where a period cannot settle the date (110.5029ms)
+  Error [AssertionError]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+  + { entity: 'ENT-2026-0001', found: 'entity', removed: [] }
+  - { entity: 'ENT-2026-0001', found: 'entity' }
+      at test/workers/identifiers.cases.ts:206:14
+      at ../../../tools/workers-test/cases.ts:36:9 {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    operator: 'deepStrictEqual',
+    diff: 'simple',
+    durableObjectId: '6cb4d2ef9a165367db13bf6826a3c82c7c1d06819193d40426ca04f55ea7ac1a',
+    remote: true,
+    [cause]: undefined
+  }
+
+test at ../../../tools/workers-test/suite.ts:124:17
+✖ in a space the profiles mark unpublished, a value no entity holds reads unpublished at source, never none or undetermined (78.661617ms)
+  Error [AssertionError]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+  + { found: 'unpublished_at_source', removed: [] }
+  - { found: 'unpublished_at_source' }
+      at test/workers/identifiers.cases.ts:242:14
+      at ../../../tools/workers-test/cases.ts:36:9 {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    operator: 'deepStrictEqual',
+    diff: 'simple',
+    durableObjectId: '6cb4d2ef9a165367db13bf6826a3c82c7c1d06819193d40426ca04f55ea7ac1a',
+    remote: true,
+    [cause]: undefined
+  }
+
+test at ../../../tools/workers-test/suite.ts:124:17
+✖ with no zone in the profiles, a calendar date cannot settle a dated period, and an instant still can (107.046439ms)
+  Error [AssertionError]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+  + { found: 'undetermined', removed: [] }
+  - { found: 'undetermined' }
+                           ^
+      at test/workers/identifiers.cases.ts:291:12
+      at ../../../tools/workers-test/cases.ts:36:9 {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    operator: 'deepStrictEqual',
+    diff: 'simple',
+    durableObjectId: '6cb4d2ef9a165367db13bf6826a3c82c7c1d06819193d40426ca04f55ea7ac1a',
+    remote: true,
+    [cause]: undefined
+  }
+ ELIFECYCLE  Test failed. See above for more details.
+
+--- @civicsmith/substrate-norm-binding#test
+✖ failing tests:
+
+test at ../../../tools/workers-test/suite.ts:124:17
+✖ readNorm answers the norm with its portions, forces and whom it binds; the assistant reads it too (2728.424508ms)
+  Error [AssertionError]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    { adoptions: [],
+      adoptionsRemoved: [],
+      benchmarks: [],
+      commitments: { unread: true },
+  +   commitmentsRemoved: [],
+      impositions: [],
+      impositionsRemoved: [] }
+      at test/workers/reads.cases.ts:21:12
+      at ../../../tools/workers-test/cases.ts:36:9 {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    operator: 'deepStrictEqual',
+    diff: 'simple',
+    durableObjectId: '6cb4d2ef9a165367db13bf6826a3c82c7c1d06819193d40426ca04f55ea7ac1a',
+    remote: true,
+    [cause]: undefined
+  }
+ ELIFECYCLE  Test failed. See above for more details.
+
+--- @civicsmith/substrate-obligations#test
+✖ failing tests:
+
+test at ../../../tools/workers-test/suite.ts:124:17
+✖ one look goes through 1,000 obligations the caller may see, says where it was cut, and is taken up from there (37948.879602ms)
+  Error: Durable Object storage operation exceeded timeout which caused object to be reset.
+      at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+      at async TestContext.<anonymous> (file:///home/user/sm-b5-two/tools/workers-test/suite.ts:126:13)
+      at async Test.run (node:internal/test_runner/test:1054:7)
+      at async TestContext.<anonymous> (file:///home/user/sm-b5-two/tools/workers-test/suite.ts:124:9)
+      at async Test.run (node:internal/test_runner/test:1054:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:744:7) {
+    overloaded: true,
+    durableObjectReset: true,
+    [cause]: undefined
+  }
+ ELIFECYCLE  Test failed. See above for more details.
+
+--- @civicsmith/substrate-ties#test
+✖ failing tests:
+
+test at ../../../tools/workers-test/suite.ts:124:17
+✖ until kinds are registered no overlap is walked, and once ties serves a call the slot is closed (1485.325079ms)
+  Error [AssertionError]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+  + { hubs: [], overlaps: [], removed: [] }
+  - { hubs: [], overlaps: [] }
+                            ^
+      at test/workers/reads.cases.ts:162:12
+      at ../../../tools/workers-test/cases.ts:36:9 {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    operator: 'deepStrictEqual',
+    diff: 'simple',
+    durableObjectId: '6cb4d2ef9a165367db13bf6826a3c82c7c1d06819193d40426ca04f55ea7ac1a',
+    remote: true,
+    [cause]: undefined
+  }
+ ELIFECYCLE  Test failed. See above for more details.
+
+FAILED: 212 tasks in 13.1 minutes
+  108 had passed before (4 from the shared cache, 104 from this machine's)
+  104 ran, 4 failed
+  failed: @civicsmith/substrate-entities#test
+  failed: @civicsmith/substrate-norm-binding#test
+  failed: @civicsmith/substrate-obligations#test
+  failed: @civicsmith/substrate-ties#test
+  slowest: @civicsmith/substrate-obligations#test 437 s, @civicsmith/app-plane#test 308 s, @civicsmith/substrate-analysis#test 302 s, @civicsmith/substrate-norms#test 246 s, @civicsmith/substrate-time#test 188 s, @civicsmith/substrate-money#test 173 s, @civicsmith/substrate-datasets#test 140 s, @civicsmith/substrate-calendar#test 117 s
+  89 new passes kept for everyone, by Cloudflare's API
+  the shared cache failed 1 times (The operation was aborted due to timeout): what it might have held ran as before
+  the whole output: .turbo/check-1798351208184.log
+ ELIFECYCLE  Command failed with exit code 1.
+done

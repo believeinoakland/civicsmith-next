@@ -1,0 +1,16 @@
+sm-b8-boxes 200 40.6s {"ods":{"removal_unproven/picture_unread":13,"copied":26},"odp":{"copied":16,"removal_unproven/picture_unread":8},"docx":{"copied":29,"removal_unproven/picture_unread":5},"pptx":{"copied":24,"removal_unproven/picture_unread":14},"xlsx":{"copied":23,"removal_unproven/picture_unread":12},"odt":{"copied":22,"removal_unproven/picture_unread":8}}
+refused with nothing inline: [
+  [ 'odp removal_unproven/picture_unread frame object framein', 1 ],
+  [ 'odp removal_unproven/picture_unread repl object byname', 1 ],
+  [ 'odp removal_unproven/picture_unread object repl frame again', 1 ],
+  [ 'odt removal_unproven/picture_unread frame object', 1 ],
+  [ 'odt removal_unproven/picture_unread byname style object rel', 1 ],
+  [ 'odp removal_unproven/picture_unread objthumb group object', 1 ],
+  [ 'ods removal_unproven/picture_unread object group style', 1 ],
+  [ 'odp removal_unproven/picture_unread frame object', 1 ],
+  [ 'odp removal_unproven/picture_unread style object', 1 ],
+  [ 'ods removal_unproven/picture_unread object group', 1 ],
+  [ 'odp removal_unproven/picture_unread object objthumb again', 1 ],
+  [ 'odp removal_unproven/picture_unread object framein again', 1 ]
+]
+

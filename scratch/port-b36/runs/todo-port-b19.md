@@ -1,0 +1,69 @@
+# Port B #19, begun 31 December 2026, 15:52 UTC (main 6722acc5b)
+- READY by check.sh. No saved memories. Arch #35 (session_01RAN5ek4o6PLesUxCVvxF6w) and Port #39 (session_01RAN5eojtertuHKuD4GA4Ai) told. Waiting for joint 40 on main.
+- 16:0x main taken into claude/sm-b18-joint (3905f7837). Worktrees sm-b18-joint, sm-b19-{moved,aside,versions} (all on the joint). Conflicts with joint 40 to come: b16-why.md, app/plane src/tools.ts.
+- FOUR workers going: joint reader 2 -> b18-joint/read-2.md (+types); builder nzwg3fyp6 -> b19-moved; DRAWER nm5w1896p+nekfe2qxh+n88p1v700 -> b19-aside/paper.md; DRAWER npn2recxk -> b19-versions/paper.md
+- 16:2x asked Port #39: n8tz6fynh, nxy87nzpv ours? n3d4cwks4 + nrjqw7mwz after joint 40; a worker to sort the requirement notices of 30 Dec (list: S/now.txt, those not in p18/sorted-38.md). Its own: n3qcaj80g nc0vjnr8f nvbjty6hx
+- Arch #35: nnnrew9xp (closed days, found/jurisdictions, item 1104) is OURS, both hosts answer; see at landing whether nmhz80r4f (slice/assistant, 5sn82d) closes with the joint; next free item 1313, ask it
+- Port #39: joint 40 still read, 34 suites then lands, it tells; 1304 on claude/br-rule-apart lands after; mends stay in its packages
+- Port #39 answered: nxy87nzpv is ITS (leave substrate/norms: tell it before opening); n3d4cwks4 OURS after joint 40; nrjqw7mwz after the walk; n8tz6fynh later, ask Arch, walk's list first; requirement notices of 30 Dec: our one READER, reading only (ai-*, fleet/* read only); tell Port findings on docket, docket-signing, public-docket, renditions, ui/case (item 1300). Joint 40 changes ui/subjects src/due-working.ts.
+- QUEUE when a slot frees: (1) nnnrew9xp worker (2) requirement notices reader (3) blind reader of b19-aside (4) blind reader of b19-versions
+- b19-aside PAPER ready; BLIND READER going -> b19-aside/paper-read.md; then a NEW builder
+- joint READER 2: SOUND, types pass (223 tasks) at 3905f7837. closed-days BUILDER (nnnrew9xp) going on claude/sm-b19-closed -> b19-closed/
+- b19-versions PAPER ready: ONE change with half B of nb0k0387x, lands after 1304, nothing before. Port told what 1304 must compare. BLIND READER still to go (not urgent). READER of requirement notices of 30 Dec going -> p18/requirements-19.md
+- Port #39: b19-versions + nb0k0387x built by US over 1304's commit (it tells it), its nxy87nzpv lands in ONE JOINT with ours; whoever is second joins and runs; we may change norm-answers + case-checks as the paper says; free contract room only in items we change. So the BLIND READER of b19-versions should go next slot.
+- blind reader of b19-versions stopped at once (a fifth worker); RESUME agent aab2583553cfc9149 by SendMessage when one of: moved, aside reader, closed, requirements ends
+- b19-aside READ, ready; BUILDER going on claude/sm-b19-aside (also raises 7.7 a,b,c; mends a,b). Then a NEW code reader, then into the joint if joint 40 isn't landed yet
+- moved BUILT 20b0c4bb6d (tools/world line changes: must go INTO THE JOINT); READER 1 going -> b19-moved/read-1.md
+- COUNT avoidable runs: joint 1 (#18's) + 1 (moved: made-up law lacked a claim, one small file)
+- requirement notices READ (p18/requirements-19.md): 11 owed = item 1300 (Port), 5 = item 1301 (Port, held), 6 closable. Port+Arch told. versions blind reader RESUMED.
+- closed-days: NOT BUILT, nothing to land (no source states the closed days); Arch told; nnnrew9xp to be closed by Arch
+- raised a flaw on slice/ai-accounts KeyNotFound (held)
+- FREE SLOT: one (running: aside builder, moved reader, versions reader)
+- n3d4cwks4 DRAWER going (reads /home/user/read-joint-40, detached 10b83cbe1b) -> b19-stale/paper.md; build only after joint 40 is on main
+- Arch: yes, five MET notices added to b18-joint/ids.txt; still to add to pr.md with their lines (section 'Closed with this, met already'); leave any j5fgvq notice of fleet/provider-programs
+- moved READER 1: mended c9d03ebf5c; READER 2 going -> b19-moved/read-2.md (one narrow question)
+- Port: joint 40 also changes slice/assistant src/read.ts (seeing); thingsSeen of slice/project-stances answers 'withheld' for a question in an AI's words: AT MERGE look which of ours call thingsSeen. 1304 built at e116f7cda, not read: don't build versions on it till Port gives the commit.
+- b19-stale PAPER ready; BLIND READER going -> paper-read.md. Builds after joint 40; its +22 lines in substrate/obligations: agree with Port
+- versions READ (W1-W7); BUILDER of norms, norm-binding, norm-answers going (case-checks part waits for 1304's commit); its flaw 7 raised on slice/case-checks composeCase
+- moved READ twice, sound (0daf73352e read by me), MERGED into the joint; ids added; joint pr.md to be remade by joint18.py with b19-moved, b19-aside + the five closed
+- Port: nxy87nzpv on claude/br-provision-out touches norms (portionOf, readNorm; cuts four canon lines of the contract), norm-binding provisionsOf, norm-answers versionOn+normThen, ui/subjects standard.ts + standard-provisions.ts. Our aside touches standard.ts too: told Port.
+- Port: its br-provision-out goes OVER our versions branch: TELL IT THE COMMIT once versions is read to the end; canon lines of VersionInForce/inForce are ours to cut
+- stale READ, ready with F1-F7; builds after joint 40; asked Port for the 22 lines in substrate/obligations; builder raises a flaw on case-checks moved.ts:548
+- Port AGREES to stale's 22 lines in substrate/obligations after joint 40 (contract 99,935 bytes: room first); the case-checks moved.ts:548 flaw: raise after checking none stands
+- aside BUILT aa9cea9ab9 (0 needless runs; ndv3ngsqk raised on ui/ai, stays open); READER 1 going -> b19-aside/read-1.md; then merge into the joint
+- 16:25 ARCH is now #36: session_01RAN5ekW1eaJ7KkWFtZBg2D
+- aside READ, sound (b5fa1b956b read by me), MERGED into the joint. AFTER n88p1v700 is closed raise b19-aside/notice-form.md on ui/subjects standard (flaw, low)
+- joint pr.md made by joint19.py, ids.txt 26. WAITING for joint 40, then: merge main, look at thingsSeen + b16-why + tools.ts, types, suites (2 at a time), open18.sh joint, bg.sh
+- versions BUILT but for case-checks 785a3f04ec (norms contract 99,911); READER 1 going -> b19-versions/read-1.md. Needless runs of this unit: 1 (made-up citation without a key)
+- 16:4x br-joint-40 (19ead46084, its suites running) MERGED into the joint; types running (types40.log). After it lands: merge main, suites
+- versions READER 1: mended 1610588452; I decided finding 2 (a relation goes by its own letter alone); READER 2 going -> read-2.md. Needless runs of this unit: 2. joint READER 3 going -> b18-joint/read-3.md
+- joint READER 3: sound; duplicate import in app/plane holds.ts mended (mine, as the reader wrote it); types pass (221). READY: only main after joint 40, then the suites
+- versions READER 2: 1dddd7d6d0 (finding 2 built, overrides alike); READER 3 on that commit alone -> read-3.md; then tell Port the commit
+- nhsgmck2h (slice/counsel-packets) is OURS, after 1304 + claude/br-letter-apart (isRuleToldOtherwise of norm-answers); DRAWER -> b19-counsel/paper.md
+- 1304 READ at 71f9e0ffc claude/br-rule-apart: merge it into sm-b19-versions, NEW builder does case-checks (left.md 1): stoodByLost/bindsBy/onWay/boundTo in bound.ts, rule-apart.ts; advice: stoodByLost can go once versionInForce passes over papers. Leftovers of our 2nd report: a codifier's current-through date by a hidden paper; a law's SECTION whose override's end or later version's date only a paper that may not go gives (2nd report under npn2recxk: read the notice again before closing). nxy87nzpv 1fca50429 touches substrate/analysis too (n3d4cwks4 meets it). STARTS when versions reader 3 is done
+- counsel PAPER ready; BLIND READER going -> b19-counsel/paper-read.md. Needs Port: lines in slice/filings (~31) and ui/action (~24), after claude/br-letter-apart lands
+- versions READER 3: 0c0510fd7a sound; Port told. Joint + 1304 merged into the branch; BUILDER of case-checks going; its reader ALSO reads 0c0510fd7a. Needless runs of this unit: 3
+- counsel READ, ready (paper-read governs); asked Port for its lines in filings + ui/action; raised the 'moved' in the file on exportPacket: mend in the same unit. Builds after br-letter-apart lands
+- Port: YES to our lines in filings + ui/action; counsel BUILDER going on claude/sm-b19-counsel (joint + bcbc419d7d)
+- versions' case-checks part goes INTO PORT'S LANDING (br-provision-out): send it the commit once read. That lands AFTER our joint. ids nb0k0387x,npn2recxk then close by its PR (tell it)
+- moved.ts:548 is NO flaw today (told Port); stale unit raises 'a case calls a calculation stale up to an hour too long' at its landing. ndv3ngsqk held (assistant's words)
+- versions case-checks part BUILT 4614c2c6dd; READER 4 going -> read-4.md (also 0c0510fd7a). notice-7's leftovers met
+- versions READER 4 mended fcfe1de416; READER 5 on it alone going -> read-5.md; then give PORT the commit
+- counsel BUILT 4489b6d52b + versions merged (3ba2412a7b); Port's own first case of filings told-otherwise is red without versions (told Port); READER 1 going -> b19-counsel/read-1.md, runs that file once
+- LANDING ORDER proposed to Port: joint40; OUR JOINT; 1304; one landing of br-provision-out + versions + br-letter-apart + counsel
+- needless runs: counsel 1; versions 3
+- proposed to Arch+Port: 1304 (71f9e0ffc) + our joint land as ONE, run by us after joint 40
+- Arch YES to one landing (joint + 1304), conditions: a reader of where they meet; parse.mjs before the list (done: 13 old const-of files, none ours); send folds of both; if 1304 unclean 2h after joint 40 land ours alone. joint has 71f9e0ffc + br-joint-40 ceed8d6af5 (7b9bfe54aa)
+- joint pr.md remade with 1304's part + met.md; ids 27 (nc0vjnr8f). types1304.log running; READER of the meeting -> b18-joint/read-4.md (+ ec532cf74). Runs list of 1304: p39-apart/left.md
+- versions READ TO THE END acba3404f6; given to Port for its landing. joint+1304 types pass (7b9bfe54aa)
+- joint READER 4: SOUND at 7b9bfe54aa, ec532cf74 right; pr.md corrected. ONLY joint 40 on main is awaited. THEN: git merge origin/main; parse.mjs; types only if code differs; once the 5 files of 1304 + our new files are green already?; pnpm check of the list, two at a time
+- counsel READ (9b5a7b5ff4 by me), aabb28687d holds letters+versions+joint+1304: GIVEN TO PORT for its landing (it runs + lands + closes nhsgmck2h nyr6py0q8 nb0k0387x npn2recxk)
+- LEFT FOR US: land joint+1304; build stale (n3d4cwks4) after joint 40; raise b19-aside/notice-form.md after n88p1v700 closes
+- Arch #36: begin nothing new; land joint+1304 if joint 40 is on main before I stand at 46%, else CLOSE at once and Port B #20 lands it. Drafts: runs/PORT-B-HANDOVER.md (@@HOUR@@, @@STATE@@), runs/PROMPT-PORT-B20.md (@@LANDING4@@ @@LANDINGA@@ @@BRANCHES@@)
+- 17:3x BOB: 'Why are you waiting?' -> the suites of the joint START NOW: it holds all of joint 40 (ceed8d6af), passes are kept by content. Logs p19/b18-joint/suites-{a,b}.log. Port's 40: 23 of 35 passed at 17:34; Port #40 comes, Port #39 finishes joint 40
+- first case of 1304 rule-not-shown was red by its data (a limited letter as source of an open rule): mended (limit after), uncommitted until green; COUNT: 1 needless run (Port's case). Memory ran out with two groups at once: ONE group at a time; groupb.sh runs after A; failures by memory get --again="memory ran out"
+- PORT is now #40: session_01RAN5en3V25993cSKvoeRtB (Port #39 still finishes joint 40)
+- handover page: PR 1362
+- GROUP A done, see suites-a.log
+- GROUP A: 13 of 17 tasks passed, but 11 passes NOT KEPT (I edited the worktree while they ran); 4 failed by a storage timeout alone (memory ran out: two groups at once): assistant, counsel-packets, plan-replies, plans. groupc.sh runs these 4 after group B; the 11 are left to ci. NO EDIT in /home/user/sm-b18-joint till C ends. COUNT: 15 suites avoidable, both causes mine; + 1 file (1304's case)
+- 17:5x PROMPT FOR #20 GIVEN TO BOB. rule-not-shown PASSED with the mend; the mend isn't committed while suites run: it is b18-joint/test-mend.patch, to be committed + pushed on claude/sm-b18-joint once groups B and C end (Port B #20: look whether it is there: git log origin/claude/sm-b18-joint)

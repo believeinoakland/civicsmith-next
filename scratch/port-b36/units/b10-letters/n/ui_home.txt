@@ -1,0 +1,19 @@
+n685bhcc7  requirement  qhktnd  While a vote to remove an owner is open, every owner sees who began it, the reason given and who has voted  (open)
+  change czbhz82j6: Harvest map §6 item 1084 (Bob, 27 December 2026, 15:11:03 UTC, "option 3" on q3gmgt43r): nobody may remove, for good, the reasons given in a vote on a removal while that vote is open, for the owners of a project and the administrators of a team alike.
+    body before:
+      While a vote to remove an owner is open, every owner sees that it is, who began it, the reason given and who has voted. The owner it is about sees the same as the others.
+    body now:
+      While a vote to remove an owner is open, every owner sees that it is, who began it, the reason given and who has voted. The owner it is about sees the same as the others.
+      
+      Nobody may remove for good a reason given in the vote while it is open, on any ground, neither the owner it is about nor another. Once the vote is over, the rules on expunging hold for it as for anything else.
+  cited at: packages/ui/home/src/item.ts (writtenWith), packages/ui/home/test/home.test.ts (a vote to remove an owner or an administrator is the member's to cast, and says of a reason that was removed for good that it was)
+
+nq57mjhp9  requirement  yf9zdg  While a vote to remove an administrator is open, every administrator sees who began it, the reason given and who has voted  (open)
+  change czbhz82j6: Harvest map §6 item 1084 (Bob, 27 December 2026, 15:11:03 UTC, "option 3" on q3gmgt43r): nobody may remove, for good, the reasons given in a vote on a removal while that vote is open, for the owners of a project and the administrators of a team alike.
+    body before:
+      While a vote to remove an administrator is open, every administrator sees that it is, who began it, the reason given and who has voted. The administrator it is about sees the same as the others.
+    body now:
+      While a vote to remove an administrator is open, every administrator sees that it is, who began it, the reason given and who has voted. The administrator it is about sees the same as the others.
+      
+      Nobody may remove for good a reason given in the vote while it is open, on any ground, neither the administrator it is about nor another. Once the vote is over, the rules on expunging hold for it as for anything else.
+  cited at: packages/ui/home/src/item.ts (writtenWith), packages/ui/home/test/home.test.ts (a vote to remove an owner or an administrator is the member's to cast, and says of a reason that was removed for good that it was)

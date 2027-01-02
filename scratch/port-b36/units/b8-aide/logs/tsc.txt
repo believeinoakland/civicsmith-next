@@ -1,0 +1,24 @@
+(node:1216) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:1241) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+../../fleet/agent/tsconfig.json(11,5): error TS6310: Referenced project '/home/user/sm-b8-aide/packages/fleet/keyholder' may not disable emit.
+../../fleet/agent/tsconfig.json(17,5): error TS6310: Referenced project '/home/user/sm-b8-aide/packages/found/ai-gate' may not disable emit.
+../../fleet/keyholder/tsconfig.json(20,5): error TS6310: Referenced project '/home/user/sm-b8-aide/packages/fleet/provider-programs' may not disable emit.
+../../found/calc/tsconfig.json(9,5): error TS6310: Referenced project '/home/user/sm-b8-aide/packages/found/civil-time' may not disable emit.
+../../found/civil-time/tsconfig.json(9,5): error TS6310: Referenced project '/home/user/sm-b8-aide/packages/found/jurisdictions' may not disable emit.
+../../found/formats-container/tsconfig.json(9,5): error TS6310: Referenced project '/home/user/sm-b8-aide/packages/found/runtime-limits' may not disable emit.
+../../found/formats/tsconfig.json(12,5): error TS6310: Referenced project '/home/user/sm-b8-aide/packages/found/passages' may not disable emit.
+../../found/html-capture/tsconfig.json(9,5): error TS6310: Referenced project '/home/user/sm-b8-aide/packages/found/recognisers' may not disable emit.
+../../found/reading/tsconfig.json(27,5): error TS6310: Referenced project '/home/user/sm-b8-aide/packages/found/text-chain' may not disable emit.
+../../found/recognisers/tsconfig.json(12,5): error TS6310: Referenced project '/home/user/sm-b8-aide/packages/found/formats-container' may not disable emit.
+../../found/recognisers/tsconfig.json(15,5): error TS6310: Referenced project '/home/user/sm-b8-aide/packages/found/id-spaces' may not disable emit.
+../../found/recognisers/tsconfig.json(21,5): error TS6310: Referenced project '/home/user/sm-b8-aide/packages/found/redaction' may not disable emit.
+../../found/redaction/tsconfig.json(9,5): error TS6310: Referenced project '/home/user/sm-b8-aide/packages/found/formats' may not disable emit.
+../../found/redaction/tsconfig.json(15,5): error TS6310: Referenced project '/home/user/sm-b8-aide/packages/found/formats-pdf' may not disable emit.
+../../found/redaction/tsconfig.json(18,5): error TS6310: Referenced project '/home/user/sm-b8-aide/packages/found/images' may not disable emit.
+../../intake/acquisition/tsconfig.json(9,5): error TS6310: Referenced project '/home/user/sm-b8-aide/packages/intake/capture' may not disable emit.
+(node:1270) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:1285) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)

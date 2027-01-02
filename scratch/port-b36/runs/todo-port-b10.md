@@ -1,0 +1,49 @@
+# Port B #10: what happened, newest last
+- 03:55 rulings.md done (p19/rulings.md). close-a, close-b checkers STARTED (p19/close-*.md). Unit 1 (sm-b10-founder), unit 4 (sm-b10-duty-ended) STARTED. Unit 3 (sm-b10-found-basis) next, as a slot frees.
+- Decided for unit 3: concluding only tells (ang3nk speaks of a case; the gate is unit 11's), except nothing refused anew.
+- close-a DONE: 107 SHOWN (tsv col 4), 2 FAILS nsjkknxr0 (->7a, intake/capture), n7bb45kqx (no unit), 2 UNSURE n817c8gtv (unit 11), nvxf2fsdx (1125). Unit 3 STARTED
+- close-a, close-b: all SHOWN with a PR number CLOSED. SHOWN with `next` (88 + 126): close with unit 1's PR number at its merge. FAILS b: npccwqyzk slice/docket, ndpp1n2z6 slice/docket-signing (both k8jkfx, unit 10)
+- plane worker (registerSentLetters, then the analysis tool) STARTED. Then counsel-packets B, then unit 2, then design 7
+- unit 1 built 569f8c6d7, PR opened (ci runs), reader STARTED -> p19/b10-founder/read.md; not to merge before it
+- unit 4 = 1152 reader STARTED (read.md); letters, analysis-tool PRs opened (see numbers by gh), one reader STARTED for both. nbxh6a7e9 raised. Next: packets-b builder, then unit 2 after 1150 merges
+- 1150 READ, sound; landing (land-1150.log) with ids-1150.txt. Decision 5 of pr.md (vote of one who stepped down) told to Bob at the end
+- 1152 READ, sound (626257c19 read by me); flaw on Transition raised; lands behind 1150 (land-1152.log)
+- unit 3 built 59f83ae81 PR opened, reader STARTED. Unit 2 builder STARTED (sm-b10-reset-link, on top of founder)
+- 1153 (letters) READ, code sound, but WAITS: flaw nc2qhkg7v on slice/assistant (keeps what runs read in the old file). Asked Bob whether to mend slice/assistant here. NOT to merge before.
+- 1154 (analysis tool): 1a0bcab50 read by me, sound; reader resumed: no search/list for recipe work (vq7txc). Then read that commit, land with n1jr9mq6e
+- 1155 (unit 3) READ, 627cfe85f read by me; lands behind 1152 (land-1155.log). Design 7 STARTED -> p19/b10-sharing/design.md; then another reads it
+- 1154 READ (8d27bec22 by me), lands behind 1155 (land-1154.log)
+- design 7 WRITTEN; reader STARTED -> p19/b10-sharing/read.md. 7a builds after 1150 and unit 2 are on main
+- packets-b = 1158 READ by me, sound; lands behind 1154 (land-packets.log)
+- unit 2 built 6697f3024, PR opened, reader STARTED -> p19/b10-reset-link/read.md; question on ordinary member made admin: to raise in viewer
+- q5h88f6cz raised (rhk8yx). Design 7 READ; 7a builder STARTED (sm-b10-sharing on top of reset-link); 7b after it, in slice/watches
+- 1159 (unit 2) READ: hole by an ordinary member's link; mend given to its builder; then its reader (a062e66ed4e918a29) reads the mend; b09b13515 one sentence
+- mend b087ed12b of 1159 pushed; reader resumed
+- 1159 SOUND (mend read; c12a9654c by me); order now 1152, 1159, 1155, 1154, 1158
+- 1152 MERGED
+- 1159 MERGED (05:01)
+- 1155 MERGED (05:14)
+- 1154: MERGED 1154
+- 7a built 1395757aa, PR opened; readers A (record..norms) and B (screens, feeds) STARTED; 7b builder STARTED (sm-b10-offers on top)
+- 1158: MERGED 1158
+- reader B: SOUND, f872a5ac6 to be read by me; A still at it
+- f872a5ac6 READ by me, sound. After reader A: pnpm check of changed packages, land 1160 with 20 notices of pr.md
+- 7a all commits READ by me; 1160 LANDS (land-1160.log). 7b builder to merge sharing in
+- 7b built a540ec539, PR opened; reader STARTED -> p19/b10-offers/read.md. Handover worker STARTED (sm-b10-paper)
+- handover written dc80f7b58 (sm-b10-paper), corrected and landed last
+- 7b READ, sound (121e98146, f8b160a27 by me); reader now builds: ONE item per question (173kb6, yhdy2t); then I read, land 1161 (n7d02th5x), then the handover
+- 1160: MERGED 1160
+- e1669881f READ by me, sound; 1161 LANDS (land-1161.log); then handover corrected and landed
+- 1161: MERGED 1161; handover PR next, then STOP and tell Bob
+- 06:30 Arch #27 (session_012hdw2Tig5mA7Q2tCqJ3Lxr) leads: item 533 covers nc2qhkg7v; mend STARTED on sm-b10-letters; then a reader, then land 1153 (n3127b7gv,nwx14fh45,naawrv7c0,nc2qhkg7v), handover's row on 1153 corrected. Bob to Arch: refresh at 50% (item 1137)
+- Bob's own yes to the mend; question on slice/plans raised on sjx0qb. Bob is away: questions only in the viewer
+- mend 70027ef0b built; reader STARTED (read-mend.md). nr5xm2ncx raised on slice/docket-inbox (told Arch). qfavkzxx0 raised (plans)
+- assistant mend SOUND after d174f0d6e (I read it); docket-inbox mend (nr5xm2ncx) STARTED on the same branch; then its reader, then land 1153 with 5 ids, tell Arch #27; 8 assistant notices ask nothing (read-mend.md)
+- adc14d0ab (docket-inbox) READ by me, sound; it had cut pnpm-lock.yaml by 970 lines: restored by my commit, being read by aef8d4b53e0b5cded; then land 1153 with n3127b7gv,nwx14fh45,naawrv7c0,nc2qhkg7v,nr5xm2ncx
+- 1153 LANDS (land-1153.log). Then: raise flaw on slice/assistant of the small older two (after merge, since nc2qhkg7v is on the same item), PR of sm-b10-paper2, tell Arch #27, stop
+- 1153 MERGED; flaw raised on startAssistant; handover PR opened
+- 1170 MERGED. Port B #10 STOPS, waits for qfavkzxx0
+- 07:30 Arch #27: decision 5 of 1150 is a flaw against 1084; mend STARTED on sm-b10-votes; then a reader, land, correct the handover's lines (1150 (5), For Bob)
+- votes 630d0d9f7 built, PR opened, I read it
+- 1172 READ, lands (land-1172.log); then PR of sm-b10-paper3; then stop
+- 1172 and the handover MERGED; STOP

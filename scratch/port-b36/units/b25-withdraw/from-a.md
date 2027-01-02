@@ -1,0 +1,2 @@
+# From reader A, for obligations (seen, not changed, not tested)
+src/rests.ts:723: of a change that a trigger event set off, nobody is told once the whole record sees that event no more; where a hidden paper still holds it, the whole record does, and the limits of every attestation are told (`limitsOnce`). So whoever withdrew what they saw may read a change in the one case and none in the other. I didn't follow whether such a row is written at all. Ask `isWithdrawn` there as `byEvent` above it does, if it is.

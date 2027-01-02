@@ -1,0 +1,45 @@
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ check /home/user/sm-b17-why-rest
+> node --no-warnings tools/build-cache/src/cli.ts check intake/review intake/withholding
+
+ran and passed: packages/intake/review/test/shapes.test.ts
+ran and passed: packages/intake/review/test/review.test.ts
+--- @civicsmith/intake-withholding#test
+✖ failing tests:
+
+test at ../../../tools/workers-test/suite.ts:124:17
+✖ a run's reasons go for good from an instant on, wherever the place stands, and the place stays (1555.10046ms)
+  Error [AssertionError]: Values are not strictly equal:
+  
+  
+  [Diff] Actual / Expected
+  
+  
+  -   @civicsmith/intake-review
+  +   @civicsmith/intake-withholding
+  
+  
+      at test/workers/flags.cases.ts:61:12
+      at ../../../tools/workers-test/cases.ts:36:9 {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: '@civicsmith/intake-review',
+    expected: '@civicsmith/intake-withholding',
+    operator: 'strictEqual',
+    diff: 'simple',
+    durableObjectId: '6cb4d2ef9a165367db13bf6826a3c82c7c1d06819193d40426ca04f55ea7ac1a',
+    remote: true,
+    [cause]: undefined
+  }
+ ELIFECYCLE  Test failed. See above for more details.
+
+FAILED: 46 tasks in 0.7 minutes
+  40 had passed before (0 from the shared cache, 40 from this machine's)
+  6 ran, 1 failed
+  failed: @civicsmith/intake-withholding#test
+  slowest: @civicsmith/intake-withholding#test 40 s
+  9 new passes kept for everyone, by Cloudflare's API
+  @civicsmith/intake-review#test: 1 of 3 test files had passed before by themselves, 2 ran
+  the whole output: .turbo/check-1798610614101.log
+ ELIFECYCLE  Command failed with exit code 1.

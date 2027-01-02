@@ -1,0 +1,19 @@
+(node:9463) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/sm-b34-held
+> node --no-warnings tools/build-cache/src/cli.ts once packages/ui/subjects/test/prohibition.test.ts
+
+✔ each calculation held against a prohibition is shown alike, whatever came of it, and nothing is called what met it (1.873728ms)
+✔ the page of a prohibition calls no day of it due, and lists twelve of those to come as a duty's page does (46.277566ms)
+✔ beside a calculation held against it the page doesn't say that nothing shows whether it was kept (8.177985ms)
+✔ a rule that goes by an event lost to the member is unsettled by that event's day, with no advice on other versions (0.539685ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 962.008179
+ran and passed: packages/ui/subjects/test/prohibition.test.ts

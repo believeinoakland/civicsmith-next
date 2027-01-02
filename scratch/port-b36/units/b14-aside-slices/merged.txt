@@ -1,0 +1,124 @@
+(Use `node --trace-warnings ...` to show where the warning was created)
+slice/assistant draftMade  changed, its comment alone  ← edge/words (changed here), ui/ai (changed here)
+slice/assistant Find  changed  ← edge/words (changed here), ui/ai (changed here)
+slice/assistant finds  changed  ← edge/words (changed here), ui/ai (changed here)
+slice/assistant FindSignal  changed, its comment alone  ← edge/words (changed here), ui/ai (changed here)
+slice/assistant setFindAside  changed, its comment alone  ← edge/words (changed here), ui/ai (changed here)
+slice/bias acceptStatements  changed, its comment alone  ← edge/words (changed here), ui/case, ui/projects, ui/settings
+slice/bias openStatementProposals  changed  ← edge/words (changed here), ui/case, ui/projects, ui/settings, app/plane (changed here)
+slice/bias ProposalUnknown  changed, its comment alone  ← edge/words (changed here), ui/case, ui/projects, ui/settings
+slice/bias setAsideStatements  changed, its comment alone  ← edge/words (changed here), ui/case, ui/projects, ui/settings
+slice/citing acceptSuggestedVersion  changed, its comment alone  ← edge/words (changed here), ui/case, ui/document, ui/find, ui/home, ui/projects, ui/question (changed here)
+slice/citing CITING_PACKAGE  changed, its comment alone  ← edge/words (changed here), ui/case, ui/document, ui/find, ui/home, ui/projects, ui/question (changed here), app/plane (changed here)
+slice/citing CitingStart  changed  ← edge/words (changed here), ui/case, ui/document, ui/find, ui/home, ui/projects, ui/question (changed here)
+slice/citing openSuggestedVersions  changed  ← edge/words (changed here), ui/case, ui/document, ui/find, ui/home, ui/projects, ui/question (changed here), app/plane (changed here)
+slice/citing setAsideSuggestedVersion  changed, its comment alone  ← edge/words (changed here), ui/case, ui/document, ui/find, ui/home, ui/projects, ui/question (changed here)
+slice/citing SuggestionSetAside  changed, its comment alone  ← edge/words (changed here), ui/case, ui/document, ui/find, ui/home, ui/projects, ui/question (changed here)
+slice/citing SuggestionUnknown  changed, its comment alone  ← edge/words (changed here), ui/case, ui/document, ui/find, ui/home, ui/projects, ui/question (changed here)
+slice/contradiction AboutAsked  changed, its comment alone  ← edge/words (changed here), ui/case, ui/document, ui/question (changed here), slice/contradiction-acts (changed here)
+slice/contradiction CandidateAct  changed, its comment alone  ← edge/words (changed here), ui/case, ui/document, ui/question (changed here), slice/contradiction-acts (changed here), slice/reevaluation
+slice/contradiction candidateHistory  changed, its comment alone  ← edge/words (changed here), ui/case, ui/document, ui/question (changed here), slice/contradiction-acts (changed here), slice/reevaluation
+slice/contradiction CandidateRaised  changed, its comment alone  ← edge/words (changed here), ui/case, ui/document, ui/question (changed here), slice/contradiction-acts (changed here)
+slice/contradiction candidates  changed, its comment alone  ← edge/words (changed here), ui/case, ui/document, ui/question (changed here), slice/contradiction-acts (changed here)
+slice/contradiction CandidatesHold  changed, its comment alone  ← edge/words (changed here), ui/case, ui/document, ui/question (changed here), slice/contradiction-acts (changed here)
+slice/contradiction CandidateShown  changed  ← edge/words (changed here), ui/case, ui/document, ui/question (changed here), slice/contradiction-acts (changed here)
+slice/contradiction CandidateState  changed, its comment alone  ← edge/words (changed here), ui/case, ui/document, ui/question (changed here)
+slice/contradiction CandidateToActOn  changed  ← edge/words (changed here), ui/case, ui/document, ui/question (changed here), slice/contradiction-acts (changed here)
+slice/contradiction ConflictAsking  changed, its comment alone  ← edge/words (changed here), ui/case, ui/document, ui/question (changed here)
+slice/contradiction ConflictGone  changed, its comment alone  ← edge/words (changed here), ui/case, ui/document, ui/question (changed here), slice/docket-signing
+slice/contradiction conflictsGone  changed, its comment alone  ← edge/words (changed here), ui/case, ui/document, ui/question (changed here), slice/docket-signing
+slice/contradiction conflictsToDisclose  changed, its comment alone  ← edge/words (changed here), ui/case, ui/document, ui/question (changed here), slice/case-checks, slice/docket-signing
+slice/contradiction CONTRADICTION_PAGE_MAX  changed, its comment alone  ← edge/words (changed here), ui/case, ui/document, ui/question (changed here)
+slice/contradiction CONTRADICTION_READINGS  changed, its comment alone  ← edge/words (changed here), ui/case, ui/document, ui/question (changed here), app/plane (changed here)
+slice/contradiction ContradictionChanged  changed, its comment alone  ← edge/words (changed here), ui/case, ui/document, ui/question (changed here), slice/docket-signing
+slice/contradiction ContradictionPage  changed, its comment alone  ← edge/words (changed here), ui/case, ui/document, ui/question (changed here)
+slice/contradiction contradictionsExpungedUnderHold  changed, its comment alone  ← edge/words (changed here), ui/case, ui/document, ui/question (changed here), app/plane (changed here)
+slice/contradiction ContradictionStart  changed, its comment alone  ← edge/words (changed here), ui/case, ui/document, ui/question (changed here), slice/contradiction-acts (changed here)
+slice/contradiction DifferenceToKeep  changed, its comment alone  ← edge/words (changed here), ui/case, ui/document, ui/question (changed here)
+slice/contradiction Disclosures  changed, its comment alone  ← edge/words (changed here), ui/case, ui/document, ui/question (changed here)
+slice/contradiction DismissedAs  changed, its comment alone  ← edge/words (changed here), ui/case, ui/document, ui/question (changed here), slice/contradiction-acts (changed here)
+slice/contradiction holdRecommendation  changed, its comment alone  ← edge/words (changed here), ui/case, ui/document, ui/question (changed here), slice/contradiction-acts (changed here)
+slice/contradiction JoinedBy  changed, its comment alone  ← edge/words (changed here), ui/case, ui/document, ui/question (changed here), slice/contradiction-acts (changed here)
+slice/contradiction JudgedNoConflict  changed, its comment alone  ← edge/words (changed here), ui/case, ui/document, ui/question (changed here), slice/contradiction-acts (changed here)
+slice/contradiction keepAct  changed, its comment alone  ← edge/words (changed here), ui/case, ui/document, ui/question (changed here), slice/contradiction-acts (changed here)
+slice/contradiction marksOn  changed, its comment alone  ← edge/words (changed here), ui/case, ui/document, ui/question (changed here), slice/contradiction-acts (changed here)
+slice/contradiction NoneShown  changed, its comment alone  ← edge/words (changed here), ui/case, ui/document, ui/question (changed here), slice/contradiction-acts (changed here)
+slice/contradiction pairsStanding  changed, its comment alone  ← edge/words (changed here), ui/case, ui/document, ui/question (changed here), slice/contradiction-acts (changed here)
+slice/contradiction questionsToHandBack  changed, its comment alone  ← edge/words (changed here), ui/case, ui/document, ui/question (changed here), slice/contradiction-acts (changed here)
+slice/contradiction raiseCandidate  changed, its comment alone  ← edge/words (changed here), ui/case, ui/document, ui/question (changed here), slice/contradiction-acts (changed here)
+slice/contradiction Raised  changed, its comment alone  ← edge/words (changed here), ui/case, ui/document, ui/question (changed here)
+slice/contradiction RecommendationShown  changed, its comment alone  ← edge/words (changed here), ui/case, ui/document, ui/question (changed here)
+slice/contradiction recommendationsOpen  changed  ← edge/words (changed here), ui/case, ui/document, ui/question (changed here), slice/contradiction-acts (changed here)
+slice/contradiction Respect  changed, its comment alone  ← edge/words (changed here), ui/case, ui/document, ui/question (changed here), slice/contradiction-acts (changed here)
+slice/contradiction RespectFact  changed, its comment alone  ← edge/words (changed here), ui/case, ui/document, ui/question (changed here), slice/contradiction-acts (changed here)
+slice/contradiction SideMarks  changed, its comment alone  ← edge/words (changed here), ui/case, ui/document, ui/question (changed here)
+slice/contradiction SideNamed  changed, its comment alone  ← edge/words (changed here), ui/case, ui/document, ui/question (changed here), slice/docket-signing
+slice/contradiction SideShown  changed, its comment alone  ← edge/words (changed here), ui/case, ui/document, ui/question (changed here), app/plane (changed here), slice/case-checks, slice/contradiction-acts (changed here), slice/determinations
+slice/contradiction SidesOne  changed, its comment alone  ← edge/words (changed here), ui/case, ui/document, ui/question (changed here), slice/contradiction-acts (changed here)
+slice/contradiction sidesShown  changed, its comment alone  ← edge/words (changed here), ui/case, ui/document, ui/question (changed here), slice/contradiction-acts (changed here)
+slice/contradiction startContradiction  changed, its comment alone  ← edge/words (changed here), ui/case, ui/document, ui/question (changed here), app/plane (changed here), slice/contradiction-acts (changed here)
+slice/contradiction tensionsOn  changed, its comment alone  ← edge/words (changed here), ui/case, ui/document, ui/question (changed here), slice/case-checks, slice/reevaluation
+slice/contradiction UnseenConflict  changed, its comment alone  ← edge/words (changed here), ui/case, ui/document, ui/question (changed here)
+slice/contradiction-acts askForJudgments  changed, its comment alone  ← edge/words (changed here), ui/document, ui/home, app/plane (changed here)
+slice/contradiction-acts concludeCandidate  changed, its comment alone  ← edge/words (changed here), ui/document, ui/home, slice/case-checks, slice/docket-signing
+slice/contradiction-acts KeyReport  changed, its comment alone  ← edge/words (changed here), ui/document, ui/home
+slice/contradiction-acts LegShowsNothing  changed, its comment alone  ← edge/words (changed here), ui/document, ui/home
+slice/contradiction-acts mayHandOver  changed, its comment alone  ← edge/words (changed here), ui/document, ui/home, app/plane (changed here)
+slice/contradiction-acts openRecommendations  changed  ← edge/words (changed here), ui/document, ui/home, app/plane (changed here)
+slice/contradiction-acts PairToJudge  changed, its comment alone  ← edge/words (changed here), ui/document, ui/home
+slice/contradiction-acts proposeJudgment  changed, its comment alone  ← edge/words (changed here), ui/document, ui/home, app/plane (changed here)
+slice/contradiction-acts RecommendationUnknown  changed, its comment alone  ← edge/words (changed here), ui/document, ui/home
+slice/contradiction-acts sayHowTheyDiffer  changed, its comment alone  ← edge/words (changed here), ui/document, ui/home, slice/case-checks
+slice/contradiction-acts setAsideRecommendation  changed, its comment alone  ← edge/words (changed here), ui/document, ui/home
+slice/contradiction-acts startContradictionActs  changed, its comment alone  ← edge/words (changed here), ui/document, ui/home, app/plane (changed here)
+slice/counsel-packets openTheories  changed  ← edge/words (changed here), app/plane (changed here)
+slice/counsel-packets setTheoryAside  changed, its comment alone  ← edge/words (changed here)
+slice/docket-inbox openSuggestedResponses  changed  ← edge/words (changed here), ui/case, ui/published, app/plane (changed here)
+slice/docket-inbox setResponseAside  changed, its comment alone  ← edge/words (changed here), ui/case, ui/published
+slice/docket-inbox SuggestionUnknown  changed, its comment alone  ← edge/words (changed here), ui/case, ui/published
+slice/docket-inbox takeUpResponse  changed, its comment alone  ← edge/words (changed here), ui/case, ui/published, slice/docket-signing
+slice/following acceptFollow  changed, its comment alone  ← edge/words (changed here), ui/find, ui/home, ui/intake, ui/subjects
+slice/following declineFollow  changed, its comment alone  ← edge/words (changed here), ui/find, ui/home, ui/intake, ui/subjects
+slice/following FollowProposal  changed, its comment alone  ← edge/words (changed here), ui/find, ui/home, ui/intake, ui/subjects
+slice/following openFollowProposals  changed  ← edge/words (changed here), ui/find, ui/home, ui/intake, ui/subjects, app/plane (changed here)
+slice/following ProposalUnknown  changed, its comment alone  ← edge/words (changed here), ui/find, ui/home, ui/intake, ui/subjects
+slice/guides acceptGuideProposal  changed, its comment alone  ← edge/words (changed here), ui/home
+slice/guides openGuideProposals  changed  ← edge/words (changed here), ui/home, app/plane (changed here), slice/assistant (changed here)
+slice/guides ProposalUnknown  changed, its comment alone  ← edge/words (changed here), ui/home
+slice/guides setAsideGuideProposal  changed, its comment alone  ← edge/words (changed here), ui/home
+slice/operations declineWatch  changed, its comment alone  ← edge/words (changed here), ui/document, ui/home, ui/intake
+slice/operations ProposedWatch  changed  ← edge/words (changed here), ui/document, ui/home, ui/intake
+slice/operations proposedWatches  changed  ← edge/words (changed here), ui/document, ui/home, ui/intake, slice/follow-readings
+slice/plan-replies adoptOption  changed, its comment alone  ← edge/words (changed here)
+slice/plan-replies expungeOptionProposal  changed, its comment alone  ← edge/words (changed here)
+slice/plan-replies OptionProposed  changed  ← edge/words (changed here)
+slice/plan-replies setOptionProposalAside  changed, its comment alone  ← edge/words (changed here)
+slice/question-keeping SuggestionActed  changed, its comment alone  ← slice/citing (changed here), slice/inquiry, slice/question-reading (changed here)
+slice/question-reading SuggestedVersionReader  changed, its comment alone  ← edge/words (changed here), ui/ai (changed here), ui/case, ui/document, ui/find, ui/home, ui/intake, ui/matter, ui/projects, ui/question (changed here), ui/settings, slice/citing (changed here)
+slice/register-imports acceptForRegisters  changed, its comment alone  ← edge/words (changed here), ui/find, ui/home, ui/subjects
+slice/register-imports declineForRegisters  changed, its comment alone  ← edge/words (changed here), ui/find, ui/home, ui/subjects
+slice/register-imports openRegisterProposals  changed  ← edge/words (changed here), ui/find, ui/home, ui/subjects, app/plane (changed here)
+slice/register-imports ProposalUnknown  changed, its comment alone  ← edge/words (changed here), ui/find, ui/home, ui/subjects
+slice/steps acceptStep  changed, its comment alone  ← edge/words (changed here), ui/ai (changed here), ui/home, ui/projects, ui/question (changed here)
+slice/steps declineStep  changed, its comment alone  ← edge/words (changed here), ui/ai (changed here), ui/home, ui/projects, ui/question (changed here)
+slice/steps openStepProposals  changed  ← edge/words (changed here), ui/ai (changed here), ui/home, ui/projects, ui/question (changed here), app/plane (changed here)
+slice/steps ProposalUnknown  changed, its comment alone  ← edge/words (changed here), ui/ai (changed here), ui/home, ui/projects, ui/question (changed here)
+slice/sweeps acceptStanding  changed, its comment alone  ← edge/words (changed here), ui/intake
+slice/sweeps declineStanding  changed, its comment alone  ← edge/words (changed here), ui/intake
+slice/sweeps openStandingProposals  changed  ← edge/words (changed here), ui/intake, app/plane (changed here)
+slice/sweeps ProposalUnknown  changed, its comment alone  ← edge/words (changed here), ui/intake
+slice/understanding openHypothesisProposals  changed  ← edge/words (changed here), ui/home, ui/projects, ui/question (changed here), ui/settings, app/plane (changed here)
+slice/understanding ProposalUnknown  changed, its comment alone  ← edge/words (changed here), ui/home, ui/projects, ui/question (changed here), ui/settings
+slice/understanding readHypothesisProposal  changed, its comment alone  ← edge/words (changed here), ui/home, ui/projects, ui/question (changed here), ui/settings
+slice/understanding setHypothesisAside  changed, its comment alone  ← edge/words (changed here), ui/home, ui/projects, ui/question (changed here), ui/settings
+slice/wizard-scripts acceptScriptProposal  changed, its comment alone  ← edge/words (changed here)
+slice/wizard-scripts openScriptProposals  changed  ← edge/words (changed here)
+slice/wizard-scripts ProposalUnknown  changed, its comment alone  ← edge/words (changed here)
+slice/wizard-scripts setAsideScriptProposal  changed, its comment alone  ← edge/words (changed here)
+
+The merge would raise:
+contract notice on 1jgapv slice/case-checks: slice/citing.CitingStart, openSuggestedVersions
+contract notice on 4jh774 slice/case-preparation: slice/citing.CitingStart, openSuggestedVersions
+contract notice on h0j44b ui/case: slice/citing.CitingStart, openSuggestedVersions
+contract notice on a76290 ui/question: slice/citing.openSuggestedVersions, acceptSuggestedVersion, setAsideSuggestedVersion
+contract notice on fwe55q ui/ai: slice/assistant.finds, Find

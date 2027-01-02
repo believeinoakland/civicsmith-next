@@ -1,0 +1,11 @@
+tags30.docx author file_unreadable/too_large 1110 ms; peak above start 86 MB
+text30.docx author ok 96420 8207 ms; peak above start 164 MB
+attrs.docx author file_unreadable/too_large 1881 ms; peak above start 65 MB
+rels.docx author file_unreadable/too_large 3223 ms; peak above start 78 MB
+types.docx author ok 56591 7167 ms; peak above start 72 MB
+merges.xlsx author ok 62433 15175 ms; peak above start 87 MB
+styles.xlsx author file_unreadable/too_large 778 ms; peak above start 58 MB
+rows.ods author place_unknown/place_absent 6868 ms; peak above start 94 MB
+cells.xlsx author file_unreadable/too_large 1135 ms; peak above start 76 MB
+strings.xlsx author file_unreadable/too_large 1134 ms; peak above start 71 MB
+rows.ods author place_unknown/place_absent 6708 ms; peak above start 89 MB

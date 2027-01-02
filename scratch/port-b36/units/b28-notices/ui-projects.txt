@@ -1,0 +1,31 @@
+n4v5zecds  flaw  project  (open)
+  from: report by vm:28829 2027-01-01T03:21:53.506Z; report by vm:2414 2027-01-01T05:10:33.030Z; report by vm:6424 2027-01-01T06:35:03.972Z
+      On ui/projects `project`, kind flaw. Weight 3. Second internal walk, story 3, 1 January 2027, on main c8aa3b89c5; held against the code there. F32, made twice.
+      Whoever closes a project reads "What is still open is kept beside your reason." Closed, it says "What was still open when it was closed: Can't be worked out", with no why, though two requests under way, a plan and dates were open. Before closing, the page tells how far the questions and their steps have come, and says nothing of the actions and the plan.
+      Way: a project whose objective has no condition, with an action and a plan open > Close this project.
+      Should: what is open is told before, actions, plans and dates too, and what is kept is what the words promise; or the words say what is kept: what the objective's condition still lacked. Where there is no condition, say that (8ghvb1, wqpag1).
+      Cause: slice/projects src/left.ts keeps the gaps of the condition alone, so without one `state` is `cannot_be_computed`; src/project-life.ts:346 words that under "What was still open".
+      
+      On ui/projects `project`, kind flaw. Second internal walk, story 6, 1 January 2027, on main c8aa3b89c5; held against claude/sm-b24-joint too.
+      
+      **6-5. Weight 2: paid for, and nobody can read it.** The assistant was asked, over a project, what to do next. The panel says "Propose a step | Potholes on Tar Lane | 1" and leads to the project. Neither there nor on Objective, the glance, what was set aside, Action plans, Queue or Home does the step stand, so it can be neither taken up, set aside, nor read.
+      Way: as Cleo > her project > The assistant > "What should we do next about potholes?" > the link.
+      Should: the member accepts or rejects each suggestion (w4erjg).
+      Cause: `open_step_proposals` is asked for a project by src/aside-kinds.ts:336 alone, for those set aside; ui/question asks for a question's.
+      claude/sm-b24-joint mends the words (ndv3ngsqk): the panel then says "No page shows one for a project or the whole team yet. It stays held." What is left is this notice: the project's page shows its open proposed steps, each with its words, machine work and who asked, and both acts, as the page of a question does.
+      
+      On ui/projects `project`, kind flaw. **1-5, its second half. Weight 4.** Walk 1 of the case, 1 January 2027, on claude/walk-case b5c490602a.
+      
+      The project's page has no link to the acts that the project has set beside a rule (Matter). The case's page has one. So a member who was told to look at the act, or a second owner, finds it only by way of the case, or by its address.
+      Should: they are listed there, or led to, for whoever may see them, as its cases, its docket and its plans are.
+      Cause: src/project-cases.ts has the case, its review copy, its publishing and its docket; nothing in src asks for the project's determinations.
+
+nf0d9846n  requirement  66req8  The withdrawn edition stays readable under a stamp linked to the notice  (open)
+  change c3agdhb1y: Harvest map §6 item 1392, as built in the pull request of that item: an office as the giver of a paper; a certificate of fewer days; what a case tells of an act beside it; the editions that an outcome rests on; a rule whose finding isn't published yet; withdrawn cases on the team's pages; and a newer edition on the docket. Technical readings of the session under Bob's delegation.
+    body before:
+      The withdrawn edition stays readable, under a stamp linked to the notice. Withdrawal never erases.
+    body now:
+      The withdrawn edition stays readable, under a stamp linked to the notice. Withdrawal never erases. Beside the link to its complete edition, as a file, stands that it was withdrawn, when, and where the docket is. The file itself can't say it, since its fingerprint is fixed when it is published, and whoever opens it directly isn't told.
+      
+      On the team's own pages a case, its draft, its project and the project's dashboard say that an edition was withdrawn.
+  cited at: packages/ui/projects/src/dashboard.ts (glance), packages/ui/projects/src/project-cases.ts ((file)), packages/ui/projects/test/withdrawn.test.ts (a case is told as withdrawn once each of its editions is, and until then by those that are)

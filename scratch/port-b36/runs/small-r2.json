@@ -1,0 +1,30 @@
+{
+ "plan": "the small units of the handoff's order of work: flaws found on main are mended at once, and nothing lands over a fault beneath it (rulings 481, 525, 531 and 533).",
+ "scratch": "/tmp/claude-0/s/149517234607/scratchpad/p19/small-r2",
+ "trailer": "Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com> and, on the next line, Claude-Session: https://claude.ai/code/session_012hdw2UEJ4bUswfZ7GAjX6o (and name no model anywhere else)",
+ "session": "https://claude.ai/code/session_012hdw2UEJ4bUswfZ7GAjX6o",
+ "chains": [
+  [
+   {
+    "check": "none",
+    "old": "none is needed; step 2 and the triage of old tests in step 4 don't apply",
+    "make": true,
+    "short": "fl22-r2",
+    "wt": "/home/user/sm-22-r2",
+    "branch": "claude/sm-22-r2",
+    "dir": "tools/build-cache",
+    "npm": "@civicsmith/build-cache",
+    "owed": "tools/build-cache",
+    "workers": true,
+    "base": "origin/main",
+    "name": "only a task that waits for the shared cache uses up its patience",
+    "mode": "a fault mended in a tool",
+    "title": "tools/build-cache counts toward its patience only the reads that a task waits for",
+    "read": "the head and the code of tools/build-cache/src/relay.ts whole as pull request 877 left it, that pull request's description, its tests; the log of share 1 of ci run 51970448242 (pull request 880, with 877 in it)",
+    "notes": "What holds for this unit: (1) No fault is written down and left (BUILDERS.md, rules 6 and 7): one you can mend at once in what this unit changes, you mend; any other gets a flaw notice at once, on the exact item. No notice stands for this unit. (2) Add no test, check or report that this task doesn't name. (3) A changed contract item raises a notice for its users: change only the items this task names, and keep the words of the others. (4) A step that the permission check refuses is left alone and told of: not done in smaller steps, with another tool or by a script. (5) Push only your own branch, never force. Change no package that this task doesn't name, and run one `pnpm check` at a time. (6) A question that would be Bob's stops nothing: decide it by your recommendation, build it so, and give it in the account with its context, the options, their costs and the one chosen. Whoever lands the unit looks for his newest answers first (`canon questions answered`), and where none settles it raises it in the viewer, ending \"Do you agree, Bob?\". **What this unit starts from:** origin/main as it is; nothing is waited for.",
+    "task": "A second repair to a tool, assigned by the discussion session (Arch #15). Pull request 877 counts each second of waiting once; still run 51970448242, share 1, with 123 type-checks on one machine, says \"it answered too slowly, and was left alone\", with 1 failure. Two leads, from reading alone:\n(a) Writes count toward the patience, though they go on beside the tasks and hold none up. Only a read that a task waits for should count. See by the code that it is so (what Turborepo waits for: a write too, at its end?), and mend it.\n(b) With the processors full, the relay's own process is served late, so `now() - asked` measures the machine and not the cache. See by the code whether there is a cheap and sure way to tell the two apart, such as the lateness of a timer of the relay's own in the same second, taken off the wait. Build it only if it is a few lines and can't hide a cache that is really down or slow; otherwise say why not.\nAnswer in the description and in what you return, by the code and that run's log: **are passes made after the giving up now truly kept by the second offer of 877?** If they are, (a) is enough and (b) is left. If they aren't, mend that first. And what was the 1 failure: a slow answer, a refusal, or a break of the line?\nA cache that is really down or slow must still cost a run little, as the head of the file says.\n**Never touch src/suite.ts or src/parts.ts,** nor any other file that is in every task's hash: a change there would rerun every test. Never print or log a secret or a header. A test only for what the present ones don't cover, with a clock or a server of the test's own and no real waiting. No measuring runs, and no run started only to look. The head of the file says what is so afterwards. Only tools/build-cache changes.",
+    "land": "This pull request closes no notice. It lands as soon as it is ready, but if another open pull request has auto-merge on, end with \"WAITS TO LAND\" and its number. Say in the description what was decided, for the discussion session to number. Whether tasks' hashes change by it is checked by reading, and said."
+   }
+  ]
+ ]
+}

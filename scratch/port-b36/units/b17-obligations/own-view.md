@@ -1,0 +1,6 @@
+Before the paper (from notices, canon, code):
+1. force `over`: ask on first, last and each inForceTurns day between; one differing day -> unsure, read = that day's answer (names versionsCover); drop EACH_MAX and whole-text shortcut. Same gap in ended.ts lastBefore (doubling steps jump a short stretch) and forceBehind (asks only the ends).
+2. overridden -> "no" only if an overriding norm that displaces it BINDS the obligor on every day; all displacing overriders asked, not the first; benchmark/undetermined -> duty stands. The answer shown must not say firmly overridden. bindingReader (handle.ts) has the same fault. Sight: adoption/line documents of the binding must enter limitsBehind and forceBehind, else a hidden adoption drops a duty for all or tells.
+3. future match: no part in state, rests, cause till its first day <= asOf; overdue-now skips every matched one -> must not; lateStands must judge as of row.as_of; future calculation the same; occurrence-reads/allMet/stands-on; band straddling now; "met_late" before due.
+4. nhsc: a not-back row's documents must not include what only some told see; least reading is not enough where {A} and {B} are told and {} isn't; `own` recomputes at read, which breaks ar2gpe for those whose answer was recorded.
+5. payment: proposed/encumbered/incurred isn't payment; paid/collected actual is. canon dt0tv0 to check.

@@ -1,0 +1,35 @@
+(node:2724) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+TAP version 13
+# (node:2733) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:2733) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: lists.cases.ts
+    # Subtest: determinations are listed by what they name, as far as the caller sees it
+    ok 1 - determinations are listed by what they name, as far as the caller sees it
+      ---
+      duration_ms: 8383.010698
+      type: 'test'
+      ...
+    # Subtest: a harm said to be addressed may be stated while its determination stands, and one replaced may not
+    ok 2 - a harm said to be addressed may be stated while its determination stands, and one replaced may not
+      ---
+      duration_ms: 3942.627304
+      type: 'test'
+      ...
+    1..2
+ok 1 - lists.cases.ts
+  ---
+  duration_ms: 16772.28603
+  type: 'test'
+  ...
+1..1
+# tests 3
+# suites 0
+# pass 3
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 17624.566779

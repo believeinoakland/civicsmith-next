@@ -1,0 +1,115 @@
+n4ft2evh5  requirement  x4f8n3  A case isn't signed while a sentence of fact in it is unsupported, and one the record contradicts is refused in any medium  (open)
+  change ck5as2mep: Harvest map §6 item 995 (Bob, 27 December 2026, his own words in chat), with item 990: a member never claims that anybody broke a rule. Part 2: conclusions, letters and the text of a case, and the grounds for asserting a breach early, which go. The design is the session's.
+  change c9gqbfer6: Harvest map §6 item 1087 (Bob, 28 December 2026, 00:40 UTC, on q9zqa6fwr, typed in chat): a published case consists of two separate and clearly declared types of content, what is based on facts, and opinion. Opinions make no claims and are never in a conclusion. On this point it takes back his item 990.
+    title before:
+      A sentence the record contradicts is refused, and the refusal is final in any medium
+    title now:
+      A case isn't signed while a sentence of fact in it is unsupported, and one the record contradicts is refused in any medium
+    body before:
+      Every sentence of the case's account is checked against the evidence it cites. An unsupported sentence is flagged, and the member ties it to evidence or removes it. A sentence the record contradicts is refused outright. The refusal is final: no act sends it anyway, because the evidence check is final for statements of fact in any medium. The member may still state their own words as opinion or question.
+    body now:
+      Every sentence of the case's account is checked against the evidence it cites. A sentence of fact that isn't supported is flagged, and the case isn't signed until the member ties it to evidence or removes it. A sentence the record contradicts is refused outright. The refusal is final: no act sends it anyway, because the evidence check is final for statements of fact in any medium. A sentence marked as opinion needs no evidence and makes no claim, and it never says that somebody broke a rule.
+  cited at: packages/slice/review-copies/contract.ts (DraftComposer)
+
+n2fybe9kk  requirement  9vk4q9  Expunging is a named member's act on one of four grounds  (open)
+  change czbhz82j6: Harvest map §6 item 1084 (Bob, 27 December 2026, 15:11:03 UTC, "option 3" on q3gmgt43r): nobody may remove, for good, the reasons given in a vote on a removal while that vote is open, for the owners of a project and the administrators of a team alike.
+    body before:
+      Expunging is the one sanctioned exception to the accretive store for material that may not be held. It is a named member's act, never a machine's, on one of four grounds: unlawful to hold; confidential; a recorded court order, which it names; or a lawful demand of a kind the jurisdiction profile lists, which it names. Any other ground is refused. Under a litigation hold the confidential ground waits for the hold's release.
+    body now:
+      Expunging is the one sanctioned exception to the accretive store for material that may not be held. It is a named member's act, never a machine's, on one of four grounds: unlawful to hold; confidential; a recorded court order, which it names; or a lawful demand of a kind the jurisdiction profile lists, which it names. Any other ground is refused. Under a litigation hold the confidential ground waits for the hold's release. On all four grounds, the reasons given in a vote to remove an owner or an administrator wait until that vote is over.
+  cited at: packages/slice/review-copies/contract.ts (DemandKindReader), packages/slice/review-copies/contract.ts (ExpungedPlace), packages/slice/review-copies/contract.ts (DemandKindUnlisted), packages/slice/review-copies/contract.ts ((file)), packages/slice/review-copies/src/expunge.ts (groundRefused), packages/slice/review-copies/src/expunge.ts ((file)), packages/slice/review-copies/src/shapes.ts ((file)), packages/slice/review-copies/test/workers/removing.cases.ts (Cases.each thing expunged is gone from every read, which says that it went, on what ground, by whom and when), packages/slice/review-copies/test/workers/removing.cases.ts (Cases.each ground is held to what it needs, and a litigation hold stops the confidential one alone)
+
+nfxrvwn7z  requirement  7jqj2r  An expunging reaches live state and what comes after, not past editions  (open)
+  change cpb75vxv4: Harvest map §6 item 1085, by the session under Bob's delegation (item 243), asked for by Port #29 with unit 6b-2 (ny2tzx20h): what a later edition of a case may still state once a document that showed it was removed for good. Not on main yet.
+    body before:
+      An expunging reaches live state, future exports and future editions. "Past published editions stand and a later edition states the correction." There is one exception, for cause. A document that is unlawful to possess is destroyed in the published edition, and the edition stays.
+      
+      Once something that came from an entry of a public source was expunged, nothing more is written by itself from that entry, even when the source changes it. Other entries are read as before, what else came from that entry stays, and a member may still record it by hand.
+    body now:
+      An expunging reaches live state, future exports and future editions. "Past published editions stand and a later edition states the correction." There is one exception, for cause. A document that is unlawful to possess is destroyed in the published edition, and the edition stays.
+      
+      A later edition states an act, a cause, an outcome, a cure or a harm addressed only while something the record still holds, and that counts in the project, shows it. Where another held document still shows it, it is stated from that one. Else it is left out, and whoever prepares the case is told that what showed it was removed for good, and to bring in another that shows it. They are never told that another member might see more.
+      
+      Once something that came from an entry of a public source was expunged, nothing more is written by itself from that entry, even when the source changes it. Other entries are read as before, what else came from that entry stays, and a member may still record it by hand.
+  cited at: packages/slice/review-copies/contract.ts ((file)), packages/slice/review-copies/src/expunge.ts ((file)), packages/slice/review-copies/test/workers/removing.cases.ts (Cases.a part goes only once a case was published from the draft, and nothing of it is begun again)
+
+nwmhx7nrf  requirement  72kdx3  A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later  (open)
+  change cnq8gbqhy: Harvest map §6 item 1096 (Bob, 27 December 2026, typed in chat to Arch Q, to qkm4h3vs8 and q4m4fvvzx): whoever holds material limited to some projects is told of the discoverable projects whose question it bears on, and can share it with those they pick.
+    title before:
+      A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+    title now:
+      A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
+    body before:
+      A member who is handed material in confidence, or uploads it, may limit the material itself, not only the identity of who gave it, to the members of projects they name. They may do so when bringing it in, or afterward for as long as nothing outside the projects they name rests on it. When it is limited afterward, the screen says that others may already have read it, and the open redacted copies made from it are limited with it, what rests on one of them counting as resting on it. A member may not limit material that another member also brought in. Where something outside those projects rests on it, or that cannot be checked, the limit is refused in one sentence that is always the same: "Something outside those projects may rest on this." It adds only what the member can see. That member, or the one they handed it to, may open it to the team later; nobody else can. Material fetched from a public source is never limited this way. A link to the material that Civicsmith itself wrote on another page doesn't prevent the limit: it is taken out, and that page's history names the member who limited the material, as it does for every automatic change.
+    body now:
+      A member who is handed material in confidence, or uploads it, may limit the material itself, not only the identity of who gave it, to the members of projects they name. They may do so when bringing it in, or afterward for as long as nothing outside the projects they name rests on it. When it is limited afterward, the screen says that others may already have read it, and the open redacted copies made from it are limited with it, what rests on one of them counting as resting on it. A member may not limit material that another member also brought in. Where something outside those projects rests on it, or that cannot be checked, the limit is refused in one sentence that is always the same: "Something outside those projects may rest on this." It adds only what the member can see. That member, or the one they handed it to, may later share it with more projects that they pick, or open it to the team; nobody else can, and neither can be taken back. Material fetched from a public source is never limited this way. A link to the material that Civicsmith itself wrote on another page doesn't prevent the limit: it is taken out, and that page's history names the member who limited the material, as it does for every automatic change.
+  cited at: packages/slice/review-copies/contract.ts ((file)), packages/slice/review-copies/contract.ts (DraftComposer), packages/slice/review-copies/src/resting.ts ((file)), packages/slice/review-copies/test/workers/copies.cases.ts (Cases.a draft whose evidence states a document rests on it outside its own project, while that evidence stands)
+
+n8yac5e9v  requirement  nw5e3w  A published case holds only what the evidence supports, and its project's owners have the final say on what goes in; a reviewer's objection does not travel with it automatically  (open)
+  change c47taarc8: Harvest map §6 item 1086 (Bob, 27 December 2026, 23:58 UTC, on qfahwq7eq, typed in chat): everything in a published case must be supported by the evidence, and the member has the final say on what goes into a case; both bind. Stated here in the entries that aren't guarded; the principle itself waits for his approval in a change of its own.
+  change c58cx8p6f: Harvest map §6 item 1112 (Bob, 28 December 2026, 01:28 UTC, on qkda1htsx, typed in chat): "Bound by its claims". Evidence belongs to a published case by what the case claims, and the case is complete about that and nothing else.
+    title before:
+      The publisher decides which evidence to cite and states what was left out; a reviewer's objection does not travel with the case automatically
+    title now:
+      A published case holds only what the evidence supports, and its project's owners have the final say on what goes in; a reviewer's objection does not travel with it automatically
+    body before:
+      The publisher decides which evidence to cite and states what was left out. A reviewer's objection does not travel with the case automatically: the publisher decides whether to include a reviewer's comments. A reviewer whose comments were not included may add them to the published case afterwards, as anyone outside may.
+    body now:
+      Two conditions bind together for every published case. Everything in it is supported by the evidence, and the owners of its project have the final say on what goes into it.
+      
+      The owners choose the findings a case holds and the evidence it cites, and may leave out what is supported; of the evidence that bears on its claims, the case states what was left out. They can't put in what the evidence doesn't support, and they never choose what the evidence shows. No program, no AI and nobody else decides what a case says: what editors, reviewers and other members say of it is advice to the owners. What a case discloses of how it was made, and what the law, a promise to a source or a person's privacy keeps out, hold whatever they choose, and they see each before signing.
+      
+      A reviewer's objection does not travel with the case automatically: the publisher decides whether to include a reviewer's comments. A reviewer whose comments were not included may add them to the published case afterwards, as anyone outside may.
+  cited at: packages/slice/review-copies/contract.ts (MayBePublished), packages/slice/review-copies/contract.ts (CommentShown), packages/slice/review-copies/contract.ts (DraftWhole), packages/slice/review-copies/test/workers/readers.cases.ts (Cases.members comment and acknowledge as themselves, once for each statement, and the writer never)
+
+nfz2xdwv2  requirement  kz6rn4  The disclosure is stated and attributed  (open)
+  change c3mexemmd: Harvest map §6 item 1086 (Bob, 27 December 2026, on qfahwq7eq): the member has the final say on what goes into a case. Three rules on conflicts put something into a case and don't say that its owners may leave the finding out, or decide on the naming. Findings 11 and 12 of docs/engineering/slices/port/owed/duality-canon.md. The design is the session's.
+    body before:
+      The disclosure is stated and attributed: the finding, both sides with their sources, its state, who acknowledged it and when.
+    body now:
+      The disclosure is stated and attributed: the finding, both sides with their sources, its state, who acknowledged it and when. What is said of it is the owners' own words, held to the evidence as every sentence of the case is.
+  cited at: packages/slice/review-copies/contract.ts (CopyContradiction)
+
+np4ddct4j  requirement  w6sevv  A conflict with a hidden project that remains at publication is stated and highlighted, never naming it  (open)
+  change c3mexemmd: Harvest map §6 item 1086 (Bob, 27 December 2026, on qfahwq7eq): the member has the final say on what goes into a case. Three rules on conflicts put something into a case and don't say that its owners may leave the finding out, or decide on the naming. Findings 11 and 12 of docs/engineering/slices/port/owed/duality-canon.md. The design is the session's.
+    body before:
+      If a conflict with a side in a project the member may not see remains at publication, the publishing act says so and tells the publishing member that it will be highlighted. The publication states that the finding rests on a side in conflict with a record not shown, never naming the hidden project or its content.
+    body now:
+      If a conflict with a side in a project the member may not see remains at publication, the publishing act says so and tells the publishing member that it will be highlighted. The publication states that the finding rests on a side in conflict with a record not shown, never naming the hidden project or its content. The owners are warned before signing that the sentence may point to a source, and may leave the finding out instead.
+  cited at: packages/slice/review-copies/test/contract-types.ts ((file))
+
+n063cf14n  requirement  vkwbhb  Framing under a bias statement stays in drafts and working products  (open)
+  change c9gqbfer6: Harvest map §6 item 1087 (Bob, 28 December 2026, 00:40 UTC, on q9zqa6fwr, typed in chat): a published case consists of two separate and clearly declared types of content, what is based on facts, and opinion. Opinions make no claims and are never in a conclusion. On this point it takes back his item 990.
+    body before:
+      Framing carried under a bias statement is allowed only in drafts and working products, marked as such in the text and tied to a declared bias statement. A published case carries no such framing; it carries the lens only as a disclosure.
+    body now:
+      Framing carried under a bias statement is allowed only in drafts and working products, marked as such in the text and tied to a declared bias statement. A published case carries no such framing; it carries the lens only as a disclosure. An author's opinion, marked as one, isn't framing: nothing in the case is told through it.
+  cited at: packages/slice/review-copies/contract.ts (CopySentence), packages/slice/review-copies/src/copy.ts (ownMissing)
+
+nx12bmre9  requirement  j08amc  A draft may carry a non-factual passage only labeled, and a published case only its author's opinion, marked as one  (open)
+  change c9gqbfer6: Harvest map §6 item 1087 (Bob, 28 December 2026, 00:40 UTC, on q9zqa6fwr, typed in chat): a published case consists of two separate and clearly declared types of content, what is based on facts, and opinion. Opinions make no claims and are never in a conclusion. On this point it takes back his item 990.
+    title before:
+      Only a draft may carry a non-factual passage, and only labeled
+    title now:
+      A draft may carry a non-factual passage only labeled, and a published case only its author's opinion, marked as one
+    why before:
+      Narrative says where to look; it is never evidence, and a published case carries none.
+    why now:
+      Narrative says where to look; it is never evidence. A reader must be able to tell an opinion from a fact.
+    body before:
+      A draft or working product may carry a non-factual passage only if it is labeled commentary or narrative. A published case carries none: narrative enters only as bias, the declared bias appears in the case only as a disclosure, nothing in the case rests on it, and every hunch the case leans on is cleared before publication.
+    body now:
+      A draft or working product may carry a non-factual passage only if it is labeled commentary or narrative. A published case carries no narrative. It may carry its author's opinion, marked as opinion and making no claim. The declared bias appears in the case only as a disclosure, nothing in the case rests on it or on an opinion, and every hunch the case leans on is cleared before publication.
+  cited at: packages/slice/review-copies/CLAUDE.md (package), packages/slice/review-copies/contract.ts (MissingCheck), packages/slice/review-copies/contract.ts (CopySentence), packages/slice/review-copies/src/copy.ts (ownMissing), packages/slice/review-copies/test/workers/copies.cases.ts (Cases.what is missing is told to whoever may know it, and to others that there is more)
+
+nwhrrr1y2  requirement  23zjx3  A case cannot be signed before its statement of what was left out is authored, and confirmed anew for each edition  (open)
+  change ca4y7tzg9: Harvest map §6 item 1111, by the session under Bob's delegation (item 243), from his words on qfahwq7eq (item 1086): what is true and supported isn't refused because the last edition said it too. A statement is confirmed anew for each edition, and may say the same. Finding 16 of duality-canon.md and 17 of duality-code.md.
+    title before:
+      A case cannot be signed before its statement of what was left out is authored, fresh for each edition
+    title now:
+      A case cannot be signed before its statement of what was left out is authored, and confirmed anew for each edition
+    body before:
+      A case cannot be signed before its statement of what was left out is authored. The statement is authored fresh for each edition and is never identical to the last edition's.
+    body now:
+      A case cannot be signed before its statement of what was left out is authored. For each edition its author confirms it anew, by an act of their own, against what this edition holds. It may say the same as the last edition's where that is still true. It is never carried over by itself, and an acknowledgment of it that was given for the last edition doesn't count for this one.
+  cited at: (nowhere in this package)

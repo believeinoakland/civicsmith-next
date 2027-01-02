@@ -1,0 +1,8 @@
+> node --no-warnings tools/build-cache/src/cli.ts check found/formats-pdf
+
+Passed: 3 tasks in 0.8 minutes
+  1 had passed before (0 from the shared cache, 1 from this machine's)
+  2 ran, 0 failed
+  slowest: @civicsmith/found-formats-pdf#test 47 s
+  2 new passes kept for everyone, by Cloudflare's API
+  the whole output: .turbo/check-1798358818899.log

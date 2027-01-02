@@ -1,0 +1,31 @@
+{
+ "plan": "the small units of the handoff's order of work: flaws found on main are mended at once, and nothing lands over a fault beneath it (rulings 481, 525, 531 and 533).",
+ "scratch": "/tmp/claude-0/s/149517234607/scratchpad/p19/small-cal",
+ "trailer": "Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com> and, on the next line, Claude-Session: https://claude.ai/code/session_012hdw2UEJ4bUswfZ7GAjX6o (and name no model anywhere else)",
+ "session": "https://claude.ai/code/session_012hdw2UEJ4bUswfZ7GAjX6o",
+ "chains": [
+  [
+   {
+    "check": "none",
+    "old": "none is needed; step 2 and the triage of old tests in step 4 don't apply",
+    "make": true,
+    "short": "flb2-cal",
+    "wt": "/home/user/sm-b3-cal",
+    "branch": "claude/sm-b3-cal",
+    "dir": "packages/substrate/calendar",
+    "npm": "@civicsmith/substrate-calendar",
+    "owed": "substrate/calendar`",
+    "workers": true,
+    "base": "origin/main",
+    "name": "a due date takes the level of an office from the office itself, never from its title alone",
+    "mode": "a flaw mended in a finished package",
+    "title": "Another city's office is no longer counted by the receipt rule of the team's own city",
+    "read": "the notice `ntx0e1d8n` whole (`canon notices substrate/calendar`); the entries `70tr0q`, `8ghvb1`; src/due.ts with `officeLevel`, `levelOf` and who calls them; `dueDate` in the contract; `seededOffice` of substrate/organisations; the code to follow, read alone: `git fetch origin claude/w14-action-keeping`, then packages/slice/action-keeping/src/for-office.ts at FETCH_HEAD (`levelOf`, `kindForOffice`), or on main once it is there",
+    "notes": "What holds for this unit: (1) No fault is written down and left (BUILDERS.md, rules 6 and 7): one you can mend at once in what this unit changes, you mend; any other gets a flaw notice at once, on the exact item. `ntx0e1d8n` is this unit's. (2) Add no test, check or report that this task doesn't name. (3) A changed contract item raises a notice for its users: change only the items this task names, and keep the words of the others. (4) A step that the permission check refuses is left alone and told of: not done in smaller steps, with another tool or by a script. (5) Push only your own branch, never force. Change no package that this task doesn't name, and run one `pnpm check` at a time. (6) A question that would be Bob's stops nothing: decide it by your recommendation, build it so, and give it in the account with its context, the options, their costs and the one chosen. Whoever lands the unit looks for his newest answers first (`canon questions answered`), and where none settles it raises it in the viewer, ending \"Do you agree, Bob?\". **What this unit starts from:** origin/main as it is; nothing is waited for. Two other sessions change what stands beneath: claude/sm-b2-r5 (found/civil-time and found/jurisdictions) and claude/w14-action-keeping; neither changes this package, and neither holds this unit up.",
+    "task": "(Technical, decided by the session with Arch #16, items 208 and 243.) Mend `ntx0e1d8n` as it says, in substrate/calendar: the level of an office comes from the profile's entry that the office was made from (`seededOffice`), or from role and body together, or from the body alone; a role's title alone gives none, and then the date is told as uncertain for that reason, by the reason the contract already has for a level that isn't known, if it has one. Where profiles or facts disagree, no level. It has to come out as `levelOf` of slice/action-keeping does for the same office, so that both say the same on one page: set the two side by side for each way an office can be named, and say in the account where one is better; a fault in that other code is a flaw notice on its item, not a change here. Look for the same mistake (a level, a body or a place taken from a title alone) in the package's other acts and mend it (BUILDERS.md, rule 10); in other packages it gets a flaw notice on the exact item. An office that is seeded and known today keeps its certain date.\nIf `seededOffice` can't be reached from here by the imports a package of this tier may have, use what the package is already given, and say so. The contract's words change only where they say otherwise.\nTests: rows in the suite that holds these due dates, for an office named by its title alone in another city, for the seeded one, and for one known by its body alone; cases that hold what goes are changed; no other. Then run the tests of packages that use `dueDate` and whose worlds hold such offices, since what it answers changes behind an unchanged item: those alone, and none whose result is known. The packages: substrate/calendar, and users' tests only where they held the wrong date. \"Must act\" by package on docs/engineering/slices/port/owed/flb2-cal.md, slice/action-dates among them if it must.",
+    "land": "What holds this unit back (it governs over step b): nothing but an open pull request that changes the same FILES as this branch, and then only until it has merged; whoever merges second merges the other in. Documents alone hold nobody, and 407 and 410 are open on purpose. In place of step e, by item 533: run `canon notices --below` for the packages the branch changes, and read each notice it names. The branch may land past a notice on a flaw, or on a changed requirement, that it doesn't touch and that can't be met at once: the description names each by its id and says in a few words why. This pull request closes `ntx0e1d8n` if it is met whole, and no other. Notices on packages that this branch doesn't change stay with their own jobs. Before the pull request is opened, and again after main is merged in, run `canon package-keys --check --since origin/main`, write each list it names with `canon package-keys <folder>`, and commit it: `ci` fails on one that is out of date.  As long as another open pull request that changes the same files has auto-merge on, end with \"WAITS TO LAND\" and its number.",
+    "probes": ""
+   }
+  ]
+ ]
+}

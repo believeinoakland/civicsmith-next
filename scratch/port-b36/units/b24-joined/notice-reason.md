@@ -1,0 +1,6 @@
+On substrate/obligations `Match`, kind flaw. Weight 3. Read in the code on main 735553c0ac (src/occurrences.ts:565-592); nobody reported it.
+Where an event is known by a limited paper alone, and a member who sees it matched it to a duty or excused the duty by an exception, the match and its reason are read by everybody as soon as the event gets an open paper. Somebody attests it by a newspaper, or by their own word, and adds who took part; whoever sees only that reads the match made before, with the words of somebody who wrote for those who could see the limited paper.
+Cause: a match is asked only whether what it names is seen (`matchSeen`); one to an exception names nothing. Whether its reader could have seen the event as it was made isn't asked.
+Should: what was written of a hidden thing isn't opened by a later paper without anybody saying so (p80hn5, 8vc2p7).
+To settle first, since it isn't plain: to leave such a match out has the duty read "Overdue" to whoever sees only the open paper, though others see it met (6t0dsw allows that). The other way is that the one who adds the paper is told that what was matched will be read by more people. The joining of two events (np05e9esh) takes the first way.
+Found by reading the code; nothing was run.

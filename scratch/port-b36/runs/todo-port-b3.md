@@ -1,0 +1,41 @@
+# Port B #3, what happened, newest last (UTC)
+- 19:10 taken over; Arch told. y2 waits for sm-b2-h5, j5 for sm-b2-r5 (their pull requests), find for sm-b2-kept.
+- 19:15 Arch assigned ntx0e1d8n (small-cal, sm-b3-cal), check none, started. Next free item number was 916 (Arch gives them)
+- 19:2x small-y2 started on sm-b2-h5
+- 19:17 Arch: point 1 of n81025sf8 is mended by sm-b2-r5; small-j5 does 2 to 4
+- small-j5 started on sm-b2-r5
+- 19:28 927 (small-cal) HELD: a worker mends office level by entry alone in calendar + action-keeping; then I read the diff, auto-merge, merged.sh 927 ntx0e1d8n,n7sxsedpa; asked Arch for an item number. small-y2: 924 is on main
+- 927 read, auto-merge on, merged.sh runs; then tell Arch
+- 927 merged, Arch told
+- 19:55 Arch: kind tied to office by venue's name: notice n81025sf8 raised; small-venue (sm-b3-venue) ready, starts from sm-b3-j5 when its workflow has ended. 931 mends main's test in slice/action
+- n81025sf8 TOOK IN the venue part: DON'T close it with small-j5's merge; merged.sh for j5 WITHOUT it; small-venue's closes it
+- 20:03 Arch: nyvvgkc2t (kernel/passages whenExpunged) + nzqt6b68z (kernel/provenance) NEXT, before find and venue. A worker designs: p19/design/kernel-gave-way*.md; send Arch <=10 lines, build after its yes, base claude/sm-23-g. 934 = small-j5. Port #23 -> #24
+- 20:06 naj94e2yr (small-links) started; order: it; kernel two; j5+venue; find
+- 934 read, auto-merge, merged.sh runs (closes nbzr8gmdt,nk7v8fv17). small-venue started
+- 937 = see branch
+- 937 (links) auto-merge, merged.sh runs; then tell Arch (with 934)
+- 20:2x design to Arch; wait for its yes: K (record, passages, provenance on sm-23-g), P (5 packages on K), lands with 935. norms contract must be shortened first
+- 20:15 Arch: yes to design and 3d7khy; 935 is MINE whole (mends on it), lands after Bob answers qqwqxsgwr (Arch writes). small-k started on sm-b3-k (from sm-23-g + main); then P (time, norms, other three) on K. If members would see facts vanish untold: tell Arch before P. sm-22-l/-x/-m may land first: then in P
+- 934 merged
+- 20:17 notice nnnrew9xp (closed days of County, state, districts; raised on item get): LAST on the list, after find; primary sources only, date read
+- 938 (venue) auto-merge, merged.sh runs, closes n81025sf8; then tell Arch
+- 20:18 Arch: n45k6r0ge (small-arch, sm-b3-arch) started. RULE item 925: no plain digest of expunged content stays, as mark or key (keyed digest by the copy's secret); sent letter's fingerprint stays plain (905). If K/P keeps the old file's digest elsewhere (provenance REGISTER key? versions kept in rows?): tell Arch. Put into P's task
+- 941 (y2): auto-merge OFF, second blind read -> p19/small-y2/read2/findings.md; if clean: auto-merge, merged.sh 941 nn1h913mj,njyba7fef,nxh1d8dm8
+- 938 merged, Arch told. Closed-days research: www.acgov.org and leginfo reachable; district hosts (ebmud, bart, actransit, ousd) and calhr, sos blocked by the network: ask Bob when its turn comes
+- INTO K (when its workflow returns): nxxtarr6c, comment of OnceExpunged in kernel/passages, by item 925 + qx9bnd: a mark by which the same content is known again elsewhere may stay only where a canon rule needs it, only as digest keyed by the copy's secret, holding no word, answered by no read. Also hold K against 925 (old digests)
+- small-arch STOPPED at Arch's word (diff in runs/stopped-sm-b3-arch.txt). Raised nteejx6fw (slice/docket publishes sold standards whole); Arch to assign; nwa6p886w (renditions) open
+- Arch: nwa6p886w (small-tel, sm-b3-tel) started; nteejx6fw (docket) MINE as soon as sm-23-e is on main, by its judgment; both before find
+- 941: 7 findings in read2; a worker mends (mend.md); then a third small blind read of the mends' diff alone, then land
+- 944 (tel) read, auto-merge, merged.sh; new notice n7x9hdwj5 (found/redaction, heading's word): tell Arch on landing
+- 944 merged, Arch told
+- small-head (n7x9hdwj5, sm-b3-head) started, before docket and find
+- K STANDS 7ed30e8f4 (pr text p19/small-k/flb2-k/pr.md; nxxtarr6c done). Blind re-read of 534183d01 -> p19/small-k/read2. small-p1 (judgments, calendar, contracts) on K started; P2 = norms + time, on K + 941 once merged (nyqcncy6a with p1; n2mvhpshq time with P2)
+- Arch 20:44: both K readings stand; put (1) later act + (2) three places = fingerprint of sent letter into item's text. CONDITION: removePassage must REFUSE any document that isn't a letter the team sent (today nobody guards it: a K mend, with read2 findings), else its digest keyed
+- 939 on main; Port B #2 archived. small-find started (sm-b3-find); its mends to be read blind a 2nd time
+- 20:50 Arch: nzyzy66w2 (small-made, intake/text), n9mqv0s0c + ng824g28q (small-kept2): both READY with trees; start each as a worker frees. All kept units: open=True, second blind read, then auto-merge by me
+- K read2: 7 findings; a worker mends on sm-b3-k (slot for sent letters; copy-in-between digest; hold passed by). Then read that diff, tell Arch if 3's reading matters. Then p1 merges K in
+- 945 (head) auto-merge, merged.sh 945 n7x9hdwj5; new notices nqh5zx0ct ny9y1cxte n45qf3qcc nq7gh8sab: tell Arch on landing. small-kept2 STARTED; small-made next free place
+- 945 merged, Arch told
+- 20:57 Arch: ny9y1cxte nqh5zx0ct n45qf3qcc nq7gh8sab MINE as one unit: small-heads.json ready (tree-new.sh heads, start.py) AFTER nteejx6fw and small-made
+- 941 mends done 6eb913b8a; third blind read (mends only) -> read3; clean -> auto-merge + merged.sh 941 nn1h913mj,njyba7fef,nxh1d8dm8
+- 21:00 my context 469K: HANDOVER-PORT-B4.md written; successor to start; I finish y2(941), K, p1, find, kept2 and take nothing new

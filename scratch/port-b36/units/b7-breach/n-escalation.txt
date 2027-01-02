@@ -1,0 +1,1119 @@
+[
+  {
+    "id": "nn9015wws",
+    "package": "w4s90j",
+    "kind": "requirement",
+    "subject": "e2accy",
+    "since": "ctz9ff2wy",
+    "sources": [
+      "ctz9ff2wy"
+    ],
+    "detail": "",
+    "state": "open",
+    "at": "2026-12-27T05:26:34.005Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "ctz9ff2wy",
+    "diff": {
+      "before": {
+        "key": "e2accy",
+        "parent": "2rxmp5",
+        "pos": 10,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "A determination reads \"undetermined\" until re-evaluated when its held or accepted findings are voided or changed, or a norm it names didn't apply",
+        "why": "",
+        "body": "A determination reads \"undetermined\" until a member re-evaluates it when the check behind its held findings is voided by a change to the evidence, when the source team withdraws or revises the accepted edition, when the team's own edition it rests on is withdrawn or deleted, or when a norm it names is found not to have been in force on the day of the act or, where the act was found noncompliant with it, not to bind the office. So it does where the norm was changed more than once since and reads as it did. Every action resting on it is marked meanwhile.",
+        "status": "current"
+      },
+      "after": {
+        "key": "e2accy",
+        "parent": "2rxmp5",
+        "pos": 10,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "A determination is worked out anew when what it rests on changes, and reads \"undetermined\" while something it needs has fallen away",
+        "why": "",
+        "body": "A determination is worked out anew when an answer it rests on changes, or when its norm's list is corrected. It reads \"undetermined\" while something it needs has fallen away: when the check behind its held findings is voided by a change to the evidence, when the source team withdraws or revises the accepted edition, when the team's own edition it rests on is withdrawn or deleted, or when it can no longer be told whether a norm it names was in force on the day of the act or bound the office. Where the record shows that a norm was not in force that day, or did not bind the office, the norm asked nothing of the act. The outcome it had, with its dates, stays in its history. Every action resting on it is marked meanwhile.",
+        "status": "current"
+      },
+      "changes": [
+        {
+          "id": "ctz9ff2wy",
+          "reason": "Harvest map §6 item 995 (Bob, 27 December 2026, his own words in chat, on qw8pq8gcd), with items 990, 991 and 994: members don't decide whether a rule was broken, the evidence does. Part 1: what a determination is, and what it asks of a norm. The design is the session's."
+        }
+      ],
+      "sites": [
+        {
+          "path": "packages/slice/escalation/contract.ts",
+          "line": 813,
+          "declaration": "EscalationListed"
+        }
+      ]
+    }
+  },
+  {
+    "id": "n8n7kc53q",
+    "package": "w4s90j",
+    "kind": "requirement",
+    "subject": "q2r0v7",
+    "since": "ck5as2mep",
+    "sources": [
+      "ck5as2mep"
+    ],
+    "detail": "",
+    "state": "open",
+    "at": "2026-12-27T05:26:37.477Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "ck5as2mep",
+    "diff": {
+      "before": {
+        "key": "q2r0v7",
+        "parent": "3d7ykj",
+        "pos": 5,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "An action sent on the override grounds is attached only once a member's revision makes it rest on the determination",
+        "why": "",
+        "body": "An action sent on the override grounds is attached only once a member's revision makes it rest on the determination. The override then shows in the escalation's history.",
+        "status": "current"
+      },
+      "after": {
+        "key": "q2r0v7",
+        "parent": "3d7ykj",
+        "pos": 5,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "An action sent on the override grounds is attached only once a member's revision makes it rest on the determination",
+        "why": "",
+        "body": "An action sent on the override grounds is attached only once a member's revision makes it rest on the determination. The override then shows in the escalation's history.",
+        "status": "retired"
+      },
+      "changes": [
+        {
+          "id": "ck5as2mep",
+          "reason": "Harvest map §6 item 995 (Bob, 27 December 2026, his own words in chat), with item 990: a member never claims that anybody broke a rule. Part 2: conclusions, letters and the text of a case, and the grounds for asserting a breach early, which go. The design is the session's."
+        }
+      ],
+      "sites": [
+        {
+          "path": "packages/slice/escalation/contract.ts",
+          "line": 477,
+          "declaration": "NotOfThisBreach"
+        },
+        {
+          "path": "packages/slice/escalation/contract.ts",
+          "line": 520,
+          "declaration": "Attached"
+        },
+        {
+          "path": "packages/slice/escalation/contract.ts",
+          "line": 559,
+          "declaration": "(file)"
+        },
+        {
+          "path": "packages/slice/escalation/src/attaching.ts",
+          "line": 48,
+          "declaration": "ofThisBreach"
+        },
+        {
+          "path": "packages/slice/escalation/test/workers/attaching.cases.ts",
+          "line": 51,
+          "declaration": "Cases.an action is attached once, at a stage that takes it, where it claims this very breach to the office that acted"
+        }
+      ]
+    }
+  },
+  {
+    "id": "ndxvcbrnx",
+    "package": "w4s90j",
+    "kind": "requirement",
+    "subject": "mpqwbt",
+    "since": "ck5as2mep",
+    "sources": [
+      "ck5as2mep"
+    ],
+    "detail": "",
+    "state": "open",
+    "at": "2026-12-27T05:26:37.477Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "ck5as2mep",
+    "diff": {
+      "before": {
+        "key": "mpqwbt",
+        "parent": "t110k1",
+        "pos": 5,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "An action sent on the override grounds may join its escalation once a determination is made, the override staying in its history",
+        "why": "",
+        "body": "An action sent on these grounds may join its escalation once a determination is made. The override stays in its history.",
+        "status": "current"
+      },
+      "after": {
+        "key": "mpqwbt",
+        "parent": "t110k1",
+        "pos": 5,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "An action sent on the override grounds may join its escalation once a determination is made, the override staying in its history",
+        "why": "",
+        "body": "An action sent on these grounds may join its escalation once a determination is made. The override stays in its history.",
+        "status": "retired"
+      },
+      "changes": [
+        {
+          "id": "ck5as2mep",
+          "reason": "Harvest map §6 item 995 (Bob, 27 December 2026, his own words in chat), with item 990: a member never claims that anybody broke a rule. Part 2: conclusions, letters and the text of a case, and the grounds for asserting a breach early, which go. The design is the session's."
+        }
+      ],
+      "sites": [
+        {
+          "path": "packages/slice/escalation/contract.ts",
+          "line": 521,
+          "declaration": "Attached"
+        }
+      ]
+    }
+  },
+  {
+    "id": "n7kfk8n1f",
+    "package": "w4s90j",
+    "kind": "requirement",
+    "subject": "pra5kr",
+    "since": "cae6n0rw4",
+    "sources": [
+      "cae6n0rw4"
+    ],
+    "detail": "",
+    "state": "open",
+    "at": "2026-12-27T05:26:41.604Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "cae6n0rw4",
+    "diff": {
+      "before": {
+        "key": "pra5kr",
+        "parent": "8bxtem",
+        "pos": 2,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "An escalation ends only when compliance is restored and the consequences are addressed, or when there was no breach after all",
+        "why": "",
+        "body": "An escalation ends when compliance is restored and the consequences are addressed. It can also end because a member judged again and found that there was no breach; that ending is never counted or shown as something put right.",
+        "status": "current"
+      },
+      "after": {
+        "key": "pra5kr",
+        "parent": "8bxtem",
+        "pos": 2,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "An escalation ends only when compliance is restored and the consequences are addressed, or when there was no breach after all",
+        "why": "",
+        "body": "An escalation ends when compliance is restored and the consequences are addressed. It can also end because the evidence, as it now stands, shows that there was no breach; that ending is never counted or shown as something put right.",
+        "status": "current"
+      },
+      "changes": [
+        {
+          "id": "cae6n0rw4",
+          "reason": "Harvest map §6 item 995 (Bob, 27 December 2026, his own words in chat), with item 991: the evidence decides whether a rule was broken. Part 3: escalations, missed dates, and the entries of other subjects that still called a determination a member's."
+        }
+      ],
+      "sites": [
+        {
+          "path": "packages/slice/escalation/contract.ts",
+          "line": 244,
+          "declaration": "EscalationState"
+        },
+        {
+          "path": "packages/slice/escalation/contract.ts",
+          "line": 251,
+          "declaration": "EscalationEnding"
+        },
+        {
+          "path": "packages/slice/escalation/contract.ts",
+          "line": 775,
+          "declaration": "(file)"
+        }
+      ]
+    }
+  },
+  {
+    "id": "n8eadadxk",
+    "package": "w4s90j",
+    "kind": "requirement",
+    "subject": "kx7enk",
+    "since": "cae6n0rw4",
+    "sources": [
+      "cae6n0rw4"
+    ],
+    "detail": "",
+    "state": "open",
+    "at": "2026-12-27T05:26:41.604Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "cae6n0rw4",
+    "diff": {
+      "before": {
+        "key": "kx7enk",
+        "parent": "8bxtem",
+        "pos": 0,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "An escalation can end with \"no breach\", which says who judged anew, when and why",
+        "why": "A breach shown as pursued and dropped, where there was none, is unfair to the body.",
+        "body": "Where a member judges again and finds that no rule was broken, a member can end the escalation with \"no breach\". It says that a member judged anew, who, when and why. It is never counted or shown as something the body put right, in the team's own pages, in a plan or in a published record of actions. Nothing is asked of the consequences then, since there was no breach to have any.",
+        "status": "current"
+      },
+      "after": {
+        "key": "kx7enk",
+        "parent": "8bxtem",
+        "pos": 0,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "An escalation can end with \"no breach\", which says what the evidence now shows, by what, and since when",
+        "why": "A breach shown as pursued and dropped, where there was none, is unfair to the body.",
+        "body": "Where the evidence, once more of it is held or an answer was corrected, shows that no rule was broken, a member can end the escalation with \"no breach\". It says which answer changed, by which document and when, and who ended the escalation. It is never counted or shown as something the body put right, in the team's own pages, in a plan or in a published record of actions. Nothing is asked of the consequences then, since there was no breach to have any.",
+        "status": "current"
+      },
+      "changes": [
+        {
+          "id": "cae6n0rw4",
+          "reason": "Harvest map §6 item 995 (Bob, 27 December 2026, his own words in chat), with item 991: the evidence decides whether a rule was broken. Part 3: escalations, missed dates, and the entries of other subjects that still called a determination a member's."
+        }
+      ],
+      "sites": [
+        {
+          "path": "packages/slice/escalation/contract.ts",
+          "line": 252,
+          "declaration": "EscalationEnding"
+        },
+        {
+          "path": "packages/slice/escalation/contract.ts",
+          "line": 721,
+          "declaration": "JudgedAnew"
+        },
+        {
+          "path": "packages/slice/escalation/contract.ts",
+          "line": 765,
+          "declaration": "BreachNotCleared"
+        },
+        {
+          "path": "packages/slice/escalation/contract.ts",
+          "line": 776,
+          "declaration": "(file)"
+        },
+        {
+          "path": "packages/slice/escalation/contract.ts",
+          "line": 814,
+          "declaration": "EscalationListed"
+        },
+        {
+          "path": "packages/slice/escalation/contract.ts",
+          "line": 903,
+          "declaration": "EscalationAct"
+        },
+        {
+          "path": "packages/slice/escalation/contract.ts",
+          "line": 988,
+          "declaration": "(file)"
+        },
+        {
+          "path": "packages/slice/escalation/contract.ts",
+          "line": 1016,
+          "declaration": "(file)"
+        },
+        {
+          "path": "packages/slice/escalation/src/exit.ts",
+          "line": 51,
+          "declaration": "(file)"
+        },
+        {
+          "path": "packages/slice/escalation/src/outward.ts",
+          "line": 55,
+          "declaration": "saidOf"
+        },
+        {
+          "path": "packages/slice/escalation/src/pursuing.ts",
+          "line": 73,
+          "declaration": "notEnding"
+        },
+        {
+          "path": "packages/slice/escalation/test/contract-types.ts",
+          "line": 57,
+          "declaration": "(file)"
+        },
+        {
+          "path": "packages/slice/escalation/test/contract-types.ts",
+          "line": 60,
+          "declaration": "(file)"
+        },
+        {
+          "path": "packages/slice/escalation/test/contract-types.ts",
+          "line": 62,
+          "declaration": "(file)"
+        },
+        {
+          "path": "packages/slice/escalation/test/workers/pursuit.cases.ts",
+          "line": 55,
+          "declaration": "Cases.an escalation stands as its table says, and ends for good with who judged anew that there was no breach"
+        },
+        {
+          "path": "packages/slice/escalation/test/workers/told.cases.ts",
+          "line": 57,
+          "declaration": "Cases.a case is given what the team did outwardly once the breach may be told of, and is told of each change, though it was undone"
+        }
+      ]
+    }
+  },
+  {
+    "id": "n9bpncw7h",
+    "package": "w4s90j",
+    "kind": "requirement",
+    "subject": "vs0tsj",
+    "since": "cae6n0rw4",
+    "sources": [
+      "cae6n0rw4",
+      "c9mm51nkg",
+      "csy192gka"
+    ],
+    "detail": "",
+    "state": "open",
+    "at": "2026-12-27T05:26:41.604Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "cae6n0rw4",
+    "diff": {
+      "before": {
+        "key": "vs0tsj",
+        "parent": "8bxtem",
+        "pos": 4,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "Compliance is restored by a cure: a later act determined compliant and linked by a member as the cure",
+        "why": "",
+        "body": "Compliance is restored by a cure: a later act of the same office, determined compliant against the same norm and linked by a member as the cure. A fix, once determined compliant and linked by a member as the cure, restores compliance. The cure counts also where it came before the escalation was opened. Besides a cure, one thing alone shows compliance restored: a new determination that takes the place of the one that found the breach, and finds that the norm is now complied with. A promise to do better doesn't. Ending still needs the consequences addressed.",
+        "status": "current"
+      },
+      "after": {
+        "key": "vs0tsj",
+        "parent": "8bxtem",
+        "pos": 4,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "Compliance is restored by a cure that a member links: a later act of the office determined compliant, or its own undoing of the act",
+        "why": "",
+        "body": "Compliance is restored by a cure, linked by a member to the breach. There are two kinds.\n\n- **Followed.** A later act of the same office, determined compliant against the same norm. A fix, once determined compliant, is one.\n- **Undone.** The office cancelled, withdrew or reversed the act that broke the norm, and its own document in the record shows so. It is told as \"undone\", never as \"followed\".\n\nA cure of either kind counts also where it came before the escalation was opened. Nothing else shows compliance restored. That an office merely stops, or doesn't do it again, doesn't. A new determination of the act that broke the norm doesn't: where it shows no breach, there was none. A promise to do better, or to undo the act, doesn't either. Ending still needs the consequences addressed.",
+        "status": "current"
+      },
+      "changes": [
+        {
+          "id": "cae6n0rw4",
+          "reason": "Harvest map §6 item 995 (Bob, 27 December 2026, his own words in chat), with item 991: the evidence decides whether a rule was broken. Part 3: escalations, missed dates, and the entries of other subjects that still called a determination a member's."
+        },
+        {
+          "id": "c9mm51nkg",
+          "reason": "Harvest map §6 item 1010 (27 December 2026, a session, under Bob's delegation, items 208 and 243): how an escalation ends, now that the evidence decides whether a rule was broken (Bob, items 990, 991 and 995). A new determination of the same act can only show that there was no breach; a cure alone shows that one was put right."
+        },
+        {
+          "id": "csy192gka",
+          "reason": "Harvest map §6 item 1014 (27 December 2026, the discussion session, while Bob is away; question qxq2d4wdk stays open): an act that the office itself undid, shown by its own document in the record, is a cure too, told as \"undone\" and never as \"followed\"."
+        }
+      ],
+      "sites": [
+        {
+          "path": "packages/slice/escalation/contract.ts",
+          "line": 392,
+          "declaration": "OpeningFacts"
+        },
+        {
+          "path": "packages/slice/escalation/contract.ts",
+          "line": 739,
+          "declaration": "ExitShown"
+        },
+        {
+          "path": "packages/slice/escalation/src/exit.ts",
+          "line": 33,
+          "declaration": "curesSeen"
+        },
+        {
+          "path": "packages/slice/escalation/test/workers/pursuit.cases.ts",
+          "line": 144,
+          "declaration": "Cases.a cure from before the opening restores what it cures, to whoever may see it, and to nobody else"
+        }
+      ]
+    }
+  },
+  {
+    "id": "nd29qkdeq",
+    "package": "w4s90j",
+    "kind": "requirement",
+    "subject": "v2vz12",
+    "since": "cae6n0rw4",
+    "sources": [
+      "cae6n0rw4",
+      "c9mm51nkg",
+      "csy192gka"
+    ],
+    "detail": "",
+    "state": "open",
+    "at": "2026-12-27T05:26:41.604Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "cae6n0rw4",
+    "diff": {
+      "before": {
+        "key": "v2vz12",
+        "parent": "8bxtem",
+        "pos": 3,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "Ending is a member's act, refused unless every pursued norm is shown complied with again and the consequences read addressed, or there was no breach",
+        "why": "",
+        "body": "Ending is a member's act. It is refused, naming what is missing, unless for every norm the escalation pursues compliance is shown restored, by a new determination in the old one's place that finds the norm complied with now, or by a recorded cure, one made before the escalation opened too; and unless the consequences of the determination read addressed. After a new determination they stay with the earlier one that found the breach: there members still add to them and say that they were put right, and they go on to a later one that finds the breach again. Consequences never recorded read undetermined and block the end. A team that judges the breach did no harm records an assessed part saying so, and addresses it. Where a member judged again that there was no breach, it is ended with \"no breach\", and neither is asked. Where one norm was never broken and another was put right, it ends as restored: the page says of each norm what shows it, and never that the office put right the one it hadn't broken, and what was recorded as harm for that one is settled first, as measuring zero. An ended escalation is never reopened; a new breach is a new determination.",
+        "status": "current"
+      },
+      "after": {
+        "key": "v2vz12",
+        "parent": "8bxtem",
+        "pos": 3,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "Ending is a member's act, refused unless every breach pursued is shown put right and the consequences read addressed, or there was no breach",
+        "why": "",
+        "body": "Ending is a member's act. It is refused, naming what is missing, unless one of two things holds.\n\n- **Restored.** Every norm the escalation pursues is settled, and the consequences read addressed. A norm is settled by a recorded cure of either kind (a later act that followed it, or the act undone by the office), one made before the escalation opened too; or because the evidence now shows that it was not broken. At least one is settled by a cure. The page says of each cure whether the norm was followed or the act undone.\n- **No breach.** The evidence now shows of every norm pursued that it was not broken: it was followed, or it asked nothing of the act. Nothing is asked of the consequences then.\n\nA new determination of the same act never shows that a breach was put right, since the evidence on one act reads alike in all its determinations. An undetermined outcome shows neither ending.\n\nThe consequences stay with the breach, whichever determination of the act is the newest. While the evidence shows the breach, one that was cured too, members add to them and say that they were put right. Where it comes to show no breach, they stay and say so, and nothing is added. Consequences never recorded read undetermined and block the end as restored. A team that judges the breach did no harm records an assessed part saying so, and addresses it.\n\nWhere one norm was never broken and another was put right, it ends as restored: the page says of each norm what shows it, and never that the office put right the one it hadn't broken, and what was recorded as harm for that one is settled first, as measuring zero. An ended escalation is never reopened; a new breach is a new determination.",
+        "status": "current"
+      },
+      "changes": [
+        {
+          "id": "cae6n0rw4",
+          "reason": "Harvest map §6 item 995 (Bob, 27 December 2026, his own words in chat), with item 991: the evidence decides whether a rule was broken. Part 3: escalations, missed dates, and the entries of other subjects that still called a determination a member's."
+        },
+        {
+          "id": "c9mm51nkg",
+          "reason": "Harvest map §6 item 1010 (27 December 2026, a session, under Bob's delegation, items 208 and 243): how an escalation ends, now that the evidence decides whether a rule was broken (Bob, items 990, 991 and 995). A new determination of the same act can only show that there was no breach; a cure alone shows that one was put right."
+        },
+        {
+          "id": "csy192gka",
+          "reason": "Harvest map §6 item 1014 (27 December 2026, the discussion session, while Bob is away; question qxq2d4wdk stays open): an act that the office itself undid, shown by its own document in the record, is a cure too, told as \"undone\" and never as \"followed\"."
+        }
+      ],
+      "sites": [
+        {
+          "path": "packages/slice/escalation/contract.ts",
+          "line": 375,
+          "declaration": "BreachEnded"
+        },
+        {
+          "path": "packages/slice/escalation/contract.ts",
+          "line": 738,
+          "declaration": "ExitShown"
+        },
+        {
+          "path": "packages/slice/escalation/contract.ts",
+          "line": 755,
+          "declaration": "ComplianceNotRestored"
+        },
+        {
+          "path": "packages/slice/escalation/contract.ts",
+          "line": 760,
+          "declaration": "ConsequencesNotAddressed"
+        },
+        {
+          "path": "packages/slice/escalation/contract.ts",
+          "line": 774,
+          "declaration": "(file)"
+        },
+        {
+          "path": "packages/slice/escalation/src/exit.ts",
+          "line": 58,
+          "declaration": "exitNow"
+        },
+        {
+          "path": "packages/slice/escalation/src/opening.ts",
+          "line": 50,
+          "declaration": "inTheWay"
+        },
+        {
+          "path": "packages/slice/escalation/src/pursuing.ts",
+          "line": 72,
+          "declaration": "notEnding"
+        },
+        {
+          "path": "packages/slice/escalation/test/contract-types.ts",
+          "line": 54,
+          "declaration": "(file)"
+        },
+        {
+          "path": "packages/slice/escalation/test/workers/pursuit.cases.ts",
+          "line": 86,
+          "declaration": "Cases.an escalation goes on with each determination that takes the last one's place, and ends only once every norm it pursues is shown complied with"
+        }
+      ]
+    }
+  },
+  {
+    "id": "ndta4evj6",
+    "package": "w4s90j",
+    "kind": "requirement",
+    "subject": "7bv7sp",
+    "since": "cae6n0rw4",
+    "sources": [
+      "cae6n0rw4"
+    ],
+    "detail": "",
+    "state": "open",
+    "at": "2026-12-27T05:26:41.604Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "cae6n0rw4",
+    "diff": {
+      "before": {
+        "key": "7bv7sp",
+        "parent": "3d7ykj",
+        "pos": 1,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "An escalation is opened by a member, never the machine, and is refused without a live noncompliant determination",
+        "why": "",
+        "body": "Any team or individual can start the protocol independently. An escalation is opened by a member, never by the machine. Where the determination names a project as its focus, the member opening the escalation has joined that project, for now; this is revisited with the storage design for project-focused records. Opening is refused when the determination is missing, superseded or void, or has no noncompliant outcome; and at most one escalation of a determination is open or suspended at a time.",
+        "status": "current"
+      },
+      "after": {
+        "key": "7bv7sp",
+        "parent": "3d7ykj",
+        "pos": 1,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "An escalation is opened by a member, never the machine, and is refused without a live noncompliant determination",
+        "why": "",
+        "body": "Any team or individual can start the protocol independently. An escalation is opened by a member, never by the machine. Where the determination names a project as its focus, the member opening the escalation has joined that project, for now; this is revisited with the storage design for project-focused records. Opening is refused when the determination is missing, superseded or void, or states of no norm that it was not followed; and at most one escalation of a determination is open or suspended at a time.",
+        "status": "current"
+      },
+      "changes": [
+        {
+          "id": "cae6n0rw4",
+          "reason": "Harvest map §6 item 995 (Bob, 27 December 2026, his own words in chat), with item 991: the evidence decides whether a rule was broken. Part 3: escalations, missed dates, and the entries of other subjects that still called a determination a member's."
+        }
+      ],
+      "sites": [
+        {
+          "path": "packages/slice/escalation/contract.ts",
+          "line": 321,
+          "declaration": "(file)"
+        },
+        {
+          "path": "packages/slice/escalation/contract.ts",
+          "line": 371,
+          "declaration": "AlreadyEscalated"
+        },
+        {
+          "path": "packages/slice/escalation/contract.ts",
+          "line": 378,
+          "declaration": "NotToEscalate"
+        },
+        {
+          "path": "packages/slice/escalation/contract.ts",
+          "line": 417,
+          "declaration": "(file)"
+        },
+        {
+          "path": "packages/slice/escalation/src/opening.ts",
+          "line": 49,
+          "declaration": "inTheWay"
+        },
+        {
+          "path": "packages/slice/escalation/test/workers/record.cases.ts",
+          "line": 24,
+          "declaration": "Cases.a member opens an escalation, or says why the team opens none, only of a breach that stands and nobody pursues"
+        }
+      ]
+    }
+  },
+  {
+    "id": "nje1vhbte",
+    "package": "w4s90j",
+    "kind": "requirement",
+    "subject": "6yerxn",
+    "since": "cae6n0rw4",
+    "sources": [
+      "cae6n0rw4"
+    ],
+    "detail": "",
+    "state": "open",
+    "at": "2026-12-27T05:26:41.604Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "cae6n0rw4",
+    "diff": {
+      "before": {
+        "key": "6yerxn",
+        "parent": "4a0d3d",
+        "pos": 2,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "A member takes every act that commits the team",
+        "why": "",
+        "body": "A member takes every act that commits the team: declaring a norm, determining, assessing a consequence or a success, choosing an option, approving, sending, advancing or stopping a stage, resolving, closing.",
+        "status": "current"
+      },
+      "after": {
+        "key": "6yerxn",
+        "parent": "4a0d3d",
+        "pos": 2,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "A member takes every act that commits the team",
+        "why": "",
+        "body": "A member takes every act that commits the team: declaring a norm, recording a determination, assessing a consequence or a success, choosing an option, approving, sending, advancing or stopping a stage, resolving, closing.",
+        "status": "current"
+      },
+      "changes": [
+        {
+          "id": "cae6n0rw4",
+          "reason": "Harvest map §6 item 995 (Bob, 27 December 2026, his own words in chat), with item 991: the evidence decides whether a rule was broken. Part 3: escalations, missed dates, and the entries of other subjects that still called a determination a member's."
+        }
+      ],
+      "sites": [
+        {
+          "path": "packages/slice/escalation/contract.ts",
+          "line": 324,
+          "declaration": "(file)"
+        }
+      ]
+    }
+  },
+  {
+    "id": "nnvjkvsyh",
+    "package": "w4s90j",
+    "kind": "requirement",
+    "subject": "s0wwq3",
+    "since": "cae6n0rw4",
+    "sources": [
+      "cae6n0rw4",
+      "c9mm51nkg"
+    ],
+    "detail": "",
+    "state": "open",
+    "at": "2026-12-27T05:26:41.604Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "cae6n0rw4",
+    "diff": {
+      "before": {
+        "key": "s0wwq3",
+        "parent": "htcv4m",
+        "pos": 3,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "An escalation pursues one noncompliant determination, and each determined breach keeps its own",
+        "why": "",
+        "body": "An escalation pursues one noncompliant determination. Where another determination takes that one's place, the escalation goes on with it. Where the new one finds no breach, no further stage is proposed, and the escalation stands until a member ends it, saying whether the norm is kept now or there was no breach, or stops it. Each determined breach keeps its own.",
+        "status": "current"
+      },
+      "after": {
+        "key": "s0wwq3",
+        "parent": "htcv4m",
+        "pos": 3,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "An escalation pursues one noncompliant determination, and each determined breach keeps its own",
+        "why": "",
+        "body": "An escalation pursues one noncompliant determination. Where another determination takes that one's place, the escalation goes on with it. While the evidence no longer shows of any norm pursued that it was not followed, no further stage is proposed. The escalation then stands until a member stops it, or ends it with \"no breach\" once the evidence shows that there was none. Each determined breach keeps its own.",
+        "status": "current"
+      },
+      "changes": [
+        {
+          "id": "cae6n0rw4",
+          "reason": "Harvest map §6 item 995 (Bob, 27 December 2026, his own words in chat), with item 991: the evidence decides whether a rule was broken. Part 3: escalations, missed dates, and the entries of other subjects that still called a determination a member's."
+        },
+        {
+          "id": "c9mm51nkg",
+          "reason": "Harvest map §6 item 1010 (27 December 2026, a session, under Bob's delegation, items 208 and 243): how an escalation ends, now that the evidence decides whether a rule was broken (Bob, items 990, 991 and 995). A new determination of the same act can only show that there was no breach; a cure alone shows that one was put right."
+        }
+      ],
+      "sites": [
+        {
+          "path": "packages/slice/escalation/contract.ts",
+          "line": 418,
+          "declaration": "(file)"
+        },
+        {
+          "path": "packages/slice/escalation/contract.ts",
+          "line": 653,
+          "declaration": "EdgeShown"
+        },
+        {
+          "path": "packages/slice/escalation/contract.ts",
+          "line": 812,
+          "declaration": "EscalationListed"
+        },
+        {
+          "path": "packages/slice/escalation/src/edges.ts",
+          "line": 207,
+          "declaration": "edgesOf"
+        },
+        {
+          "path": "packages/slice/escalation/src/line.ts",
+          "line": 15,
+          "declaration": "lineFrom"
+        },
+        {
+          "path": "packages/slice/escalation/src/opening.ts",
+          "line": 169,
+          "declaration": "(file)"
+        },
+        {
+          "path": "packages/slice/escalation/test/workers/pursuit.cases.ts",
+          "line": 85,
+          "declaration": "Cases.an escalation goes on with each determination that takes the last one's place, and ends only once every norm it pursues is shown complied with"
+        }
+      ]
+    }
+  },
+  {
+    "id": "nyx802101",
+    "package": "w4s90j",
+    "kind": "requirement",
+    "subject": "62dj9f",
+    "since": "cae6n0rw4",
+    "sources": [
+      "cae6n0rw4"
+    ],
+    "detail": "",
+    "state": "open",
+    "at": "2026-12-27T05:26:41.604Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "cae6n0rw4",
+    "diff": {
+      "before": {
+        "key": "62dj9f",
+        "parent": "3d7ykj",
+        "pos": 10,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "Which escalation acts are public in a published record of actions, and evidence-seeking actions shown as context",
+        "why": "",
+        "body": "An escalation's openings, stage moves, attachments, ends, stops and reopenings are public in the published record of actions; its evaluations, declines and suspensions are the team's deliberation and are not. The attaching of an action is public only once something was sent under it and while it may be told outside the team; and nothing is public of an escalation whose determination rests on a finding not yet published. An end says which ending it was. Of \"no breach\" it says that a member judged again and found none, with both dates; who did and why stay inside, unless a member writes it into the case. Evidence-seeking actions that rest on the determination (records requests, requests for comment) are shown beside it as context, never as stage acts, and never meet a trigger.",
+        "status": "current"
+      },
+      "after": {
+        "key": "62dj9f",
+        "parent": "3d7ykj",
+        "pos": 10,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "Which escalation acts are public in a published record of actions, and evidence-seeking actions shown as context",
+        "why": "",
+        "body": "An escalation's openings, stage moves, attachments, ends, stops and reopenings are public in the published record of actions; its evaluations, declines and suspensions are the team's deliberation and are not. The attaching of an action is public only once something was sent under it and while it may be told outside the team; and nothing is public of an escalation whose determination rests on a finding not yet published. An end says which ending it was. Of \"no breach\" it says that the evidence now shows none, with both dates; who ended the escalation, and their reason, stay inside, unless a member writes it into the case. Evidence-seeking actions that rest on the determination (records requests, requests for comment) are shown beside it as context, never as stage acts, and never meet a trigger.",
+        "status": "current"
+      },
+      "changes": [
+        {
+          "id": "cae6n0rw4",
+          "reason": "Harvest map §6 item 995 (Bob, 27 December 2026, his own words in chat), with item 991: the evidence decides whether a rule was broken. Part 3: escalations, missed dates, and the entries of other subjects that still called a determination a member's."
+        }
+      ],
+      "sites": [
+        {
+          "path": "packages/slice/escalation/contract.ts",
+          "line": 843,
+          "declaration": "EscalationShown"
+        },
+        {
+          "path": "packages/slice/escalation/contract.ts",
+          "line": 1009,
+          "declaration": "(file)"
+        },
+        {
+          "path": "packages/slice/escalation/contract.ts",
+          "line": 1023,
+          "declaration": "(file)"
+        },
+        {
+          "path": "packages/slice/escalation/src/attaching.ts",
+          "line": 49,
+          "declaration": "ofThisBreach"
+        },
+        {
+          "path": "packages/slice/escalation/src/effects.ts",
+          "line": 40,
+          "declaration": "Effects"
+        },
+        {
+          "path": "packages/slice/escalation/src/outward.ts",
+          "line": 116,
+          "declaration": "actsOf"
+        },
+        {
+          "path": "packages/slice/escalation/src/stages.ts",
+          "line": 80,
+          "declaration": "(file)"
+        },
+        {
+          "path": "packages/slice/escalation/src/timeline.ts",
+          "line": 28,
+          "declaration": "(file)"
+        },
+        {
+          "path": "packages/slice/escalation/test/contract-types.ts",
+          "line": 71,
+          "declaration": "(file)"
+        },
+        {
+          "path": "packages/slice/escalation/test/workers/told.cases.ts",
+          "line": 55,
+          "declaration": "Cases.a case is given what the team did outwardly once the breach may be told of, and is told of each change, though it was undone"
+        },
+        {
+          "path": "packages/slice/escalation/test/workers/told.cases.ts",
+          "line": 302,
+          "declaration": "Cases.the timeline of the event or the office has what the team did to press it, as whoever asks may see it"
+        }
+      ]
+    }
+  },
+  {
+    "id": "nnpqf7m1q",
+    "package": "w4s90j",
+    "kind": "contract",
+    "subject": "slice/determinations.DeterminationHeld, determinationOf, determinationWhole",
+    "since": "report by ci 2026-12-27T06:00:52.830Z",
+    "sources": [
+      "report by ci 2026-12-27T06:00:52.830Z"
+    ],
+    "detail": "In the contract of sevvc7:\nIts author says who must act, and how (merge 4c199ad3294f): `slice/determinations` `DeterminationHeld`, `determinationOf`, `determinationWhole` -> `slice/action`, `slice/action-dates`, `slice/action-keeping`, `slice/escalation`: whoever is shown a breach to act on is told what went of the norm and of the act's day, in that member's own sight; none of it is kept, sealed or sent.",
+    "state": "open",
+    "at": "2026-12-27T06:00:52.830Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "sevvc7"
+  },
+  {
+    "id": "nte408rr5",
+    "package": "w4s90j",
+    "kind": "requirement",
+    "subject": "c3fsvd",
+    "since": "csy192gka",
+    "sources": [
+      "csy192gka"
+    ],
+    "detail": "",
+    "state": "open",
+    "at": "2026-12-27T07:12:49.669Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "csy192gka",
+    "diff": {
+      "before": {
+        "key": "c3fsvd",
+        "parent": "8bxtem",
+        "pos": 1,
+        "kind": "convention",
+        "standing": "settled",
+        "title": "Cure",
+        "why": "",
+        "body": "A later act of the same office, determined compliant against the same norm, that a member links to the breach it corrects.",
+        "status": "current"
+      },
+      "after": {
+        "key": "c3fsvd",
+        "parent": "8bxtem",
+        "pos": 1,
+        "kind": "convention",
+        "standing": "settled",
+        "title": "Cure",
+        "why": "",
+        "body": "What puts a breach right, linked to it by a member. It is one of two things: a later act of the same office, determined compliant against the same norm; or the undoing of the act that broke the norm, where the office cancelled, withdrew or reversed it and its own document in the record shows so. The first is told as \"followed\", the second as \"undone\", never one as the other.",
+        "status": "current"
+      },
+      "changes": [
+        {
+          "id": "csy192gka",
+          "reason": "Harvest map §6 item 1014 (27 December 2026, the discussion session, while Bob is away; question qxq2d4wdk stays open): an act that the office itself undid, shown by its own document in the record, is a cure too, told as \"undone\" and never as \"followed\"."
+        }
+      ],
+      "sites": []
+    }
+  },
+  {
+    "id": "n53h6d7fr",
+    "package": "w4s90j",
+    "kind": "requirement",
+    "subject": "jytemd",
+    "since": "c81dtamw6",
+    "sources": [
+      "c81dtamw6"
+    ],
+    "detail": "",
+    "state": "open",
+    "at": "2026-12-27T07:38:12.132Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "c81dtamw6",
+    "diff": {
+      "before": {
+        "key": "jytemd",
+        "parent": "3d7ykj",
+        "pos": 4,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "A member attaches a breach action to its escalation with a reason, only at stage 2, 5 or 7, and once",
+        "why": "",
+        "body": "A member attaches a breach action to its determination's escalation, by an act with a reason, and only at stage 2, 5 or 7. An action is attached to one escalation at one stage.",
+        "status": "current"
+      },
+      "after": {
+        "key": "jytemd",
+        "parent": "3d7ykj",
+        "pos": 4,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "A member attaches a breach action to its escalation with a reason, only at stage 2, 5 or 7, and once",
+        "why": "",
+        "body": "A member attaches a breach action to its determination's escalation, by an act with a reason, and only at stage 2, 5 or 7. The action need not carry Civicsmith's statement; one that only seeks evidence, or thanks, is never attached. An action is attached to one escalation at one stage.",
+        "status": "current"
+      },
+      "changes": [
+        {
+          "id": "c81dtamw6",
+          "reason": "Harvest map §6 item 1015 (27 December 2026, the discussion session, under Bob's delegation of technical questions, item 243; none of it his words): the entry of the new package slice/filing-templates, and what a letter carries of Civicsmith's statement: in an escalation, to whom, to the public, and in recognition of an act undone."
+        }
+      ],
+      "sites": [
+        {
+          "path": "packages/slice/escalation/contract.ts",
+          "line": 460,
+          "declaration": "AttachAsked"
+        },
+        {
+          "path": "packages/slice/escalation/contract.ts",
+          "line": 472,
+          "declaration": "StageTakesNone"
+        },
+        {
+          "path": "packages/slice/escalation/contract.ts",
+          "line": 476,
+          "declaration": "NotOfThisBreach"
+        },
+        {
+          "path": "packages/slice/escalation/contract.ts",
+          "line": 481,
+          "declaration": "AlreadyAttached"
+        },
+        {
+          "path": "packages/slice/escalation/contract.ts",
+          "line": 519,
+          "declaration": "Attached"
+        },
+        {
+          "path": "packages/slice/escalation/contract.ts",
+          "line": 558,
+          "declaration": "(file)"
+        },
+        {
+          "path": "packages/slice/escalation/src/attaching.ts",
+          "line": 34,
+          "declaration": "(file)"
+        },
+        {
+          "path": "packages/slice/escalation/test/workers/attaching.cases.ts",
+          "line": 50,
+          "declaration": "Cases.an action is attached once, at a stage that takes it, where it claims this very breach to the office that acted"
+        }
+      ]
+    }
+  },
+  {
+    "id": "n03vndsrm",
+    "package": "w4s90j",
+    "kind": "requirement",
+    "subject": "4v8k5m",
+    "since": "cs767dc29",
+    "sources": [
+      "cs767dc29"
+    ],
+    "detail": "",
+    "state": "open",
+    "at": "2026-12-27T07:43:32.347Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "cs767dc29",
+    "diff": {
+      "before": {
+        "key": "4v8k5m",
+        "parent": "fe3qs2",
+        "pos": 4,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "A held check is void as soon as anything it covered changes",
+        "why": "",
+        "body": "A held check is void as soon as anything it covered changes: the prepared document is replaced, a finding it names moves to another version, what may be published of a source it states lapses, another team's work it accepted lapses, or the marks on a photo it carries lapse. So does anything else by which signing would now refuse it: a change to the project's bar, the declared bias in force, what the team has at stake, how a member is credited, a calculation, a standard, a register's row, the recorded basis of someone it names, a tie, or the standing of the owner who prepared it; a new conflict in the record; an outward act of the team's; or an edition published since. A change to the draft's words alone does not void it, and is shown. A void check stays void even when the change is undone; running the checks again makes a new check. Where the state cannot be read, it is undetermined, never held.",
+        "status": "current"
+      },
+      "after": {
+        "key": "4v8k5m",
+        "parent": "fe3qs2",
+        "pos": 4,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "A held check is void as soon as anything it covered changes",
+        "why": "",
+        "body": "A held check is void as soon as anything it covered changes: the prepared document is replaced, a finding it names moves to another version, what may be published of a source it states lapses, another team's work it accepted lapses, or the marks on a photo it carries lapse. So it is by a change to anything that an outcome it states was worked out from, a release's correction of its list of questions or of its place's profile among them. So does anything else by which signing would now refuse it: a change to the project's bar, the declared bias in force, what the team has at stake, how a member is credited, a calculation, a standard, a register's row, the recorded basis of someone it names, a tie, or the standing of the owner who prepared it; a new conflict in the record; an outward act of the team's; or an edition published since. A change to the draft's words alone does not void it, and is shown. A void check stays void even when the change is undone; running the checks again makes a new check. Where the state cannot be read, it is undetermined, never held.",
+        "status": "current"
+      },
+      "changes": [
+        {
+          "id": "cs767dc29",
+          "reason": "Harvest map §6 item 1017 (27 December 2026, the discussion session, under Bob's delegation of technical questions, item 243; none of it his words): what a case carries for the outcomes it states of rules, what voids it while it is held, and what recognition may start from. Asked for by Port #27 from docs/engineering/slices/contracts/case-held-answers.md."
+        }
+      ],
+      "sites": [
+        {
+          "path": "packages/slice/escalation/src/outward.ts",
+          "line": 351,
+          "declaration": "escalationActs"
+        },
+        {
+          "path": "packages/slice/escalation/test/workers/told.cases.ts",
+          "line": 173,
+          "declaration": "Cases.an escalation that was public only between two questions has moved, and one that never was has not"
+        }
+      ]
+    }
+  }
+]

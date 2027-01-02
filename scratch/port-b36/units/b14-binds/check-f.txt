@@ -1,0 +1,17 @@
+(node:8635) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ check /home/user/sm-b14-binds
+> node --no-warnings tools/build-cache/src/cli.ts check packages/slice/norm-answers
+
+Passed: 136 tasks in 4.2 minutes
+  100 had passed before (0 from the shared cache, 100 from this machine's)
+  36 ran, 0 failed
+  slowest: @civicsmith/slice-norm-answers#test 251 s, @civicsmith/slice-import-keeping#typecheck 28 s, @civicsmith/world-contradiction#typecheck 22 s, @civicsmith/slice-renditions#typecheck 21 s, @civicsmith/substrate-office-acts#typecheck 21 s, @civicsmith/slice-content#typecheck 11 s
+  27 new passes kept for everyone, by Cloudflare's API
+  the shared cache failed 5 times while the tests ran (The operation was aborted due to timeout; it left lookups unanswered for too long, and was left alone); before that it had answered for all of them
+  the whole output: .turbo/check-1798592152088.log
+
+real	6m13.901s
+user	7m46.049s
+sys	0m19.458s

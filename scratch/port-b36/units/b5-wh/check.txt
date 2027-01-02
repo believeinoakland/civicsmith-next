@@ -1,0 +1,14 @@
+(node:29043) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ check /home/user/sm-b5-wh
+> node --no-warnings tools/build-cache/src/cli.ts check packages/kernel/provenance packages/intake/attestations packages/intake/capture packages/intake/withholding packages/intake/text packages/slice/sweeps packages/slice/watches packages/app/plane
+
+Passed: 189 tasks in 7.7 minutes
+  64 had passed before (1 from the shared cache, 63 from this machine's)
+  125 ran, 0 failed
+  slowest: @civicsmith/intake-text#test 320 s, @civicsmith/intake-withholding#test 123 s, @civicsmith/kernel-provenance#test 89 s, @civicsmith/slice-watches#test 89 s, @civicsmith/slice-sweeps#test 80 s, @civicsmith/slice-sweeps#test:sweeping 63 s, @civicsmith/intake-attestations#test 55 s, @civicsmith/slice-sweeps#test:matching 41 s
+  91 new passes kept for everyone, by Cloudflare's API
+  the shared cache failed 3 times (The operation was aborted due to timeout; it left lookups unanswered for too long, and was left alone): what it might have held ran as before
+  the whole output: .turbo/check-1798337312200.log
+exit 0

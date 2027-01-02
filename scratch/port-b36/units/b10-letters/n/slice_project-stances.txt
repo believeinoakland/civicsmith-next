@@ -1,0 +1,58 @@
+npv5d1979  requirement  9vk4q9  Expunging is a named member's act on one of four grounds  (open)
+  change czbhz82j6: Harvest map §6 item 1084 (Bob, 27 December 2026, 15:11:03 UTC, "option 3" on q3gmgt43r): nobody may remove, for good, the reasons given in a vote on a removal while that vote is open, for the owners of a project and the administrators of a team alike.
+    body before:
+      Expunging is the one sanctioned exception to the accretive store for material that may not be held. It is a named member's act, never a machine's, on one of four grounds: unlawful to hold; confidential; a recorded court order, which it names; or a lawful demand of a kind the jurisdiction profile lists, which it names. Any other ground is refused. Under a litigation hold the confidential ground waits for the hold's release.
+    body now:
+      Expunging is the one sanctioned exception to the accretive store for material that may not be held. It is a named member's act, never a machine's, on one of four grounds: unlawful to hold; confidential; a recorded court order, which it names; or a lawful demand of a kind the jurisdiction profile lists, which it names. Any other ground is refused. Under a litigation hold the confidential ground waits for the hold's release. On all four grounds, the reasons given in a vote to remove an owner or an administrator wait until that vote is over.
+  cited at: packages/slice/project-stances/contract.ts (DemandKindReader), packages/slice/project-stances/contract.ts (DemandKindUnlisted), packages/slice/project-stances/test/workers/words.cases.ts (Cases.words expunged are gone from every version, and what they said of stands)
+
+n7nxz5mpj  requirement  72kdx3  A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later  (open)
+  change cnq8gbqhy: Harvest map §6 item 1096 (Bob, 27 December 2026, typed in chat to Arch Q, to qkm4h3vs8 and q4m4fvvzx): whoever holds material limited to some projects is told of the discoverable projects whose question it bears on, and can share it with those they pick.
+    title before:
+      A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+    title now:
+      A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
+    body before:
+      A member who is handed material in confidence, or uploads it, may limit the material itself, not only the identity of who gave it, to the members of projects they name. They may do so when bringing it in, or afterward for as long as nothing outside the projects they name rests on it. When it is limited afterward, the screen says that others may already have read it, and the open redacted copies made from it are limited with it, what rests on one of them counting as resting on it. A member may not limit material that another member also brought in. Where something outside those projects rests on it, or that cannot be checked, the limit is refused in one sentence that is always the same: "Something outside those projects may rest on this." It adds only what the member can see. That member, or the one they handed it to, may open it to the team later; nobody else can. Material fetched from a public source is never limited this way. A link to the material that Civicsmith itself wrote on another page doesn't prevent the limit: it is taken out, and that page's history names the member who limited the material, as it does for every automatic change.
+    body now:
+      A member who is handed material in confidence, or uploads it, may limit the material itself, not only the identity of who gave it, to the members of projects they name. They may do so when bringing it in, or afterward for as long as nothing outside the projects they name rests on it. When it is limited afterward, the screen says that others may already have read it, and the open redacted copies made from it are limited with it, what rests on one of them counting as resting on it. A member may not limit material that another member also brought in. Where something outside those projects rests on it, or that cannot be checked, the limit is refused in one sentence that is always the same: "Something outside those projects may rest on this." It adds only what the member can see. That member, or the one they handed it to, may later share it with more projects that they pick, or open it to the team; nobody else can, and neither can be taken back. Material fetched from a public source is never limited this way. A link to the material that Civicsmith itself wrote on another page doesn't prevent the limit: it is taken out, and that page's history names the member who limited the material, as it does for every automatic change.
+  cited at: packages/slice/project-stances/contract.ts ((file))
+
+nq39c2f8s  requirement  5ptd22  An axis with no load-bearing leg is unrated, and the answer says which legs are why  (open)
+  change cg13mdhbh: Harvest map §6 item 1086 (Bob, 27 December 2026, on qfahwq7eq): everything in a published case must be supported by the evidence. Two rules let something in that nothing supports: a number shown to be wrong, if disclosed, and a finding for which no evidence counts. Findings 4 and 5 of docs/engineering/slices/port/owed/duality-canon.md. The design is the session's.
+    body before:
+      An axis with no load-bearing leg is unrated, and the answer says which legs are why. A finding may be published with strength stated as unrated.
+    body now:
+      An axis with no load-bearing leg is unrated, and the answer says which legs are why. A finding may be published with an axis stated as unrated, where at least one leg that supports it counts on another.
+  cited at: packages/slice/project-stances/contract.ts ((file)), packages/slice/project-stances/src/strength.ts (axesUnder), packages/slice/project-stances/test/workers/stances.cases.ts (Cases.a project's lens weighs on its own reading alone, and only where the version has the leg)
+
+nsbkcfb51  requirement  ang3nk  Every finding in a case has at least one piece of evidence for it that counts  (open)
+  change cg13mdhbh: Harvest map §6 item 1086 (Bob, 27 December 2026, on qfahwq7eq): everything in a published case must be supported by the evidence. Two rules let something in that nothing supports: a number shown to be wrong, if disclosed, and a finding for which no evidence counts. Findings 4 and 5 of docs/engineering/slices/port/owed/duality-canon.md. The design is the session's.
+  new entry:
+    title:
+      Every finding in a case has at least one piece of evidence for it that counts
+    kind:
+      rule
+    standing:
+      settled
+    status:
+      current
+    body:
+      Every finding in a case, one that the case rests on or a supporting one, has at least one leg that supports it and has an earned grade. A finding with none isn't published, whatever the bar and where no bar is set. A leg that cuts against it, one with no grade, or an anonymous tip that nothing bears out isn't enough. A finding below the bar may still be in the case as a supporting one, with its strength shown: weak evidence is evidence.
+  cited at: (nowhere in this package)
+
+n92be1qgx  requirement  pkg7an  A case carries no recollection, context or human-interest account, however relevant  (open)
+  change c9gqbfer6: Harvest map §6 item 1087 (Bob, 28 December 2026, 00:40 UTC, on q9zqa6fwr, typed in chat): a published case consists of two separate and clearly declared types of content, what is based on facts, and opinion. Opinions make no claims and are never in a conclusion. On this point it takes back his item 990.
+    body before:
+      A case carries no narrative. Narrative is what someone recalls, believes or wishes to convey that the evidence does not itself establish: recollection, context and human-interest accounts, however relevant. The story a case tells is the one its evidence and reasoning establish, and nothing more.
+    body now:
+      A case carries no narrative. Narrative is what someone recalls, believes or wishes to convey that the evidence does not itself establish: recollection, context and human-interest accounts, however relevant. The story a case tells is the one its evidence and reasoning establish, and nothing more. An opinion marked as its author's may stand beside that story. It tells of nothing that happened, and makes no claim.
+  cited at: packages/slice/project-stances/CLAUDE.md (package), packages/slice/project-stances/contract.ts (ThinkingOpened)
+
+nm92s04kr  requirement  hcfewr  Publishing a case opens what it carries; the rest of a hidden project's thinking is the publisher's choice  (open)
+  change c754j2qp3: Harvest map §6 item 1093 (Bob, 28 December 2026, 00:52 UTC, on q05hydn5w, typed in chat): a hidden project's internal thinking may be published along with its case if the publisher agrees. The canon allowed it provisionally.
+    body before:
+      Publishing a case opens what the case carries: all its supporting evidence and reasoning, a source's identity still withheld. Whether publishing also opens the rest of a hidden project's thinking (lines ruled out, hunches cleared, notes) is an option the publisher chooses; the publisher is the owner whose signature commits the case. The publisher chooses one of three: keep closed, open to the team, or open to the public; the default is closed. A note shared with the project, a status report, an interview and what a member recalled are never published, so they open to the team at most. Whichever is chosen, nothing about a source opens that the rule on a source's details withholds: a detail is shown only under a standing consent, or because it is already public elsewhere with a citation.
+    body now:
+      Publishing a case opens what the case carries: all its supporting evidence and reasoning, a source's identity still withheld. Whether publishing also opens the rest of a hidden project's thinking (lines ruled out, hunches cleared, notes) is an option the publisher chooses; the publisher is the owner whose signature commits the case. The publisher chooses one of three: keep closed, open to the team, or open to the public; the default is closed. The project's other owners see the choice in the edition they agree to. A note shared with the project, a status report, an interview and what a member recalled are never published, so they open to the team at most. Whichever is chosen, nothing about a source opens that the rule on a source's details withholds: a detail is shown only under a standing consent, or because it is already public elsewhere with a citation.
+  cited at: packages/slice/project-stances/contract.ts ((file)), packages/slice/project-stances/contract.ts (OpenedTo), packages/slice/project-stances/contract.ts (OpenedReader), packages/slice/project-stances/contract.ts ((file)), packages/slice/project-stances/contract.ts ((file)), packages/slice/project-stances/src/thinking.ts ((file)), packages/slice/project-stances/test/workers/gate.cases.ts (Cases.a published case that opened a hidden project lets every member read it, but for what tells of a source), packages/slice/project-stances/test/workers/given.cases.ts (Cases.what is opened to the public has nothing that a source or a limit keeps back, and says that something is)

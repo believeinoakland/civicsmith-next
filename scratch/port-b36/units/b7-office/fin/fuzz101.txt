@@ -1,0 +1,725 @@
+DIFF 9 deck.pptx [{"at":"extent","extent":{"kind":"doc-part","ref":"ppt/slideLayouts/slideLayout2.xml","part":"ppt/slideLayouts/slideLayout2.xml","element":"ppt/slideLayouts/slideLayout2.xml"}}] Expected values to be strictly deep-equal:
++ actual - expected
+
+  {
+    bytes: undefined,
+    code: 'removal_unproven',
++   detail: 'still_shown',
+-   detail: 'copy_differs',
+    ok: false,
+    place: null,
++   shownAt: [
++     {
++       element: 'ppt/slideMasters/slideMaster1.xml',
++       kind: 'doc-part',
++       part: 'ppt/slideMasters/slideMaster1.xml',
++       ref: 'ppt/slideMasters/slideMaster1.xml'
++     },
++     {
++       element: 'ppt/slideLayouts/slideLayout11.xml',
++       kind: 'doc-part',
++       part: 'ppt/slideLayouts/slideLayout11.xml',
++       ref: 'ppt/slideLayouts/slideLayout11.xml'
++     },
++     {
++       element: 'ppt/slideLayouts/slideLayout10.xml',
++       kind: 'doc-part',
++       part: 'ppt/slideLayouts/slideLayout10.xml',
++       ref: 'ppt/slideLayouts/slideLayout10.xml'
++     }
++   ]
+-   shownAt: []
+  }
+
+DIFF 11 deck.pptx [{"at":"extent","extent":{"kind":"envelope","ref":"slide 1 (notes)","item":"speaker-note","part":"ppt/notesSlides/notesSlide1.xml","at":{"kind":"slide-shape","ref":"slide 1","slide":1},"name":null,"n":0}},{"at":"extent","extent":{"kind":"doc-part","ref":"ppt/slideLayouts/slideLayout11.xml","part":"ppt/slideLayouts/slideLayout11.xml","element":"ppt/slideLayouts/slideLayout11.xml"}},{"at":"metadata","field":"creator"}] Expected values to be strictly deep-equal:
++ actual - expected
+
+  {
+    bytes: undefined,
+    code: 'removal_unproven',
++   detail: 'still_shown',
+-   detail: 'copy_differs',
+    ok: false,
+    place: null,
++   shownAt: [
++     {
++       element: 'ppt/slideMasters/slideMaster1.xml',
++       kind: 'doc-part',
++       part: 'ppt/slideMasters/slideMaster1.xml',
++       ref: 'ppt/slideMasters/slideMaster1.xml'
++     },
++     {
++       element: 'ppt/slideLayouts/slideLayout2.xml',
++       kind: 'doc-part',
++       part: 'ppt/slideLayouts/slideLayout2.xml',
++       ref: 'ppt/slideLayouts/slideLayout2.xml'
++     },
++     {
++       element: 'ppt/slideLayouts/slideLayout10.xml',
++       kind: 'doc-part',
++       part: 'ppt/slideLayouts/slideLayout10.xml',
++       ref: 'ppt/slideLayouts/slideLayout10.xml'
++     }
++   ]
+-   shownAt: []
+  }
+
+DIFF 16 deck.pptx [{"at":"extent","extent":{"kind":"doc-part","ref":"ppt/slideLayouts/slideLayout4.xml","part":"ppt/slideLayouts/slideLayout4.xml","element":"ppt/slideLayouts/slideLayout4.xml"}}] Expected values to be strictly deep-equal:
++ actual - expected
+
+  {
++   bytes: 31221,
++   format: 'pptx',
++   leftOut: [
++     'text_descriptions',
++     'program_data',
++     'thumbnails'
++   ],
++   mediaType: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
++   ok: true,
++   stillShown: [],
++   unread: [],
++   unsought: []
+-   bytes: undefined,
+-   code: 'removal_unproven',
+-   detail: 'copy_differs',
+-   ok: false,
+-   place: null,
+-   shownAt: []
+  }
+
+DIFF 34 deck.pptx [{"at":"extent","extent":{"kind":"doc-part","ref":"ppt/slideLayouts/slideLayout3.xml","part":"ppt/slideLayouts/slideLayout3.xml","element":"ppt/slideLayouts/slideLayout3.xml"}},{"at":"metadata","field":"title"},{"at":"extent","extent":{"kind":"doc-part","ref":"ppt/slideLayouts/slideLayout4.xml","part":"ppt/slideLayouts/slideLayout4.xml","element":"ppt/slideLayouts/slideLayout4.xml"},"chars":[123,131]},{"at":"extent","extent":{"kind":"doc-part","ref":"ppt/notesMasters/notesMaster1.xml","part":"ppt/notesMasters/notesMaster1.xml","element":"ppt/notesMasters/notesMaster1.xml"},"chars":[77,93]}] Expected values to be strictly deep-equal:
++ actual - expected
+
+  {
+    bytes: undefined,
+    code: 'removal_unproven',
++   detail: 'still_shown',
+-   detail: 'copy_differs',
+    ok: false,
+    place: null,
++   shownAt: [
++     {
++       element: 'ppt/slideMasters/slideMaster1.xml',
++       kind: 'doc-part',
++       part: 'ppt/slideMasters/slideMaster1.xml',
++       ref: 'ppt/slideMasters/slideMaster1.xml'
++     },
++     {
++       element: 'ppt/slideLayouts/slideLayout11.xml',
++       kind: 'doc-part',
++       part: 'ppt/slideLayouts/slideLayout11.xml',
++       ref: 'ppt/slideLayouts/slideLayout11.xml'
++     },
++     {
++       element: 'ppt/slideLayouts/slideLayout2.xml',
++       kind: 'doc-part',
++       part: 'ppt/slideLayouts/slideLayout2.xml',
++       ref: 'ppt/slideLayouts/slideLayout2.xml'
++     },
++     {
++       element: 'ppt/slideLayouts/slideLayout4.xml',
++       kind: 'doc-par
+DIFF 41 deck.pptx [{"at":"extent","extent":{"kind":"doc-part","ref":"ppt/slideLayouts/slideLayout11.xml","part":"ppt/slideLayouts/slideLayout11.xml","element":"ppt/slideLayouts/slideLayout11.xml"}}] Expected values to be strictly deep-equal:
++ actual - expected
+
+  {
++   bytes: 31217,
++   format: 'pptx',
++   leftOut: [
++     'text_descriptions',
++     'program_data',
++     'thumbnails'
++   ],
++   mediaType: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
++   ok: true,
++   stillShown: [
++     {
++       element: 'ppt/slideMasters/slideMaster1.xml',
++       kind: 'doc-part',
++       part: 'ppt/slideMasters/slideMaster1.xml',
++       ref: 'ppt/slideMasters/slideMaster1.xml'
++     },
++     {
++       element: 'ppt/slideLayouts/slideLayout2.xml',
++       kind: 'doc-part',
++       part: 'ppt/slideLayouts/slideLayout2.xml',
++       ref: 'ppt/slideLayouts/slideLayout2.xml'
++     },
++     {
++       element: 'ppt/slideLayouts/slideLayout10.xml',
++       kind: 'doc-part',
++       part: 'ppt/slideLayouts/slideLayout10.xml',
++       ref: 'ppt/slideLayouts/slideLayout10.
+DIFF 46 deck.pptx [{"at":"extent","extent":{"kind":"doc-part","ref":"ppt/slideLayouts/slideLayout10.xml","part":"ppt/slideLayouts/slideLayout10.xml","element":"ppt/slideLayouts/slideLayout10.xml"}},{"at":"extent","extent":{"kind":"envelope","ref":"slide 1 (notes)","item":"speaker-note","part":"ppt/notesSlides/notesSlide1.xml","at":{"kind":"slide-shape","ref":"slide 1","slide":1},"name":null,"n":0}},{"at":"extent","extent":{"kind":"envelope","ref":"slide 1 (notes)","item":"speaker-note","part":"ppt/notesSlides/notesSlide1.xml","at":{"kind":"slide-shape","ref":"slide 1","slide":1},"name":null,"n":0}}] Expected values to be strictly deep-equal:
++ actual - expected
+
+  {
+    bytes: undefined,
+    code: 'removal_unproven',
++   detail: 'still_shown',
+-   detail: 'copy_differs',
+    ok: false,
+    place: null,
++   shownAt: [
++     {
++       element: 'ppt/slideMasters/slideMaster1.xml',
++       kind: 'doc-part',
++       part: 'ppt/slideMasters/slideMaster1.xml',
++       ref: 'ppt/slideMasters/slideMaster1.xml'
++     },
++     {
++       element: 'ppt/slideLayouts/slideLayout11.xml',
++       kind: 'doc-part',
++       part: 'ppt/slideLayouts/slideLayout11.xml',
++       ref: 'ppt/slideLayouts/slideLayout11.xml'
++     },
++     {
++       element: 'ppt/slideLayouts/slideLayout2.xml',
++       kind: 'doc-part',
++       part: 'ppt/slideLayouts/slideLayout2.xml',
++       ref: 'ppt/slideLayouts/slideLayout2.xml'
++     }
++   ]
+-   shownAt: []
+  }
+
+DIFF 50 deck.pptx [{"at":"extent","extent":{"kind":"doc-part","ref":"ppt/slideMasters/slideMaster1.xml","part":"ppt/slideMasters/slideMaster1.xml","element":"ppt/slideMasters/slideMaster1.xml"}}] Expected values to be strictly deep-equal:
++ actual - expected
+
+  {
+    bytes: undefined,
+    code: 'removal_unproven',
++   detail: 'still_shown',
+-   detail: 'copy_differs',
+    ok: false,
+    place: null,
++   shownAt: [
++     {
++       element: 'ppt/slideLayouts/slideLayout11.xml',
++       kind: 'doc-part',
++       part: 'ppt/slideLayouts/slideLayout11.xml',
++       ref: 'ppt/slideLayouts/slideLayout11.xml'
++     },
++     {
++       element: 'ppt/slideLayouts/slideLayout2.xml',
++       kind: 'doc-part',
++       part: 'ppt/slideLayouts/slideLayout2.xml',
++       ref: 'ppt/slideLayouts/slideLayout2.xml'
++     },
++     {
++       element: 'ppt/slideLayouts/slideLayout10.xml',
++       kind: 'doc-part',
++       part: 'ppt/slideLayouts/slideLayout10.xml',
++       ref: 'ppt/slideLayouts/slideLayout10.xml'
++     }
++   ]
+-   shownAt: []
+  }
+
+DIFF 57 payments.ods [{"at":"extent","extent":{"kind":"sheet-cell","ref":"x","sheet":"Payments","cell":"C1"}},{"at":"extent","extent":{"kind":"doc-part","ref":"Report footer","part":"styles.xml","element":"Report footer"}},{"at":"extent","extent":{"kind":"doc-part","ref":"Object 1/content.xml","part":"Object 1/content.xml","element":"Object 1/content.xml"}}] Expected values to be strictly deep-equal:
++ actual - expected
+
+  {
++   bytes: 10970,
++   format: 'ods',
++   leftOut: [
++     'hidden_words',
++     'thumbnails'
++   ],
++   mediaType: 'application/vnd.oasis.opendocument.spreadsheet',
++   ok: true,
++   stillShown: [
++     {
++       element: 'Default footer',
++       kind: 'doc-part',
++       part: 'styles.xml',
++       ref: 'Default footer'
++     }
++   ],
++   unread: [],
++   unsought: []
+-   bytes: undefined,
+-   code: 'removal_unproven',
+-   detail: 'copy_differs',
+-   ok: false,
+-   place: null,
+-   shownAt: []
+  }
+
+DIFF 64 deck.pptx [{"at":"metadata","field":"lastModifiedBy"},{"at":"extent","extent":{"kind":"doc-part","ref":"ppt/slideLayouts/slideLayout2.xml","part":"ppt/slideLayouts/slideLayout2.xml","element":"ppt/slideLayouts/slideLayout2.xml"},"chars":[116,127]},{"at":"extent","extent":{"kind":"doc-part","ref":"ppt/slideLayouts/slideLayout2.xml","part":"ppt/slideLayouts/slideLayout2.xml","element":"ppt/slideLayouts/slideLayout2.xml"},"chars":[19,21]}] Expected values to be strictly deep-equal:
++ actual - expected
+
+  {
+    bytes: undefined,
+    code: 'removal_unproven',
++   detail: 'still_shown',
+-   detail: 'copy_differs',
+    ok: false,
+    place: null,
++   shownAt: [
++     {
++       element: 'ppt/slideMasters/slideMaster1.xml',
++       kind: 'doc-part',
++       part: 'ppt/slideMasters/slideMaster1.xml',
++       ref: 'ppt/slideMasters/slideMaster1.xml'
++     },
++     {
++       element: 'ppt/slideLayouts/slideLayout11.xml',
++       kind: 'doc-part',
++       part: 'ppt/slideLayouts/slideLayout11.xml',
++       ref: 'ppt/slideLayouts/slideLayout11.xml'
++     },
++     {
++       element: 'ppt/slideLayouts/slideLayout1.xml',
++       kind: 'doc-part',
++       part: 'ppt/slideLayouts/slideLayout1.xml',
++       ref: 'ppt/slideLayouts/slideLayout1.xml'
++     },
++     {
++       element: 'ppt/slideLayouts/slideLayout3.xml',
++       kind: 'doc-par
+DIFF 78 deck.pptx [{"at":"extent","extent":{"kind":"doc-part","ref":"ppt/slideLayouts/slideLayout4.xml","part":"ppt/slideLayouts/slideLayout4.xml","element":"ppt/slideLayouts/slideLayout4.xml"},"chars":[91,107]},{"at":"extent","extent":{"kind":"doc-part","ref":"ppt/notesMasters/notesMaster1.xml","part":"ppt/notesMasters/notesMaster1.xml","element":"ppt/notesMasters/notesMaster1.xml"}},{"at":"metadata","field":"lastModifiedBy"}] Expected values to be strictly deep-equal:
++ actual - expected
+
+  {
+    bytes: undefined,
+    code: 'removal_unproven',
++   detail: 'still_shown',
+-   detail: 'copy_differs',
+    ok: false,
+    place: null,
++   shownAt: [
++     {
++       element: 'ppt/slideMasters/slideMaster1.xml',
++       kind: 'doc-part',
++       part: 'ppt/slideMasters/slideMaster1.xml',
++       ref: 'ppt/slideMasters/slideMaster1.xml'
++     },
++     {
++       element: 'ppt/slideLayouts/slideLayout11.xml',
++       kind: 'doc-part',
++       part: 'ppt/slideLayouts/slideLayout11.xml',
++       ref: 'ppt/slideLayouts/slideLayout11.xml'
++     },
++     {
++       element: 'ppt/slideLayouts/slideLayout2.xml',
++       kind: 'doc-part',
++       part: 'ppt/slideLayouts/slideLayout2.xml',
++       ref: 'ppt/slideLayouts/slideLayout2.xml'
++     },
++     {
++       element: 'ppt/slideLayouts/slideLayout4.xml',
++       kind: 'doc-par
+DIFF 83 payments.ods [{"at":"extent","extent":{"kind":"sheet-cell","ref":"x","sheet":"Other","cell":"A1"}},{"at":"extent","extent":{"kind":"doc-part","ref":"Report footer","part":"styles.xml","element":"Report footer"}},{"at":"extent","extent":{"kind":"doc-part","ref":"Report footer","part":"styles.xml","element":"Report footer"}}] Expected values to be strictly deep-equal:
++ actual - expected
+
+  {
++   bytes: 10983,
++   format: 'ods',
++   leftOut: [
++     'hidden_words',
++     'thumbnails'
++   ],
++   mediaType: 'application/vnd.oasis.opendocument.spreadsheet',
++   ok: true,
++   stillShown: [
++     {
++       element: 'Default footer',
++       kind: 'doc-part',
++       part: 'styles.xml',
++       ref: 'Default footer'
++     }
++   ],
++   unread: [],
++   unsought: []
+-   bytes: undefined,
+-   code: 'removal_unproven',
+-   detail: 'copy_differs',
+-   ok: false,
+-   place: null,
+-   shownAt: []
+  }
+
+DIFF 84 deck.pptx [{"at":"extent","extent":{"kind":"doc-part","ref":"ppt/slideLayouts/slideLayout4.xml","part":"ppt/slideLayouts/slideLayout4.xml","element":"ppt/slideLayouts/slideLayout4.xml"}}] Expected values to be strictly deep-equal:
++ actual - expected
+
+  {
++   bytes: 31221,
++   format: 'pptx',
++   leftOut: [
++     'text_descriptions',
++     'program_data',
++     'thumbnails'
++   ],
++   mediaType: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
++   ok: true,
++   stillShown: [],
++   unread: [],
++   unsought: []
+-   bytes: undefined,
+-   code: 'removal_unproven',
+-   detail: 'copy_differs',
+-   ok: false,
+-   place: null,
+-   shownAt: []
+  }
+
+DIFF 113 deck.pptx [{"at":"extent","extent":{"kind":"doc-part","ref":"ppt/slideLayouts/slideLayout7.xml","part":"ppt/slideLayouts/slideLayout7.xml","element":"ppt/slideLayouts/slideLayout7.xml"}},{"at":"extent","extent":{"kind":"doc-part","ref":"ppt/slideLayouts/slideLayout6.xml","part":"ppt/slideLayouts/slideLayout6.xml","element":"ppt/slideLayouts/slideLayout6.xml"}},{"at":"extent","extent":{"kind":"doc-part","ref":"ppt/slideLayouts/slideLayout1.xml","part":"ppt/slideLayouts/slideLayout1.xml","element":"ppt/slideLayouts/slideLayout1.xml"},"chars":[69,80]},{"at":"extent","extent":{"kind":"envelope","ref":"slide 1 (notes)","item":"speaker-note","part":"ppt/notesSlides/notesSlide1.xml","at":{"kind":"slide-shape","ref":"slide 1","slide":1},"name":null,"n":0}}] Expected values to be strictly deep-equal:
++ actual - expected
+
+  {
+    bytes: undefined,
+    code: 'removal_unproven',
++   detail: 'still_shown',
+-   detail: 'copy_differs',
+    ok: false,
+    place: null,
++   shownAt: [
++     {
++       element: 'ppt/slideMasters/slideMaster1.xml',
++       kind: 'doc-part',
++       part: 'ppt/slideMasters/slideMaster1.xml',
++       ref: 'ppt/slideMasters/slideMaster1.xml'
++     },
++     {
++       element: 'ppt/slideLayouts/slideLayout11.xml',
++       kind: 'doc-part',
++       part: 'ppt/slideLayouts/slideLayout11.xml',
++       ref: 'ppt/slideLayouts/slideLayout11.xml'
++     },
++     {
++       element: 'ppt/slideLayouts/slideLayout2.xml',
++       kind: 'doc-part',
++       part: 'ppt/slideLayouts/slideLayout2.xml',
++       ref: 'ppt/slideLayouts/slideLayout2.xml'
++     },
++     {
++       element: 'ppt/slideLayouts/slideLayout3.xml',
++       kind: 'doc-par
+DIFF 114 deck.pptx [{"at":"extent","extent":{"kind":"doc-part","ref":"ppt/notesMasters/notesMaster1.xml","part":"ppt/notesMasters/notesMaster1.xml","element":"ppt/notesMasters/notesMaster1.xml"},"chars":[26,38]},{"at":"extent","extent":{"kind":"envelope","ref":"slide 1 (notes)","item":"speaker-note","part":"ppt/notesSlides/notesSlide1.xml","at":{"kind":"slide-shape","ref":"slide 1","slide":1},"name":null,"n":0}},{"at":"extent","extent":{"kind":"doc-part","ref":"ppt/slideLayouts/slideLayout10.xml","part":"ppt/slideLayouts/slideLayout10.xml","element":"ppt/slideLayouts/slideLayout10.xml"},"chars":[45,55]},{"at":"extent","extent":{"kind":"doc-part","ref":"ppt/slideLayouts/slideLayout5.xml","part":"ppt/slideLayouts/slideLayout5.xml","element":"ppt/slideLayouts/slideLayout5.xml"}}] Expected values to be strictly deep-equal:
++ actual - expected
+
+  {
++   bytes: 31203,
++   format: 'pptx',
++   leftOut: [
++     'text_descriptions',
++     'program_data',
++     'thumbnails'
++   ],
++   mediaType: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
++   ok: true,
++   stillShown: [
++     {
++       element: 'ppt/slideMasters/slideMaster1.xml',
++       kind: 'doc-part',
++       part: 'ppt/slideMasters/slideMaster1.xml',
++       ref: 'ppt/slideMasters/slideMaster1.xml'
++     },
++     {
++       element: 'ppt/slideLayouts/slideLayout11.xml',
++       kind: 'doc-part',
++       part: 'ppt/slideLayouts/slideLayout11.xml',
++       ref: 'ppt/slideLayouts/slideLayout11.xml'
++     },
++     {
++       element: 'ppt/slideLayouts/slideLayout1.xml',
++       kind: 'doc-part',
++       part: 'ppt/slideLayouts/slideLayout1.xml',
++       ref: 'ppt/slideLayouts/slideLayout1.
+DIFF 115 deck.pptx [{"at":"extent","extent":{"kind":"doc-part","ref":"ppt/slideLayouts/slideLayout8.xml","part":"ppt/slideLayouts/slideLayout8.xml","element":"ppt/slideLayouts/slideLayout8.xml"}}] Expected values to be strictly deep-equal:
++ actual - expected
+
+  {
++   bytes: 31220,
++   format: 'pptx',
++   leftOut: [
++     'text_descriptions',
++     'program_data',
++     'thumbnails'
++   ],
++   mediaType: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
++   ok: true,
++   stillShown: [],
++   unread: [],
++   unsought: []
+-   bytes: undefined,
+-   code: 'removal_unproven',
+-   detail: 'copy_differs',
+-   ok: false,
+-   place: null,
+-   shownAt: []
+  }
+
+DIFF 116 deck.pptx [{"at":"extent","extent":{"kind":"envelope","ref":"slide 1 (notes)","item":"speaker-note","part":"ppt/notesSlides/notesSlide1.xml","at":{"kind":"slide-shape","ref":"slide 1","slide":1},"name":null,"n":0}},{"at":"extent","extent":{"kind":"doc-part","ref":"ppt/slideLayouts/slideLayout2.xml","part":"ppt/slideLayouts/slideLayout2.xml","element":"ppt/slideLayouts/slideLayout2.xml"}},{"at":"extent","extent":{"kind":"envelope","ref":"slide 1 (notes)","item":"speaker-note","part":"ppt/notesSlides/notesSlide1.xml","at":{"kind":"slide-shape","ref":"slide 1","slide":1},"name":null,"n":0}},{"at":"extent","extent":{"kind":"doc-part","ref":"ppt/slideLayouts/slideLayout5.xml","part":"ppt/slideLayouts/slideLayout5.xml","element":"ppt/slideLayouts/slideLayout5.xml"},"chars":[267,274]}] Expected values to be strictly deep-equal:
++ actual - expected
+
+  {
+    bytes: undefined,
+    code: 'removal_unproven',
++   detail: 'still_shown',
+-   detail: 'copy_differs',
+    ok: false,
+    place: null,
++   shownAt: [
++     {
++       element: 'ppt/slideMasters/slideMaster1.xml',
++       kind: 'doc-part',
++       part: 'ppt/slideMasters/slideMaster1.xml',
++       ref: 'ppt/slideMasters/slideMaster1.xml'
++     },
++     {
++       element: 'ppt/slideLayouts/slideLayout11.xml',
++       kind: 'doc-part',
++       part: 'ppt/slideLayouts/slideLayout11.xml',
++       ref: 'ppt/slideLayouts/slideLayout11.xml'
++     },
++     {
++       element: 'ppt/slideLayouts/slideLayout1.xml',
++       kind: 'doc-part',
++       part: 'ppt/slideLayouts/slideLayout1.xml',
++       ref: 'ppt/slideLayouts/slideLayout1.xml'
++     },
++     {
++       element: 'ppt/slideLayouts/slideLayout3.xml',
++       kind: 'doc-par
+DIFF 117 payments.ods [{"at":"extent","extent":{"kind":"sheet-cell","ref":"x","sheet":"Other","cell":"A1"}},{"at":"extent","extent":{"kind":"doc-part","ref":"Report footer","part":"styles.xml","element":"Report footer"}}] Expected values to be strictly deep-equal:
++ actual - expected
+
+  {
++   bytes: 10983,
++   format: 'ods',
++   leftOut: [
++     'hidden_words',
++     'thumbnails'
++   ],
++   mediaType: 'application/vnd.oasis.opendocument.spreadsheet',
++   ok: true,
++   stillShown: [
++     {
++       element: 'Default footer',
++       kind: 'doc-part',
++       part: 'styles.xml',
++       ref: 'Default footer'
++     }
++   ],
++   unread: [],
++   unsought: []
+-   bytes: undefined,
+-   code: 'removal_unproven',
+-   detail: 'copy_differs',
+-   ok: false,
+-   place: null,
+-   shownAt: []
+  }
+
+DIFF 118 deck.pptx [{"at":"extent","extent":{"kind":"doc-part","ref":"ppt/slideLayouts/slideLayout3.xml","part":"ppt/slideLayouts/slideLayout3.xml","element":"ppt/slideLayouts/slideLayout3.xml"},"chars":[6,22]},{"at":"metadata","field":"lastModifiedBy"},{"at":"extent","extent":{"kind":"envelope","ref":"slide 1 (notes)","item":"speaker-note","part":"ppt/notesSlides/notesSlide1.xml","at":{"kind":"slide-shape","ref":"slide 1","slide":1},"name":null,"n":0}},{"at":"extent","extent":{"kind":"doc-part","ref":"ppt/slideLayouts/slideLayout10.xml","part":"ppt/slideLayouts/slideLayout10.xml","element":"ppt/slideLayouts/slideLayout10.xml"}}] Expected values to be strictly deep-equal:
++ actual - expected
+
+  {
++   bytes: 31166,
++   format: 'pptx',
++   leftOut: [
++     'text_descriptions',
++     'program_data',
++     'thumbnails'
++   ],
++   mediaType: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
++   ok: true,
++   stillShown: [
++     {
++       element: 'ppt/slideMasters/slideMaster1.xml',
++       kind: 'doc-part',
++       part: 'ppt/slideMasters/slideMaster1.xml',
++       ref: 'ppt/slideMasters/slideMaster1.xml'
++     },
++     {
++       element: 'ppt/slideLayouts/slideLayout11.xml',
++       kind: 'doc-part',
++       part: 'ppt/slideLayouts/slideLayout11.xml',
++       ref: 'ppt/slideLayouts/slideLayout11.xml'
++     },
++     {
++       element: 'ppt/slideLayouts/slideLayout1.xml',
++       kind: 'doc-part',
++       part: 'ppt/slideLayouts/slideLayout1.xml',
++       ref: 'ppt/slideLayouts/slideLayout1.
+DIFF 139 deck.pptx [{"at":"extent","extent":{"kind":"doc-part","ref":"ppt/slideLayouts/slideLayout6.xml","part":"ppt/slideLayouts/slideLayout6.xml","element":"ppt/slideLayouts/slideLayout6.xml"}},{"at":"extent","extent":{"kind":"envelope","ref":"slide 1 (notes)","item":"speaker-note","part":"ppt/notesSlides/notesSlide1.xml","at":{"kind":"slide-shape","ref":"slide 1","slide":1},"name":null,"n":0}},{"at":"extent","extent":{"kind":"doc-part","ref":"ppt/slideLayouts/slideLayout5.xml","part":"ppt/slideLayouts/slideLayout5.xml","element":"ppt/slideLayouts/slideLayout5.xml"},"chars":[1,19]}] Expected values to be strictly deep-equal:
++ actual - expected
+
+  {
++   bytes: 31234,
++   format: 'pptx',
++   leftOut: [
++     'text_descriptions',
++     'program_data',
++     'thumbnails'
++   ],
++   mediaType: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
++   ok: true,
++   stillShown: [
++     {
++       element: 'ppt/slideMasters/slideMaster1.xml',
++       kind: 'doc-part',
++       part: 'ppt/slideMasters/slideMaster1.xml',
++       ref: 'ppt/slideMasters/slideMaster1.xml'
++     },
++     {
++       element: 'ppt/slideLayouts/slideLayout11.xml',
++       kind: 'doc-part',
++       part: 'ppt/slideLayouts/slideLayout11.xml',
++       ref: 'ppt/slideLayouts/slideLayout11.xml'
++     },
++     {
++       element: 'ppt/slideLayouts/slideLayout1.xml',
++       kind: 'doc-part',
++       part: 'ppt/slideLayouts/slideLayout1.xml',
++       ref: 'ppt/slideLayouts/slideLayout1.
+DIFF 148 deck.pptx [{"at":"extent","extent":{"kind":"doc-part","ref":"ppt/slideMasters/slideMaster1.xml","part":"ppt/slideMasters/slideMaster1.xml","element":"ppt/slideMasters/slideMaster1.xml"}},{"at":"extent","extent":{"kind":"slide-shape","ref":"slide 1","slide":1}},{"at":"extent","extent":{"kind":"slide-shape","ref":"slide 1","slide":1},"chars":[24,32]},{"at":"extent","extent":{"kind":"doc-part","ref":"ppt/notesMasters/notesMaster1.xml","part":"ppt/notesMasters/notesMaster1.xml","element":"ppt/notesMasters/notesMaster1.xml"},"chars":[91,95]}] Expected values to be strictly deep-equal:
++ actual - expected
+
+  {
++   bytes: 31154,
++   format: 'pptx',
++   leftOut: [
++     'text_descriptions',
++     'program_data',
++     'thumbnails'
++   ],
++   mediaType: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
++   ok: true,
++   stillShown: [
++     {
++       element: 'ppt/slideLayouts/slideLayout11.xml',
++       kind: 'doc-part',
++       part: 'ppt/slideLayouts/slideLayout11.xml',
++       ref: 'ppt/slideLayouts/slideLayout11.xml'
++     },
++     {
++       element: 'ppt/slideLayouts/slideLayout2.xml',
++       kind: 'doc-part',
++       part: 'ppt/slideLayouts/slideLayout2.xml',
++       ref: 'ppt/slideLayouts/slideLayout2.xml'
++     },
++     {
++       element: 'ppt/slideLayouts/slideLayout10.xml',
++       kind: 'doc-part',
++       part: 'ppt/slideLayouts/slideLayout10.xml',
++       ref: 'ppt/slideLayouts/slideLayout
+DIFF 152 deck.pptx [{"at":"metadata","field":"lastModifiedBy"},{"at":"extent","extent":{"kind":"doc-part","ref":"ppt/slideLayouts/slideLayout1.xml","part":"ppt/slideLayouts/slideLayout1.xml","element":"ppt/slideLayouts/slideLayout1.xml"}},{"at":"extent","extent":{"kind":"doc-part","ref":"ppt/slideLayouts/slideLayout11.xml","part":"ppt/slideLayouts/slideLayout11.xml","element":"ppt/slideLayouts/slideLayout11.xml"}}] Expected values to be strictly deep-equal:
++ actual - expected
+
+  {
+    bytes: undefined,
+    code: 'removal_unproven',
++   detail: 'still_shown',
+-   detail: 'copy_differs',
+    ok: false,
+    place: null,
++   shownAt: [
++     {
++       element: 'ppt/slideMasters/slideMaster1.xml',
++       kind: 'doc-part',
++       part: 'ppt/slideMasters/slideMaster1.xml',
++       ref: 'ppt/slideMasters/slideMaster1.xml'
++     },
++     {
++       element: 'ppt/slideLayouts/slideLayout2.xml',
++       kind: 'doc-part',
++       part: 'ppt/slideLayouts/slideLayout2.xml',
++       ref: 'ppt/slideLayouts/slideLayout2.xml'
++     },
++     {
++       element: 'ppt/slideLayouts/slideLayout10.xml',
++       kind: 'doc-part',
++       part: 'ppt/slideLayouts/slideLayout10.xml',
++       ref: 'ppt/slideLayouts/slideLayout10.xml'
++     }
++   ]
+-   shownAt: []
+  }
+
+DIFF 168 deck.pptx [{"at":"extent","extent":{"kind":"doc-part","ref":"ppt/slideLayouts/slideLayout2.xml","part":"ppt/slideLayouts/slideLayout2.xml","element":"ppt/slideLayouts/slideLayout2.xml"}},{"at":"extent","extent":{"kind":"doc-part","ref":"ppt/slideLayouts/slideLayout10.xml","part":"ppt/slideLayouts/slideLayout10.xml","element":"ppt/slideLayouts/slideLayout10.xml"}},{"at":"metadata","field":"lastModifiedBy"}] Expected values to be strictly deep-equal:
++ actual - expected
+
+  {
+    bytes: undefined,
+    code: 'removal_unproven',
++   detail: 'still_shown',
+-   detail: 'copy_differs',
+    ok: false,
+    place: null,
++   shownAt: [
++     {
++       element: 'ppt/slideMasters/slideMaster1.xml',
++       kind: 'doc-part',
++       part: 'ppt/slideMasters/slideMaster1.xml',
++       ref: 'ppt/slideMasters/slideMaster1.xml'
++     },
++     {
++       element: 'ppt/slideLayouts/slideLayout11.xml',
++       kind: 'doc-part',
++       part: 'ppt/slideLayouts/slideLayout11.xml',
++       ref: 'ppt/slideLayouts/slideLayout11.xml'
++     }
++   ]
+-   shownAt: []
+  }
+
+DIFF 169 deck.pptx [{"at":"extent","extent":{"kind":"envelope","ref":"slide 1 (notes)","item":"speaker-note","part":"ppt/notesSlides/notesSlide1.xml","at":{"kind":"slide-shape","ref":"slide 1","slide":1},"name":null,"n":0}},{"at":"extent","extent":{"kind":"doc-part","ref":"ppt/slideLayouts/slideLayout9.xml","part":"ppt/slideLayouts/slideLayout9.xml","element":"ppt/slideLayouts/slideLayout9.xml"}},{"at":"extent","extent":{"kind":"doc-part","ref":"ppt/notesMasters/notesMaster1.xml","part":"ppt/notesMasters/notesMaster1.xml","element":"ppt/notesMasters/notesMaster1.xml"},"chars":[85,95]}] Expected values to be strictly deep-equal:
++ actual - expected
+
+  {
++   bytes: 31207,
++   format: 'pptx',
++   leftOut: [
++     'text_descriptions',
++     'program_data',
++     'thumbnails'
++   ],
++   mediaType: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
++   ok: true,
++   stillShown: [
++     {
++       element: 'ppt/slideMasters/slideMaster1.xml',
++       kind: 'doc-part',
++       part: 'ppt/slideMasters/slideMaster1.xml',
++       ref: 'ppt/slideMasters/slideMaster1.xml'
++     },
++     {
++       element: 'ppt/slideLayouts/slideLayout11.xml',
++       kind: 'doc-part',
++       part: 'ppt/slideLayouts/slideLayout11.xml',
++       ref: 'ppt/slideLayouts/slideLayout11.xml'
++     },
++     {
++       element: 'ppt/slideLayouts/slideLayout2.xml',
++       kind: 'doc-part',
++       part: 'ppt/slideLayouts/slideLayout2.xml',
++       ref: 'ppt/slideLayouts/slideLayout2.
+DIFF 182 deck.pptx [{"at":"extent","extent":{"kind":"slide-shape","ref":"slide 2","slide":2}},{"at":"extent","extent":{"kind":"doc-part","ref":"ppt/slideLayouts/slideLayout4.xml","part":"ppt/slideLayouts/slideLayout4.xml","element":"ppt/slideLayouts/slideLayout4.xml"}}] Expected values to be strictly deep-equal:
++ actual - expected
+
+  {
++   bytes: 31209,
++   format: 'pptx',
++   leftOut: [
++     'text_descriptions',
++     'program_data',
++     'thumbnails'
++   ],
++   mediaType: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
++   ok: true,
++   stillShown: [],
++   unread: [],
++   unsought: []
+-   bytes: undefined,
+-   code: 'removal_unproven',
+-   detail: 'copy_differs',
+-   ok: false,
+-   place: null,
+-   shownAt: []
+  }
+
+{"n":190,"ok":94,"refused":{"place_unknown/place_empty":46,"place_unknown/place_absent":15,"removal_unproven/copy_differs":23,"removal_unproven/still_shown":11,"removal_unproven/part_unread":1}}

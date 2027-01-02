@@ -1,0 +1,25 @@
+sm-b8-boxes 200 40.2s {"docx":{"copied":18,"removal_unproven/picture_unread":14},"odp":{"removal_unproven/picture_unread":11,"copied":21},"xlsx":{"removal_unproven/picture_unread":12,"copied":23},"pptx":{"removal_unproven/picture_unread":7,"copied":31},"odt":{"copied":19,"removal_unproven/picture_unread":15},"ods":{"copied":22,"removal_unproven/picture_unread":7}}
+refused with nothing inline: [
+  [ 'odp removal_unproven/picture_unread thumb object', 1 ],
+  [ 'odt removal_unproven/picture_unread object', 1 ],
+  [ 'odt removal_unproven/picture_unread object style', 1 ],
+  [ 'odp removal_unproven/picture_unread object group', 1 ],
+  [ 'ods removal_unproven/picture_unread object again', 1 ],
+  [ 'odt removal_unproven/picture_unread object again', 1 ],
+  [ 'odp removal_unproven/picture_unread object', 1 ],
+  [ 'odp removal_unproven/picture_unread object orphan', 1 ],
+  [ 'ods removal_unproven/picture_unread object', 1 ],
+  [ 'odt removal_unproven/picture_unread object framein orphan', 1 ],
+  [ 'ods removal_unproven/picture_unread frame style object again', 1 ],
+  [
+    'odt removal_unproven/picture_unread object byname thumb orphan',
+    1
+  ],
+  [ 'odp removal_unproven/picture_unread repl style object', 1 ],
+  [ 'odp removal_unproven/picture_unread object repl rel', 1 ],
+  [
+    'odt removal_unproven/picture_unread object byname repl orphan again',
+    1
+  ]
+]
+

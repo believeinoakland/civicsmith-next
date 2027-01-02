@@ -1,0 +1,109 @@
+(node:9466) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ check /home/user/sm-b14-binds
+> node --no-warnings tools/build-cache/src/cli.ts check packages/substrate/norm-binding packages/slice/norm-answers packages/edge/words
+
+--- @civicsmith/edge-words#test
+✖ failing tests:
+
+test at test/bound.test.ts:205:1
+✖ every type and every op's answer that writes codes has words for them, or is listed with why nobody meets it (86411.675301ms)
+  AssertionError [ERR_ASSERTION]: write their words in src/words/codes and name the type in `Met`; or list the type in test/read.ts with whose words it has, or in test/unmet-types.ts with why nobody meets it
+  + actual - expected
+  
+  + [
+  +   'substrate/norm-binding BindingFact: adoption, imposition, reliance, outside'
+  + ]
+  - []
+  
+      at TestContext.<anonymous> (file:///home/user/sm-b14-binds/packages/edge/words/test/bound.test.ts:213:10)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1047:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+      at Test.postRun (node:internal/test_runner/test:1173:19)
+      at Test.run (node:internal/test_runner/test:1101:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:744:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: [ 'substrate/norm-binding BindingFact: adoption, imposition, reliance, outside' ],
+    expected: [],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+ ELIFECYCLE  Test failed. See above for more details.
+
+--- @civicsmith/slice-case-checks#typecheck
+
+> @civicsmith/slice-case-checks@ typecheck /home/user/sm-b14-binds/packages/slice/case-checks
+> tsc -b test test/workers
+
+src/bound.ts(52,7): error TS2322: Type '(BindingFact | EventId | NormId)[]' is not assignable to type 'string[]'.
+  Type 'BindingFact | EventId | NormId' is not assignable to type 'string'.
+    Type 'BindingFact' is not assignable to type 'string'.
+src/bound.ts(54,38): error TS2345: Argument of type 'BindingFact' is not assignable to parameter of type 'string'.
+src/bound.ts(86,17): error TS2554: Expected 5 arguments, but got 4.
+ ELIFECYCLE  Command failed with exit code 2.
+
+--- @civicsmith/substrate-norm-binding#test
+✖ failing tests:
+
+test at ../../../tools/workers-test/suite.ts:124:17
+✖ an office recorded as outside is not bound by what holds for its city's parts, of the kinds and on the days recorded, nor is what is part of it, but by another way; what it took on itself binds it (3024.740487ms)
+  Error [AssertionError]: Expected values to be strictly deep-equal:
+  + actual - expected ... Lines skipped
+  
+  + { days:
+  +    [ '2000-01-01',
+  +      '2000-01-02',
+  +      '2023-01-01',
+  +      '2023-01-02',
+  +      '2024-12-31',
+  +      '2025-01-01',
+  +      '2030-12-31',
+  +      '2031-01-01' ],
+  - { days: [ '2000-01-01', '2000-01-02', '2030-12-31', '2031-01-01' ],
+      events: [ 'EVT-2026-2fi4gn0u20zg545e' ],
+  ...
+      laws: [],
+      lines: [ 'L1' ],
+      norm: 'STD-2026-y3cgy88syss454ig' }
+      at test/workers/held-to.cases.ts:166:14
+      at ../../../tools/workers-test/cases.ts:36:9 {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    operator: 'deepStrictEqual',
+    diff: 'simple',
+    durableObjectId: '6cb4d2ef9a165367db13bf6826a3c82c7c1d06819193d40426ca04f55ea7ac1a',
+    remote: true,
+    [cause]: undefined
+  }
+
+test at ../../../tools/workers-test/suite.ts:124:17
+✖ that a record of an office as outside all of a body went, or the adoption by which it bears on a norm, is told of that norm to nobody from whom the other is hidden (480.66225ms)
+  Error [AssertionError]: refused with adopting_act_refused
+      at test/workers/support.ts:152:27
+      at test/workers/support.ts:696:10
+      at test/workers/held-to.cases.ts:253:7
+      at ../../../tools/workers-test/cases.ts:36:9 {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    operator: 'fail',
+    diff: 'simple',
+    durableObjectId: '6cb4d2ef9a165367db13bf6826a3c82c7c1d06819193d40426ca04f55ea7ac1a',
+    remote: true,
+    [cause]: undefined
+  }
+ ELIFECYCLE  Test failed. See above for more details.
+
+FAILED: 199 tasks in 6.3 minutes
+  97 had passed before (0 from the shared cache, 97 from this machine's)
+  81 ran, 3 failed, 21 not reached or not finished
+  failed: @civicsmith/edge-words#test
+  failed: @civicsmith/slice-case-checks#typecheck
+  failed: @civicsmith/substrate-norm-binding#test
+  slowest: @civicsmith/slice-norm-answers#test 378 s, @civicsmith/substrate-norm-binding#test 260 s, @civicsmith/edge-words#test 238 s, @civicsmith/ui-feed#typecheck 32 s, @civicsmith/intake-safe-views#typecheck 26 s, @civicsmith/slice-public-read#typecheck 22 s, @civicsmith/slice-project-journal#typecheck 19 s, @civicsmith/slice-understanding#typecheck 19 s
+  65 new passes kept for everyone, by Cloudflare's API
+  the shared cache failed 7 times while the tests ran (The operation was aborted due to timeout; it left lookups unanswered for too long, and was left alone); before that it had answered for all of them
+  the whole output: .turbo/check-1798588926429.log
+ ELIFECYCLE  Command failed with exit code 2.

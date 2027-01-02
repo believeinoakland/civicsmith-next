@@ -1,0 +1,23 @@
+1280 [
+  '<button type="button" class="cs-btn" data-tone="quiet" aria-expanded="false" data-docks="assistant" aria-label="The assistant"><svg class="i" aria-hidden="true"><use href="/assets/icons.svg#i-machine"'
+]
+== panel 1280 {"t":"What exploring found for this question\nThe assistant found these unasked. How each bears on the question is its own judgment: a hint, and no grade.\nHint · machine work\nBridge minutes INFO-6.pdf\nDecember 4, 2026 at 8:12 AM\nThe assistant judges that this speaks against the question's claim. If a case with this question is published, the case may name what you set aside, with your reason.\nWhy you set it aside, if you want to say\nSet this find aside\nCuts against\nHint · machine work\nBridge minutes INFO-7.pdf\nDecember 4, 2026 at 8:12 AM\nYour team holds a later state of this: Bridge minutes INFO-8.pdf\nWhy you set it aside, if you want to say\nSet this find aside\nSupports","x":913,"y":258.015625,"w":355,"h":892.34375}
+wide [ 1280, 1280 ] threw 0 undefined
+390 [
+  '<button type="button" class="cs-btn" data-tone="quiet" aria-expanded="false" data-docks="assistant" aria-label="The assistant"><svg class="i" aria-hidden="true"><use href="/assets/icons.svg#i-machine"'
+]
+== panel 390 {"t":"What exploring found for this question\nThe assistant found these unasked. How each bears on the question is its own judgment: a hint, and no grade.\nHint · machine work\nBridge minutes INFO-6.pdf\nDecember 4, 2026 at 8:12 AM\nThe assistant judges that this speaks against the question's claim. If a case with this question is published, the case may name what you set aside, with your reason.\nWhy you set it aside, if you want to say\nSet this find aside\nCuts against\nHint · machine work\nBridge minutes INFO-7.pdf\nDecember 4, 2026 at 8:12 AM\nYour team holds a later state of this: Bridge minutes INFO-8.pdf\nWhy you set it aside, if you want to say\nSet this find aside\nSupports","x":12,"y":1519.53125,"w":366,"h":846.53125}
+wide [ 390, 390 ] threw 0 undefined
+unknown ops: [
+  'imported_cases',
+  'resting_on',
+  'notes',
+  'reevaluation_of',
+  'checks_of',
+  'asked_of_thing',
+  'statements_bearing',
+  'hunches_to_clear',
+  'read_norm',
+  'marks_on',
+  'read_content'
+]

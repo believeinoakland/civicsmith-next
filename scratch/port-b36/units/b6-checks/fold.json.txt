@@ -1,0 +1,15 @@
+{
+  "reason": "Harvest map §6 item 528 (Bob: no contract over 100 KB is built, the package is split first) and job 5 of docs/engineering/slices/port/owed/civicsmith-states-breach.md: slice/case-checks stood at 99,995 bytes, and the words of its checks are parted from it. Technical (items 208 and 243): nothing a member meets changes.",
+  "source": "docs/engineering/slices/splits/case-check-forms.md",
+  "ops": [
+    {
+      "op": "add",
+      "ref": "ccf",
+      "parent": "z5e3v3",
+      "kind": "package",
+      "title": "`slice/case-check-forms`: the checks a case is held to, and the words of what they find",
+      "why": "Together with `slice/case-checks` it passes the size that a contract is held to.",
+      "body": "The one table of the checks made before a signature, each with what it wants, what makes it void and what tells of that; and the faults, wants, causes and notices in which what they find is told. It judges nothing and keeps nothing: that is `slice/case-checks`', which stands above it."
+    }
+  ]
+}

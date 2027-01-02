@@ -1,0 +1,15 @@
+== packages/edge/words
+  21 ran, 0 failed
+== packages/app/plane
+  3 ran, 0 failed
+== packages/slice/action
+  1 ran, 0 failed
+== packages/slice/question-reading
+  1 ran, 0 failed
+== packages/slice/projects
+  1 ran, 0 failed
+== packages/slice/action-dates
+  1 ran, 0 failed
+== packages/slice/escalation
+  1 ran, 0 failed
+done

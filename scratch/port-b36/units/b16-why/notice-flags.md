@@ -1,0 +1,3 @@
+The reason that an AI gives for flagging a place to be redacted is told to everyone who sees the document, whatever its run worked for and had read. `src/redacting.ts` keeps no project with the flag, so the words of a run over a hidden project, or of one that read material limited to a project, reach the whole team. Found by reading the code; no real AI works for a team yet.
+
+To mend, with harvest map item 1261: the free words of a flag rest on all that its run had read, and whoever may not see all of it gets the flag and its place without them, with the words that stand wherever no explanation is given.

@@ -1,0 +1,73 @@
+n9s40my49  requirement  m2h4y2  A norm binds a body on a date when the body, or the body it is part of, issued or adopted it, the body relied on it, a binding norm incorporates it, or a held law imposes it  (open)
+  change cqtrxbx3z: Harvest map §6 item 957 (Bob, 27 December 2026, his own words in chat, on q5xdnrxsn, option 1): a policy holds for the whole of the body that issued it, an office that relied on one is held to it, and a finding may rest on uneven use alone.
+  change cwj6cnsjf: Harvest map §6 item 961 (a session, 27 December 2026, under Bob's delegation, from his words in items 957 and 958): a standard that a body adopted and a law that it passed hold for its departments too, on the same terms as its policies.
+    title before:
+      A norm binds a body on a date when the body issued or adopted it, a binding norm incorporates it, or a held law imposes it
+    title now:
+      A norm binds a body on a date when the body, or the body it is part of, issued or adopted it, the body relied on it, a binding norm incorporates it, or a held law imposes it
+    body before:
+      A norm binds a body on a date when, on that date, one of these puts it in force for the body:
+      
+      - the body issued it;
+      - the body adopted it;
+      - a norm that binds the body incorporates it;
+      - a member has recorded that a held law imposes it on the body, citing the passage that says so.
+    body now:
+      A norm binds a body on a date when, on that date, one of these puts it in force for the body:
+      
+      - the body issued it;
+      - the body adopted it;
+      - the body is part of a body that issued it, where it is a policy or a law, or that adopted it, and isn't outside it;
+      - it is a policy, and a member has recorded that the body relied on it to justify one of its decisions, citing that decision;
+      - a norm that binds the body incorporates it;
+      - a member has recorded that a held law imposes it on the body, citing the passage that says so.
+  cited at: packages/substrate/obligations/src/fields.ts (obligorBinding), packages/substrate/obligations/test/workers/acts.cases.ts (Cases.a person's binding is read on the read's date, and under a court's source as under a law)
+
+nh6zfbtq2  requirement  2pb6vf  A member may freeze the held uses of powers they may see, or the acts that a duty covers, into a table, one row per act; a machine never does  (open)
+  change c9zxcb76y: Harvest map §6 item 1057 (27 December 2026, sessions, under Bob's delegation of technical questions, item 243; none of it his words): what is recorded of what an office said and decided, which acts a duty takes in, and the tables they are frozen into, for what Bob ruled in items 954, 960, 990 and 995. By Port B's contracts on paper, units 1 to 3.
+    title before:
+      A member may freeze the held uses of powers they may see into a table, one row per act; a machine never does
+    title now:
+      A member may freeze the held uses of powers they may see, or the acts that a duty covers, into a table, one row per act; a machine never does
+    body before:
+      The held uses of powers the asking member may see (acts of discretion, waivers, assessments) can be frozen by that member into a table, one row per act. A machine never freezes one.
+    body now:
+      The held uses of powers the asking member may see (acts of discretion, waivers, assessments) can be frozen by that member into a table, one row per act. So can the acts that set one duty or prohibition running, every one in the days asked, with how each stands. The two are never one table. An act with no known day and one that was canceled are no row; how many there are is told beside, with those outside the duty's limits, and with the acts of such a kind that nobody linked to a power. A machine never freezes one.
+  cited at: packages/substrate/obligations/contract.ts (HeldUse), packages/substrate/obligations/contract.ts ((file)), packages/substrate/obligations/src/powers.ts (heldUsesRead), packages/substrate/obligations/test/workers/powers.cases.ts (Cases.the held uses of powers are read for a table, an office's or every one, oldest first, with whether more were held), packages/substrate/obligations/test/workers/powers.cases.ts (Cases.two events linked to a power and merged since are one use of it, wherever its uses are read, and unlinked as one), packages/substrate/obligations/test/workers/powers.cases.ts (Cases.a use put off or canceled is placed nowhere: read whatever the days asked, after every dated one)
+
+nqabaj7kx  requirement  gswtca  An obligation may state limits for an amount, and then only an event within them sets it running  (open)
+  change c9zxcb76y: Harvest map §6 item 1057 (27 December 2026, sessions, under Bob's delegation of technical questions, item 243; none of it his words): what is recorded of what an office said and decided, which acts a duty takes in, and the tables they are frozen into, for what Bob ruled in items 954, 960, 990 and 995. By Port B's contracts on paper, units 1 to 3.
+  new entry:
+    title:
+      An obligation may state limits for an amount, and then only an event within them sets it running
+    kind:
+      rule
+    standing:
+      settled
+    status:
+      current
+    why:
+      "Over $50,000" is part of what a policy asks, and an act left out unseen might be one that is like.
+    body:
+      Each limit is a money fact that the obligation cites. An event outside the limits is listed apart and has no state. One of which it can't be told whether it lies within them is undetermined, with why, whatever a member matched to it.
+  cited at: (nowhere in this package)
+
+nfzahd6gp  flaw  Transition  (open)
+  from: report by vm:12372 2026-12-29T04:18:39.078Z
+      What goes wrong: where a source's end is told by documents of two projects one after the other, a member who sees only the first project's document is told the later recorded change of an occurrence (that it is discharged) and loses the deadline, although by what they see it still reads pending. That hints that something they may not see ended the source again, and takes a deadline from them.
+      
+      Where: `substrate/obligations` `src/rests.ts` (`restsSeen`, `isToldOf`) with `ForceRests.parted` of `src/force.ts`. Older than the unit on a duty whose source has ended (pull request 1152), which only makes it reachable by an end too. Found by its reader, in the code; no test shows it yet.
+      
+      What would mend it: a recorded change whose lines parted and agree again is told to a member only where what they themselves see leads to the state it records; else they keep their own reading.
+      
+      Who must act: `substrate/obligations` alone.
+
+npbea1tyq  flaw  Occurrence  (open)
+  from: report by vm:21586 2026-12-29T14:15:10.449Z
+      An excused duty whose law ended before the day it was due reads `discharged` with no `derivation.sourceEnded`, though the contract of `Occurrence` says that what is due only after the source's last day in force "reads `discharged`, whatever it read before, unless it was met, and its derivation's `sourceEnded` says so".
+      
+      Where: `src/occurrences.ts`, `deriveOccurrence`: `endBy` answers `null` where `stands` is `discharged`, which is also the state that a match to a held exception gives.
+      
+      What it leads to: whoever leaves out the due day by `sourceEnded` (`slice/filings`, `slice/case-checks`) still gives the day of such a duty, and the duty's page says that nothing is owed without saying that the law ended.
+      
+      What to do: let `endBy` answer for one excused too, and see that `src/transitions.ts` then records no second change, since it stood discharged before. Read in the code; no test shows it yet.

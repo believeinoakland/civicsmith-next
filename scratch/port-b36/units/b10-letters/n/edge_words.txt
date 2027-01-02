@@ -1,0 +1,14 @@
+nebxk0z4n  flaw  ScreenWordKey  (open)
+  from: report by Arch Q 2026-12-28T01:25:20.060Z
+      What goes wrong: some sentences on the screens of a case say what no longer holds, or teach the opposite.
+      
+      - `screen.case.left-out-silence` (`src/words/screens.ts:11440`): "If it leaves nothing important out, say so in a sentence." By `q0306b` a case that leaves out evidence pointing the other way must say that. *Example:* a team that withdrew a contrary memo is offered this very sentence.
+      - `screen.case.stated-as-help` (`:11573`): "A fact needs something it rests on. Everything else is marked for the reader as what it is." By `c5ryvs` an opinion makes no claim: what the evidence could show or refute is a claim, however it is marked. The sentence invites a member to mark a claim as opinion.
+      - `screen.publish.owners-say` (`:12006`): "An owner prepares the case and signs it." By `zsh6r9` every owner agrees first.
+      - `sentence_unsupported` (`src/words/codes/slice-case-judging.ts:81`): "cites nothing that shows it". The check knows only that it cites nothing, or something that isn't there; it never judged whether a citation shows the sentence (`slice/case-judging` `contract.ts:85-92`).
+      
+      What it breaks: `q0306b`, `c5ryvs` and `zsh6r9`.
+      
+      What has to change: the four sentences. The words for new codes follow the packages that add them, since the type-check asks for each: evidence left out, an opinion that seems to make a claim, the reasons why no outcome is stated, the warning about a source, an owner's agreement, and an edition that waits for it (`slice/case-signing` or `slice/case-preparation` raises that item, as `asked_to_sign` is raised today). `calculation_undisclosed` (`:70`) goes with its code, by `v9cwcd`.
+      
+      Read in the code at 6100cbed; nothing was run.

@@ -1,0 +1,51 @@
+## in ui-settings
+nfcx4qwyt  flaw  identity  (open)
+  from: report by vm:23471 2026-12-31T22:45:11.880Z
+      First internal walk, B2 and B3. Weight 3.
+      1. With "Your members, and anybody who reads your public page" saved, and nothing put on the public page yet, a member reads "Who sees this: Everyone", while Fay's page says "Your public page says nothing about who your team is." The other way too: "Your team's members", while the public page still shows the old words. Cause: src/identity.ts, `read`, says `seenBy`, which is what was chosen, and never looks at the page's own account. Should: what is so (8b7npp, 3yw02d).
+      2. "Take it off your public page" asks: "Everybody can read it, those your team examines too. This leaves your team's Civicsmith. Someone outside will see it.", the contrary of what it does. Cause: one op, `show_account`, with one brief for both (edge/words src/words/acts.ts:2001). Should: "Nobody reads it there any more. Whoever has read it can't be made to forget it."
+
+
+## in ui-find
+n6xsf3nf9  flaw  registers  (open)
+  from: report by vm:26894 2026-12-31T22:19:02.976Z
+      First internal walk, F25. Weight 3.
+      Way: Registers, "A register that is not listed", its file a document that the team holds.
+      1. "Look at this document" and "Work out what it would add": "Its site is asked for the beginning of the file, under your name in the record. This leaves your team's Civicsmith. Someone outside will see it." The file is the team's own; there is no site to ask. Cause: the brief stands by the op alone (edge/words acts.ts:1897, 1902). Should: words of its own where a document stands for the file.
+      2. "Or the document that holds its file": "Kettle Lane Signs" gives "Nothing your team holds that you can see matches". The document has these words, and Money and Calculation find it by them. Here names alone are searched: say so, or search alike.
+      3. A register said to be "Anyone can read it", with a document as its file, is refused: "Write the address of its file first." Only "Only somebody with an account there can read it" lets the document stand, and the record then says that of the register. Cause: src/registers-listed.ts:271, 392.
+
+
+## in ui-shell
+nq3es252q  flaw  graph  (open)
+  from: report by port-b-22 2026-12-31T22:39:37.164Z; report by vm:5007 2027-01-01T01:42:42.458Z
+      On ui/shell `graph` (src/kit/graph.ts), kind flaw. Weight 4. From the first internal walk, F9.
+      Way: a money trail's picture with six figures between the same two. Two lines left the frame at both sides, two amounts stood nowhere, the others couldn't be matched with their lines, and no line showed its direction.
+      ui/subjects now draws one line for each pair and direction, so six lines between two no longer come from there; any other caller can still ask for them.
+      Should: every line and every label lies within the frame, and a line shows which way it goes.
+      Cause, not proved: the frame (`viewBox`, line 416) and the bend of lines between the same two. Look there first. No line has a mark at its end.
+      
+      On ui/shell `graph` (src/kit/graph.ts), kind flaw. Weight 4. The last point of n8rh445th; read from the code.
+      Explore connections from one thing to another that is three or more steps off: the picture shows what is around the start and not the chain asked for to its end. The chain stands in words beneath.
+      Cause, two parts: 1. `placed` sets out a center, what is next to it and what is one step further (`NEAR`, `FAR`), and draws nothing beyond. 2. ui/find src/explore.ts, `around`, gives the picture the walk of two steps from the center alone (`FROM_ONE` in explore-seen.ts), also when an end is chosen; the walk between the two never reaches it.
+      Should: with an end chosen, the picture reaches it along the most direct chain (y0f0b8).
+      To do: `graph` takes a chain to draw out beyond its second ring, however long within ten steps; then `around` gives it the first path of `between`. The shell comes first: a longer walk handed to it today would be cut at the second ring and nothing would say so.
+
+## in ui-find
+n6tk31fhf  contract  substrate/people.PersonFact, recordPersonFact  (open)
+  from: report by ci 2027-01-01T01:01:39.092Z
+      In the contract of 7nmas2:
+      Its author says who must act, and how (merge 88d10a2a5f4f): `substrate/people` `PersonFact`, `recordPersonFact` -> `ui/find`: after a fact is recorded from a passage, say where `inText` is `false` that its words weren't found there.
+      
+      PersonFact, changed.
+      Before:
+      /** A person fact: its id, the person, its kind and value as the document states it, its validity, the passage it * cites, its grade, who recorded it and when, and its withdrawal, or `null`. Read from one passage, a single reading, * it earns C on the capture scale: the grade says how it was established, never that it is true. Seen as the cited * document is seen. */ export type PersonFact = { readonly id: PersonFactId; readonly person: EntityId; readonly kind: PersonFactKind; readonly value: string; readonly valid: AsJson<Validity>; readonly cites: HeldPassage; readonly grade: Grade; readonly by: Actor; readonly at: Instant; readonly withdrawn: { readonly by: Actor; readonly at: Instant; readonly reason: string } | null; };
+      After:
+      /** A person fact: its id, the person, its kind and value as the member read it in the document, its validity, the passage * it cites, whether that passage was found to have it as it was recorded (`inText`, as `StatedReader` tells; `null` too of * one recorded before that was asked), its grade, who recorded it and when, and its withdrawal, or `null`. Read from one passage, a single reading, * it earns C on the capture scale: the grade says how it was established, never that it is true. One that its * passage was found not to have is told as what the member entered, never as what the document states. Seen as the cited * document is seen. */ export type PersonFact = { readonly id: PersonFactId; readonly person: EntityId; readonly kind: PersonFactKind; readonly value: string; readonly valid: AsJson<Validity>; readonly cites: HeldPassage; readonly inText: boolean | null; readonly grade: Grade; readonly by: Actor; readonly at: Instant; readonly withdrawn: { readonly by: Actor; readonly at: Instant; readonly reason: string } | null; };
+      
+      recordPersonFact, changed.
+      Before:
+      /** Takes a person, a kind, the value as the document states it, a validity and the passage it cites, and records the * fact, as the caller's act. There is no free-text biography. Of a home address its town, postal code and * neighborhood are facts of their own, each citing the passage, which `localityReader` of `found/jurisdictions` can * tell. It is refused where anything given is a hypothesis's id, by `substrate/time`'s `noHypothesisCited`, and * always until that test is filled. Rung: reversible, by `withdrawPersonFact`. */ export const recordPersonFact: Op< { readonly person: string; readonly kind: string; readonly value: string; readonly valid: unknown; readonly cites: unknown; }, { readonly fact: PersonFactId }, | ArgumentsMalformed | NotAMember | EntityRefused | VocabularyUnknown | TextMalformed | ContactInText | ValidityMalformed | CitationRefused | HypothesisCited | HypothesesUnreadable, "authored" >;
+      After:
+      /** Takes a person, a kind, the value as the document states it, a validity and the passage it cites, and records the * fact, as the caller's act. There is no free-text biography. Of a home address its town, postal code and * neighborhood are facts of their own, each citing the passage, which `localityReader` of `found/jurisdictions` can * tell; one that begins with a house number and a name is refused as a street address, whatever words it has. A value * that its passage is found not to have is taken all the same, since a scan may be read wrongly, and marked * (`PersonFact.inText`). It is refused where anything given is a hypothesis's id, by `substrate/time`'s `noHypothesisCited`, and * always until that test is filled. Rung: reversible, by `withdrawPersonFact`. */ export const recordPersonFact: Op< { readonly person: string; readonly kind: string; readonly value: string; readonly valid: unknown; readonly cites: unknown; }, { readonly fact: PersonFactId }, | ArgumentsMalformed | NotAMember | EntityRefused | VocabularyUnknown | TextMalformed | ContactInText | ValidityMalformed | CitationRefused | HypothesisCited | HypothesesUnreadable, "authored" >;
+

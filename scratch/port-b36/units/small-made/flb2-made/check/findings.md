@@ -1,0 +1,9 @@
+V1 defect clearing.ts:142 + line.ts leaveLine:173-181: `had` (KEPT_COPY_OF ids) now also holds documents reached by a line, and is written to gone_line as way `same`. Probe p1: L (limited) and O same bytes, C (limited) and M same bytes, M redacted from O; L kept by place; expunge O, then M: C goes from "whole" to "by place" (L's places). Kept C -> L by place. Breaks keptFrom ("the others are kept whole", "holds once any is expunged"), 5cajqx.
+V2 defect line.ts:81-84 isAlike: untold + source not held = alike. Probe p2: open a, b; limited archive Z of a,b,c; a kept; b,c open; Z expunged -> b,c whole. Breaks "Two of one page or one archive don't go by each other".
+V3 defect line.ts homes / clearing.ts handOnKept:122 (ctx null) / leaveLine: page P with served part D (no arrival). Probe p3: P kept, D whole; P expunged -> D open. Breaks "All this holds once any of them is expunged".
+V4 gap line.ts read: from the page, a part with no arrival isn't found. Probe p3b: D kept, page open. Breaks "and that goes by them".
+V5 defect clearing.ts:126 along() stops at 500, null skipped at :132. Probe many: O kept, A' redacted copy with 510 files, A' expunged; put back: 498 kept, 12 open.
+V6 defect line.ts:150-156 nested archive: isTurned and `within` take inner archive's files all. Probe nested: B{A{a,b}}, copy B'{A'{a',b}}; b kept -> a and a' whole though b is in the copy as it was.
+V7 gap line.ts:155 filter reads line of every file before LINE_MAX: 300 files = 9050 statements for one ask (65 for a file not covered); limit 10,000 files.
+V8 defect slice/registers/src/kept.ts:27,33 with asking.ts: kept part by place -> source whole -> isSourceKept -> every row of the file closed. aj7pvs, contract of slice/registers.
+V9 gap line.ts LINE_MAX: a file served by 500 page captures (homes) or an archive of 500 files is kept whole wherever any unrelated text is kept.

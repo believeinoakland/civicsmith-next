@@ -1,0 +1,10 @@
+packages/app/plane
+packages/ui/case
+packages/ui/document
+packages/ui/find
+packages/ui/home
+packages/ui/intake
+packages/ui/matter
+packages/ui/projects
+packages/ui/question
+packages/ui/subjects

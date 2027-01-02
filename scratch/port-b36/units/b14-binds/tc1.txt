@@ -1,0 +1,63 @@
+(node:23741) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+Scope: 15 of 224 workspace projects
+packages/slice/case-check-forms typecheck$ tsc -b test
+tools/world-stances typecheck$ tsc -b
+packages/slice/case-check-forms typecheck: (node:23753) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+packages/slice/case-check-forms typecheck: (Use `node --trace-warnings ...` to show where the warning was created)
+tools/world-stances typecheck: (node:23759) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+tools/world-stances typecheck: (Use `node --trace-warnings ...` to show where the warning was created)
+packages/slice/case-check-forms typecheck: Done
+tools/world-stances typecheck: Done
+packages/slice/case-checks typecheck$ tsc -b test test/workers
+packages/slice/case-checks typecheck: (node:23795) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+packages/slice/case-checks typecheck: (Use `node --trace-warnings ...` to show where the warning was created)
+packages/slice/case-checks typecheck: Done
+packages/slice/case-preparation typecheck$ tsc -b test test/workers
+packages/slice/case-preparation typecheck: (node:23815) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+packages/slice/case-preparation typecheck: (Use `node --trace-warnings ...` to show where the warning was created)
+packages/slice/case-preparation typecheck: Done
+packages/slice/determinations typecheck$ tsc -b test test/workers
+packages/slice/case-signing typecheck$ tsc -b test test/workers
+packages/slice/determinations typecheck: (node:23849) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+packages/slice/determinations typecheck: (Use `node --trace-warnings ...` to show where the warning was created)
+packages/slice/case-signing typecheck: (node:23855) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+packages/slice/case-signing typecheck: (Use `node --trace-warnings ...` to show where the warning was created)
+packages/slice/determinations typecheck: Done
+packages/slice/case-signing typecheck: Done
+tools/world-determinations typecheck$ tsc -b
+tools/world-determinations typecheck: (node:23908) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+tools/world-determinations typecheck: (Use `node --trace-warnings ...` to show where the warning was created)
+tools/world-determinations typecheck: Done
+packages/slice/success-records typecheck$ tsc -b test test/workers
+packages/slice/success-records typecheck: (node:23929) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+packages/slice/success-records typecheck: (Use `node --trace-warnings ...` to show where the warning was created)
+packages/slice/success-records typecheck: Done
+tools/world-actions typecheck$ tsc -b
+tools/world-actions typecheck: (node:24001) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+tools/world-actions typecheck: (Use `node --trace-warnings ...` to show where the warning was created)
+tools/world-actions typecheck: Done
+packages/slice/filings typecheck$ tsc -b test test/workers
+packages/slice/filings typecheck: (node:24022) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+packages/slice/filings typecheck: (Use `node --trace-warnings ...` to show where the warning was created)
+packages/slice/filings typecheck: Done
+packages/slice/plans typecheck$ tsc -b test test/workers
+packages/slice/counsel-packets typecheck$ tsc -b test test/workers
+packages/slice/plans typecheck: (node:24043) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+packages/slice/plans typecheck: (Use `node --trace-warnings ...` to show where the warning was created)
+packages/slice/counsel-packets typecheck: (node:24049) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+packages/slice/counsel-packets typecheck: (Use `node --trace-warnings ...` to show where the warning was created)
+packages/slice/plans typecheck: Done
+packages/slice/counsel-packets typecheck: Done
+packages/slice/plan-replies typecheck$ tsc -b test test/workers
+packages/slice/plan-replies typecheck: (node:24087) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+packages/slice/plan-replies typecheck: (Use `node --trace-warnings ...` to show where the warning was created)
+packages/slice/plan-replies typecheck: Done
+packages/edge/words typecheck$ tsc -b test
+packages/edge/words typecheck: (node:24111) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+packages/edge/words typecheck: (Use `node --trace-warnings ...` to show where the warning was created)
+packages/edge/words typecheck: Done
+packages/app/plane typecheck$ tsc -b test test/workers
+packages/app/plane typecheck: (node:24132) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+packages/app/plane typecheck: (Use `node --trace-warnings ...` to show where the warning was created)
+packages/app/plane typecheck: Done

@@ -1,0 +1,219 @@
+n6jhdh6b4  requirement  s6dgdk  Checks other parts assign to publication run with these  (open)
+  change cg13mdhbh: Harvest map §6 item 1086 (Bob, 27 December 2026, on qfahwq7eq): everything in a published case must be supported by the evidence. Two rules let something in that nothing supports: a number shown to be wrong, if disclosed, and a finding for which no evidence counts. Findings 4 and 5 of docs/engineering/slices/port/owed/duality-canon.md. The design is the session's.
+    body before:
+      Two further checks before signing are assigned to publication by other parts of the work and run with these: a relied-on calculation that differs or is unbound and is not disclosed as such is refused; and each publishing member attests that they have no undeclared tie, vendors named in the case's money facts included.
+    body now:
+      Two further checks before signing are assigned to publication by other parts of the work and run with these: a calculation that differs or is tied to no source is refused, disclosed or not; and each publishing member attests that they have no undeclared tie, vendors named in the case's money facts included.
+  cited at: packages/slice/case-drafts/contract.ts (DraftDisclosure)
+
+n7ph0q3zt  requirement  t8gkv3  The completeness statement is an explicit authored act at publication, never prefilled  (open)
+  change c4vvtw97s: Harvest map §6 item 1089 (Bob, 28 December 2026, 00:40 UTC on qdr0pw2f7 and 00:56 UTC on qp30742d4, typed in chat): evidence that points the other way may be left out of a case if the case says so, and the case's conclusions can't conflict with what was left out.
+  change c58cx8p6f: Harvest map §6 item 1112 (Bob, 28 December 2026, 01:28 UTC, on qkda1htsx, typed in chat): "Bound by its claims". Evidence belongs to a published case by what the case claims, and the case is complete about that and nothing else.
+  change c4prs44h1: Harvest map §6 items 1232 to 1237 (Bob, 29 December 2026, 21:36 to 21:44 UTC, in the canon viewer, on q0adhka2h, q86nftam3, qp7hd160h, qmq8p7kxw, qmgjrxhp0 and qsby3ezjv): what his ruling on suggestions set aside (item 1228) covers, what the owners are told, that a published case names those against its claims, that both acts are kept, and when a placement in a theme is proposed again. The readings with them are Arch #32's, marked so in the items.
+  change c3yz25g2r: Harvest map §6 items 1235 and 1237 (Bob, 29 December 2026): two readings by Arch #32, not Bob's words and marked so in the items, for him to overturn. A published case names a set-aside suggestion only where all that it rests on is open to the whole project, and says nothing of one that rests on something limited; and what it is for a theme's test or a document to have changed.
+    body before:
+      The completeness statement is an explicit authored act at publication, never the by-product of a change of state. What was left out is named by its author and never prefilled. No gate can verify completeness; the record makes the claim visible, attributable and stated.
+    body now:
+      The completeness statement is an explicit authored act at publication, never the by-product of a change of state. What was left out, of the evidence that bears on the case's claims, is named by its author and never prefilled. No gate can verify completeness; the record makes the claim visible, attributable and stated. Beside it, and apart from its author's words, the case states what evidence that points the other way was left out. It states there too which suggestions against a claim were set aside, but says nothing of one that rests on something limited in the project (not built yet).
+  cited at: packages/slice/case-drafts/contract.ts (DraftableByMachine), packages/slice/case-drafts/src/parts.ts ((file))
+
+n9zfxmerb  requirement  q0306b  Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it  (open)
+  change c4vvtw97s: Harvest map §6 item 1089 (Bob, 28 December 2026, 00:40 UTC on qdr0pw2f7 and 00:56 UTC on qp30742d4, typed in chat): evidence that points the other way may be left out of a case if the case says so, and the case's conclusions can't conflict with what was left out.
+  change c58cx8p6f: Harvest map §6 item 1112 (Bob, 28 December 2026, 01:28 UTC, on qkda1htsx, typed in chat): "Bound by its claims". Evidence belongs to a published case by what the case claims, and the case is complete about that and nothing else.
+  change c67tge7tr: Harvest map §6 item 1227 (Bob, 29 December 2026, 21:00 UTC, in the canon viewer, on qh1pyjqna, "As recommended."): what only an AI has suggested speaks against a claim is shown to the owners before they sign, and the case doesn't mention it.
+  change cdzb4n32s: Harvest map §6 item 1228 (Bob, 29 December 2026, about 21:20 and 21:22 UTC, typed in chat to Arch #32: "Set aside suggestions should still be visible in the project, though not factored into the project, and visually indicated to have been set aside"; and, of how that was read, "Yes, that's what I meant, including the signing part").
+  change c4prs44h1: Harvest map §6 items 1232 to 1237 (Bob, 29 December 2026, 21:36 to 21:44 UTC, in the canon viewer, on q0adhka2h, q86nftam3, qp7hd160h, qmq8p7kxw, qmgjrxhp0 and qsby3ezjv): what his ruling on suggestions set aside (item 1228) covers, what the owners are told, that a published case names those against its claims, that both acts are kept, and when a placement in a theme is proposed again. The readings with them are Arch #32's, marked so in the items.
+  change c3yz25g2r: Harvest map §6 items 1235 and 1237 (Bob, 29 December 2026): two readings by Arch #32, not Bob's words and marked so in the items, for him to overturn. A published case names a set-aside suggestion only where all that it rests on is open to the whole project, and says nothing of one that rests on something limited; and what it is for a theme's test or a document to have changed.
+  change c50rj74wj: Harvest map §6 item 1239 (Bob, 29 December 2026, 21:57:57 UTC, in the canon viewer, on qxp0c7258): "As recommended." Before a case is signed, an owner decides on each AI suggestion against a claim that nobody has taken up: connects it to the question, or sets it aside, with a reason if they wish; the case then names every one. It changes his answer of item 1227: the later governs. The readings in the item are not his words, and are his to overturn.
+  change c3vcdsj9q: Harvest map §6 item 1244 (Bob, 29 December 2026, 23:40:15 UTC, in the canon viewer, on qrpw1x5ws): "As recommended." Before signing, the owners decide on each other answer that an AI suggested to the same question too, and say whether it speaks against the claim. If it does: connected, or set aside and named in the case. If not, they say so with one click, and the case doesn't name it. It goes beyond item 1239, which it leaves as it is. The readings in the item are not his words, and are his to overturn.
+  change cchxwqe86: Harvest map §6 item 1244 (Bob, 29 December 2026, "As recommended."), as built in slice/citing with pull request 1285: how another answer is told from the claim, and what an owner's word on it does. These are readings and decisions of sessions, confirmed by Arch #32; none is Bob's words, and all are his to overturn. With them, from item 1229 and pull request 1278, that a member who sets aside something against a claim is told that the reason may be published. No page and no signing uses any of it yet.
+  change cd2e99m14: Harvest map §6 item 1249 (sessions, under Bob's delegation of technical questions, items 208 and 243, 30 December 2026; none of it his words), as built in pull request 1294, with part 3d from 1287: the pages show what was set aside, with the act that takes it up, and the project has its list. It carries out Bob's items 1228, 1232, 1235 and 1236, and shows what his item 1244 asks of a question's page.
+  new entry:
+    title:
+      Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
+    kind:
+      rule
+    standing:
+      settled
+    status:
+      current
+    body:
+      The owners may leave out evidence that points against a claim of the case. What points against none needs no mention. Before signing, Civicsmith shows them what the record open to the project holds against each claim, evidence once brought to a question and withdrawn included, as far as it has been connected to the question or Civicsmith has noticed it. What they then leave out, the case names as left out. Where naming it would expose a source or what can't be published, the case says only that something was left out. While the evidence stays out, that can't be taken out.
+      
+      What only an AI has suggested points against a claim, and no member has taken up or set aside, the owners are shown before signing too, as far as each may see it, marked as the AI's suggestion and apart from the evidence. The edition isn't signed until each has been decided on: an owner connects it to the question, or sets it aside, with a reason if they wish. One that is connected is in the case or named as left out, as any other evidence is; one that is set aside is named as set aside. So nothing is hidden by doing nothing.
+      
+      So it is too with each other answer that an AI suggested to the same question and that no member has taken up. Civicsmith can tell that it is another answer, but not whether it contradicts the claim, so an owner says first whether it speaks against the claim. If it does, the owner connects what it rests on to the question, or sets it aside, and the case names it as set aside. If it doesn't, the owner says so with one click, and the case doesn't name it. Who said so, and when, is kept for the project's members who may see what it rests on, and the case doesn't tell of it.
+      
+      An answer that makes the case's claim word for word is no other answer; one that makes no claim is. What the AI marked as cutting against another answer says nothing of the case's claim. Once a member has taken up one that an owner said speaks against the claim, nobody is asked about it any more, but what supports it is evidence against the claim: in the case, or named as left out. Of another answer that a member suggested nobody is asked, and the case doesn't name it. One that a member suggested without a claim counts by what it marks as cutting against.
+      
+      For both kinds:
+      
+      - Each is decided on for each claim that the case makes. That something was connected as cutting against another claim of the same question decides nothing on this one.
+      - One owner's decision is enough for each. An owner decides only on those that they may see.
+      - One that comes after an edition was prepared is decided on too before that edition is signed.
+      - One that rests on something limited is decided on by an owner who may see it. Until then that owner can't agree to the edition, and the others see only that this agreement is still awaited, and nothing of the reason. Where no owner may see it, it holds nothing up, and the signing says nothing of it.
+      
+      Beside these the owners are told how many suggestions against the case's claims were set aside, an AI's or a member's, and where to find them, so that nobody signs unaware of them. Each owner is told only of those that they may see.
+      
+      The case names each suggestion against its claims that was set aside, where all that it rests on is open to the whole project, with the reason where one was given. It states it as an AI's or a member's suggestion that was set aside, never as evidence against the claim, and doesn't say who set it aside. Of one that rests on something limited the case says nothing, not even that there was one; the owners who may see it are told of it before they sign. Where all that it rests on is open to the project, but naming it would expose a source or what can't be published, or its words say that somebody broke or followed a rule, the case says only that something was set aside. What is covered in the rest of a case, such as a home address, is covered here too. A member who writes a reason is told that it may be published.
+      
+      Not built yet, but for a determination left out: nobody is shown the other evidence against a claim or the AI's suggestions, nor asked whether an AI's other answer speaks against a claim, nor told of those set aside, no signature waits for a decision on one, and no case names such evidence or such suggestions. Members are told that a reason may be published where they set aside an answer that an AI suggested, or an answer or a find that is marked as cutting against the question.
+      
+      No conclusion conflicts with what is left out: one that the evidence left out contradicts isn't published, whether the evidence is named or not. The owners reword the conclusion, bring the evidence in, or drop the conclusion.
+  cited at: packages/slice/case-drafts/CLAUDE.md (package)
+
+nnjbgs8dw  requirement  ybm701  The publisher is the owner whose signature commits the case  (open)
+  change c3mxs2e9d: Harvest map §6 item 1090 (Bob, 28 December 2026, 00:52 UTC, on qw7736zt4, typed in chat): "All owners must agree on what goes into a case." One of them still signs; that is the session's reading.
+    body before:
+      The publisher is the owner whose signature commits the case.
+    body now:
+      The publisher is the owner whose signature commits the case. Every owner of the project has agreed to what the case holds before that signature.
+  cited at: packages/slice/case-drafts/contract.ts ((file)), packages/slice/case-drafts/src/drafting.ts (writeRun)
+
+nwnyhrw3f  requirement  jfrg3d  The acknowledgment is a disclosure, never a bar  (open)
+  change cq8k7nbrc: Harvest map §6 item 1092 (Bob, 28 December 2026, 00:52 UTC, on qapbgpy66, typed in chat): "Bias is declared and its impact shown in all publications."
+    body before:
+      Nothing reads which bias is named, and nothing refuses a case for carrying one.
+    body now:
+      Nothing reads which bias is named, and nothing refuses a case for carrying one. A case is refused only for leaving it out.
+  cited at: (nowhere in this package)
+
+n49hte2wj  requirement  581nzs  The assistant may draft the case's account and its drafting part's texts as labeled proposals, but never a member's reason  (open)
+  change cn3azs629: Harvest map §6 item 1094 (Bob, 28 December 2026, 00:45 UTC, on q4r5z9g6r, typed in chat): "Approve both rules". Rule 14 that every AI is told is reworded, and a 24th is added, on a member's opinion.
+    body before:
+      The case's account and the drafts of the assistant's drafting part are allowed, each as a labeled proposal; assembling the member's own prior words is allowed too. A member's reason is never generated.
+    body now:
+      The case's account and the drafts of the assistant's drafting part are allowed, each as a labeled proposal; assembling the member's own prior words is allowed too. A member's reason is never generated. The assistant gives no opinion of its own. When the member who publishes a case asks, it may help them put their opinion into words: the opinion stays theirs, is marked as opinion and makes no claim.
+  cited at: packages/slice/case-drafts/contract.ts (DraftableByMachine), packages/slice/case-drafts/contract.ts (NeverDrafted), packages/slice/case-drafts/contract.ts (Drafting), packages/slice/case-drafts/src/parts.ts ((file)), packages/slice/case-drafts/test/workers/writing.cases.ts (Cases.an owner alone writes the acknowledgment of bias, and no machine's draft stands where a member answers for it)
+
+n3erdvf0q  requirement  1xppq4  Case  (open)
+  change cwsq4nha8: Harvest map §6 items 1087 to 1090 and 1095 (Bob, 27 and 28 December 2026): what the publishing ceremony and the screens of a case show, now that a case marks its opinions, says what evidence against it was left out, gives the reason where it states no outcome of a rule, and is agreed to by every owner.
+  change czha118xy: Harvest map §6 item 1111, by the session under Bob's delegation (item 243), from his words on qfahwq7eq (item 1086): the members who publish have the final say on what goes into a case. So a dated event may be left out of its timeline, and the case says how many were. Finding 15 of docs/engineering/slices/port/owed/duality-code.md.
+  change ca4y7tzg9: Harvest map §6 item 1111, by the session under Bob's delegation (item 243), from his words on qfahwq7eq (item 1086): what is true and supported isn't refused because the last edition said it too. A statement is confirmed anew for each edition, and may say the same. Finding 16 of duality-canon.md and 17 of duality-code.md.
+  change c58cx8p6f: Harvest map §6 item 1112 (Bob, 28 December 2026, 01:28 UTC, on qkda1htsx, typed in chat): "Bound by its claims". Evidence belongs to a published case by what the case claims, and the case is complete about that and nothing else.
+  change c5qs5pfj4: Harvest map §6 item 1223 (a session, under Bob's delegation, 29 December 2026; built in pull request 1259), on Bob's item 1095: who is shown what of the rules that a case sets beside an act, where they stand in the ceremony, and that a rule put in is of one determination.
+    body before:
+      Prepare the case: scope, statement, what it leaves out, bias, timeline, people named.
+      
+      **Acts:** Prepare the draft; Which draft; Draft "what changed"; Acknowledge what it leaves out; Name a person with the reason; Help me write this; Draft the account with the assistant; See its earlier drafts; Remove a citation; Reinstate; Save this detail; Details of this work.
+      
+      **It must show:**
+      - Each load-bearing finding's pair against the project bar, and which fall short by axis.
+      - The computed searched section and citations pinned (or only-capture, or undetermined).
+      - Acknowledgments of the statement, or that nobody but its author acknowledged it.
+      - Who wrote the statement as it now stands, apart from who prepares the case.
+      - Observations reached and whether each author chose an attribution level.
+      - The disclosure of each unresolved record contradiction on the case's basis, authored and acknowledged here.
+      
+      **It must never show or do:**
+      - Never draft the statement, exclusions or bias acknowledgment; each is authored fresh per edition.
+      - Never compose a case-level strength.
+      - Never present a supporting finding as load-bearing.
+    body now:
+      Prepare the case: scope, statement, what it leaves out, bias, timeline, people named.
+      
+      **Acts:** Prepare the draft; Which draft; Draft "what changed"; Acknowledge what it leaves out; Name a person with the reason; Help me write this; Draft the account with the assistant; See its earlier drafts; Remove a citation; Reinstate; Put a rule into the case, or take it out; Save this detail; Details of this work.
+      
+      **It must show:**
+      - Each load-bearing finding's pair against the project bar, and which fall short by axis.
+      - The computed searched section and citations pinned (or only-capture, or undetermined).
+      - Acknowledgments of the statement, or that nobody but its author acknowledged it.
+      - Which acts are set beside which rules, and whole what the case says of each: the outcome, or the kind of reason why none is stated.
+      - To an owner alone: what else may be put in, from acts on the case's findings and from the last edition; what they are warned of, beside each rule; and that a rule they can't see is in the case. A member who is no owner is shown only the rules chosen, without the warnings, and isn't told of one out of their sight.
+      - What is marked as fact and what as opinion, in every part a member writes.
+      - What the record holds against each claim.
+      - Each event of the timeline, for the owners to keep or leave out, and which bear on a claim.
+      - Who wrote the statement as it now stands, apart from who prepares the case.
+      - Observations reached and whether each author chose an attribution level.
+      - The disclosure of each unresolved record contradiction on the case's basis, authored and acknowledged here.
+      
+      **It must never show or do:**
+      - Never draft the statement, exclusions or bias acknowledgment; each is written or confirmed by its author, anew for each edition.
+      - Never compose a case-level strength.
+      - Never present a supporting finding as load-bearing.
+  cited at: packages/slice/case-drafts/contract.ts (DraftableByMachine)
+
+n465cntak  requirement  r61a2m  The acknowledgment is given anew for each edition, and may say the same as the last  (open)
+  change ca4y7tzg9: Harvest map §6 item 1111, by the session under Bob's delegation (item 243), from his words on qfahwq7eq (item 1086): what is true and supported isn't refused because the last edition said it too. A statement is confirmed anew for each edition, and may say the same. Finding 16 of duality-canon.md and 17 of duality-code.md.
+    title before:
+      The acknowledgment is fresh for each edition
+    title now:
+      The acknowledgment is given anew for each edition, and may say the same as the last
+    why before:
+      Reprinting the previous edition's sentence is evidence nobody looked.
+    why now:
+      What the lens did is weighed against this edition's findings, which are what changed.
+    body before:
+      It is fresh for each edition. Reprinting the previous edition's sentence is refused.
+    body now:
+      The publisher gives it anew for each edition, by an act of their own as the case is prepared, against this edition's findings. It may be in the last edition's words where they are still true. It is never carried over by itself, and never a box ticked in advance.
+  cited at: packages/slice/case-drafts/contract.ts ((file)), packages/slice/case-drafts/src/carrying.ts (carriedFrom)
+
+nbtxebhr0  requirement  23zjx3  A case cannot be signed before its statement of what was left out is authored, and confirmed anew for each edition  (open)
+  change ca4y7tzg9: Harvest map §6 item 1111, by the session under Bob's delegation (item 243), from his words on qfahwq7eq (item 1086): what is true and supported isn't refused because the last edition said it too. A statement is confirmed anew for each edition, and may say the same. Finding 16 of duality-canon.md and 17 of duality-code.md.
+    title before:
+      A case cannot be signed before its statement of what was left out is authored, fresh for each edition
+    title now:
+      A case cannot be signed before its statement of what was left out is authored, and confirmed anew for each edition
+    body before:
+      A case cannot be signed before its statement of what was left out is authored. The statement is authored fresh for each edition and is never identical to the last edition's.
+    body now:
+      A case cannot be signed before its statement of what was left out is authored. For each edition its author confirms it anew, by an act of their own, against what this edition holds. It may say the same as the last edition's where that is still true. It is never carried over by itself, and an acknowledgment of it that was given for the last edition doesn't count for this one.
+  cited at: packages/slice/case-drafts/contract.ts (LeftOut), packages/slice/case-drafts/contract.ts ((file)), packages/slice/case-drafts/src/carrying.ts (carriedFrom)
+
+nqp19bajw  requirement  6am29r  The acknowledgment  (open)
+  change ca4y7tzg9: Harvest map §6 item 1111, by the session under Bob's delegation (item 243), from his words on qfahwq7eq (item 1086): what is true and supported isn't refused because the last edition said it too. A statement is confirmed anew for each edition, and may say the same. Finding 16 of duality-canon.md and 17 of duality-code.md.
+    body before:
+      The publisher's own account, fresh for each edition, of what the lens did to this edition's findings: who writes it, where it travels, and why it is a disclosure and never a bar.
+    body now:
+      The publisher's own account, given anew for each edition, of what the lens did to this edition's findings: who writes it, where it travels, and why it is a disclosure and never a bar.
+  cited at: packages/slice/case-drafts/CLAUDE.md (package)
+
+nxtdrgd1x  requirement  qpfzb5  Why the acknowledgment is given anew for each edition and the manifest is not  (open)
+  change ca4y7tzg9: Harvest map §6 item 1111, by the session under Bob's delegation (item 243), from his words on qfahwq7eq (item 1086): what is true and supported isn't refused because the last edition said it too. A statement is confirmed anew for each edition, and may say the same. Finding 16 of duality-canon.md and 17 of duality-code.md.
+    title before:
+      Why the acknowledgment is checked for freshness and the manifest is not
+    title now:
+      Why the acknowledgment is given anew for each edition and the manifest is not
+    body before:
+      A statement of fact about the case (its scope, the manifest) does not move between editions, and holding it to a difference would manufacture one: a gate that pressures someone into inventing one is a bug in the gate. An author's claim about this edition's material is a fresh act each time, because the material is what changed. A stale acknowledgment asserts that the publisher weighed their lens against material they never looked at.
+    body now:
+      A statement of fact about the case (its scope, the manifest) does not move between editions, so nobody is asked for it again. An author's claim about this edition's material is a fresh act each time, because the material is what changed: a stale acknowledgment asserts that the publisher weighed their lens against material they never looked at. What is asked for is the act, and never other words. Refusing a sentence for being the same would manufacture a difference: a gate that pressures someone into inventing one is a bug in the gate.
+  cited at: packages/slice/case-drafts/contract.ts ((file)), packages/slice/case-drafts/src/carrying.ts (carriedFrom), packages/slice/case-drafts/test/workers/moving.cases.ts (Cases.the next edition's draft begins with the last one's findings, title, addressee, area, works and scope alone)
+
+np51jcfcc  requirement  b386fv  One accepting act covers every kind of proposal, and the record keeps how it was taken up  (open)
+  change cdzb4n32s: Harvest map §6 item 1228 (Bob, 29 December 2026, about 21:20 and 21:22 UTC, typed in chat to Arch #32: "Set aside suggestions should still be visible in the project, though not factored into the project, and visually indicated to have been set aside"; and, of how that was read, "Yes, that's what I meant, including the signing part").
+  change c4prs44h1: Harvest map §6 items 1232 to 1237 (Bob, 29 December 2026, 21:36 to 21:44 UTC, in the canon viewer, on q0adhka2h, q86nftam3, qp7hd160h, qmq8p7kxw, qmgjrxhp0 and qsby3ezjv): what his ruling on suggestions set aside (item 1228) covers, what the owners are told, that a published case names those against its claims, that both acts are kept, and when a placement in a theme is proposed again. The readings with them are Arch #32's, marked so in the items.
+  change c3yz25g2r: Harvest map §6 items 1235 and 1237 (Bob, 29 December 2026): two readings by Arch #32, not Bob's words and marked so in the items, for him to overturn. A published case names a set-aside suggestion only where all that it rests on is open to the whole project, and says nothing of one that rests on something limited; and what it is for a theme's test or a document to have changed.
+  change cxs67jz0e: Harvest map §6 item 1232 (Bob, 29 December 2026, on q0adhka2h): what was set aside stays visible as "a list of project notes that can be referred back to and reconsidered at a later point in the investigation." The list gets its screen entry, from Port B #14's design of item 1229, checked against items 1228 and 1232 to 1237. That it is a screen of its own, and holds nothing suggested for the whole team, are Arch #32's readings, for Bob to overturn.
+  change cnak6qeey: Harvest map §6 item 1229 (a session, under Bob's delegation of technical questions, items 208 and 243, 29 December 2026; none of it his words), as built in pull request 1275: a suggestion that was set aside can be taken up later in the packages beneath the questions and the cases, and a placement in a theme is proposed again once the document's text differs. It carries out Bob's items 1228, 1232, 1236 and 1237.
+  change cqtys15jt: Harvest map §6 items 1229 and 1243 (sessions, under Bob's delegation of technical questions, items 208 and 243, 30 December 2026; none of it his words), as built in pull requests 1278 and 1282: a suggestion that was set aside can be taken up later in the packages of the questions and the cases too, and who sets aside one that speaks against a claim is told that a published case may name it. It carries out Bob's items 1228, 1232, 1235 and 1236.
+  change cd2e99m14: Harvest map §6 item 1249 (sessions, under Bob's delegation of technical questions, items 208 and 243, 30 December 2026; none of it his words), as built in pull request 1294, with part 3d from 1287: the pages show what was set aside, with the act that takes it up, and the project has its list. It carries out Bob's items 1228, 1232, 1235 and 1236, and shows what his item 1244 asks of a question's page.
+    body before:
+      One accepting act covers every kind of proposal. The member takes it up as proposed, takes it up edited, or writes their own, and the record keeps which. A member may instead set a proposal aside, with a reason if they wish. That is final: the proposal is kept, is no longer open, and is not taken up later.
+    body now:
+      One accepting act covers every kind of proposal. The member takes it up as proposed, takes it up edited, or writes their own, and the record keeps which.
+      
+      A member may instead set a proposal aside, with a reason if they wish, whether an AI or a member made it. A pattern that Civicsmith noticed, a step of a plan and a question keep rules of their own. What was set aside is no longer open, and it isn't deleted:
+      
+      - Every member who may see what it rests on still sees it in the project, marked as set aside, with who did it, when, and the reason if one was given.
+      - It stands in a place of its own, apart from what was accepted. One list, opened from the project's page, holds all that was set aside there, for members to refer back to and reconsider.
+      - Nothing in the project rests on it, counts it or takes its wording. Two things still tell of it: the published ratio of what the machine proposed to what members cited counts it as proposed, and a published case names what was set aside of the suggestions against its claims, but for those that rest on something limited, of which it says nothing.
+      - A member may still take it up later, like any other. The record then keeps both acts: who set it aside, when, and the reason if one was given; and who took it up, and when. Every member who may see what it rests on sees both.
+      
+      The list also holds a held document that was suggested for a question and turned down, which only those who may see the document see there, and the proposal to watch a source that an owner declined. A sentence pointed out in a filing is no such proposal: it is resolved.
+      
+      The pages of a question, a document, a conflict, declared bias and a theme show what was set aside there, with the act that takes it up; what exploring found and was set aside stands on its question's page, and is used by citing it there. Most other kinds are shown in the project's list alone.
+      
+      Not built yet: no page takes up those other kinds once they were set aside, though the packages beneath do. Three kinds still refuse it, and the list says that they aren't in it yet: what was suggested for the dates of an action, a draft of a case's account, and a comparison of an act with a rule.
+  cited at: packages/slice/case-drafts/contract.ts (Began), packages/slice/case-drafts/contract.ts ((file)), packages/slice/case-drafts/contract.ts ((file)), packages/slice/case-drafts/src/held-proposals.ts (moveDecided), packages/slice/case-drafts/src/proposals.ts ((file)), packages/slice/case-drafts/src/tables.ts ((file)), packages/slice/case-drafts/test/workers/proposals.cases.ts (Cases.a member takes a proposal up as it is, edited, or writes their own, and the part says which)
+
+neeqbgg9j  flaw  takeOutWords  (open)
+  from: report by vm:8321 2026-12-30T01:09:49.871Z
+      A proposal of words that cites something since removed keeps its words for good, and nobody can remove them.
+      
+      `takeOutWords` (`proposalAt` in `src/taking-out.ts`) answers `nothing_there` where the member may not see all that a proposal cites, and `Eyes.sees` answers the same of a thing that is gone as of one that is hidden. So once a document, a calculation or the like that a proposal cites was expunged, the proposal is shown to nobody, set aside too, and naming its id, as a part's `Began` still gives it, is refused. Its words, which may quote what was removed, and the reason why it was set aside stay in `proposal_words` or in `decided_words` and `decided`, and the last two go out with an export.
+      
+      Against `d5kpaf` (an expunging leaves a tombstone, never the content) and `2tmbhk`, and against item 1229, decision 4, by which the reason goes too.
+      
+      Older than item 1250, where it was read in the code, not run. Not mended there, since it isn't small: letting a member name such an id would help only who remembers it, and needs a way to tell what is gone from what is hidden without telling that something is hidden. What seems right: the package's consumer takes out the words and the reason of every proposal that cites what nobody at all may see any more, as `takeFromComparisons` of `slice/determinations` does.

@@ -1,0 +1,59 @@
+nd8q50g4p  requirement  hq0m7w  A page too poor for ordinary text recognition is read by AIs of two makers, and where they differ the member decides  (open)
+  change ccc1b34m1: Harvest map §6 item 1120 (Bob, 28 December 2026, in the viewer, on qpz5bz8py: "As recommended."): a page too poor for ordinary text recognition is read by two AIs of different makers where the team has both, and what they read differently is marked for a member.
+  change cb52cj6jg: Harvest map §6 item 1122 (Bob, 28 December 2026, in the viewer, on qxf1any7b: "This should be a setting available for administrators to control. The default should be that pages with tables should be AI scanned as described above."): scanned pages that seem to hold a table are read by the team's AIs too, by default, and an administrator can turn that off.
+  new entry:
+    title:
+      A page too poor for ordinary text recognition is read by AIs of two makers, and where they differ the member decides
+    kind:
+      rule
+    standing:
+      settled
+    status:
+      current
+    why:
+      One AI seldom marks what it misreads, and AIs of different makers seldom misread the same thing alike.
+    body:
+      Where a page's text can't be had by ordinary text recognition and the team has AIs of two makers, both copy the page out. The program compares the two, and marks each line on which they differ as uncertain, with both readings beside the page's picture; a member settles it. A figure in a table is compared together with the row and column it stands in.
+      
+      Lines on which the two agree are shown as read, and keep the grade of any text that an AI read from a picture until a member checks them. That the two agree is never shown as proof that a line is right.
+      
+      A team with the AI of one maker alone may still have such a page read, with a plain warning that a misread digit wouldn't be marked.
+      
+      This holds whatever an administrator has set about scanned pages that seem to hold a table.
+  cited at: (nowhere in this package)
+
+nvxf2fsdx  requirement  eg4sh8  Where accepting would make a member vouch for a legal or authored statement, the member writes it in their own words  (open)
+  change c2dew6x5v: Harvest map §6 item 1125 (Bob, 28 December 2026, his own words in the viewer): an AI may propose that a rule was broken, as a proposed interpretation of the facts, with all the evidence for and against, and a member must explicitly agree. It governs as the later over items 990 to 995 where they conflict, and only there. How it is read is the session's. Whether an agreed proposal may leave the team is open (q0z6b04kq).
+    body before:
+      Where accepting would make a member vouch for a legal or authored statement, the member writes it in their own words. A team's procedure guide is such a statement, because it says what routes the law gives.
+    body now:
+      Where accepting would make a member vouch for a legal or authored statement, the member writes it in their own words. A team's procedure guide is such a statement, because it says what routes the law gives. An AI's proposal that a rule was broken or followed is the exception: a member agrees to it as it stands or turns it down, since a member's own words never say either.
+  cited at: packages/kernel/work/contract.ts (OwnWordsRequired), packages/kernel/work/contract.ts ((file)), packages/kernel/work/src/uptake.ts (judgeUptake), packages/kernel/work/test/uptake.test.ts (for a kind that vouches, only the member's own words pass; as proposed and edited are refused), packages/kernel/work/test/uptake.test.ts (an edited or own-words uptake without its content is a defect, whether or not the kind vouches)
+
+np97jx0rb  flaw  registerRoute  (open)
+  from: report by vm:7786 2026-12-29T15:53:16.786Z
+      What goes wrong: nothing registers the member's route. `registerRoute` is called once outside tests, by `assistantReaders` of `app/plane`, for the assistant's route. So `askForWork` refuses every request with `route_absent` ("Nothing can take up the assistant's work for a member yet"), whichever package asks: steps, follows, comparisons, readings, drafts, texts of letters, theories, and the work in analysis that `ask_for_analysis` asks for. The buttons that ask stand on Question, Matter, a document's page and Calculation. No member can hand any of it to the assistant either, since only the member's route is given the hand-over.
+      
+      What it leaves undone: `72p2gr` ("the member route, which is always present") and `y3drm9` ("the interface registers the member route and is always present").
+      
+      What would mend it: a member's route that keeps each request durably with whose it is, shows a member their own, lets them hand one over (`HandOver`), and lets it go once it is done or what it names is expunged; registered by `app/plane` before the kernel is used. It needs a table, so a package to hold it: `docs/engineering/slices/survey/f-assistant.md` already asked who owns it. `runOfRequest` of `slice/assistant` answers the run a request has.
+      
+      How sure: every call of `registerRoute` on main was read on 29 December 2026; nothing was run.
+
+nm70c23a4  requirement  72p2gr  Work a package asks for goes to a member first; the assistant takes it only in a run a member started  (open)
+  change cxv0dhpsw: Harvest map §6 item 1190 (Bob, 29 December 2026, 16:56:10 UTC, "As recommended.", in the viewer, on qvs1ad53m): the members of a project see a request for work, and the first who takes it has it.
+  change cth77hyq9: The fold of item 1190 also carried texts that only describe the code of part 1 of asked work (item 1189, not merged) and of its part 2. It is taken back by the session that made it, minutes after, to fold again only what Bob's ruling decides.
+  change ct7jmfs81: Harvest map §6 item 1190 (Bob, 29 December 2026, 16:56:10 UTC, "As recommended.", in the viewer, on qvs1ad53m): the members of a project see a request for work, and the first who takes it has it. Only what his answer decides; the texts that describe the code of part 1 of asked work come with item 1189.
+    body before:
+      Every piece of work a package asks for goes to the member route, which is always present. A member who wants the assistant's help hands it over by starting a run, and the assistant's route takes work only from a run a member started. Recording a reply to an action starts one too, for options on a plan, where the owner of the account that pays has enabled that.
+    body now:
+      Every piece of work a package asks for goes to the member route, which is always present. A member who wants the assistant's help hands it over by starting a run, and the assistant's route takes work only from a run a member started. Recording a reply to an action starts one too, for options on a plan, where the owner of the account that pays has enabled that.
+      
+      The members who have joined the project that a request concerns see it, those alone who may see all that it names, and the first who takes it has it. Where it concerns no project, it is in the asker's queue alone, and stands on the page of what it is about. A search of the public registers, help with a calculation that rests on the member's own setting for suggestions, and options for a plan that began as a reply was recorded are the asker's alone. Not built yet: as built first, a request goes to the asker alone.
+  cited at: packages/kernel/work/contract.ts (MemberRoute), packages/kernel/work/contract.ts (AssistantRoute), packages/kernel/work/contract.ts (HandOver), packages/kernel/work/contract.ts ((file)), packages/kernel/work/src/kernel.ts (Kernel.ask), packages/kernel/work/src/kernel.ts (Kernel.#handOverTo), packages/kernel/work/src/kernel.ts (Hold.ask), packages/kernel/work/src/kernel.ts (askForWork), packages/kernel/work/test/kernel.test.ts (a request goes to the member's route with the asking call's context, even with the assistant's route registered), packages/kernel/work/test/kernel.test.ts (with no member's route a request is refused, even with the assistant's route registered), packages/kernel/work/test/kernel.test.ts (a member starting a run hands the request, with the run's context, to the assistant's route), packages/kernel/work/test/kernel.test.ts (only a member's own call starts a run: every other class, and a member away, is refused and the assistant takes nothing), packages/kernel/work/test/kernel.test.ts (a request kept durably and read back is handed over as work made it), packages/kernel/work/test/kernel.test.ts (after a restart, a request kept before it is handed over with no new request made), packages/kernel/work/test/kernel.test.ts (a request work did not make is a defect, and the assistant takes nothing)
+
+nxnphrc00  requirement  y3drm9  `kernel/work`: how a package asks for work that returns a proposal  (open)
+  change cxv0dhpsw: Harvest map §6 item 1190 (Bob, 29 December 2026, 16:56:10 UTC, "As recommended.", in the viewer, on qvs1ad53m): the members of a project see a request for work, and the first who takes it has it.
+  change cth77hyq9: The fold of item 1190 also carried texts that only describe the code of part 1 of asked work (item 1189, not merged) and of its part 2. It is taken back by the session that made it, minutes after, to fold again only what Bob's ruling decides.
+  the entry itself is unchanged (an implements link changed)
+  cited at: packages/kernel/work/CLAUDE.md (package)

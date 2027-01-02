@@ -1,0 +1,14 @@
+(node:2445) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:2457) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+packages/substrate/obligations/src/occurrence-reads.ts(53,3): error TS2322: Type 'Accepted<{ obligation: ObligationId; version: number; asOf: Instant; from: string; to: string; occurrences: Occurrence[]; undated: Occurrence[]; notOwed: ...; unread: ...; removed: ...; }>' is not assignable to type 'Outcome<Occurrences, "arguments_malformed" | "date_malformed" | "obligation_unknown", OffendingItems>'.
+  Type 'Accepted<{ obligation: ObligationId; version: number; asOf: Instant; from: string; to: string; occurrences: Occurrence[]; undated: Occurrence[]; notOwed: ...; unread: ...; removed: ...; }>' is not assignable to type 'Accepted<Occurrences>'.
+    Property 'outside' is missing in type '{ obligation: ObligationId; version: number; asOf: Instant; from: string; to: string; occurrences: Occurrence[]; undated: Occurrence[]; notOwed: readonly NotOwed[]; unread: ...; removed: ...; }' but required in type 'Occurrences'.
+packages/substrate/datasets/contract.ts(148,33): error TS2307: Cannot find module '@civicsmith/substrate-office-acts' or its corresponding type declarations.
+packages/substrate/datasets/contract.ts(150,29): error TS2307: Cannot find module '@civicsmith/substrate-people' or its corresponding type declarations.
+packages/substrate/datasets/src/datasets.ts(684,3): error TS2741: Property 'frozen' is missing in type '{ key: TableKey; capture: Sha256Hex | null; extent: SourceExtent | null; columns: readonly Column[]; header: readonly string[]; rows: number; bytes: number; undetermined: ...; ... 11 more ...; sourceDate: SourceDate | null; }' but required in type 'Table'.
+
+real	0m4.384s
+user	0m7.240s
+sys	0m0.585s

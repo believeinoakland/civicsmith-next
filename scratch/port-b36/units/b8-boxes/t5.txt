@@ -1,0 +1,51 @@
+ok   docx shape: picture and fill; one beside | 1:black 2:black 3:kept 
+ok   docx two picts in one run | 1:black 2:kept 3:kept 
+ok   docx header watermark | 1:black 2:kept 3:kept 
+ok   docx comment | 1:black 2:kept 3:kept 
+ok   docx OLE link, preview marked | 1:black 2:kept 3:kept 
+ok   docx OLE bin, preview marked | removal_unproven/picture_unread 
+ok   docx OLE xlsx, preview marked | removal_unproven/picture_unread 
+ok   docx ActiveX bin, preview marked | removal_unproven/picture_unread 
+ok   docx ActiveX bag, preview marked | removal_unproven/picture_unread 
+ok   docx OLE link, beside | 1:black 2:kept 3:kept 
+ok   docx OLE bin, beside | removal_unproven/part_unread 
+ok   docx OLE xlsx, beside | removal_unproven/part_unread 
+ok   docx ActiveX bin, beside | removal_unproven/part_unread 
+ok   docx ActiveX bag, beside | 1:black 2:kept 3:kept 4:kept 
+ok   xlsx picture beside comments filled | 1:black 2:kept 3:kept 
+ok   xlsx comment fill marked | 1:black 2:kept 3:kept 4:kept 
+ok   xlsx header logo marked, comments filled | 1:black 2:kept 3:kept 
+ok   xlsx background marked, header logo, comments filled | 1:black 2:kept 3:kept 4:kept 
+ok   xlsx picture beside header logo and background | 1:black 2:kept 3:kept 
+ok   xlsx OLE link, sheet's preview marked | 1:black 2:black 3:kept 4:kept 
+ok   xlsx OLE bin, sheet's preview marked | removal_unproven/picture_unread 
+ok   xlsx form control, sheet's preview marked | removal_unproven/picture_unread 
+ok   xlsx ActiveX bin, sheet's preview marked | removal_unproven/picture_unread 
+ok   xlsx OLE link, older preview marked | 1:black 2:black 3:kept 4:kept 
+ok   xlsx OLE bin, older preview marked | removal_unproven/picture_unread 
+ok   xlsx form control, older preview marked | removal_unproven/picture_unread 
+ok   xlsx ActiveX bin, older preview marked | removal_unproven/picture_unread 
+ok   xlsx OLE link, beside | 1:black 2:kept 3:kept 4:kept 
+ok   xlsx OLE bin, beside | removal_unproven/part_unread 
+ok   xlsx form control, beside | 1:black 2:kept 3:kept 4:kept 
+ok   xlsx ActiveX bin, beside | removal_unproven/part_unread 
+ok   pptx OLE link, slide's preview marked | 1:black 2:black 3:kept 4:kept 
+ok   pptx OLE bin, slide's preview marked | removal_unproven/picture_unread 
+ok   pptx OLE xlsx, slide's preview marked | removal_unproven/picture_unread 
+ok   pptx ActiveX bag, slide's preview marked | removal_unproven/picture_unread 
+ok   pptx OLE link, older preview marked | 1:black 2:black 3:kept 4:kept 
+ok   pptx OLE bin, older preview marked | removal_unproven/picture_unread 
+ok   pptx OLE xlsx, older preview marked | removal_unproven/picture_unread 
+ok   pptx ActiveX bag, older preview marked | removal_unproven/picture_unread 
+ok   pptx OLE link, beside | 1:black 2:kept 3:kept 4:kept 
+ok   pptx OLE bin, beside | removal_unproven/part_unread 
+ok   pptx OLE xlsx, beside | removal_unproven/part_unread 
+ok   pptx ActiveX bag, beside | 1:black 2:kept 3:kept 4:kept 
+ok   number found | 1:black 2:black 3:kept 4:kept 
+ok   number missing | 1:black 2:black 3:black 4:kept 
+ok   number of no shape | 1:black 2:black 3:black 4:kept 
+ok   number on two shapes | 1:black 2:black 3:black 4:kept 
+ok   number said by two objects | 1:black 2:black 3:black 4:kept 
+ok   number not to be read | 1:black 2:black 3:black 4:kept 
+ok   number missing, a control | removal_unproven/picture_unread 
+ok   xlsx form control without its number, comments filled | removal_unproven/picture_unread 

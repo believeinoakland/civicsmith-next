@@ -1,0 +1,96 @@
+nybq1g0jq  flaw  Event.aliases  (open)
+  from: report by vm:3930 2027-01-01T03:49:11.043Z
+      On substrate/time `Event.aliases`, kind flaw. Weight 4. Read in the code on main 735553c0ac (src/events.ts:1209); no screen shows it, but `readEvent` answers it.
+      Once two events were joined, whoever sees only the one that stands is given the id of the other among its aliases, and so learns that there was another, which they may see nothing of.
+      Should: an id of a joined event is named only to whoever sees something of it (8vc2p7).
+      To mind: obligations (the amounts held of an event, src/condition-read.ts:34), calendar (its placings) and office-acts go by these ids, and would find less for such a reader: they want all the ids between packages, by a read that is named to nobody (`eventIdsSeen`, which comes with np05e9esh), and the answer only those with no `since`.
+      Found by reading the code; nothing was run.
+
+nxahdkpd2  flaw  Event.within  (open)
+  from: report by vm:20145 2027-01-01T04:25:46.574Z
+      On substrate/time `Event.within`, kind flaw. Weight 4. Read in the code on claude/sm-b24-time (src/events.ts, `largerSeen`: the line that asks `seenStanding` lets every relation by); older than this unit.
+      Where an event lies within a larger one by a link of the kind "within", the event tells the larger one's id to whoever sees what the link rests on, though they can't see the larger event. By a statement held with the event it asks for both. The list of links, a search and now Explore tell such a link only to who sees both events.
+      The contract says so outright ("else by a `within` relation through an attestation it may see"), and what is told of a letter that went follows it (src/removed.ts, `itself`), so it is a change of contract and not a slip.
+      Should: the larger event is told only to who sees it (8vc2p7), by either way, in the contract, `largerSeen` and removed.ts together.
+      Found by reading the code; nothing was run.
+
+na46ng2d3  flaw  EventDetails  (open)
+  from: report by vm:31268 2027-01-01T07:55:53.832Z
+      On substrate/time `EventDetails`, kind flaw. Weight 4. Read in the code of claude/sm-b25-withdraw, not run; no screen shows the id, but an answer, and a link's address, hold it.
+      
+      What an event concerns, and what a withdrawn one lay within (`eventPutRight`, `withdrawn.was`), names another event by the id of the one that stands for it now. Where the reader sees nothing of that other one, since it is hidden or they withdrew it as recorded by mistake, and somebody who reads it by a hidden paper then joins it into a third, the id changes: so the reader can tell that somebody still reads it.
+      
+      Should: another event of which the call sees nothing that counts is named by the id that the statement gave it, however it was joined since (8vc2p7).
+      
+      Cause: `mergeEventsRun` (src/event-acts.ts) rewrites the target of each statement, and `concernsSeen`, `detailsSeen` and `withinSeen` (src/events.ts) answer it as it stands. What was first stated is kept: in `PIECE`, by the statement's attestation, for `concern` and `within`, and by the link for its end `to`.
+      
+      To mind: calendar's lateness, norm-binding and export go by these ids as those that stand, so the whole record's sight must go on getting them. The same as nybq1g0jq, of `Event.aliases`, and best done with it.
+
+ngmcxzp3d  flaw  eventIdsSeen  (open)
+  from: report by vm:29630 2027-01-01T08:04:06.730Z
+      On substrate/time `eventIdsSeen`, kind flaw. Weight 2. Read in the code of claude/sm-b24-joined (src/ids-seen.ts). Nobody meets it until a screen offers both the joining and the splitting of events; none does.
+      An event whose duty was matched as met is joined into another. Then a member takes its papers out again by `splitEvent`, and not by `partEvents`. From then on nobody hears of that match, not even who sees every paper; the duty reads as overdue, for the event split off and, where nothing else met it, for the one kept. Joining the two again doesn't bring the match back.
+      Cause: a splitting makes a new event, and the match stays under the id of the one that was joined, of which no attestation is left with the event that stands. Once they are joined again, the papers count as of the event split off, since `since` can't say "until the splitting, and again from the joining on"; counting them as of both would give their readers what was matched to the kept event in between.
+      Should: what was matched to an event goes on counting for whoever sees a paper that it had then. Either `by` says until when too (the splitting is logged, `split_out`), or `splitEvent` refuses exactly the papers that an event brought in by a joining and leads to `partEvents`, which loses nothing. The second is smaller.
+      Found by reading the code; nothing was run.
+
+nt75pjby3  requirement  qd3qzv  An event recorded by mistake is withdrawn by a member, with a reason, and can be brought back  (open)
+  change cq95y6jbp: Harvest map §6 item 1392: an event recorded by mistake is withdrawn and can be brought back, and what becomes of what goes by it, as built in the pull request of that item. Technical readings of sessions under Bob's delegation; none of it his words.
+  new entry:
+    title:
+      An event recorded by mistake is withdrawn by a member, with a reason, and can be brought back
+    kind:
+      rule
+    standing:
+      settled
+    status:
+      current
+    body:
+      Any member can withdraw an event that was recorded by mistake, whoever recorded it, with a reason. What is withdrawn is what they see of it: for whoever sees another paper that attests the event, it goes on standing by that paper. What was withdrawn stays, marked so, and counts for nothing. Whoever could see it reads who withdrew it, when and why, and any member among them can bring it back. No AI does either.
+      
+      What rests on the event stays, and reads its day as not known. No other day stands in for it. A finding, an outcome and a prepared case that rest on it are marked, or are judged again.
+      
+      Whoever sees no more of an event than what was withdrawn reads it as it stood then. They aren't told of anything recorded of it since, since that would tell them that somebody still sees it.
+      
+      Nor are they told how the rules that its act was set beside read, until the event is brought back; that reads the same whether or not a paper that they can't see still holds it. Whoever of them might be told of a harm or a cure until the withdrawal is told of it still, and that the event was withdrawn. The cure then counts for them as standing no more, and no total counts the harm. They may end that cure, say whether the harm was put right, and remove the words for good, but neither add to either nor revise it. A harm or a cure recorded since isn't told them. Of a breach whose own event was withdrawn they open, decline, reopen and end no escalation. An event so withdrawn no longer tells them whose a document is either.
+      
+      In a letter a day that goes by the event is undetermined to them, and isn't called withheld. A sentence on what the event set off for a duty is pointed out as shown by nothing. (Not built yet: whether an outcome can be carried into a case, and a determination of the act made since, can still tell them that a paper which they can't see holds the event.)
+      
+      An event that a public register's row attests isn't withdrawn. What became of it is said instead, as it is of one that was called off or moved.
+  cited at: (nowhere in this package)
+
+nzfkdeacz  requirement  fgqh1e  A norm that changed since a member last looked is marked beside it, though the determination still holds  (open)
+  change cq95y6jbp: Harvest map §6 item 1392: an event recorded by mistake is withdrawn and can be brought back, and what becomes of what goes by it, as built in the pull request of that item. Technical readings of sessions under Bob's delegation; none of it his words.
+    body before:
+      Where a norm that a determination names changed since a member last looked, and the outcome worked out anew is the same, that is marked beside the norm, for whoever may see the change, until somebody looks again.
+      
+      That the vote by which a norm was adopted or enacted, or at which it starts or ends, was reversed or amended, or that such a statement was withdrawn, is such a change, told to whoever may see both votes and what says so.
+    body now:
+      Where a norm that a determination names changed since a member last looked, and the outcome worked out anew is the same, that is marked beside the norm, for whoever may see the change, until somebody looks again.
+      
+      That the vote by which a norm was adopted or enacted, or at which it starts or ends, was reversed or amended, or that such a statement was withdrawn, is such a change, told to whoever may see both votes and what says so. So is it that either vote was withdrawn as recorded by mistake, or brought back, told to whoever could see what was withdrawn and, where that was the vote that reversed or amended, may see the other vote and what says so.
+  cited at: packages/substrate/time/contract.ts (ChangesSeen), packages/substrate/time/src/event-acts.ts (mergeEventsRun), packages/substrate/time/src/parting.ts (partRelations), packages/substrate/time/test/workers/relation-feed.cases.ts (Cases.a relation recorded, withdrawn or joined at both ends by a merge is told once each, in order), packages/substrate/time/test/workers/relation-feed.cases.ts (Cases.a merge tells anew each relation that still stands of either event, by every id that its ends then answer to)
+
+nz6a4t6gg  requirement  s9p9w3  Words or a day that a member enters from a passage are held against its text, and told as the document's own only where they were found there  (open)
+  change cpxrpvr1w: Harvest map §6 item 1392: who reads a match made before a paper was added; a day that a later look didn't find in its paper; what a member made themself asks nobody who issued it; and an act that did nothing has no receipt, as built in the pull request of that item. Technical readings of sessions under Bob's delegation; none of it his words.
+    body before:
+      Where a member enters words as a rule's or a contract's own, a day as a document's, a fact as what a document says of a person, or a figure of money with its year, the text at the passage cited is asked whether it has them. The answer is kept with what was entered: it has them, it hasn't, or that can't be told. Of a date of an action or of a plan's option it is asked anew each time the date is read. That the passage didn't give the day as the date was stated is kept with the date, and holds wherever that can't be told now. Nothing is refused for it, since a scan may be read wrongly.
+      
+      What wasn't found is told as the member's reading, and where it can't be told whether the text has it, that is said. "Not found" is said only of a text that was read whole, and not by a machine. Of a figure it is said only once the ways in which a source may print it were tried, and of a year only where the passage says another. (Not built yet: nothing of this is said beside a figure that was read from another figure, one in what Find lists, one by which an objective is judged, or one that a calculation in a case counts.)
+      
+      A case that discloses a contradiction with an amount that wasn't found says beside it that the amount wasn't found in the words cited for it and is what a member entered. No sentence of fact can rest on that amount there.
+      
+      By a day that its passage was found not to give, nothing is told to be overdue, late or in time. A duty, and a date of an action, reads as not due yet until that day, with the doubt beside it, and as undetermined after it, with that reason. A date of an action or of a plan's option counts as not found too once the record no longer holds the paper cited, whatever its text gave before, since nobody can look it up. No letter and no case gives such a day, and it puts no documents in order. Where another document gives the same day, it is that document's.
+      
+      An amount or a limit that its passage was found not to have sets no duty running, and shows none to lie outside its limits. A duty met by a payment whose day wasn't found is told neither as in time nor as late, unless another of its payments, on a day that was found, shows that it was late. Where a calculation that counts such a figure measures whether a duty was met, that is undetermined once the duty was due. Civicsmith itself proposes no contradiction between two amounts for one payment where one of them wasn't found; a member may still set them against each other.
+    body now:
+      Where a member enters words as a rule's or a contract's own, a day as a document's, a fact as what a document says of a person, or a figure of money with its year, the text at the passage cited is asked whether it has them. The answer is kept with what was entered: it has them, it hasn't, or that can't be told. Of a date of an action or of a plan's option it is asked anew each time the date is read. Civicsmith also looks again by itself from time to time. That the passage didn't give the day, as the date was stated or at a look since, is kept with the date until such a look finds that it does, and holds wherever that can't be told now. Nothing is refused for it, since a scan may be read wrongly.
+      
+      What wasn't found is told as the member's reading, and where it can't be told whether the text has it, that is said. "Not found" is said only of a text that was read whole, and not by a machine. Of a figure it is said only once the ways in which a source may print it were tried, and of a year only where the passage says another. (Not built yet: nothing of this is said beside a figure that was read from another figure, one in what Find lists, one by which an objective is judged, or one that a calculation in a case counts.)
+      
+      A case that discloses a contradiction with an amount that wasn't found says beside it that the amount wasn't found in the words cited for it and is what a member entered. No sentence of fact can rest on that amount there.
+      
+      By a day that its passage was found not to give, nothing is told to be overdue, late or in time. A duty, and a date of an action, reads as not due yet until that day, with the doubt beside it, and as undetermined after it, with that reason. A date of an action or of a plan's option counts as not found too once the record no longer holds the paper cited, whatever its text gave before, since nobody can look it up. No letter and no case gives such a day, and it puts no documents in order. Where another document gives the same day, it is that document's.
+      
+      An amount or a limit that its passage was found not to have sets no duty running, and shows none to lie outside its limits. A duty met by a payment whose day wasn't found is told neither as in time nor as late, unless another of its payments, on a day that was found, shows that it was late. Where a calculation that counts such a figure measures whether a duty was met, that is undetermined once the duty was due. Civicsmith itself proposes no contradiction between two amounts for one payment where one of them wasn't found; a member may still set them against each other.
+  cited at: packages/substrate/time/src/shapes.ts (gradeRead), packages/substrate/time/test/workers/grade-read.cases.ts (Cases.a day that a member read is C where its passage gives it, and undetermined where it doesn't or that can't be told, by each act)

@@ -1,0 +1,9 @@
+## Asked of Arch: the folds
+
+1. **A new rule beside `c8rw4e`**, for events: "An event recorded by mistake is withdrawn by a member, with a reason, by what they see of it. It stays, marked so, and counts for nothing, and any member who could see it may bring it back. What rests on it stays and reads its day as not known. An event that a public register's row attests isn't withdrawn; what became of it is said."
+2. **A new rule beside `0f52ww`**: "No duty and no step is called late because something behind it was withdrawn as a mistake. It is undetermined, with that reason, until a member puts right what it goes by. An occurrence that a withdrawn event set off is gone until the event is brought back, and the member reads before the act which duties lose by it." The accepted exception of ruling 4 belongs beside it.
+3. **`e9kx2j`** (Timeline): add to its acts "Say that an event was recorded by mistake, with a reason; Bring it back"; and to what it must show: "of an event that was withdrawn, what the member could see of it, by whom, when and why".
+4. **`nee22w`**, at its end: "A paper added later opens no match made before it." Its third paragraph already has the joining; "Whoever sees nothing of one of the two events" there holds as it stands.
+5. **`s9p9w3`**, first paragraph: in place of "That the passage didn't give the day as the date was stated is kept with the date, and holds wherever that can't be told now": "That the passage didn't give the day, as the date was stated or at a daily look since, is kept with the date until a look finds that it does, and holds wherever that can't be told now".
+6. **`q9dbj2`**, at its end: "None is made of what a member says they made or got in person, which is original evidence and no capture of a published document (`y8kt8x`)."
+7. **`ne7r9a`**, at its end: "An act that answers item by item and did none of them has no receipt: each item says why it was refused."

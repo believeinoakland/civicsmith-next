@@ -1,0 +1,22 @@
+n4v5zecds  flaw  project  (open)
+  from: report by vm:28829 2027-01-01T03:21:53.506Z; report by vm:2414 2027-01-01T05:10:33.030Z
+      On ui/projects `project`, kind flaw. Weight 3. Second internal walk, story 3, 1 January 2027, on main c8aa3b89c5; held against the code there. F32, made twice.
+      Whoever closes a project reads "What is still open is kept beside your reason." Closed, it says "What was still open when it was closed: Can't be worked out", with no why, though two requests under way, a plan and dates were open. Before closing, the page tells how far the questions and their steps have come, and says nothing of the actions and the plan.
+      Way: a project whose objective has no condition, with an action and a plan open > Close this project.
+      Should: what is open is told before, actions, plans and dates too, and what is kept is what the words promise; or the words say what is kept: what the objective's condition still lacked. Where there is no condition, say that (8ghvb1, wqpag1).
+      Cause: slice/projects src/left.ts keeps the gaps of the condition alone, so without one `state` is `cannot_be_computed`; src/project-life.ts:346 words that under "What was still open".
+      
+      On ui/projects `project`, kind flaw. Second internal walk, story 6, 1 January 2027, on main c8aa3b89c5; held against claude/sm-b24-joint too.
+      
+      **6-5. Weight 2: paid for, and nobody can read it.** The assistant was asked, over a project, what to do next. The panel says "Propose a step | Potholes on Tar Lane | 1" and leads to the project. Neither there nor on Objective, the glance, what was set aside, Action plans, Queue or Home does the step stand, so it can be neither taken up, set aside, nor read.
+      Way: as Cleo > her project > The assistant > "What should we do next about potholes?" > the link.
+      Should: the member accepts or rejects each suggestion (w4erjg).
+      Cause: `open_step_proposals` is asked for a project by src/aside-kinds.ts:336 alone, for those set aside; ui/question asks for a question's.
+      claude/sm-b24-joint mends the words (ndv3ngsqk): the panel then says "No page shows one for a project or the whole team yet. It stays held." What is left is this notice: the project's page shows its open proposed steps, each with its words, machine work and who asked, and both acts, as the page of a question does.
+
+n93g8msyj  flaw  objective  (open)
+  from: report by vm:31332 2027-01-01T03:23:53.060Z
+      On ui/projects `objective`, kind flaw. Weight 3, of named people. Second internal walk, story 2 (2-16), 1 January 2027, on main c8aa3b89c5; seen once, and read in the code.
+      "What it is about" offers people of one name without telling them apart: "T. Fenn / Person, body or thing", "Tobias Fenn / Person, body or thing" three times.
+      Way: a project > Objective > State the objective > "Fenn" > Look for it.
+      Should: what tells them apart beside each, and beside the one chosen, as on Person and Timeline (b2hfhj, 96be7r). Cause: src/looking.ts:67 gives each subject its label and the one kind `screen.find.kind-subject`. ui/document has the same flaw in its own chooser (n5q042jw6, 6).

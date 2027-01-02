@@ -1,0 +1,690 @@
+
+### 1vvs96 n5jka1wkf edge/words 1
+   src/words/screens.ts:11945:  // canon:1vvs96 — A case may claim no broken rule: whether it sets an act beside a rule is its owners' choice, in every edition
+
+### 3va9ag ne9149c9h substrate/norm-binding 6
+   src/tables.ts:67:// canon:3va9ag — An office outside a body's policies, laws or adopted standards is recorded once, with the passage that shows it
+   src/binding.ts:422:// canon:3va9ag — An office outside a body's policies, laws or adopted standards is recorded once, with the passage that shows it
+   src/facts.ts:471:// canon:3va9ag — An office outside a body's policies, laws or adopted standards is recorded once, with the passage that shows it
+   test/workers/outside.cases.ts:106:  // canon:3va9ag — An office outside a body's policies, laws or adopted standards is recorded once, with the passage that shows it
+   contract.ts:450:// canon:3va9ag — An office outside a body's policies, laws or adopted standards is recorded once, with the passage that shows it
+   contract.ts:477:// canon:3va9ag — An office outside a body's policies, laws or adopted standards is recorded once, with the passage that shows it
+
+### 6mjkke np1t0qdjd ui/feed 3
+   src/asked.ts:123:// canon:6mjkke — Your queue
+   contract.ts:1143:  // canon:6mjkke — Your queue
+   contract.ts:1147:  // canon:6mjkke — Your queue
+
+### 6mjkke nak3qx7f2 ui/home 5
+   src/acts-asked.ts:79:// canon:6mjkke — Your queue
+   src/queue.ts:198:// canon:6mjkke — Your queue
+   src/item.ts:133:// canon:6mjkke — Your queue
+   test/home.test.ts:214:// canon:6mjkke — Your queue
+   contract.ts:36:// canon:6mjkke — Your queue
+
+### 6mjkke ndrqs0vz2 ui/shell 1
+   src/asked-work.ts:83:// canon:6mjkke — Your queue
+
+### 72p2gr nkfkzqmad app/plane 10
+   src/asked.ts:189:// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+   src/asked.ts:422:// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+   src/asked.ts:454:// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+   src/asked.ts:485:// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+   src/compose.ts:3158:  // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+   src/asked-runs.ts:42:// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+   src/assisting.ts:159:// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+   test/tools.test.ts:42:// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+   test/workers/program.cases.ts:567:  // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+
+### 72p2gr nyb19gk0p intake/interpretation 3
+   src/proposals.ts:68:// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+   test/workers/proposals.cases.ts:353:  // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+   contract.ts:952:// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+
+### 72p2gr n3qqe4dcd kernel/work 15
+   src/kernel.ts:116:  // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+   src/kernel.ts:145:  // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+   src/kernel.ts:224:  // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+   src/kernel.ts:271:// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+   test/kernel.test.ts:154:// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+   test/kernel.test.ts:244:// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+   test/kernel.test.ts:339:// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+   test/kernel.test.ts:349:// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+   test/kernel.test.ts:369:// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+
+### 72p2gr nrb6agbn6 slice/assistant 6
+   src/handed.ts:3:// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+   src/tools.ts:38:// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+   test/workers/asking.cases.ts:568:  // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+   test/workers/asking.cases.ts:671:  // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+   contract.ts:1413:// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+   contract.ts:1443:// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+
+### 72p2gr nw4nvp0mx slice/bias 3
+   src/policy.ts:112:// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+   test/workers/policy.cases.ts:129:  // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+   contract.ts:1659:// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+
+### 72p2gr n4f9at9ek slice/citing 3
+   test/workers/accounts.cases.ts:404:  // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+   contract.ts:800:// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+   contract.ts:805:// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+
+### 72p2gr n8q9e0f62 slice/contradiction-acts 8
+   src/judging.ts:105:// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+   src/recommendations.ts:82:// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+   test/workers/judging.cases.ts:239:  // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+   contract.ts:431:// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+   contract.ts:442:// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+   contract.ts:560:// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+   contract.ts:596:// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+   contract.ts:618:// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+
+### 72p2gr n08aq7d0m slice/counsel-packets 3
+   test/workers/words.cases.ts:55:  // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+   contract.ts:603:// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+   contract.ts:608:// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+
+### 72p2gr ngqcx39ws slice/docket-inbox 4
+   src/suggestions.ts:91:// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+   test/workers/suggesting.cases.ts:55:  // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+   contract.ts:581:// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+   contract.ts:586:// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+
+### 72p2gr ngr7zdv34 slice/following 3
+   src/proposals.ts:93:// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+   test/workers/proposals.cases.ts:178:  // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+   contract.ts:778:// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+
+### 72p2gr nvxrpq0t6 slice/plan-replies 3
+   contract.ts:229:// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+   contract.ts:239:// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+   contract.ts:544:// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+
+### 72p2gr nzr17z6ze slice/register-imports 1
+   contract.ts:1293:// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+
+### 72p2gr njkp3cdfb slice/run-kinds 1
+   contract.ts:189:// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+
+### 72p2gr nm801e3wp slice/steps 4
+   src/proposals.ts:135:// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+   test/workers/proposals.cases.ts:204:  // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+   contract.ts:1112:// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+   contract.ts:1117:// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+
+### 72p2gr nm7th2stp slice/sweeps 3
+   src/proposing.ts:49:// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+   test/workers/proposing.cases.ts:268:  // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+   contract.ts:622:// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+
+### 72p2gr nz03yhkyx slice/understanding 5
+   src/declare.ts:379:// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+   src/proposals.ts:239:// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+   test/workers/proposals.cases.ts:231:  // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+   contract.ts:706:// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+   contract.ts:710:// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+
+### 72p2gr nj2tvtg45 substrate/analysis-proposals 4
+   src/asking.ts:114:// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+   src/declare.ts:234:// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+   test/workers/asking.cases.ts:43:  // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+   contract.ts:300:// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+
+### 72p2gr ntk6ve987 ui/document 2
+   src/document.ts:292:// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+   src/contradiction.ts:581:// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+
+### 72p2gr nkd8d6kmn ui/feed 17
+   src/tables.ts:164:// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+   src/asked-whose.ts:159:// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+   src/asked-whose.ts:320:// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+   src/asked.ts:83:// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+   src/asked.ts:139:// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+   test/workers/asked.cases.ts:60:  // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+   test/workers/asked.cases.ts:102:  // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+   test/workers/asked.cases.ts:178:  // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+   test/workers/asked.cases.ts:241:  // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+
+### 72p2gr nx5sx8gg1 ui/question 1
+   src/question.ts:105:// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+
+### 72p2gr nrgnxj9m9 ui/shell 3
+   src/asked-work.ts:285:// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+   test/view.test.ts:381:// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+   contract.ts:1296:// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+
+### 7xt021 n0gw6vxmr slice/use-counts 1
+   contract.ts:129:// canon:7xt021 — People of whom no group is stated are counted, as "not stated"
+
+### 8g2s0y n7hjpqh4k slice/use-counts 8
+   src/groups.ts:182:// canon:8g2s0y — Other numbers by race, ethnicity, sex, age or the like over the same acts are published only where they differ by ten people or more
+   src/beside.ts:23:// canon:8g2s0y — Other numbers by race, ethnicity, sex, age or the like over the same acts are published only where they differ by ten people or more
+   src/beside.ts:43:// canon:8g2s0y — Other numbers by race, ethnicity, sex, age or the like over the same acts are published only where they differ by ten people or more
+   src/says.ts:165:// canon:8g2s0y — Other numbers by race, ethnicity, sex, age or the like over the same acts are published only where they differ by ten people or more
+   test/groups.test.ts:99:// canon:8g2s0y — Other numbers by race, ethnicity, sex, age or the like over the same acts are published only where they differ by ten people or more
+   contract.ts:89:// canon:8g2s0y — Other numbers by race, ethnicity, sex, age or the like over the same acts are published only where they differ by ten people or more
+   contract.ts:154:// canon:8g2s0y — Other numbers by race, ethnicity, sex, age or the like over the same acts are published only where they differ by ten people or more
+   contract.ts:255:// canon:8g2s0y — Other numbers by race, ethnicity, sex, age or the like over the same acts are published only where they differ by ten people or more
+
+### 8q441g nnyernaw7 kernel/work 1
+   
+
+### 8q441g nzmdtpps3 ui/feed 1
+   test/workers/asked.cases.ts:103:  // canon:8q441g — Work a member asks for stands in the queue of whoever has it until they mark it done
+
+### 8q441g nsvsxpwhb ui/shell 2
+   src/asked-work.ts:286:// canon:8q441g — Work a member asks for stands in the queue of whoever has it until they mark it done
+   test/view.test.ts:382:// canon:8q441g — Work a member asks for stands in the queue of whoever has it until they mark it done
+
+### b386fv nzwtxdy9k intake/interpretation 7
+   src/proposals.ts:336:// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+   test/workers/proposals.cases.ts:86:  // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+   test/workers/proposals.cases.ts:317:  // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+   contract.ts:1104:// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+   contract.ts:1124:// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+   contract.ts:1178:// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+   contract.ts:1202:// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+
+### b386fv n2qxdsb3z kernel/work 7
+   src/uptake.ts:10:// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+   src/envelopes.ts:37:// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+   test/envelopes.test.ts:46:// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+   test/uptake.test.ts:13:// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+   contract.ts:321:// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+   contract.ts:333:// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+   contract.ts:338:// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+
+### b386fv nebb9xdpc slice/assistant 2
+   src/finds.ts:191:// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+   contract.ts:1169:// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+
+### b386fv n0vt4r03z slice/bias 5
+   src/policy.ts:351:// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+   test/workers/policy.cases.ts:216:  // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+   contract.ts:318:// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+   contract.ts:683:// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+   contract.ts:1701:// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+
+### b386fv nzcxkgx4m slice/citing 12
+   src/versions.ts:26:// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+   src/states.ts:93:// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+   test/tables.test.ts:109:// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+   test/workers/accounts.cases.ts:256:  // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+   test/workers/accounts.cases.ts:426:  // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+   test/workers/accounts.cases.ts:472:  // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+   contract.ts:580:// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+   contract.ts:704:// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+   contract.ts:707:// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+
+### b386fv na16k6tqx slice/contradiction-acts 2
+   src/recommendations.ts:158:// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+   contract.ts:659:// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+
+### b386fv nsrpa0pvr slice/counsel-packets 6
+   src/theories.ts:84:// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+   src/state.ts:46:// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+   test/contract-types.ts:29:// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+   test/workers/words.cases.ts:53:  // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+   test/workers/words.cases.ts:258:  // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+   contract.ts:641:// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+
+### b386fv nn7nnq501 slice/docket-inbox 5
+   src/suggestions.ts:243:// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+   test/workers/suggesting.cases.ts:95:  // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+   test/workers/suggesting.cases.ts:138:  // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+   contract.ts:642:// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+   contract.ts:653:// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+
+### b386fv ng7a0fc87 slice/following 10
+   src/reads.ts:31:// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+   src/proposals.ts:194:// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+   src/proposals.ts:216:// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+   test/workers/proposals.cases.ts:76:  // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+   contract.ts:158:// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+   contract.ts:390:// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+   contract.ts:559:// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+   contract.ts:757:// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+   contract.ts:830:// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+
+### b386fv nbyvjtek2 slice/guides 8
+   src/proposals.ts:170:// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+   src/proposals.ts:199:// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+   test/workers/proposals.cases.ts:88:  // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+   test/workers/proposals.cases.ts:154:  // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+   test/workers/expunge.cases.ts:188:  // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+   contract.ts:235:// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+   contract.ts:665:// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+   contract.ts:678:// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+
+### b386fv ngc7sxdx5 slice/inquiry 2
+   test/workers/asking.cases.ts:123:  // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+   contract.ts:416:// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+
+### b386fv nswbxzwgq slice/operations 4
+   src/for-sweeps.ts:48:// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+   contract.ts:619:// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+   contract.ts:818:// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+   contract.ts:1079:// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+
+### b386fv n0fnmh9z1 slice/plan-replies 4
+   src/state.ts:95:// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+   test/workers/plan-replies.cases.ts:140:  // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+   contract.ts:352:// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+   contract.ts:361:// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+
+### b386fv narhywv4g slice/plans 4
+   src/proposals.ts:55:// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+   test/workers/options.cases.ts:470:  // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+   contract.ts:761:// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+   contract.ts:1550:// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+
+### b386fv nmgfe9dva slice/question-keeping 2
+   contract.ts:435:// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+   contract.ts:619:// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+
+### b386fv n5rcay0jg slice/register-imports 3
+   src/assisted.ts:311:// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+   contract.ts:1262:// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+   contract.ts:1360:// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+
+### b386fv natrngr7x slice/standing-acts 5
+   test/workers/states.cases.ts:241:  // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+   contract.ts:517:// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+   contract.ts:533:// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+   contract.ts:655:// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+   contract.ts:974:// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+
+### b386fv n9rcjeqx8 slice/steps 5
+   src/proposals.ts:221:// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+   test/workers/proposals.cases.ts:46:  // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+   contract.ts:430:// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+   contract.ts:1141:// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+   contract.ts:1157:// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+
+### b386fv nmbw4kt7v slice/sweeps 6
+   src/proposing.ts:188:// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+   src/proposing.ts:233:// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+   test/workers/proposing.cases.ts:139:  // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+   contract.ts:341:// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+   contract.ts:686:// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+   contract.ts:709:// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+
+### b386fv nk3nvn9f4 slice/understanding 7
+   src/proposals.ts:348:// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+   test/contract-types.ts:93:// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+   test/workers/proposals.cases.ts:65:  // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+   contract.ts:745:// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+   contract.ts:760:// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+   contract.ts:786:// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+   contract.ts:826:// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+
+### b386fv nkee7tyqh slice/wizard-scripts 4
+   src/proposals.ts:187:// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+   test/workers/scripts.cases.ts:384:  // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+   contract.ts:227:// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+   contract.ts:695:// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+
+### b386fv nz65j9ysd substrate/analysis-proposals 5
+   src/uptake.ts:24:// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+   src/expunged.ts:92:// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+   test/workers/proposals.cases.ts:599:  // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+   test/workers/resting.cases.ts:150:  // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+   contract.ts:149:// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+
+### b386fv n4a2a52ny substrate/money 4
+   src/uptake.ts:21:// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+   src/expunged.ts:97:// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+   test/workers/sets.cases.ts:705:  // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+   test/workers/resting.cases.ts:145:  // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+
+### b386fv nwtshc7jn substrate/norm-binding 1
+   src/expunged.ts:120:// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+
+### b386fv nk5tyf9p7 substrate/obligations 3
+   src/uptake.ts:17:// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+   src/expunged.ts:302:// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+   test/workers/proposals.cases.ts:402:  // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+
+### b386fv nyyg7brx1 substrate/office-acts 2
+   src/proposals.ts:131:// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+   contract.ts:622:// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+
+### b386fv nr2fjnv7j substrate/organisations 5
+   src/uptake.ts:18:// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+   src/expunged.ts:109:// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+   src/proposals.ts:315:// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+   test/workers/proposals.cases.ts:270:  // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+   test/workers/expunge.cases.ts:136:  // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+
+### b386fv nwhs66n57 substrate/ties 5
+   src/themes.ts:310:// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+   src/expunged.ts:99:// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+   test/workers/themes.cases.ts:210:  // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+   test/workers/themes.cases.ts:526:  // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+   contract.ts:905:// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+
+### b386fv nsh3m7dap substrate/time 4
+   src/uptake.ts:16:// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+   src/expunged.ts:67:// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+   test/workers/proposals.cases.ts:387:  // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+   test/workers/purge.cases.ts:277:  // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+
+### b386fv nyk3dcgc0 ui/document 2
+   src/mending.ts:329:// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+   src/stating.ts:163:// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+
+### b386fv n1cejxc5r ui/question 5
+   src/hunches.ts:495:// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+   src/accounts.ts:160:// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+   src/acting.ts:100:// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+   src/doing.ts:353:// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+   test/thinking.test.ts:108:// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+
+### b386fv nn2e1xrf7 ui/settings 2
+   src/bias-policy.ts:267:// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+   test/settings.test.ts:817:// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+
+### htd9m6 n3qpaaqxy app/plane 1
+   src/limited-looks.ts:39:// canon:htd9m6 — An AI looks by itself through material limited to some projects for what bears on another project's question, and tells only its holder
+
+### htd9m6 nqeevrn0v kernel/authority 1
+   
+
+### htd9m6 n5esbcjhb slice/ai-accounts 3
+   src/account.ts:77:// canon:htd9m6 — An AI looks by itself through material limited to some projects for what bears on another project's question, and tells only its holder
+   src/openings.ts:27:// canon:htd9m6 — An AI looks by itself through material limited to some projects for what bears on another project's question, and tells only its holder
+   contract.ts:362:// canon:htd9m6 — An AI looks by itself through material limited to some projects for what bears on another project's question, and tells only its holder
+
+### htd9m6 ntkggmj6c slice/ai-use 8
+   src/words.ts:15:// canon:htd9m6 — An AI looks by itself through material limited to some projects for what bears on another project's question, and tells only its holder
+   src/attention.ts:78:// canon:htd9m6 — An AI looks by itself through material limited to some projects for what bears on another project's question, and tells only its holder
+   src/look.ts:30:// canon:htd9m6 — An AI looks by itself through material limited to some projects for what bears on another project's question, and tells only its holder
+   src/choose.ts:248:// canon:htd9m6 — An AI looks by itself through material limited to some projects for what bears on another project's question, and tells only its holder
+   test/workers/look.cases.ts:63:  // canon:htd9m6 — An AI looks by itself through material limited to some projects for what bears on another project's question, and tells only its holder
+   contract.ts:265:// canon:htd9m6 — An AI looks by itself through material limited to some projects for what bears on another project's question, and tells only its holder
+   contract.ts:279:// canon:htd9m6 — An AI looks by itself through material limited to some projects for what bears on another project's question, and tells only its holder
+   contract.ts:889:  // canon:htd9m6 — An AI looks by itself through material limited to some projects for what bears on another project's question, and tells only its holder
+
+### htd9m6 ntpjac7bf slice/assistant 3
+   src/looking.ts:4:// canon:htd9m6 — An AI looks by itself through material limited to some projects for what bears on another project's question, and tells only its holder
+   test/workers/alone.cases.ts:488:  // canon:htd9m6 — An AI looks by itself through material limited to some projects for what bears on another project's question, and tells only its holder
+   contract.ts:1526:// canon:htd9m6 — An AI looks by itself through material limited to some projects for what bears on another project's question, and tells only its holder
+
+### htd9m6 ndqj0jbkf slice/watches 8
+   src/beside.ts:141:// canon:htd9m6 — An AI looks by itself through material limited to some projects for what bears on another project's question, and tells only its holder
+   src/judged.ts:5:// canon:htd9m6 — An AI looks by itself through material limited to some projects for what bears on another project's question, and tells only its holder
+   src/bearing.ts:36:// canon:htd9m6 — An AI looks by itself through material limited to some projects for what bears on another project's question, and tells only its holder
+   src/looked.ts:2:// canon:htd9m6 — An AI looks by itself through material limited to some projects for what bears on another project's question, and tells only its holder
+   test/workers/judged.cases.ts:88:  // canon:htd9m6 — An AI looks by itself through material limited to some projects for what bears on another project's question, and tells only its holder
+   contract.ts:752:// canon:htd9m6 — An AI looks by itself through material limited to some projects for what bears on another project's question, and tells only its holder
+   contract.ts:810:// canon:htd9m6 — An AI looks by itself through material limited to some projects for what bears on another project's question, and tells only its holder
+   contract.ts:980:// canon:htd9m6 — An AI looks by itself through material limited to some projects for what bears on another project's question, and tells only its holder
+
+### htd9m6 nzdcymxqa ui/ai 1
+   src/accounts.ts:370:      // canon:htd9m6 — An AI looks by itself through material limited to some projects for what bears on another project's question, and tells only its holder
+
+### htd9m6 na16sz1mj ui/document 2
+   src/looked.ts:36:// canon:htd9m6 — An AI looks by itself through material limited to some projects for what bears on another project's question, and tells only its holder
+   test/document.test.ts:840:// canon:htd9m6 — An AI looks by itself through material limited to some projects for what bears on another project's question, and tells only its holder
+
+### jbyp51 nmdrtf0tg slice/renditions 16
+   src/tables.ts:43:// canon:jbyp51 — The ceremony's Photos step: marking who and what to obscure
+   src/carrying.ts:398:// canon:jbyp51 — The ceremony's Photos step: marking who and what to obscure
+   src/marks.ts:122:// canon:jbyp51 — The ceremony's Photos step: marking who and what to obscure
+   src/marks.ts:181:// canon:jbyp51 — The ceremony's Photos step: marking who and what to obscure
+   test/workers/travelling.cases.ts:49:  // canon:jbyp51 — The ceremony's Photos step: marking who and what to obscure
+   test/workers/travelling.cases.ts:364:  // canon:jbyp51 — The ceremony's Photos step: marking who and what to obscure
+   test/workers/waiting.cases.ts:74:  // canon:jbyp51 — The ceremony's Photos step: marking who and what to obscure
+   contract.ts:357:// canon:jbyp51 — The ceremony's Photos step: marking who and what to obscure
+   contract.ts:362:// canon:jbyp51 — The ceremony's Photos step: marking who and what to obscure
+
+### k8jkfx nfwn1hqpg found/images 19
+   src/clean/clean.ts:111:// canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
+   src/cover/cover.ts:27:// canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
+   src/cover/cover.ts:40:// canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
+   test/orientation.test.ts:21:// canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
+   test/orientation.test.ts:40:// canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
+   test/clean.test.ts:361:// canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
+   test/clean.test.ts:441:// canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
+   test/clean.test.ts:804:// canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
+   test/clean.test.ts:841:// canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
+
+### k8jkfx nqy293wxd slice/public-read 3
+   src/logo.ts:37:// canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
+   test/workers/face.cases.ts:280:  // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
+   contract.ts:430:// canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
+
+### k8jkfx nj8cwc8dc ui/document 2
+   src/keeping.ts:919:// canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
+   test/document.test.ts:506:// canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
+
+### mkze59 nb3afz1vk substrate/office-acts 1
+   
+
+### mspk2c nsd455c10 slice/assistant 1
+   
+
+### pt2ag7 nvgxrfv8y slice/ai-accounts 2
+   contract.ts:993:// canon:pt2ag7 — The owner of a project's or the team's AI account can give each member a budget on it for a day or a month
+   contract.ts:1020:// canon:pt2ag7 — The owner of a project's or the team's AI account can give each member a budget on it for a day or a month
+
+### pt2ag7 n5xvj41z8 slice/ai-catalog 1
+   
+
+### pt2ag7 ny8bwsk43 slice/ai-use 13
+   src/limits.ts:212:// canon:pt2ag7 — The owner of a project's or the team's AI account can give each member a budget on it for a day or a month
+   src/limits.ts:248:// canon:pt2ag7 — The owner of a project's or the team's AI account can give each member a budget on it for a day or a month
+   src/attention.ts:49:    // canon:pt2ag7 — The owner of a project's or the team's AI account can give each member a budget on it for a day or a month
+   src/looks.ts:54:    // canon:pt2ag7 — The owner of a project's or the team's AI account can give each member a budget on it for a day or a month
+   src/choose.ts:216:      // canon:pt2ag7 — The owner of a project's or the team's AI account can give each member a budget on it for a day or a month
+   test/workers/budgets.cases.ts:51:  // canon:pt2ag7 — The owner of a project's or the team's AI account can give each member a budget on it for a day or a month
+   test/workers/budgets.cases.ts:107:  // canon:pt2ag7 — The owner of a project's or the team's AI account can give each member a budget on it for a day or a month
+   test/workers/limits.cases.ts:197:  // canon:pt2ag7 — The owner of a project's or the team's AI account can give each member a budget on it for a day or a month
+   contract.ts:174:// canon:pt2ag7 — The owner of a project's or the team's AI account can give each member a budget on it for a day or a month
+
+### pt2ag7 n0c00sk54 ui/ai 1
+   src/serving.ts:256:// canon:pt2ag7 — The owner of a project's or the team's AI account can give each member a budget on it for a day or a month
+
+### rh116q nscbtw8kt slice/use-counts 8
+   src/groups.ts:181:// canon:rh116q — Outside the team, a group of fewer than ten people is given as "fewer than ten"
+   src/says.ts:164:// canon:rh116q — Outside the team, a group of fewer than ten people is given as "fewer than ten"
+   test/groups.test.ts:36:// canon:rh116q — Outside the team, a group of fewer than ten people is given as "fewer than ten"
+   contract.ts:88:// canon:rh116q — Outside the team, a group of fewer than ten people is given as "fewer than ten"
+   contract.ts:152:// canon:rh116q — Outside the team, a group of fewer than ten people is given as "fewer than ten"
+   contract.ts:190:// canon:rh116q — Outside the team, a group of fewer than ten people is given as "fewer than ten"
+   contract.ts:215:// canon:rh116q — Outside the team, a group of fewer than ten people is given as "fewer than ten"
+   contract.ts:229:// canon:rh116q — Outside the team, a group of fewer than ten people is given as "fewer than ten"
+
+### rjqgja n90s94m5j slice/content 2
+   src/observing.ts:279:// canon:rjqgja — What a relied-on finding rests on travels whole in the case file, with its text and fingerprints
+   contract.ts:991:// canon:rjqgja — What a relied-on finding rests on travels whole in the case file, with its text and fingerprints
+
+### rjqgja nq5hbecpp substrate/norms 1
+   src/kept.ts:186:// canon:rjqgja — What a relied-on finding rests on travels whole in the case file, with its text and fingerprints
+
+### vkn739 nf9058kwc app/plane 1
+   src/tools.ts:404:// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+
+### vkn739 n05fth6ej edge/words 2
+   src/words/codes/slice-docket.ts:148:// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+   src/words/codes/slice-register-list.ts:85:// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+
+### vkn739 n1w719b79 found/readers-civic 25
+   src/roster/tables.ts:95:// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+   src/roster/lines.ts:364:// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+   src/roster/lines.ts:417:// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+   src/roster/lines.ts:423:// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+   src/legistar.ts:48:// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+   src/legistar.ts:76:// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+   src/legistar.ts:410:// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+   test/legistar.test.ts:189:// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+   test/legistar.test.ts:234:// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+
+### vkn739 nh4rx41cr found/recognisers 3
+   src/content/types/staff-directory.ts:199:// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+   test/bounded.test.ts:165:// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+   contract.ts:668:  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+
+### vkn739 ng5ppdvaz found/redaction 1
+   test/find.test.ts:126:// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+
+### vkn739 npefb15cv found/register-files 10
+   src/headings.ts:94:// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+   test/contacts.test.ts:24:// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+   test/contacts.test.ts:124:// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+   contract.ts:227:// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+   contract.ts:270:// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+   contract.ts:277:// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+   contract.ts:287:// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+   contract.ts:299:// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+   contract.ts:332:// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+
+### vkn739 n685s1jqn intake/capture 1
+   
+
+### vkn739 n709dk3c5 intake/gathering 1
+   
+
+### vkn739 nmwatgjm5 intake/interpretation 8
+   src/meaning.ts:123:// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+   src/contacts.ts:28:// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+   test/workers/content.cases.ts:34:  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+   test/workers/content.cases.ts:76:  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+   test/workers/proposals.cases.ts:165:  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+   test/workers/comparing.cases.ts:68:  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+   contract.ts:416:// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+   contract.ts:1007:  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+
+### vkn739 nqarq4mw8 intake/withholding 1
+   
+
+### vkn739 nd85s0eda slice/answer-check 3
+   test/answers.test.ts:233:  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+   contract.ts:278:// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+   contract.ts:325:// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+
+### vkn739 nqxae5g7a slice/docket-signing 7
+   src/prepare.ts:597:// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+   src/originals.ts:74:// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+   test/workers/preparing-filings.cases.ts:126:  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+   test/workers/preparing.cases.ts:52:  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+   contract.ts:591:// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+   contract.ts:650:// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+   contract.ts:711:// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+
+### vkn739 nyhdfmzc8 slice/docket 6
+   src/bars.ts:245:// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+   test/workers/reading.cases.ts:42:  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+   contract.ts:344:// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+   contract.ts:358:// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+   contract.ts:717:// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+   contract.ts:992:// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+
+### vkn739 nmq8c31th slice/export 11
+   src/render-money.ts:18:// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+   src/render-money.ts:46:// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+   src/render-source.ts:80:  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+   src/render-source.ts:109:  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+   src/render.ts:57:// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+   src/render-people.ts:59:// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+   src/render-ftm.ts:116:// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+   test/workers/rendering.cases.ts:186:  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+   test/workers/rendering.cases.ts:236:  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+
+### vkn739 n4jsd4230 slice/find 1
+   test/workers/finding.cases.ts:246:  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+
+### vkn739 nykqckj9y slice/register-imports 3
+   src/tables.ts:142:// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+   src/reading.ts:463:  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+   contract.ts:724:// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+
+### vkn739 n0ag9avnr slice/register-list 6
+   src/described.ts:57:// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+   src/judge.ts:141:    // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+   src/asked.ts:515:// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+   test/workers/register-list.cases.ts:162:    // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+   contract.ts:452:// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+   contract.ts:534:// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+
+### vkn739 nvcrfnd7v slice/registers 4
+   src/comparing.ts:95:// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+   src/cells.ts:29:// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+   test/workers/files.cases.ts:901:  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+   contract.ts:1169:// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+
+### vkn739 n2k8dnthm slice/renditions 15
+   src/covered-text.ts:75:// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+   src/covered-text.ts:117:// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+   src/covering.ts:137:// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+   test/workers/covering.cases.ts:142:  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+   test/workers/covering.cases.ts:181:  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+   test/workers/covering.cases.ts:203:  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+   test/workers/covering.cases.ts:224:  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+   test/workers/covering.cases.ts:247:  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+   test/workers/covering.cases.ts:268:  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+
+### vkn739 nc38mqvxf substrate/analysis-proposals 6
+   src/refusals.ts:30:// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+   src/shapes.ts:43:// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+   src/proposals.ts:150:// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+   test/workers/proposals.cases.ts:87:    // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+   test/workers/proposals.cases.ts:251:    // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+   contract.ts:354:// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+
+### vkn739 n9jzfp9mj substrate/analysis 16
+   src/workbooks.ts:473:// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+   src/workbooks.ts:944:          // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+   src/results.ts:221:// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+   src/cell-contacts.ts:100:// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+   src/sheet-names.ts:10:// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+   src/sheet-names.ts:34:// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+   src/sheet-names.ts:70:// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+   src/contacts.ts:21:// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+   test/shapes.test.ts:42:// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+
+### vkn739 nsn5pjyer substrate/datasets 15
+   src/datasets.ts:137:// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+   src/datasets.ts:391:      // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+   src/said.ts:91:// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+   src/leaving.ts:37:// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+   src/leaving.ts:53:// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+   src/leaving.ts:78:// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+   test/workers/tables.cases.ts:135:  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+   test/workers/tables.cases.ts:201:  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+   test/workers/tables.cases.ts:235:  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+
+### vkn739 nkp9wq52w substrate/entities 3
+   src/registry.ts:165:// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+   test/workers/registry.cases.ts:88:  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+   contract.ts:412:// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+
+### vkn739 ng8rfg9n4 substrate/money 4
+   src/judge.ts:214:  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+   src/standing.ts:47:// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+   test/workers/facts.cases.ts:511:  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+   contract.ts:803:// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+
+### vkn739 nqv90gndw substrate/organisation-forms 1
+   contract.ts:250:// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+
+### vkn739 nf7p2yv3g substrate/organisations 3
+   src/contacts.ts:7:// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+   test/workers/proposals.cases.ts:140:  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+   test/workers/lines.cases.ts:75:  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+
+### vkn739 ncz4pxffp substrate/people 2
+   src/contacts.ts:7:// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+   test/workers/people.cases.ts:311:  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+
+### vkn739 nnetba80e ui/find 1
+   src/registers-listed.ts:193:// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+
+### wzpvt6 nhs8ajh2t slice/renditions 5
+   src/marks.ts:173:// canon:wzpvt6 — Every photo a case carries is checked by members before signing, and one whose format can't be covered stops the signing
+   test/workers/travelling.cases.ts:100:  // canon:wzpvt6 — Every photo a case carries is checked by members before signing, and one whose format can't be covered stops the signing
+   test/workers/travelling.cases.ts:272:  // canon:wzpvt6 — Every photo a case carries is checked by members before signing, and one whose format can't be covered stops the signing
+   contract.ts:431:// canon:wzpvt6 — Every photo a case carries is checked by members before signing, and one whose format can't be covered stops the signing
+   contract.ts:442:// canon:wzpvt6 — Every photo a case carries is checked by members before signing, and one whose format can't be covered stops the signing
+113

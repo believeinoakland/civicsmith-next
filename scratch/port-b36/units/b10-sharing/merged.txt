@@ -1,0 +1,56 @@
+(node:18134) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+intake/capture AlreadyHeld  changed, its comment alone  ← edge/words (changed here), ui/document (changed here), intake/gathering, intake/inbox, ui/intake (changed here)
+intake/capture armCapture  changed, its comment alone  ← edge/words (changed here), ui/document (changed here), intake/gathering, intake/review (changed here), intake/sources (changed here), intake/withholding (changed here), slice/registers
+intake/capture broughtByMember  changed, its comment alone  ← edge/words (changed here), ui/document (changed here), slice/operations, slice/standing-acts
+intake/capture documentsDue  changed, its comment alone  ← edge/words (changed here), ui/document (changed here), intake/gathering, intake/review (changed here)
+intake/capture factsChanged  changed, its comment alone  ← edge/words (changed here), ui/document (changed here), intake/acquisition, intake/sources (changed here), slice/citing, slice/determinations, slice/docket-signing, slice/find, slice/norm-answers
+intake/capture HeldOpenly  changed, its comment alone  ← edge/words (changed here), ui/document (changed here), intake/gathering, intake/inbox, intake/withholding (changed here)
+intake/capture LetterAsSent  changed, its comment alone  ← edge/words (changed here), ui/document (changed here), intake/gathering, intake/inbox, intake/withholding (changed here)
+intake/capture openDocuments  changed  ← edge/words (changed here), ui/document (changed here), intake/review (changed here), intake/withholding (changed here)
+intake/capture registerWake  changed, its comment alone  ← edge/words (changed here), ui/document (changed here), intake/gathering, intake/review (changed here), intake/withholding (changed here)
+intake/capture replaceFile  changed, its comment alone  ← edge/words (changed here), ui/document (changed here), intake/withholding (changed here)
+intake/file-safety verdictNotes  changed, its comment alone  ← ui/intake (changed here), ui/settings
+intake/review fitLinks  changed, its comment alone  ← edge/words (changed here), ui/ai, ui/case, ui/document (changed here), ui/find, ui/home, ui/intake (changed here), ui/matter, ui/projects (changed here), ui/question, ui/subjects, intake/withholding (changed here)
+intake/sources attributionsChanged  changed, its comment alone  ← edge/words (changed here), ui/document (changed here), ui/entry, ui/intake (changed here), slice/case-checks, slice/review-copies
+intake/sources SourceEntry  changed, its comment alone  ← edge/words (changed here), ui/document (changed here), ui/entry, ui/intake (changed here)
+intake/withholding handOver  changed, its comment alone  ← edge/words (changed here), ui/document (changed here), intake/file-safety (changed here)
+intake/withholding LimitedDocument  changed, its comment alone  ← edge/words (changed here), ui/document (changed here)
+intake/withholding limitedDocuments  changed  ← edge/words (changed here), ui/document (changed here)
+intake/withholding OpeningTells  changed, its comment alone  ← edge/words (changed here), ui/document (changed here)
+intake/withholding WithholdingStart  changed  ← edge/words (changed here), ui/document (changed here)
+kernel/members ConfidentialReader  changed, its comment alone  ← edge/words (changed here), ui/home, ui/projects (changed here), ui/settings, kernel/authority
+kernel/members MemberPauses  changed, its comment alone  ← edge/words (changed here), ui/home, ui/projects (changed here), ui/settings, kernel/authority
+kernel/provenance registerBytes  changed, its comment alone  ← edge/words (changed here), ui/document (changed here), ui/home, intake/attestations, intake/capture (changed here), slice/looks, slice/restore, substrate/law, substrate/norm-binding, substrate/norms (changed here), substrate/policies, substrate/standards
+kernel/provenance Unpacked  changed, its comment alone  ← edge/words (changed here), ui/document (changed here), ui/home
+kernel/record bundleHistory  changed, its comment alone  ← intake/capture (changed here), intake/inbox, intake/sources (changed here), intake/withholding (changed here), kernel/provenance (changed here), slice/action-keeping, slice/bias, slice/breach-effects, slice/determinations, slice/filing-templates, slice/filings, slice/following, slice/looks, slice/operations, slice/project-journal, slice/project-stances, slice/projects, slice/question-keeping, slice/question-reading, slice/standing-acts, slice/success-records, slice/sweeps, slice/understanding, substrate/contracts, substrate/norm-binding, substrate/norms (changed here), substrate/time
+kernel/record changesAfter  changed, its comment alone  ← app/plane (changed here), intake/acquisition, slice/project-journal, slice/project-stances, slice/projects
+kernel/record-declared Change  changed, its comment alone  ← kernel/record-forms (changed here), kernel/record (changed here)
+kernel/record-declared ChangeKind  changed  ← kernel/record (changed here)
+kernel/record-declared registerReleaseJudge  changed, its comment alone  ← kernel/record (changed here)
+kernel/record-declared ReleaseJudge  changed, its comment alone  ← kernel/record (changed here)
+kernel/record-declared RestrictionEntry  changed  ← kernel/record-forms (changed here), kernel/record (changed here)
+kernel/record-forms Creation  changed, its comment alone  ← kernel/record (changed here)
+kernel/record-forms ReleaseNotOwner  changed, its comment alone  ← kernel/record (changed here)
+slice/network WorkCounted  changed, its comment alone  ← edge/words (changed here)
+substrate/norms NormChanged  changed, its comment alone  ← edge/words (changed here), ui/find, ui/matter, slice/determinations
+substrate/norms normChangesSeen  changed, its comment alone  ← edge/words (changed here), ui/find, ui/matter, slice/determinations
+substrate/norms Norms  changed, its comment alone  ← edge/words (changed here), ui/find, ui/matter, app/plane (changed here), slice/action-dates, slice/action, slice/case-checks, slice/case-evidence, slice/content, slice/contradiction, slice/counsel-packets, slice/determinations, slice/filings, slice/following, slice/inquiry, slice/norm-answers, slice/plan-replies, slice/plans, slice/question-reading, slice/reevaluation, slice/success-records, substrate/analysis, substrate/datasets, substrate/judgments, substrate/law, substrate/norm-binding, substrate/obligations, substrate/policies, substrate/standards
+substrate/norms NORMS_READINGS  changed, its comment alone  ← edge/words (changed here), ui/find, ui/matter, app/plane (changed here), slice/restore
+substrate/norms normsChangedAfter  changed, its comment alone  ← edge/words (changed here), ui/find, ui/matter, slice/case-checks, slice/contradiction, slice/determinations, slice/following, slice/norm-answers, slice/reevaluation
+substrate/norms normsFollowExpunged  changed, its comment alone  ← edge/words (changed here), ui/find, ui/matter, app/plane (changed here), slice/determinations
+substrate/norms RegistrationRefused  changed, its comment alone  ← edge/words (changed here), ui/find, ui/matter
+
+The merge would raise:
+contract notice on w2v7z3 intake/capture: intake/capture: who must act is not stated
+contract notice on jz11mv intake/file-safety: intake/file-safety: who must act is not stated
+contract notice on hcfqvy intake/review: intake/review: who must act is not stated
+contract notice on zrp515 intake/sources: intake/sources: who must act is not stated
+contract notice on h3rj9m intake/withholding: intake/withholding: who must act is not stated
+contract notice on za5the kernel/members: kernel/members: who must act is not stated
+contract notice on 7fkkct kernel/provenance: kernel/provenance: who must act is not stated
+contract notice on 3va2xz kernel/record: kernel/record: who must act is not stated
+contract notice on zsdken kernel/record-declared: kernel/record-declared: who must act is not stated
+contract notice on 2aj85f kernel/record-forms: kernel/record-forms: who must act is not stated
+contract notice on q92c9v slice/network: slice/network: who must act is not stated
+contract notice on xcrk91 substrate/norms: substrate/norms: who must act is not stated

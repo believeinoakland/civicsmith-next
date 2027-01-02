@@ -1,0 +1,77 @@
+[] [ 'read_team_page', 'team_zone' ] Civicsmith
+Search
+Explanations
+A
+Working · not public · seen by your team's members
+Projects
+›
+How a records request works
+How a records request works
+
+Help · asking an office for its records, by the rules of the places your team chose
+
+PUBLIC RECORDS REQUEST
+The laws you can ask under
+California Public Records Act
+Cal. Gov. Code § 7920.000
+Undetermined, because when this was last read at its source is not told here
+Whom it binds: your places don't say
+How long there is to answer
+10 days after it is received, every day counts
+Cal. Gov. Code § 7922.535(a) not read again yet
+
+From January 1, 2027: 10 days, only business days count · Cal. Gov. Code § 7922.535(a), as amended by Stats. 2026, ch. 899 read December 23, 2026
+
+3 days after it is received, only business days count
+Oakland Mun. Code § 2.20.230 not read again yet
+What to do, and what to expect
+Your places give no steps for this, so they aren't known here.
+WHAT THE OFFICE MUST DO
+California Public Records Act
+not read again yet
+For a request under this law. For one under another law, look in that law.
+Take longer only for a reason that the law lists.
+The most days it may add: 14 · Cal. Gov. Code § 7922.535(b) not read again yet
+From January 1, 2027 · Days to answer: 10 · The most days it may add: 14 · only business days count read December 23, 2026
+The reasons that the law lists:
+the records must be searched for and collected from field facilities or other establishments separate from the office processing the request (Cal. Gov. Code § 7922.535(c)(1))
+a voluminous amount of separate and distinct records is demanded in a single request (Cal. Gov. Code § 7922.535(c)(2))
+the agency must consult another agency with a substantial interest in the request, or two or more of its own components (Cal. Gov. Code § 7922.535(c)(3))
+data must be compiled, a program written, or a computer report constructed to extract the data (Cal. Gov. Code § 7922.535(c)(4))
+a cyberattack stops the agency reaching its electronic servers or systems (Cal. Gov. Code § 7922.535(c)(5))
+a state of emergency proclaimed by the Governor directly affects the agency's ability to respond, through staffing shortages or closed facilities (Cal. Gov. Code § 7922.535(c)(6))
+not read again yet
+Help you word your request.
+Cal. Gov. Code § 7922.600(a) not read again yet
+Give you the rest of a record of which only a part may be withheld.
+Cal. Gov. Code § 7922.525(b) not read again yet
+Refuse in writing.
+Cal. Gov. Code § 7922.540(a) not read again yet
+Give you electronic records electronically.
+Cal. Gov. Code § 7922.570(a) not read again yet
+Charge no more for a copy than it costs to make, unless a law sets a fee for it.
+Cal. Gov. Code § 7922.530(a) not read again yet
+Charge no more for an electronic copy than it costs to produce, unless it must compile, extract or program data for it.
+Cal. Gov. Code § 7922.575(a) not read again yet
+Let you look at records and photograph them.
+Cal. Gov. Code § 7922.530(b) not read again yet
+Leave aside what you want the records for: that can't limit what you get.
+Cal. Gov. Code § 7921.300 not read again yet
+A REQUEST THAT IS ANSWERED FASTER
+Immediate Disclosure Request · Under the Oakland Sunshine Ordinance, the office answers within three business days. Oakland Mun. Code § 2.20.230(A) not read again yet
+It suits a small set of records that you can describe exactly.
+THE PAGE THAT TAKES REQUESTS
+the City of Oakland's public records request portal (NextRequest) not read again yet
+Look there first: records released for earlier requests may already be there. What you write there may be shown to anyone, so write only what you are content for anyone to read.
+WHAT THIS PAGE CAN'T TELL YOU
+What anybody can read on the page that takes requests.
+Look in the law itself, or ask the office.
+Where else to go
+What is here comes with Civicsmith, for the places your team chose. Where it is known when something was last read again at its source, that stands beside it. Civicsmith promises what it read on that day, not that the law is unchanged. New releases bring changes. This is not legal advice.
+WHAT CIVICSMITH DOES WITH IT
+Civicsmith never sends a request: a member does, and records that it went out. Civicsmith then works out from the law when an answer is due and shows how it counted. The date counts once a member confirms it. If it passes and no answer was recorded, your queue says so.
+Home
+Queue
+Add
+Find
+More

@@ -1,0 +1,18 @@
+(node:22823) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/sm-b33-time
+> node --no-warnings tools/build-cache/src/cli.ts once packages/substrate/time/test/apart-pairs.test.ts
+
+▶ apart-pairs.cases.ts
+  ✔ a joining, its parting and another change what is read by either id for who reads both alone, whichever is kept (2308.299914ms)
+✔ apart-pairs.cases.ts (3217.909817ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3801.491984
+ran and passed: packages/substrate/time/test/apart-pairs.test.ts

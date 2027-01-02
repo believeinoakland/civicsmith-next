@@ -1,0 +1,34 @@
+nc9n1wz34  contract  substrate/people.PEOPLE_ITEMS  (open)
+  from: report by ci 2027-01-01T01:01:39.307Z
+      In the contract of 7nmas2:
+      Its author says who must act, and how (merge 88d10a2a5f4f): `substrate/people` `PEOPLE_ITEMS` -> `ui/home`: lead from an item of the kind `identity_claim_withdrawn` to its person's page (its act is `claim_identity`; once its maker claims anything of the two records again, the item goes).
+
+n6twwn2r3  flaw  queue  (open)
+  from: report by vm:28813 2027-01-01T03:21:53.066Z; report by vm:2603 2027-01-01T05:10:36.997Z
+      On ui/home `queue`, kind flaw. Second internal walk, story 3, 1 January 2027, on main c8aa3b89c5; held against the code there.
+      
+      **F29. Weight 3.** An item reads "This has changed at its source. About a document", with two links beneath, both "See to it on its page", that lead to two different pages, and "This bears on no project that could set it aside", of a question asked in the member's own project. Nothing tells which page changed. In "Compare the two" both copies are linked as "a document". Seen once, with a picture.
+      Way: a watched or captured page changes at its source; Document > Look now; Queue.
+      Should: the document's name or address, and each link says where it leads.
+      Cause: src/acts.ts:534 words each of `pages` alike; a page captured without a title has none to show, so its address should stand.
+      
+      **F30, F31. Weight 3.** A vote to remove an owner is in the queue of the one it is about as a to-do, for as long as it is open, with one button, "Vote to remove this owner", which ends their own ownership. That not voting is against, that there is no vote against, and that a vote can't be taken back is said nowhere, not to whoever begins one either. It is so by item 982 (5), a session's decision. Seen once, and read in the code.
+      Way: Ben > Pier 7 > Vote to remove this owner (Ann), with a reason; Ann > Queue.
+      Should: before the vote, that it can't be taken back; in the queue of the one concerned, that they need do nothing if they disagree, and the button reads as on the project's page, "Vote to stop being an owner". The same holds of administrators (item 985).
+      Cause: src/acts.ts:141 to 149 gives no `label` where `member` is the reader, as ui/projects src/project-people.ts:188 does; the act's words are edge/words acts.ts:322.
+      
+      On ui/home `queue`, kind flaw. Second internal walk, story 6, 1 January 2027, on main c8aa3b89c5; held against claude/sm-b24-joint too.
+      
+      **6-9. Weight 3.** A question that the assistant raised at a member's request doesn't say who asked. In every member's queue: "The assistant raised a question: “Is there any other record of this?” ... How was this found? Undetermined, because how it was worked out is not told here". On its page: "Raised by Civicsmith January 1, 2027 at 12:44 AM".
+      Way: as Ann, a question > The assistant > Work on this > Start > the queue, and the new question's page, as Gil.
+      Should: "each labeled as machine work with who asked" (tg4pp1); "The assistant did this, at ann's request" (jyarfw); who may not see the question it came from isn't told of that one (8vc2p7).
+      Cause: src/item.ts:136 says "how-untold" where no derivation comes with the item; ui/question words the raising by `screen.question.surfaced` (edge/words screens.ts:2638). Look first whether the question keeps the run's member, or only Ann's panel knows it.
+
+ncqbyy9yk  flaw  home  (open)
+  from: report by vm:2103 2027-01-01T05:10:21.840Z
+      On ui/home `home`, kind flaw. Second internal walk, story 5, 1 January 2027, on main c8aa3b89c5; held against claude/sm-b24-joint too.
+      
+      **F5. Weight 4.** With two members in the team and five offices entered, Home says "Nothing is here yet. Most teams begin by inviting a few members" and offers "Invite your first members", while the setup page says "Done" of the same step.
+      Way: a new team; invite two, who join; Home as the founder.
+      Should: a step that is done is left out (97p86s).
+      Cause: src/home-begin.ts, `firstSteps`, leaves out the team's name and description once they stand, and never looks at the members.

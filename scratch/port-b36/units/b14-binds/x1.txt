@@ -1,0 +1,428 @@
+commit d5d5ccfb93fdbcbe75a50524e75f740a8b1ca45a
+Author: Claude <noreply@anthropic.com>
+Date:   Wed Dec 30 00:00:56 2026 +0000
+
+    norm-binding: the days on which whether a norm binds may turn are told, and that an office is outside all of a body shows nothing of another's law which that body adopted
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+    Claude-Session: https://claude.ai/code/session_012hdw2UEJ4bUswfZ7GAjX6o
+
+diff --git a/packages/substrate/norm-binding/contract.ts b/packages/substrate/norm-binding/contract.ts
+index 550743c59..f80615a71 100644
+--- a/packages/substrate/norm-binding/contract.ts
++++ b/packages/substrate/norm-binding/contract.ts
+@@ -27,7 +27,9 @@
+ // every way that leads through it; by another way that norm still holds. What the office issued, adopted or relied on
+ // itself, what a law imposes on it, and what another norm that binds it incorporates, bind it as before. Where nothing
+ // binds it, or may, the record shows that the norm doesn't: that is a benchmark, of a law too, and whether the office is
+-// part of the body needs no telling then. But whether one is part of that office does: where that isn't known, neither
++// part of the body needs no telling then. That it is outside all of a body shows that of what the body issued, and of a
++// standard that it adopted; never of a law or a policy that another issued and the body adopted, which its adoption then
++// doesn't make bind, and of which nothing is recorded else (`not_recorded`). But whether one is part of that office does: where that isn't known, neither
+ // is whether it is outside with it (`part_undetermined`).
+ // canon:3va9ag — An office outside a body's policies, laws or adopted standards is recorded once, with the passage that shows it
+ //
+@@ -162,6 +164,7 @@ import {
+   binds as bindsImpl,
+   bindsWithout as bindsWithoutImpl,
+   bodiesBound as bodiesBoundImpl,
++  daysToAsk as daysToAskImpl,
+ } from "./src/binding.ts";
+ import { bodiesAbove as bodiesAboveImpl } from "./src/bodies-above.ts";
+ import { bindingChangesSeen as bindingChangesSeenImpl } from "./src/changes-seen.ts";
+@@ -767,7 +770,8 @@ export type BodyAbove = {
+ /** Takes the handle, the call's context, a body and a day, and answers at once every body it is part of then, or may be,
+  *  each once and never itself, those by the fewest steps first and then by id; and with `null` for the day, every body that
+  *  a standing line leads to, whatever its days, each `not_known` and with every line on every way there, for a package
+- *  that keeps an answer, or has to ask of each line whether it counts. `removed` is what `partsOf` tells of the body and of
++ *  that keeps an answer, or has to ask of each line whether it counts. `days` are those on which what these lines tell may
++ *  turn, for `bindingTurnsOn`. `removed` is what `partsOf` tells of the body and of
+  *  each above it. A line that the call may not see is as none, and nothing says so. The one place where these lines are
+  *  walked for what holds for a body. */
+ // canon:bze10j — That an office is part of a body on a day is shown by the record, on that day or on both sides of it
+@@ -777,7 +781,10 @@ export const bodiesAbove: (
+   ctx: CallContext,
+   ask: { readonly body: EntityId; readonly date: string | null },
+ ) => Outcome<
+-  { readonly above: readonly BodyAbove[]; readonly removed: readonly RemovedNote[] },
++  {
++    readonly above: readonly (BodyAbove & { readonly days: readonly string[] })[];
++    readonly removed: readonly RemovedNote[];
++  },
+   EntityUnknown | DateMalformed
+ > = bodiesAboveImpl;
+ 
+@@ -809,7 +816,9 @@ export type BindingFact = {
+  *  that incorporates it; `facts`, the adoptions of it by the body and by each above it, its impositions on the body, the
+  *  body's reliances on it, what records the body, or one above it, as outside, and the adoptions by a body that one is
+  *  outside all of, since that record bears on the norm by these alone where the body didn't issue it; `lines`, each on a way to a body above
+- *  that issued or adopted it, or to an office above that is outside it; `laws`, each that imposes it so, on whose own force that rests; and `events`, each at which
++ *  that issued or adopted it, or to an office above that is outside it; `days`, in order, each
++ *  on which whether it binds may turn by those lines and by the days of such records, and the day after: between two of
++ *  them the answer turns by neither (`daysToAsk`); `laws`, each that imposes it so, on whose own force that rests; and `events`, each at which
+  *  such an adoption starts or by which it was made, or that is the decision of such a reliance. How a norm, a law, a line
+  *  or an event stands is their owners' to tell, and nothing of it is said here. */
+ // canon:m2h4y2 — A norm binds a body on a date when the body, or the body it is part of, issued or adopted it, the body relied on it, a binding norm incorporates it, or a held law imposes it
+@@ -817,6 +826,7 @@ export type BindingTurnsOn = {
+   readonly norm: NormId;
+   readonly facts: readonly BindingFact[];
+   readonly lines: readonly Id<string>[];
++  readonly days: readonly string[];
+   readonly laws: readonly NormId[];
+   readonly events: readonly EventId[];
+ };
+@@ -834,9 +844,19 @@ export const bindingTurnsOn: (
+   ctx: CallContext,
+   norm: NormId,
+   isBody: (body: EntityId) => boolean,
+-  above: readonly BodyAbove[],
++  above: readonly (BodyAbove & { readonly days: readonly string[] })[],
+ ) => Outcome<readonly BindingTurnsOn[], NormUnknown> = bindingTurnsOnImpl;
+ 
++/** Takes the first and the last day that something may have been on, and what it turns on whether a norm binds the body; and
++ *  answers the days, in order, on which `binds` is asked to tell whether it bound then: the two, and each between them on
++ *  which that may turn. An office may be part of a body at both ends and not between, or be recorded as outside for a while,
++ *  so the two alone don't tell. Where the answers differ, it can't be told. */
++// canon:ajxk3v — The binding answer is undetermined where a date or an adoption needed to decide is undetermined
++export const daysToAsk: (
++  span: { readonly first: string; readonly last: string },
++  turns: readonly Pick<BindingTurnsOn, "days">[],
++) => readonly string[] = daysToAskImpl;
++
+ /** A body on whose account `binds` may answer, as it was recorded; `binds`, whether by something that may put the norm in
+  *  force for it, and not by a benchmark alone. */
+ export type BodyBound = { readonly body: EntityId; readonly binds: boolean };
+diff --git a/packages/substrate/norm-binding/src/binding.ts b/packages/substrate/norm-binding/src/binding.ts
+index b4e9e0b35..f14c4dc04 100644
+--- a/packages/substrate/norm-binding/src/binding.ts
++++ b/packages/substrate/norm-binding/src/binding.ts
+@@ -29,6 +29,7 @@ import { adoptionFrom, benchmarkFrom, impositionFrom, outsideFrom, relianceFrom,
+ import { type AskedOf, adoptionsAbove, fromAbove, isCarried } from "./from-above.ts";
+ import type { Ground } from "./grounds.ts";
+ import { accept, must, refuse } from "./outcome.ts";
++import { withNext } from "./part-on.ts";
+ import { proposalRow } from "./proposal-sight.ts";
+ import { bindingRemoved, held, listRemoved, oneEach, outsideHeldAt, outsideHeldOf } from "./removed.ts";
+ import { calendarDate, json, text, textOrNull } from "./shapes.ts";
+@@ -360,7 +361,7 @@ export function bindingTurnsOn(
+   ctx: CallContext,
+   norm: NormId,
+   isBody: (body: EntityId) => boolean,
+-  above: readonly C.BodyAbove[],
++  above: Parameters<typeof C.bindingTurnsOn>[4],
+ ): Outcome<readonly C.BindingTurnsOn[], NormUnknown> {
+   const state = BindingState.of(bindings).serve();
+   if (state.norm(ctx, norm) === null) return refuse("norm_unknown");
+@@ -408,6 +409,12 @@ export function bindingTurnsOn(
+         ...facts("outside", outside),
+       ],
+       lines: [...new Set(ways.flatMap(({ lines }) => lines))],
++      days: [
++        ...new Set([
++          ...ways.flatMap(({ days }) => days),
++          ...outside.flatMap((row) => withNext([textOrNull(row.first_day), textOrNull(row.last_day)])),
++        ]),
++      ].sort(),
+       laws: [...new Set(impositions.map((row) => text(row.by_norm) as NormId))],
+       events: [
+         ...new Set([...adoptions.flatMap(adoptionEvents), ...reliances.map((row) => text(row.decision) as EventId)]),
+@@ -417,6 +424,10 @@ export function bindingTurnsOn(
+   return accept(found);
+ }
+ 
++/** The days of a span on which whether a norm binds is asked: its first and last, and each between on which that may turn. */
++export const daysToAsk: typeof C.daysToAsk = ({ first, last }, turns) =>
++  [...new Set([first, last, ...turns.flatMap(({ days }) => days).filter((day) => first < day && day < last)])].sort();
++
+ /** Every body by which it is told whether a norm binds one: a benchmark counts of the norm asked about alone, and by it,
+  *  as by a record of an office as outside, the norm binds nobody. */
+ // canon:p8gvwb — A team whose place Civicsmith does not hold yet chooses Other and adds its own
+diff --git a/packages/substrate/norm-binding/src/bodies-above.ts b/packages/substrate/norm-binding/src/bodies-above.ts
+index d20e67cb6..e69ab7ef8 100644
+--- a/packages/substrate/norm-binding/src/bodies-above.ts
++++ b/packages/substrate/norm-binding/src/bodies-above.ts
+@@ -6,7 +6,7 @@ import type { EntityId } from "@civicsmith/substrate-entities";
+ import type { DateMalformed, EntityUnknown } from "@civicsmith/substrate-norms";
+ import type * as C from "../contract.ts";
+ import { accept, refuse } from "./outcome.ts";
+-import { partOn } from "./part-on.ts";
++import { partOn, turnsOf } from "./part-on.ts";
+ import { oneEach } from "./removed.ts";
+ import { calendarDate } from "./shapes.ts";
+ import { BindingState } from "./state.ts";
+@@ -120,7 +120,10 @@ export function bodiesAbove(
+   ctx: CallContext,
+   ask: { readonly body: EntityId; readonly date: string | null },
+ ): Outcome<
+-  { readonly above: readonly C.BodyAbove[]; readonly removed: readonly RemovedNote[] },
++  {
++    readonly above: readonly (C.BodyAbove & { readonly days: readonly string[] })[];
++    readonly removed: readonly RemovedNote[];
++  },
+   EntityUnknown | DateMalformed
+ > {
+   const state = BindingState.of(bindings).serve();
+@@ -128,9 +131,16 @@ export function bodiesAbove(
+   if (asked === null) return refuse("entity_unknown");
+   if (ask.date !== null && !calendarDate(ask.date)) return refuse("date_malformed");
+   const walk = walked(state, ctx, asked, ask.date);
++  const turning = new Map(walk.steps.flatMap(({ lines }) => lines.map((line) => [line.line, turnsOf(line)] as const)));
+   const told = [...walk.above].map(([body, away]) => {
+     const { part, lines } = wayTo(walk, body);
+-    return { away, one: { body, lines, part: part === "yes" ? part : ("not_known" as const) } };
++    return {
++      away,
++      one: {
++        ...{ body, lines, part: part === "yes" ? part : ("not_known" as const) },
++        days: [...new Set(lines.flatMap((line) => turning.get(line) ?? []))].sort(),
++      },
++    };
+   });
+   told.sort((a, b) => a.away - b.away || (a.one.body < b.one.body ? -1 : 1));
+   return accept({ above: told.map(({ one }) => one), removed: walk.removed });
+diff --git a/packages/substrate/norm-binding/src/from-above.ts b/packages/substrate/norm-binding/src/from-above.ts
+index f31dc0c27..e6d31a360 100644
+--- a/packages/substrate/norm-binding/src/from-above.ts
++++ b/packages/substrate/norm-binding/src/from-above.ts
+@@ -140,7 +140,11 @@ export function fromAbove(state: BindingState, ctx: CallContext, norm: Norm, ask
+   );
+   const those = (part: "yes" | "not_known") => outside.filter((one) => told.get(one)?.part === part);
+   const groundsOf = (all: readonly Outside[]) => all.flatMap((one) => told.get(one)?.ground ?? []);
+-  const [shown, perhaps] = [those("yes"), those("not_known")];
++  // That an office is outside all of a body doesn't show that a law or a policy which another issued, and that body only
++  // adopted, doesn't bind it: whether it does by the issuer isn't told by that.
++  const issuer = "entity" in norm.issuer ? asked.readAs(norm.issuer.entity) : null;
++  const settles = ({ of }: Outside): boolean => of === null || !isCarried(norm) || of === issuer;
++  const [shown, perhaps] = [those("yes").filter(settles), those("not_known").filter(settles)];
+   return {
+     grounds: [...holding, ...groundsOf(cutting)],
+     outside:
+diff --git a/packages/substrate/norm-binding/src/part-on.ts b/packages/substrate/norm-binding/src/part-on.ts
+index 248861a12..fa7d39b73 100644
+--- a/packages/substrate/norm-binding/src/part-on.ts
++++ b/packages/substrate/norm-binding/src/part-on.ts
+@@ -60,6 +60,16 @@ function read(line: PartLine): Read {
+   return { line, first, last, shows: days.filter((day): day is string => day !== null && since(day) && until(day)) };
+ }
+ 
++/** The days on which what a line tells may turn: each day that its first or its last may be at the latest or earliest, its
++ *  paper's own day, and the day after each. Between two of these it tells the same on every day. */
++export function turnsOf(line: PartLine): readonly string[] {
++  const { first, last } = read(line);
++  return withNext([first?.earliest, first?.latest, last?.earliest, last?.latest, line.shownOn]);
++}
++/** Each of these days that is one, and the day after it. */
++export const withNext = (days: readonly (string | null | undefined)[]): readonly string[] =>
++  days.flatMap((day) => (day != null && calendarDate(day) ? [day, beside(day, 1)] : []));
++
+ /** Whether the line surely had not begun on the day, or had surely ended; never of one that ends before it begins. */
+ function isOutside({ first, last }: Read, day: string): boolean {
+   if (first?.earliest != null && last?.latest != null && last.latest < first.earliest) return false;
+diff --git a/packages/substrate/norm-binding/test/workers/binding.cases.ts b/packages/substrate/norm-binding/test/workers/binding.cases.ts
+index f9d968488..da58a6211 100644
+--- a/packages/substrate/norm-binding/test/workers/binding.cases.ts
++++ b/packages/substrate/norm-binding/test/workers/binding.cases.ts
+@@ -631,6 +631,7 @@ export const Cases = casesObject({
+         ...{ fact, is: is === undefined ? "adoption" : "imposition", body, allOf: null, document: doc },
+       })),
+       lines: [],
++      days: [],
+       laws,
+       events,
+     });
+diff --git a/packages/substrate/norm-binding/test/workers/held-to.cases.ts b/packages/substrate/norm-binding/test/workers/held-to.cases.ts
+index 625846f25..b51c2d944 100644
+--- a/packages/substrate/norm-binding/test/workers/held-to.cases.ts
++++ b/packages/substrate/norm-binding/test/workers/held-to.cases.ts
+@@ -167,6 +167,7 @@ export const Cases = casesObject({
+         norm: policy.id,
+         facts: [fact(reliance.id, "reliance"), fact(record.id, "outside", town)],
+         lines: ["L1"],
++        days: ["2000-01-01", "2000-01-02", "2030-12-31", "2031-01-01"],
+         laws: [],
+         events: [decision.id],
+       });
+@@ -187,6 +188,10 @@ export const Cases = casesObject({
+       );
+       assert.deepEqual(told(w, code, board), ["benchmark", "outside"]);
+       assert.deepEqual(told(w, code, board, DAY, [adopted.id]), ["not_recorded", "kindDefault"]);
++      // That the city adopted another's law makes it no law of the city's, so the record doesn't show it not to bind.
++      const statute = await made("statute", "Harbour Act s. 9", { name: "The State" });
++      await adopts(statute, town, "2021-01-01");
++      assert.deepEqual([told(w, statute, board)[0], told(w, law, board)[0]], ["not_recorded", "benchmark"]);
+       const all = value(bodiesBound(w.bindings, w.ctx.ann, policy.id));
+       assert.deepEqual(
+         [town, port, division].map((body) => all.find((one) => one.body === body)?.binds),
+
+commit 488d1a492f83765cbb3ac5e56863c80379b65433
+Author: Claude <noreply@anthropic.com>
+Date:   Tue Dec 29 23:47:57 2026 +0000
+
+    norm-binding: that a record of an office as outside went, or the adoption by which it bears, is told to nobody from whom the other is hidden, and the adoption's going is told where no line leads to its body
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+    Claude-Session: https://claude.ai/code/session_012hdw2UEJ4bUswfZ7GAjX6o
+
+diff --git a/packages/substrate/norm-binding/contract.ts b/packages/substrate/norm-binding/contract.ts
+index e40d0e476..550743c59 100644
+--- a/packages/substrate/norm-binding/contract.ts
++++ b/packages/substrate/norm-binding/contract.ts
+@@ -667,7 +667,9 @@ export type Binding =
+  *  leads to it; or an adoption of either by a body it is part of, or may be; or what recorded the office, or a body it is part of, as outside; or, where the answer names a body above
+  *  or a line, any line at the bodies gone through (`PartsReader`), was read in a letter a passage of which was removed
+  *  since, or in a document that was, and the day. Of the first three it is told till a later one of that same norm for
+- *  the body, which the call may see, stands; of an adoption above, till a later one above does; of an office as outside, till a later such record does. Since it is asked of
++ *  the body, which the call may see, stands; of an adoption above, till a later one above does; of an office as outside, till a later such record does. That one is outside all of
++ *  a body which didn't issue the norm bears on it by that body's adoption: that either went is told to nobody from whom the
++ *  other is hidden. Since it is asked of
+  *  a body, what went as confidential is told only to whoever could see the document that was removed too. And that
+  *  something which bore on whether the norm, one that leads to it or a law that imposes one of them was in force went so,
+  *  as `InForceAnswer` of `substrate/norms` tells it: to whoever may see the letter, or could see the document, since it is
+diff --git a/packages/substrate/norm-binding/src/removed.ts b/packages/substrate/norm-binding/src/removed.ts
+index 01e30f751..0daf9731d 100644
+--- a/packages/substrate/norm-binding/src/removed.ts
++++ b/packages/substrate/norm-binding/src/removed.ts
+@@ -97,27 +97,50 @@ export const listRemoved = (
+ };
+ 
+ /** The rows by which the answer whether a norm binds a body may turn, those that went among them: what was recorded of the
+- *  norm for the body; the adoptions of it by a body above; and what records either as outside. Each of the three is told
+- *  of by itself, since none stands in for another. */
+-function turningOn(state: BindingState, norm: Norm, { isBody, isAbove }: Bodies) {
+-  const of = (kind: CitingKind, rows: readonly Row[]) => rows.map((row) => ({ kind, row, read: readThen(kind, row) }));
+-  const adopted = held(state, "adoption", norm.id, null);
++ *  norm for the body; the adoptions of it by a body above; what records either as outside; and the adoptions by a body
++ *  that one is outside all of, though no line leads there. Each of the four is told of by itself, since none stands in
++ *  for another. Of the last two, one bears on the norm by the other: neither is told to whom the other is hidden. */
++// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
++function turningOn(
++  state: BindingState,
++  ctx: CallContext,
++  norm: Norm,
++  { isBody, isAbove }: Bodies,
++  isLeftOut: (row: Row, read: ReadThen) => boolean,
++) {
++  const of = (kind: CitingKind, rows: readonly Row[]) =>
++    rows.map((row) => ({ kind, row, read: readThen(kind, row) })).filter(({ row, read }) => !isLeftOut(row, read));
++  const adopted = of("adoption", held(state, "adoption", norm.id, null));
++  const by = (isMeant: (body: string) => boolean) => adopted.filter(({ row }) => isMeant(text(row.body)));
++  /** Whether the call sees the fact, or is told that it went. */
++  const isHeard = ({ kind, row, read }: (typeof adopted)[number]): boolean =>
++    rowSeen(state, ctx, kind, row) ||
++    removedNotes(
++      keeps(state),
++      ctx,
++      { of: norm.id, field: kind },
++      { holds: "several", rests: asRead(state, ctx, read), about: "party" },
++    ).length > 0;
+   const from = [
+     ...("entity" in norm.issuer ? [norm.issuer.entity as string] : []),
+-    ...adopted.map((row) => text(row.body)),
++    ...adopted.filter(isHeard).map(({ row }) => text(row.body)),
+   ].map((body) => state.isBody(body));
+-  const isEither = (row: Row) => isBody(text(row.body)) || isAbove(text(row.body));
+-  const outside = outsideHeldAt(state, norm, (body) => from.some((is) => is(body)));
++  const isEither = (body: string) => isBody(body) || isAbove(body);
++  const isOutside = ({ row }: (typeof adopted)[number]) => isEither(text(row.body));
++  const outsideOf = (isMeant: (body: string) => boolean) =>
++    of("outside", outsideHeldAt(state, norm, isMeant)).filter(isOutside);
++  const allOf = outsideOf(() => true)
++    .filter(({ row }) => row.all_of !== null && rowSeen(state, ctx, "outside", row))
++    .map(({ row }) => state.isBody(text(row.all_of)));
++  const isCarried = !isDecision(norm.kind);
+   return [
+     [
+-      ...of(
+-        "adoption",
+-        adopted.filter((row) => isBody(text(row.body))),
+-      ),
++      ...by(isBody),
+       ...(["imposition", "reliance"] as const).flatMap((kind) => of(kind, held(state, kind, norm.id, isBody))),
+     ],
+-    of("adoption", isDecision(norm.kind) ? [] : adopted.filter((row) => isAbove(text(row.body)))),
+-    of("outside", outside.filter(isEither)),
++    isCarried ? by(isAbove) : [],
++    outsideOf((body) => from.some((is) => is(body))),
++    isCarried ? by((body) => !isEither(body) && allOf.some((is) => is(body))) : [],
+   ];
+ }
+ /** Whether a body is the one asked about, and whether it is one above it. */
+@@ -141,18 +164,16 @@ export function bindingRemoved(
+   if (gaveWay.size === 0) return [];
+   const events = new Set<Id<string>>();
+   const norms = leading.flatMap((id) => state.norm(ctx, id) ?? []);
++  const isLeftOut = (row: Row, { seenBy }: ReadThen): boolean =>
++    [text(row.id), text(row.body), ...seenBy].some((one) => without.has(one));
+   const rests = norms
+-    .flatMap((norm) => turningOn(state, norm, bodies))
++    .flatMap((norm) => turningOn(state, ctx, norm, bodies, isLeftOut))
+     .flatMap((each) => {
+       // Who sees each is judged only where one was read in such a letter, or rests on an event, which may have been.
+       const mayBeGone = ({ readIn, seenBy }: ReadThen): boolean =>
+         readIn.some((document) => gaveWay.has(document)) || seenBy.some((id) => id.startsWith("EVT-"));
+       if (!each.some(({ read }) => mayBeGone(read))) return [];
+-      const facts = each.flatMap(({ kind, row, read }) =>
+-        [{ row, read, isSeen: rowSeen(state, ctx, kind, row) }].filter(
+-          ({ row, read }) => ![text(row.id), ...read.seenBy].some((one) => without.has(one)),
+-        ),
+-      );
++      const facts = each.map(({ kind, row, read }) => ({ read, isSeen: rowSeen(state, ctx, kind, row) }));
+       const last = Math.max(...facts.filter(({ isSeen }) => isSeen).map(({ read }) => Date.parse(read.at)));
+       for (const { read } of facts.filter(({ isSeen, read }) => isSeen && Date.parse(read.at) === last))
+         for (const id of read.seenBy) if (id.startsWith("EVT-")) events.add(id);
+diff --git a/packages/substrate/norm-binding/test/workers/held-to.cases.ts b/packages/substrate/norm-binding/test/workers/held-to.cases.ts
+index bf5b44d35..625846f25 100644
+--- a/packages/substrate/norm-binding/test/workers/held-to.cases.ts
++++ b/packages/substrate/norm-binding/test/workers/held-to.cases.ts
+@@ -25,6 +25,7 @@ import {
+   givesWay,
+   norm,
+   on,
++  PROJECT_A,
+   page,
+   stated,
+   value,
+@@ -232,4 +233,43 @@ export const Cases = casesObject({
+       await outside(port);
+       assert.deepEqual([told(w, policy, port), removed()], [["benchmark", "outside"], [minutes]]);
+     },
++
++  // canon:tnxf4b — The removal of cited material is never silent
++  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
++  "that a record of an office as outside all of a body went, or the adoption by which it bears on a norm, is told of that norm to nobody from whom the other is hidden":
++    async (s) => {
++      const { w, town, made, outside } = await city(s);
++      const board = await entity(w, "body", "Library Board");
++      const policy = await made("policy", "HSO 4/21");
++      const code = await made("standard", "MHS 100", { name: "The Harbour Code Council" });
++      const act = await made("ordinance", "Resolution 9");
++      const [charter, letter] = [captured(w), captured(w, { restrictedTo: [PROJECT_A] })];
++      const adopting = { norm: code.id, body: null, act: { norm: act.id }, cites: whole(letter) };
++      await wrote(w, recordAdoption, { ...adopting, from: { date: "2021-01-01" }, detail: null, reason });
++      await outside(board, {}, whole(charter));
++      assert.deepEqual(told(w, code, board), ["benchmark", "outside"]);
++      const removed = () =>
++        [w.ctx.ann, w.ctx.bo].map((ctx) =>
++          [policy, code].map(({ id }) =>
++            value(binds(w.bindings, ctx, { norm: id, body: board, date: DAY })).removed.map(({ document }) => document),
++          ),
++        );
++      await expunged(w, charter, { ground: "unlawful_to_hold" });
++      assert.deepEqual(removed(), [
++        [[charter], [charter]],
++        [[charter], []],
++      ]);
++      await outside(board);
++      await expunged(w, letter, { ground: "unlawful_to_hold" });
++      assert.deepEqual(
++        [told(w, code, board)[0], removed()],
++        [
++          "not_recorded",
++          [
++            [[], [letter]],
++            [[], []],
++          ],
++        ],
++      );
++    },
+ });

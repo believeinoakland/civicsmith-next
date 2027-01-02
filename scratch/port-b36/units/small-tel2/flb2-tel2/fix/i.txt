@@ -1,0 +1,567 @@
+TAP version 13
+# Subtest: comparing.cases.ts
+    # Subtest: the same bytes are confirmed before anything is read of them, and other bytes wait
+    ok 1 - the same bytes are confirmed before anything is read of them, and other bytes wait
+      ---
+      duration_ms: 817.306217
+      type: 'test'
+      ...
+    # Subtest: a list's changes are told by its kind, with what did not move, the pages that differ and whose readers read them
+    ok 2 - a list's changes are told by its kind, with what did not move, the pages that differ and whose readers read them
+      ---
+      duration_ms: 469.569085
+      type: 'test'
+      ...
+    # Subtest: a change in a telephone number alone is told without it
+    ok 3 - a change in a telephone number alone is told without it
+      ---
+      duration_ms: 501.343295
+      type: 'test'
+      ...
+    # Subtest: a directory's numbers that alone differ are a change of an entry
+    ok 4 - a directory's numbers that alone differ are a change of an entry
+      ---
+      duration_ms: 442.8152
+      type: 'test'
+      ...
+    # Subtest: two that read alike are unchanged only where no text of either is missing
+    ok 5 - two that read alike are unchanged only where no text of either is missing
+      ---
+      duration_ms: 650.344305
+      type: 'test'
+      ...
+    # Subtest: of a list read in part no entry is told as gone
+    ok 6 - of a list read in part no entry is told as gone
+      ---
+      duration_ms: 400.812641
+      type: 'test'
+      ...
+    # Subtest: of a record any change of its words is told, and none where a page of it was only not read
+    ok 7 - of a record any change of its words is told, and none where a page of it was only not read
+      ---
+      duration_ms: 556.021871
+      type: 'test'
+      ...
+    # Subtest: words that differ outside a list's entries are told, and no kind is said to have judged what none did
+    ok 8 - words that differ outside a list's entries are told, and no kind is said to have judged what none did
+      ---
+      duration_ms: 587.667878
+      type: 'test'
+      ...
+    # Subtest: a change that may rest on words a machine read says so
+    ok 9 - a change that may rest on words a machine read says so
+      ---
+      duration_ms: 419.574541
+      type: 'test'
+      ...
+    # Subtest: a document whose reading was refused is compared by its bytes, and one nothing recognized by its substance
+    ok 10 - a document whose reading was refused is compared by its bytes, and one nothing recognized by its substance
+      ---
+      duration_ms: 443.377113
+      type: 'test'
+      ...
+    # Subtest: two web pages are compared by their markup, and two addresses not at all
+    ok 11 - two web pages are compared by their markup, and two addresses not at all
+      ---
+      duration_ms: 533.863518
+      type: 'test'
+      ...
+    # Subtest: a picture read in one is no change, and pictures whose words differ leave it undetermined
+    ok 12 - a picture read in one is no change, and pictures whose words differ leave it undetermined
+      ---
+      duration_ms: 432.809117
+      type: 'test'
+      ...
+    1..12
+ok 1 - comparing.cases.ts
+  ---
+  duration_ms: 7776.187711
+  type: 'test'
+  ...
+# Subtest: content.cases.ts
+    # Subtest: what a document names is told with its places, without telephone numbers, and with streets in an agenda alone
+    ok 1 - what a document names is told with its places, without telephone numbers, and with streets in an agenda alone
+      ---
+      duration_ms: 636.290775
+      type: 'test'
+      ...
+    # Subtest: a telephone number that only the document's own name beside it tells is left out, and a figure stays
+    not ok 2 - a telephone number that only the document's own name beside it tells is left out, and a figure stays
+      ---
+      duration_ms: 1521.643314
+      type: 'test'
+      location: '/home/user/sm-b4-tel2/tools/workers-test/suite.ts:124:17'
+      failureType: 'testCodeFailure'
+      error: |-
+        Values are not strictly equal:
+        
+        
+        [Diff] Actual / Expected
+        
+        
+        -   25-0459
+        +   25-83301
+        
+        
+      code: 'ERR_ASSERTION'
+      name: 'AssertionError'
+      expected: '25-83301'
+      actual: '25-0459'
+      operator: 'strictEqual'
+      stack: |-
+        test/workers/content.cases.ts:99:12
+        ../../../tools/workers-test/cases.ts:36:9
+      ...
+    # Subtest: a thing named in the publisher's own text is not told as a machine's for a scanned page beside it
+    ok 3 - a thing named in the publisher's own text is not told as a machine's for a scanned page beside it
+      ---
+      duration_ms: 365.199677
+      type: 'test'
+      ...
+    # Subtest: a document says why nothing was read of it, waits until it is read, and is not told to who may not see it
+    ok 4 - a document says why nothing was read of it, waits until it is read, and is not told to who may not see it
+      ---
+      duration_ms: 327.029431
+      type: 'test'
+      ...
+    # Subtest: a document out of use tells nothing, and says why it is held
+    ok 5 - a document out of use tells nothing, and says why it is held
+      ---
+      duration_ms: 325.14845
+      type: 'test'
+      ...
+    # Subtest: the assistant is given a part at a time, and a position holds for the reading it was given in
+    ok 6 - the assistant is given a part at a time, and a position holds for the reading it was given in
+      ---
+      duration_ms: 392.579531
+      type: 'test'
+      ...
+    # Subtest: the assistant is told which facts are too long for one answer, and a member is given them
+    ok 7 - the assistant is told which facts are too long for one answer, and a member is given them
+      ---
+      duration_ms: 377.824478
+      type: 'test'
+      ...
+    # Subtest: documents are found by a key and by a name's words, newest first, and never by words left out
+    ok 8 - documents are found by a key and by a name's words, newest first, and never by words left out
+      ---
+      duration_ms: 373.740785
+      type: 'test'
+      ...
+    # Subtest: a document the call may not see is not among those that name something, nor does a place to read on tell of it
+    ok 9 - a document the call may not see is not among those that name something, nor does a place to read on tell of it
+      ---
+      duration_ms: 366.695691
+      type: 'test'
+      ...
+    # Subtest: what a member stated is found beside what was read, as theirs, with whether its words still stand
+    ok 10 - what a member stated is found beside what was read, as theirs, with whether its words still stand
+      ---
+      duration_ms: 341.929943
+      type: 'test'
+      ...
+    1..10
+not ok 2 - content.cases.ts
+  ---
+  duration_ms: 6141.960718
+  type: 'test'
+  location: '/home/user/sm-b4-tel2/tools/workers-test/suite.ts:100:3'
+  failureType: 'subtestsFailed'
+  error: '1 subtest failed'
+  code: 'ERR_TEST_FAILURE'
+  ...
+# Subtest: kinds.cases.ts
+    # Subtest: a document is judged by its words, with the recognizer that judged it
+    ok 1 - a document is judged by its words, with the recognizer that judged it
+      ---
+      duration_ms: 441.955985
+      type: 'test'
+      ...
+    # Subtest: a web page's calendar is told by its file and its address, which its words alone don't tell
+    ok 2 - a web page's calendar is told by its file and its address, which its words alone don't tell
+      ---
+      duration_ms: 389.55363
+      type: 'test'
+      ...
+    # Subtest: a roster, a budget's lines and a legislative system's records are kinds of their own
+    ok 3 - a roster, a budget's lines and a legislative system's records are kinds of their own
+      ---
+      duration_ms: 403.533201
+      type: 'test'
+      ...
+    # Subtest: what nothing recognized, and what holds no words, says why
+    ok 4 - what nothing recognized, and what holds no words, says why
+      ---
+      duration_ms: 313.220091
+      type: 'test'
+      ...
+    # Subtest: what isn't known yet stands as it was judged before
+    ok 5 - what isn't known yet stands as it was judged before
+      ---
+      duration_ms: 326.063933
+      type: 'test'
+      ...
+    1..5
+ok 3 - kinds.cases.ts
+  ---
+  duration_ms: 2572.779921
+  type: 'test'
+  ...
+# Subtest: landing.cases.ts
+    # Subtest: what a document is, and whether a list's entries were read, is told once it is read
+    ok 1 - what a document is, and whether a list's entries were read, is told once it is read
+      ---
+      duration_ms: 566.853955
+      type: 'test'
+      ...
+    # Subtest: a document the call may not see is told as one that isn't held
+    ok 2 - a document the call may not see is told as one that isn't held
+      ---
+      duration_ms: 355.634443
+      type: 'test'
+      ...
+    # Subtest: each run of a kind's reader is a look, one with no reader too, and what a document names is known of
+    ok 3 - each run of a kind's reader is a look, one with no reader too, and what a document names is known of
+      ---
+      duration_ms: 429.782187
+      type: 'test'
+      ...
+    # Subtest: a kind whose reader was given up is told so, and no document is said to have newer readers than it had
+    ok 4 - a kind whose reader was given up is told so, and no document is said to have newer readers than it had
+      ---
+      duration_ms: 329.474212
+      type: 'test'
+      ...
+    # Subtest: a document read before more was left out of what is kept is found for reading again
+    ok 5 - a document read before more was left out of what is kept is found for reading again
+      ---
+      duration_ms: 339.024219
+      type: 'test'
+      ...
+    # Subtest: a text cleared leaves nothing told, and what was found of one document lands with no other
+    ok 6 - a text cleared leaves nothing told, and what was found of one document lands with no other
+      ---
+      duration_ms: 353.505902
+      type: 'test'
+      ...
+    # Subtest: what stands above is registered once
+    ok 7 - what stands above is registered once
+      ---
+      duration_ms: 273.613494
+      type: 'test'
+      ...
+    1..7
+ok 4 - landing.cases.ts
+  ---
+  duration_ms: 3457.918981
+  type: 'test'
+  ...
+# Subtest: parts.cases.ts
+    # Subtest: a part a member opens has its names resolved and no dates drawn, and says nothing of who opened it
+    ok 1 - a part a member opens has its names resolved and no dates drawn, and says nothing of who opened it
+      ---
+      duration_ms: 521.649518
+      type: 'test'
+      ...
+    # Subtest: a part asked for has its dates drawn for each request, and tells a request's reason to who sees all of it
+    ok 2 - a part asked for has its dates drawn for each request, and tells a request's reason to who sees all of it
+      ---
+      duration_ms: 486.707926
+      type: 'test'
+      ...
+    # Subtest: a name that stands twice at one place is told as resolved wherever it is found
+    ok 3 - a name that stands twice at one place is told as resolved wherever it is found
+      ---
+      duration_ms: 369.414217
+      type: 'test'
+      ...
+    # Subtest: a part cited while its document is held has every kind that an agenda's parts have, once it is released
+    ok 4 - a part cited while its document is held has every kind that an agenda's parts have, once it is released
+      ---
+      duration_ms: 394.868061
+      type: 'test'
+      ...
+    # Subtest: a document's own date is drawn at the place that states it, and for a part that holds it alone
+    ok 5 - a document's own date is drawn at the place that states it, and for a part that holds it alone
+      ---
+      duration_ms: 377.757822
+      type: 'test'
+      ...
+    # Subtest: a long request holds up no other member's, and what serves an objective's gap goes first
+    ok 6 - a long request holds up no other member's, and what serves an objective's gap goes first
+      ---
+      duration_ms: 890.811668
+      type: 'test'
+      ...
+    # Subtest: a part is refused with what is wrong with its place, and without contribute, sight or a purpose the caller sees
+    ok 7 - a part is refused with what is wrong with its place, and without contribute, sight or a purpose the caller sees
+      ---
+      duration_ms: 332.518143
+      type: 'test'
+      ...
+    # Subtest: a part cited before its document is read waits for that, and one its dates can't be given for says why
+    ok 8 - a part cited before its document is read waits for that, and one its dates can't be given for says why
+      ---
+      duration_ms: 375.029344
+      type: 'test'
+      ...
+    # Subtest: a document read again has its parts interpreted again, and what it no longer names is marked, but where text is missing
+    ok 9 - a document read again has its parts interpreted again, and what it no longer names is marked, but where text is missing
+      ---
+      duration_ms: 395.287232
+      type: 'test'
+      ...
+    # Subtest: a place whose text wasn't read, and one of a kind of document nobody reads names of, are not told as holding none
+    ok 10 - a place whose text wasn't read, and one of a kind of document nobody reads names of, are not told as holding none
+      ---
+      duration_ms: 511.416888
+      type: 'test'
+      ...
+    # Subtest: the parts of a document are answered a page at a time, in its order
+    ok 11 - the parts of a document are answered a page at a time, in its order
+      ---
+      duration_ms: 329.965201
+      type: 'test'
+      ...
+    # Subtest: the parts that hold a project's words are proposed, those that hold the most first, and none is interpreted for it
+    ok 12 - the parts that hold a project's words are proposed, those that hold the most first, and none is interpreted for it
+      ---
+      duration_ms: 353.041026
+      type: 'test'
+      ...
+    1..12
+ok 5 - parts.cases.ts
+  ---
+  duration_ms: 6144.083755
+  type: 'test'
+  ...
+# Subtest: agenda.cases.ts
+    # Subtest: a file linked under an item of a paged agenda is that item's, also once it comes later, and one that two may hold is none's
+    ok 1 - a file linked under an item of a paged agenda is that item's, also once it comes later, and one that two may hold is none's
+      ---
+      duration_ms: 985.024796
+      type: 'test'
+      ...
+    # Subtest: a web page's files are those linked from its items, and neither its menus nor what stands after its last number
+    ok 2 - a web page's files are those linked from its items, and neither its menus nor what stands after its last number
+      ---
+      duration_ms: 623.017994
+      type: 'test'
+      ...
+    # Subtest: an office agenda's files are those linked in the paragraphs of each item
+    ok 3 - an office agenda's files are those linked in the paragraphs of each item
+      ---
+      duration_ms: 450.943864
+      type: 'test'
+      ...
+    1..3
+ok 6 - agenda.cases.ts
+  ---
+  duration_ms: 2902.952578
+  type: 'test'
+  ...
+# Subtest: cells.cases.ts
+    # Subtest: the cells of a delimited file's interpreted range are read from the file, its first row a row like any other
+    ok 1 - the cells of a delimited file's interpreted range are read from the file, its first row a row like any other
+      ---
+      duration_ms: 587.722222
+      type: 'test'
+      ...
+    # Subtest: a workbook's cells are given with their formulas beside the value the file kept
+    ok 2 - a workbook's cells are given with their formulas beside the value the file kept
+      ---
+      duration_ms: 401.876619
+      type: 'test'
+      ...
+    # Subtest: a file that can't be read for its cells says why, and its part does
+    ok 3 - a file that can't be read for its cells says why, and its part does
+      ---
+      duration_ms: 378.750746
+      type: 'test'
+      ...
+    # Subtest: a table of a word-processing document gives each cell the words of its paragraphs
+    ok 4 - a table of a word-processing document gives each cell the words of its paragraphs
+      ---
+      duration_ms: 526.97156
+      type: 'test'
+      ...
+    1..4
+ok 7 - cells.cases.ts
+  ---
+  duration_ms: 2914.998414
+  type: 'test'
+  ...
+# Subtest: proposals.cases.ts
+    # Subtest: what a machine proposes is held apart as machine work until a member takes it up, once, as proposed
+    ok 1 - what a machine proposes is held apart as machine work until a member takes it up, once, as proposed
+      ---
+      duration_ms: 550.167646
+      type: 'test'
+      ...
+    # Subtest: what a member changed or wrote stands on their word, and what they left as a machine proposed it on the text
+    ok 2 - what a member changed or wrote stands on their word, and what they left as a machine proposed it on the text
+      ---
+      duration_ms: 381.430845
+      type: 'test'
+      ...
+    # Subtest: names are refused with which one, and why
+    ok 3 - names are refused with which one, and why
+      ---
+      duration_ms: 432.175715
+      type: 'test'
+      ...
+    # Subtest: a table is taken from a measured program alone, judged again as it is taken up, and refused by its cell
+    ok 4 - a table is taken from a measured program alone, judged again as it is taken up, and refused by its cell
+      ---
+      duration_ms: 358.041803
+      type: 'test'
+      ...
+    # Subtest: a cleaned text is taken up only while the words it was made of stand
+    ok 5 - a cleaned text is taken up only while the words it was made of stand
+      ---
+      duration_ms: 374.785239
+      type: 'test'
+      ...
+    # Subtest: parts proposed for a project are told to its members alone, and are asked for by whoever accepts them
+    ok 6 - parts proposed for a project are told to its members alone, and are asked for by whoever accepts them
+      ---
+      duration_ms: 335.516695
+      type: 'test'
+      ...
+    # Subtest: a proposal set aside is open no more and never taken up, also while its document is out of use
+    ok 7 - a proposal set aside is open no more and never taken up, also while its document is out of use
+      ---
+      duration_ms: 398.379522
+      type: 'test'
+      ...
+    # Subtest: work asked for goes to the members' list, and what answers it is told as such to who asked, and to no run the words of a text kept inside the team
+    ok 8 - work asked for goes to the members' list, and what answers it is told as such to who asked, and to no run the words of a text kept inside the team
+      ---
+      duration_ms: 661.305303
+      type: 'test'
+      ...
+    # Subtest: a document expunged takes its proposals and stated readings with it
+    ok 9 - a document expunged takes its proposals and stated readings with it
+      ---
+      duration_ms: 421.715384
+      type: 'test'
+      ...
+    1..9
+ok 8 - proposals.cases.ts
+  ---
+  duration_ms: 4900.978947
+  type: 'test'
+  ...
+# Subtest: data.cases.ts
+    # Subtest: what a member states of a document's data is held to its words, until those go or it is withdrawn
+    ok 1 - what a member states of a document's data is held to its words, until those go or it is withdrawn
+      ---
+      duration_ms: 657.220314
+      type: 'test'
+      ...
+    # Subtest: what a machine proposes of a document's data counts for nothing until a member takes it up
+    ok 2 - what a machine proposes of a document's data counts for nothing until a member takes it up
+      ---
+      duration_ms: 397.002685
+      type: 'test'
+      ...
+    # Subtest: two states of the same data are told apart by their documents' dates and by how settled each is
+    ok 3 - two states of the same data are told apart by their documents' dates and by how settled each is
+      ---
+      duration_ms: 486.555435
+      type: 'test'
+      ...
+    # Subtest: the more final of two is the later whatever their dates, which isn't told where a standing is lacking, nor that two measure the same
+    ok 4 - the more final of two is the later whatever their dates, which isn't told where a standing is lacking, nor that two measure the same
+      ---
+      duration_ms: 522.121782
+      type: 'test'
+      ...
+    # Subtest: a title stands for the data it names whole, and is as settled as the one standing it says
+    ok 5 - a title stands for the data it names whole, and is as settled as the one standing it says
+      ---
+      duration_ms: 680.008604
+      type: 'test'
+      ...
+    # Subtest: of two settled states, and of two unsettled ones, the later is told by the documents' dates alone
+    ok 6 - of two settled states, and of two unsettled ones, the later is told by the documents' dates alone
+      ---
+      duration_ms: 534.884393
+      type: 'test'
+      ...
+    # Subtest: a later state that the call may not see changes nothing in what it is told
+    ok 7 - a later state that the call may not see changes nothing in what it is told
+      ---
+      duration_ms: 463.578394
+      type: 'test'
+      ...
+    # Subtest: documents asked about together are answered as each alone, and twice as many cost no square of it
+    ok 8 - documents asked about together are answered as each alone, and twice as many cost no square of it
+      ---
+      duration_ms: 1708.492406
+      type: 'test'
+      ...
+    # Subtest: documents that measure the same of others over the same days don't each read what the others hold
+    ok 9 - documents that measure the same of others over the same days don't each read what the others hold
+      ---
+      duration_ms: 956.720228
+      type: 'test'
+      ...
+    1..9
+ok 9 - data.cases.ts
+  ---
+  duration_ms: 7207.489982
+  type: 'test'
+  ...
+# Subtest: states.cases.ts
+    # Subtest: a part waits while its document is out of use or its text is cleared, also in the midst of a run, and goes on after
+    ok 1 - a part waits while its document is out of use or its text is cleared, also in the midst of a run, and goes on after
+      ---
+      duration_ms: 732.330886
+      type: 'test'
+      ...
+    # Subtest: a part whose text was cleared late in a long run is interpreted once it is read again, with nobody's act
+    ok 2 - a part whose text was cleared late in a long run is interpreted once it is read again, with nobody's act
+      ---
+      duration_ms: 447.421338
+      type: 'test'
+      ...
+    # Subtest: a run that ends in the midst is tried three times, and once more when the part is asked for again
+    ok 3 - a run that ends in the midst is tried three times, and once more when the part is asked for again
+      ---
+      duration_ms: 464.721768
+      type: 'test'
+      ...
+    # Subtest: a stated reading stands until who stated it withdraws it, and is told marked from then on
+    ok 4 - a stated reading stands until who stated it withdraws it, and is told marked from then on
+      ---
+      duration_ms: 402.11585
+      type: 'test'
+      ...
+    # Subtest: names a member stated are resolved once their document is in use and read
+    ok 5 - names a member stated are resolved once their document is in use and read
+      ---
+      duration_ms: 454.499534
+      type: 'test'
+      ...
+    # Subtest: a copy put back finds names again, resolves those stated once more, and holds no part interpreted before
+    ok 6 - a copy put back finds names again, resolves those stated once more, and holds no part interpreted before
+      ---
+      duration_ms: 452.430034
+      type: 'test'
+      ...
+    1..6
+ok 10 - states.cases.ts
+  ---
+  duration_ms: 4120.310516
+  type: 'test'
+  ...
+1..10
+# tests 87
+# suites 0
+# pass 85
+# fail 2
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 48619.513751

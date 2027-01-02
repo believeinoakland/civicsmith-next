@@ -1,0 +1,9 @@
+(Use `node --trace-warnings ...` to show where the warning was created)
+substrate/money AccountingPeriod  changed, its comment alone  ← edge/words (changed here), substrate/analysis, ui/document, ui/find, ui/matter, ui/projects, slice/contradiction-acts, substrate/money-sums (changed here), substrate/obligations
+substrate/money followFlow  changed, its comment alone  ← edge/words (changed here), substrate/analysis, ui/document, ui/find, ui/matter, ui/projects, app/plane
+substrate/money startMoney  changed, its comment alone  ← edge/words (changed here), substrate/analysis, ui/document, ui/find, ui/matter, ui/projects, app/plane, slice/case-drafts, slice/citing, slice/contradiction-acts, slice/contradiction, slice/export, slice/question-reading, slice/reevaluation, slice/review-copies, slice/steps, slice/watches, substrate/datasets, substrate/interest-checks, substrate/judgments, substrate/money-sums (changed here), substrate/obligations, substrate/office-acts, substrate/organisations (changed here), substrate/patterns, substrate/people
+substrate/money-sums AmountCheck  changed  ← edge/words (changed here), ui/subjects (changed here)
+substrate/money-sums ReadingsRelated  changed  ← edge/words (changed here), ui/subjects (changed here)
+substrate/organisation-forms HolderAt  changed  ← substrate/organisations (changed here)
+
+The merge would raise no contract notice.

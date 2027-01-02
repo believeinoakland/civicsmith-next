@@ -1,0 +1,762 @@
+app/plane/src/own.ts:193:  PUBLICATION_PACKAGE,
+app/plane/src/own.ts:194:  PUBLICATION_READINGS,
+app/plane/src/own.ts:195:  type Publication,
+app/plane/src/own.ts:196:  publicationRebuild,
+app/plane/src/own.ts:197:} from "@civicsmith/slice-publication";
+app/plane/src/own.ts:358:  PUBLICATION_PACKAGE,
+app/plane/src/own.ts:475:  PUBLICATION_READINGS,
+app/plane/src/own.ts:554:  PUBLICATION_PACKAGE,
+app/plane/src/own.ts:631:  readonly publication: Publication;
+app/plane/src/own.ts:687:  publicationRebuild(made.publication),
+app/plane/src/own.ts:731:const SCOPES: readonly Scope[] = ["head", "corpus", "meaning", "project", "published"];
+app/plane/src/named.ts:103:/** The same of what the team has published, or of what came published from elsewhere: whose work it was once is told to
+app/plane/src/planning.ts:20:  readonly publication: Publication;
+app/plane/src/planning.ts:24:/** Whether a finding falls short of a project's bar, by the strength its own case froze: as the edition published it; as
+app/plane/src/planning.ts:25: *  another team's edition did; and of one held and not published yet, as its version would be. `null` where the bar or
+app/plane/src/planning.ts:29:  ({ reading, stances, publication, importing }: Short): ShortReader =>
+app/plane/src/planning.ts:36:      if (finding.from === "published") {
+app/plane/src/planning.ts:37:        const at = findingAt(publication, finding.at, finding.finding);
+app/plane/src/screens.ts:8:/** The list of published cases is a title of the screen `published` when it is opened on no case. An edition, a
+app/plane/src/screens.ts:11:type ScreenId = Exclude<Titled, "cases"> | "docket" | "elsewhere" | "help-spot-checks" | "more" | "published-edition";
+app/plane/src/screens.ts:66:  publish: true,
+app/plane/src/screens.ts:67:  published: true,
+app/plane/src/screens.ts:68:  "published-edition": true,
+app/plane/src/holds.ts:72:/** A published case is the whole team's to see; one only prepared, its project's. */
+app/plane/src/holds.ts:75:  (publication: Publication, preparing: Preparing): CaseReader =>
+app/plane/src/holds.ts:79:    for (let after: Parameters<typeof publishedCases>[2] = null; ; ) {
+app/plane/src/holds.ts:80:      const { items, next } = publishedCases(publication, of, after, CASES);
+app/plane/src/holds.ts:156:/** What was published names a deletion by the key that signed it, and is asked of no one thing. */
+app/plane/src/holds.ts:157:const publishedSource =
+app/plane/src/holds.ts:158:  (publication: Publication): RemovedUnderHoldSource =>
+app/plane/src/holds.ts:160:    const { removed, next } = publishedRemovedUnderHold(publication, after as PublishedPosition | null, limit);
+app/plane/src/holds.ts:195:  readonly publication: Publication;
+app/plane/src/holds.ts:234: *  of what is asked of the whole store, of a register's words, and of what was published, which is asked of no one
+app/plane/src/holds.ts:263:  "slice/publication": publishedSource(given.publication),
+app/plane/src/program.ts:195:/** Whether an address is the program's own or a published file or datum, and not a page of the interface's. */
+app/plane/src/published.ts:1:// What the published record is told of the team's own: of which bytes a document is, and which archives hold them. By it
+app/plane/src/published.ts:2:// the record judges what an act would publish; none of it is shown to a reader.
+app/plane/src/published.ts:49:/** Whether what brought bytes in untold is an archive, and not a register's file, or the original of a redacted copy. Of
+app/plane/src/filings.ts:2:// or a publisher's, it empties here by slots it fills itself. Here too is which documents are letters that were sent, and
+app/plane/src/bound.ts:160:    /** A file store of the team's: what was published in a bucket of its own, all else in the other. */
+app/plane/src/bound.ts:163:      kept(openFiles(kind === "published" ? env.PUBLISHED : env.CAPTURES, name, kind)),
+app/plane/src/asked.ts:68:  readonly publication: Publication;
+app/plane/src/asked.ts:136:  case: ({ publication }: Reads, _: CallContext, id: string) => editionsOf(publication, id as Id<"CASE">).length > 0,
+app/plane/src/asked.ts:279:      return read.value.aside || read.value.stands.as === "published" ? "draft_closed" : null;
+app/plane/src/tools.ts:217:  // All that a project found and did, and what of it was published before.
+app/plane/src/tools.ts:285:/** What the team has published, or was brought in as published elsewhere. */
+app/plane/src/tools.ts:286:const PUBLISHED: readonly unknown[] = [listCases, readCase, importedFindings];
+app/plane/src/tools.ts:527:  // It names a published case and its edition.
+app/plane/src/tools.ts:680:    flagForRedaction,
+app/plane/src/tools.ts:681:    "propose_redaction",
+app/plane/src/tools.ts:706:  const apart = new Set([...PUBLISHED, ...[...OWN_WORDS, ...WITH_WORKBOOK, ...LOOKS].map(([op]) => op)]);
+app/plane/src/tools.ts:711:    ...PUBLISHED.map((op) => reads(op, plainly(ofPublic))),
+app/plane/src/door.ts:51:/** The header beside a published file that names each case of which something later may be missing here. */
+app/plane/src/door.ts:549:/** The cases a published file is of, of which something later may be missing here, said beside its bytes. */
+app/plane/src/door.ts:554:/** A published file, read by ranges, each of which asks again whether it was deleted by then. */
+app/plane/src/door.ts:572:/** Answers what is published, to anyone, or `null` for an address that is none of the public's. */
+app/plane/src/door.ts:574:async function published(
+app/plane/src/door.ts:621:  // What is published is anyone's to read, so only the program's own addresses are held back.
+app/plane/src/door.ts:644:  return (await published(instance, request, url, release)) ?? refused("path_unknown");
+app/plane/src/compose.ts:200:  type OutsideReader,
+app/plane/src/compose.ts:366:  publishedLane,
+app/plane/src/compose.ts:540:  PUBLICATION_PACKAGE,
+app/plane/src/compose.ts:541:  publishedPlaces,
+app/plane/src/compose.ts:544:  startPublication,
+app/plane/src/compose.ts:545:} from "@civicsmith/slice-publication";
+app/plane/src/compose.ts:1317:      redactor,
+app/plane/src/compose.ts:1736:  const publication = kept(
+app/plane/src/compose.ts:1737:    startPublication({
+app/plane/src/compose.ts:1738:      ...holds(PUBLICATION_PACKAGE),
+app/plane/src/compose.ts:1740:      record: recordOf(PUBLICATION_PACKAGE),
+app/plane/src/compose.ts:1741:      files: filesOf("published"),
+app/plane/src/compose.ts:1784:      publication,
+app/plane/src/compose.ts:1795:      publication,
+app/plane/src/compose.ts:1812:      publication,
+app/plane/src/compose.ts:1843:      publication,
+app/plane/src/compose.ts:2110:      publication,
+app/plane/src/compose.ts:2162:      publication,
+app/plane/src/compose.ts:2176:      publication,
+app/plane/src/compose.ts:2197:      publication,
+app/plane/src/compose.ts:2212:      publication,
+app/plane/src/compose.ts:2213:      published: publicDocket,
+app/plane/src/compose.ts:2235:      publication,
+app/plane/src/compose.ts:2279:      publication,
+app/plane/src/compose.ts:2326:      publication,
+app/plane/src/compose.ts:2438:      publication,
+app/plane/src/compose.ts:2459:      publication,
+app/plane/src/compose.ts:2482:      publication,
+app/plane/src/compose.ts:2497:      publication,
+app/plane/src/compose.ts:2515:      publication,
+app/plane/src/compose.ts:2526:      ...{ evidencing, checking, publication, everyProject },
+app/plane/src/compose.ts:2533:  // It alone publishes: `publishEdition`, and what leads to it, is called by nothing else here.
+app/plane/src/compose.ts:2538:      ...{ preparing, publication, stances, reading, everyProject },
+app/plane/src/compose.ts:2557:      cases: casesOf(publication, preparing),
+app/plane/src/compose.ts:2612:      ...{ actions, dates, stances, inquiries, reading, publication, importing, publicRead, capturing, contents },
+app/plane/src/compose.ts:2631:      ...{ filings, actions, stances, inquiries, reading, publication, contents, norms, time, calendar },
+app/plane/src/compose.ts:2652:      short: shortReader({ reading, stances, publication, importing }),
+app/plane/src/compose.ts:2770:    ...{ contents, citing, publication, contradictions, steps, understanding, aspiring, acts, following, watches },
+app/plane/src/compose.ts:2823:  // How whatever the record names stands once documents are limited. A norm's fact and a published case are told of by
+app/plane/src/compose.ts:2827:  const stands: OutsideReader = (asked) =>
+app/plane/src/compose.ts:2861:    [PUBLICATION_PACKAGE.name]: casesResting(publication, digests),
+app/plane/src/compose.ts:2886:  kept(registerPublishedReader(withholding, publishedPlaces(publication)));
+app/plane/src/compose.ts:2926:    () => registerTimelineSource(time, "published", publishedLane(signing)),
+app/plane/src/compose.ts:2963:      const { items, next } = restingDocuments(publication, from?.value ?? null, limit);
+app/plane/src/compose.ts:3011:  const files = { captured: filesOf("captured"), published: filesOf("published"), imported: filesOf("imported") };
+app/plane/src/compose.ts:3066:    publication,
+app/plane/src/compose.ts:3115:    ...{ publication, entities },
+app/plane/src/compose.ts:3119:    ...{ money, analysis, analysisProposals, safety, drafts, publication, actions: actionKeeping.held, filings },
+app/plane/src/outside.ts:2:// the network that asks them, the redactor, the spreadsheet engine, and the report on each part.
+app/plane/src/outside.ts:81:/** What makes a redacted copy (`found/redaction`), as capture asks for one. */
+app/plane/src/outside.ts:82:export const redactor: Redactor = async (original, read, removals, shownElsewhere) => {
+app/plane/src/outside.ts:88:  const made = await redactFile(source, places, { declaredType: original.mediaType, shownElsewhere });
+app/plane/src/outside.ts:194:    [{ part: "published_files", build: null, binding: "unknown" }, () => held(env.PUBLISHED)],
+app/plane/src/assisting.ts:237:/** The acts an answer may offer its member to do next. Each can be undone, and none of them removes, publishes, sends or
+app/plane/src/above.ts:67:  CASE: "published_case",
+app/plane/src/above.ts:102:/** A published case's title, by its newest edition. */
+app/plane/src/above.ts:103:function titleOfCase(publication: Publication, id: Id<"CASE">): string | null {
+app/plane/src/above.ts:104:  const newest = editionsOf(publication, id).at(-1);
+app/plane/src/above.ts:105:  const edition = newest && publishedEdition(publication, { case: id, edition: newest.edition });
+app/plane/src/above.ts:153:      readonly publication: Publication;
+app/plane/src/above.ts:158:    const { record, ops, named, norms, steps, acts, publication } = reads;
+app/plane/src/above.ts:166:    if (kind === "published_case") return { kind, title: titleOfCase(publication, id as Id<"CASE">) };
+app/plane/CLAUDE.md:36:| `src/published.ts`   | What the published record judges by: a document's bytes, and the archives that hold them                                                         |
+app/plane/CLAUDE.md:40:| `src/outside.ts`     | What reaches outside: the fleet's clients, the team's own network, the redactor, the report on each part                                         |
+app/plane/CLAUDE.md:41:| `src/door.ts`        | HTTP: a request made a call, a file or a published page, and the answer                                                                          |
+app/plane/contract.ts:56: *  - `CAPTURES` and `PUBLISHED`, the two buckets; `ASSETS`, the interface's files.
+app/plane/contract.ts:87:  readonly PUBLISHED: unknown;
+app/plane/contract.ts:198: *  files, which answer for every other address. A published file of a case of which something later may be missing here
+app/plane/contract.ts:240: *  publisher laid it out, drawn here from the facts its signed text states (`importedDocument` of `slice/import`), and
+app/plane/contract.ts:304: *  refused for it, a member at the same address waits for nobody, and neither does whoever reads what is published. */
+found/readers-civic/src/compare.ts:64:        // A publication time that is gone is not a publication: it stays an ordinary moved fact.
+found/readers-civic/src/legistar.ts:1:// A Legistar Web API capture read into its own rows. The capture is the publishing system's own structured record:
+found/readers-civic/src/court/courtlistener.ts:6:// The structure is CourtListener's own, the same for every court it publishes; the field labels and the pagination's
+found/readers-civic/src/court/index.ts:1:// The register readers, one per publishing system, and the size bound every page is held to.
+found/readers-civic/src/court/common.ts:3:// keys, and the comparison of two readings. Each publishing system's page structure stays in its reader, since it is
+found/readers-civic/src/court/common.ts:4:// the same wherever the system publishes; the addresses and number forms are the jurisdiction's. Every value is the
+found/readers-civic/CLAUDE.md:21:Ported in LIFT mode from the old `legistar-reader`, `roster-reader`, `court-doctypes` and `budget-doctypes`. Each reader parses the text or bytes it is given and fetches nothing; each `compare…` reports what differs between t
+found/readers-civic/contract.ts:3:// document states them; a proceeding's register read from its publishing system's page; and a government's financial
+found/readers-civic/contract.ts:90:  /** A meeting's agenda carries a new last-publication time. */
+found/readers-civic/contract.ts:92:  /** A meeting's minutes carry a new last-publication time. */
+found/readers-civic/contract.ts:252: *  that are a last publication, an upper bound on when it was published. `localities` says of each address the source
+found/readers-civic/contract.ts:332: *  agenda or minutes publication; a vote or outcome changed; a name changed; any other fact moved; a row added or no
+found/readers-civic/contract.ts:718:/** A register's publishing system, each read from its own page structure; its addresses are the jurisdiction's
+found/recognisers/src/content/types/staff-report.ts:256:    // What staff advised a body to do, changing after publication at the same address, is the record's subject.
+found/recognisers/src/content/types/meeting-agenda.ts:286:    // An item removed from a published agenda is the quiet substitution: an agenda is one meeting's list, not a window.
+found/recognisers/src/content/types/meeting-calendar.ts:37:// The levels of the bodies whose meetings the system at that address publishes, as the profiles say; none where they
+found/recognisers/src/content/types/meeting-calendar.ts:39:function publishedFor(view: View, address: string | null | undefined): readonly BodyLevel[] {
+found/recognisers/src/content/types/meeting-calendar.ts:52:// names it, else by those of the bodies whose meetings the calendar's system publishes.
+found/recognisers/src/content/types/meeting-calendar.ts:59:  published: readonly BodyLevel[],
+found/recognisers/src/content/types/meeting-calendar.ts:64:  const may = published.length ? published : bodyLevels;
+found/recognisers/src/content/types/meeting-calendar.ts:72:function minutesDue(view: View, day: string, body: string | null, published: readonly BodyLevel[]): MinutesDue {
+found/recognisers/src/content/types/meeting-calendar.ts:74:  if (!p || !isPracticeOf(view, p.bodies, body, published)) return { due: null, why: "no_practice" };
+found/recognisers/src/content/types/meeting-calendar.ts:263:    return { entities, window, at: ctx.at ?? null, publishedFor: publishedFor(ctx.view, ctx.locator) };
+found/recognisers/src/content/types/meeting-calendar.ts:335:    const published = Array.isArray(b.publishedFor) ? (b.publishedFor as readonly BodyLevel[]) : [];
+found/recognisers/src/content/types/meeting-calendar.ts:352:        const due = minutesDue(ctx.view, date, body, published);
+found/recognisers/src/content/view.ts:119:    const covered: Span[] = [{ from: 0, to: headEnd }, ...windows];
+found/recognisers/src/content/view.ts:126:      for (const c of covered) {
+found/recognisers/src/content/vocab.ts:4:// its profiles add. What stays in code is a publishing vendor's page shapes and measured structural floors. A view
+found/recognisers/src/stack/handlers.ts:88:      // A third party's script output is that party's, never the publisher's: machinery, not decoration.
+found/recognisers/src/stack/handlers.ts:104:  // A stylesheet decides whether the page reads as published; a font, an icon or a background image does not.
+found/recognisers/src/stack/handlers.ts:156:// (teaser rails, related stories) that changes as the site publishes and is no change to the article captured.
+found/recognisers/CLAUDE.md:20:`found/jurisdictions` (the view a content type reads its local words from, and the held profiles), `found/civil-time` (counting when minutes are due), `found/id-spaces` (which system an address is of), `found/formats-container` (
+found/recognisers/contract.ts:664:   *  part also with each heading over a cell put before it (`tableDown` of `found/redaction`). Any other number of seven
+found/redaction/src/text.ts:52:/** A redacted copy of a text, proved. */
+found/redaction/src/text.ts:53:export async function redactText(
+found/redaction/src/text.ts:64:  if (format === "delimited") return redactRows(bytes, decoded, asked, passages, options);
+found/redaction/src/text.ts:459:async function redactRows(
+found/redaction/src/find.ts:2:// thing found with the places that take it out as `redactFile` takes them.
+found/redaction/src/find.ts:19:  RedactOptions,
+found/redaction/src/find.ts:20:  RedactRefusal,
+found/redaction/src/find.ts:36:type Options = Pick<RedactOptions, "declaredType" | "yieldNow">;
+found/redaction/src/find.ts:45:): Promise<PlacesFound<T> | RedactRefusal> {
+found/redaction/src/picture.ts:1:// The copy of a picture that is a file of its own: its areas covered in a fresh file by `found/images`, which carries
+found/redaction/src/picture.ts:13:/** A redacted copy of a JPEG or a PNG, proved. */
+found/redaction/src/picture.ts:14:export async function redactPicture(
+found/redaction/src/picture.ts:48:  const covered = await coverAreas(bytes, areas);
+found/redaction/src/picture.ts:49:  if (!covered.ok) throw codingOf(covered.code);
+found/redaction/src/picture.ts:50:  const clean = stripMetadata(covered.bytes);
+found/redaction/src/picture.ts:52:  await proveBlack(covered.bytes, covered.width, covered.height, areas, covered.format === "jpeg");
+found/redaction/src/picture.ts:53:  return covered.bytes;
+found/redaction/src/picture.ts:64:  return new Refused("kind_not_redacted", "picture_coding");
+found/redaction/src/office-drawings.ts:50:        "list-item list-header table table-row table-cell covered-table-cell table-rows table-header-rows " +
+found/redaction/src/office.ts:201:const ODF_CELL = /^(?:covered-)?table-cell$/;
+found/redaction/src/office.ts:584:/** A redacted copy of an office or OpenDocument package, proved. */
+found/redaction/src/office.ts:585:export async function redactOffice(
+found/redaction/src/redact.ts:1:// The contract's `redactFile`: the places checked, the file read whole and told by its bytes, and its copy made by its
+found/redaction/src/redact.ts:20:/** The contract's `redactFile`. */
+found/redaction/src/redact.ts:21:export async function redactFile(
+found/redaction/src/redact.ts:24:  options: RedactOptions = {},
+found/redaction/src/redact.ts:25:): Promise<Redacted | RedactRefusal> {
+found/redaction/src/redact.ts:38:        copy = await redactPdf(bytes, asked, new Set(options.bySight), passages, leftOut, allow, yieldNow);
+found/redaction/src/redact.ts:42:        copy = { bytes: await redactPicture(bytes, asked, passages, leftOut), stillShown: [], unread: [] };
+found/redaction/src/redact.ts:50:        copy = await redactText(bytes, format, asked, passages, leftOut, { charset, allow, yieldNow });
+found/redaction/src/redact.ts:53:        copy = await redactOffice(bytes, format, asked, passages, leftOut, allow, yieldNow);
+found/redaction/src/redact.ts:120:): Promise<{ format: RedactableFormat; mediaType: string; charset: string | null }> {
+found/redaction/src/redact.ts:124:      throw new Refused("kind_not_redacted", "format");
+found/redaction/src/redact.ts:127:  if (read.format === null || NOT_COPIED.has(read.format)) throw new Refused("kind_not_redacted", "format");
+found/redaction/src/redact.ts:129:    throw new Refused("kind_not_redacted", "format");
+found/redaction/src/redact.ts:135:  return { format: read.format as RedactableFormat, mediaType, charset };
+found/redaction/src/cells.ts:404:    if (!/^(?:covered-)?table-cell$/.test(c.local)) {
+found/redaction/src/pdf/names.ts:35:    "Widget PrinterMark TrapNet Watermark Redact RichMedia QuadPoints Open State StateModel Marked Unmarked Accepted " +
+found/redaction/src/pdf/recode.ts:3:// "e" for a covered name that came first. Taking the letters out of the page leaves that. So such a font's letters are
+found/redaction/src/pdf/redact.ts:290:/** A redacted copy of a PDF, proved. */
+found/redaction/src/pdf/redact.ts:291:export async function redactPdf(
+found/redaction/src/refusal.ts:8:  readonly refusal: RedactRefusal;
+found/redaction/src/refusal.ts:9:  constructor(code: RedactCode, detail: RedactDetail, place: number | null = null, shownAt: readonly Extent[] = []) {
+found/redaction/src/refusal.ts:16:export const noPlace = (detail: RedactDetail, place: number): Refused => new Refused("place_unknown", detail, place);
+found/redaction/src/refusal.ts:19:export const unproven = (detail: RedactDetail, place: number | null = null): Refused =>
+found/redaction/src/refusal.ts:23:export const unreadable = (detail: RedactDetail): Refused => new Refused("file_unreadable", detail);
+found/redaction/CLAUDE.md:1:# `found/redaction`
+found/redaction/CLAUDE.md:7:Generated by `canon package-keys packages/found/redaction`; never written by hand.
+found/redaction/CLAUDE.md:22:- **Order of trust.** `src/redact.ts` checks the places and dispatches; a refusal is thrown as `Refused` and answered there. Any other error is answered `failed`: a copy is never given on a doubt.
+found/redaction/CLAUDE.md:25:- **Finding.** `findPlaces` (`src/find.ts`, `src/pdf/find.ts`) gives what a caller looks for with the places `redactFile` takes. On a page it goes by the letters the walk placed (`Shown.placed`), a rectangle for each line, as high 
+found/redaction/CLAUDE.md:28:- **What is searched.** Every part, not a list of places: a text, attribute, name, stream or picture's detail that no page shows is searched wherever it stands, and what is left out of the search is a short list (`FORMAT_WORDS`, `F
+found/redaction/CLAUDE.md:33:- **Units of an area.** A picture's own pixels as shown; for a page of a PDF, points as shown. This is decided in `onSheet` (`src/pdf/redact.ts`) alone.
+found/redaction/contract.ts:1:// The contract of `found/redaction`: a copy of a file from which marked parts are gone. It takes a PDF, an office or
+found/redaction/contract.ts:40:/** The formats of which a redacted copy is made: `found/formats`' names for them. */
+found/redaction/contract.ts:41:export type RedactableFormat =
+found/redaction/contract.ts:106: * A redacted copy, read back and proved: its bytes, its media type and format, and what it leaves out beside the places
+found/redaction/contract.ts:136:export interface Redacted {
+found/redaction/contract.ts:140:  readonly format: RedactableFormat;
+found/redaction/contract.ts:151:export type RedactCode =
+found/redaction/contract.ts:154:  | "kind_not_redacted"
+found/redaction/contract.ts:163:export type RedactDetail =
+found/redaction/contract.ts:168:  /** No place was given: a copy with nothing removed is no redaction. */
+found/redaction/contract.ts:223:export interface RedactRefusal {
+found/redaction/contract.ts:225:  readonly code: RedactCode;
+found/redaction/contract.ts:226:  readonly detail: RedactDetail;
+found/redaction/contract.ts:258:export interface RedactOptions {
+found/redaction/contract.ts:267: * Makes a redacted copy of the file `source` gives, without what `places` name, or refuses. The source is read whole and
+found/redaction/contract.ts:270: * The data itself goes, and is not covered: letters from the page's own text, points from a picture, cells with their
+found/redaction/contract.ts:288:export const redactFile: (
+found/redaction/contract.ts:291:  options?: RedactOptions,
+found/redaction/contract.ts:292:) => Promise<Redacted | RedactRefusal> = redactFileImpl;
+found/redaction/contract.ts:360: *  the places that take it out, all of them together, as `redactFile` takes them. A cell goes whole, and so does a
+found/redaction/contract.ts:371: *  so that a person must, as `Redacted` has it: each page of a PDF that shows a picture or letters whose font doesn't
+found/redaction/contract.ts:381: * notes and comments included, and answers what was found, or refuses as `redactFile` does of a file it makes no copy of
+found/redaction/contract.ts:383: * keeps out of a reader's sight, such as a file's own properties: `redactFile` takes out of those what repeats a passage
+found/redaction/contract.ts:406:  options?: Pick<RedactOptions, "declaredType" | "yieldNow">,
+found/redaction/contract.ts:407:) => Promise<PlacesFound<T> | RedactRefusal> = findPlacesImpl;
+found/register-files/src/limits.ts:18:/** The published limit of a spreadsheet, which is a delimited file's too. */
+found/register-files/contract.ts:253:/** The largest file kept, in bytes: the published limit of a spreadsheet, so that each is read whole. */
+intake/capture/src/tables.ts:80: *  - `public` says that it was fetched, or is said to have been published; `given` that a person gave it. Of one made
+intake/capture/src/tables.ts:98: *  of those; the letters that the team sent alone have any. Where it turned out that nothing was sent, `covered` is 1:
+intake/capture/src/tables.ts:103:  sql`CREATE TABLE ${t} (document TEXT PRIMARY KEY, capture TEXT NOT NULL, bytes INTEGER NOT NULL, at TEXT NOT NULL, covered INTEGER NOT NULL DEFAULT 0)`,
+intake/capture/src/giving-way.ts:34:  state.rows(sql`SELECT capture, bytes, covered FROM ${GAVE_WAY} WHERE document = ${document}`)[0];
+intake/capture/src/giving-way.ts:40:  if (row.covered === 1) return { capture: null, bytes: null };
+intake/capture/src/giving-way.ts:54:  const gone = state.rows(sql`SELECT capture FROM ${GAVE_WAY} WHERE document = ${document} AND covered = 0`);
+intake/capture/src/giving-way.ts:61:    sql`SELECT 1 FROM ${GAVE_WAY} WHERE document = ${document} AND (capture = ${capture} OR (covered = 1 AND capture = ${markOf(state, capture)}))`,
+intake/capture/src/giving-way.ts:109:      ...{ route: "redacted", original: came, originalDocument: document },
+intake/capture/src/giving-way.ts:124:  if (row === undefined || row.covered === 1)
+intake/capture/src/giving-way.ts:125:    throw new TypeError("capture: a digest to be covered is that of a file that gave way, and stands plain");
+intake/capture/src/giving-way.ts:131:  runIn(tx, sql`UPDATE ${GAVE_WAY} SET capture = ${mark}, bytes = 0, covered = 1 WHERE document = ${asked}`);
+intake/capture/src/arrivals.ts:208:/** Whether a file cut from this archive, by an arrival of now, was cut from the team's own redacted copy
+intake/capture/src/arrivals.ts:209: *  (`Arrived.fromCopy`): by its first arrival, or because each before the first that is a redacted copy is itself a
+intake/capture/src/arrivals.ts:215:  const made = all.findIndex(({ came }) => came === "redacted");
+intake/capture/src/asking.ts:17:  if (one.route !== "direct" || one.signedIn === true || one.transport?.through.route !== "publisher") return null;
+intake/capture/src/brought.ts:14:/** Who captured a document, and for whom where that differs, by its first arrival. Whoever made a redacted copy that
+intake/capture/src/brought.ts:19:  const isForAnother = first.by !== first.caller && first.came !== "redacted";
+intake/capture/src/cutting.ts:22:    return through.route === "publisher" ? through : { ...through, address: shorter };
+intake/capture/src/cutting.ts:145:/** The redacted copies that a cut reaches, each by the row that says what was withheld in it: every one made from a
+intake/capture/src/filing.ts:100:  if (observed.route === "redacted") return isOf(observed.originalDocument, observed.original);
+intake/capture/src/filing.ts:147:  if (from !== null && (came === "unpacked" || came === "redacted")) {
+intake/capture/src/filing.ts:204:      sql`SELECT document, brought_by, 1 AS holds, n FROM ${DOCUMENT} WHERE capture = ${capture} UNION ALL SELECT document, brought_by, 0 AS holds, n FROM ${DOCUMENT} WHERE capture IS NOT ${capture} AND document IN (SELECT docu
+intake/capture/src/filing.ts:227:    (observed.route === "redacted" && heldOpenly === "refuse"));
+intake/capture/src/filing.ts:290:  const by = observed.route === "redacted" ? observed.madeBy : (fetchedFor(observed, page) ?? behindOf(ctx, filing));
+intake/capture/src/filing.ts:527:  if (filing.observed.route === "redacted" && filing.observed.original === file.capture)
+intake/capture/src/observed.ts:20:  redacted: "redacted",
+intake/capture/src/observed.ts:35:  if (observed.route === "redacted") return observed.originalDocument;
+intake/capture/src/observed.ts:63:    if (observed.route === "with_page") return observed.archivedAt === null ? "publisher" : "archive";
+intake/capture/src/observed.ts:64:    return fetch === null ? "stated" : "publisher";
+intake/capture/src/observed.ts:118:    case "redacted":
+intake/capture/src/grade.ts:29:  redacted: "original",
+intake/capture/src/grade.ts:290:    case "redacted":
+intake/capture/src/holding.ts:38:  // Whoever made a redacted copy did not bring it in.
+intake/capture/src/holding.ts:39:  const receivedBy = first.came === "redacted" ? broughtBy : (first.by ?? broughtBy);
+intake/capture/src/holding.ts:102:      if (from !== null && (came === "unpacked" || came === "redacted")) above.add(from);
+intake/capture/src/facts.ts:269:  const redactedFrom = cameOf(state, ctx, arrivals, "redacted");
+intake/capture/src/facts.ts:279:    name: called.name ?? (redactedFrom === null ? null : calledBy(arrivalsSeen(state, ctx, redactedFrom)).name),
+intake/capture/src/facts.ts:296:    redactedFrom,
+intake/capture/src/facts.ts:297:    redacted: arrivals.find(({ copy }) => copy !== null)?.copy ?? null,
+intake/capture/src/state.ts:234:        AND (${member} IS NULL OR EXISTS (SELECT 1 FROM ${ARRIVAL} a WHERE a.document = d.document AND a.confirmed = 'first' AND (a.caller = ${member} OR (a.by_actor = ${member} AND a.came <> 'redacted'))))
+intake/capture/CLAUDE.md:64:`intake/captured-files` (the files and who names each); `intake/attestations` (what is owed over a filing, and its grade note); `kernel/store`, `ops`, `record`, `provenance` (homes and receipts), `authority` (who may contribute, who
+intake/capture/contract.ts:5:// releases them, `intake/withholding` limits, redacts and removes them. Capture is unconditional and gives out no
+intake/capture/contract.ts:423:  /** It is a redacted copy: the letter is the one the original had when the copy was made. */
+intake/capture/contract.ts:426:  /** It is part of a case another team published: the letter is the lower of the one that team's edition states for the
+intake/capture/contract.ts:532: *  the team's own redacted copy (`Arrived.fromCopy`) there is none, unless somebody sent that same copy too, which is
+intake/capture/contract.ts:636:/** Material that was fetched, that says it was published at an address, or that was fetched in the member's own
+intake/capture/contract.ts:652: *  gives or pulls the file, or makes a document of a page's part or a redacted copy, in a call of their own, is told so
+intake/capture/contract.ts:682:/** How a publisher's copy stands beside the one held, as the package that looks for changes last told it: `null` where
+intake/capture/contract.ts:696:/** What a redacted copy says of itself to whoever may see it: what was withheld, by class and reason; whether it was
+intake/capture/contract.ts:702:  readonly leftOut: Redacted["leftOut"];
+intake/capture/contract.ts:746: *  from or of a document a redacted copy was made from, which their receipts hold; a new word on how the source stands;
+intake/capture/contract.ts:783: *  member's own browser, an archive they were cut from, a page they were served with, a redaction that gave the same
+intake/capture/contract.ts:872:// ---- redaction ----
+intake/capture/contract.ts:874:/** What kind of thing a redaction removes. */
+intake/capture/contract.ts:938: *  of an archive save; the place it was fetched signed in at, `null` for not; and, of a redacted copy, what it says of
+intake/capture/contract.ts:1091: *  may see that; and, for a redacted copy, what that says of itself, and its original's name where the call may see
+intake/capture/contract.ts:1112:  readonly redactedFrom: InformationId | null;
+intake/capture/contract.ts:1113:  readonly redacted: CopySaid | null;
+intake/capture/contract.ts:1169: *  in, `null` for an archive's copy of which the archive didn't say when it took it; and whether the publisher served
+intake/capture/contract.ts:1170: *  it, an archive did, or a member says that it was published there; what directed the fetch, and whether it was signed
+intake/capture/contract.ts:1178:  readonly by: "publisher" | "archive" | "stated";
+intake/capture/contract.ts:1304: *  or that were cut from one or are redacted copies of one, whoever holds these, projects and why, and limits them all,
+intake/capture/contract.ts:1423: *  redacted copy, whose removal may give the longer as its reason and nothing more (`isSameAddress` of
+intake/capture/contract.ts:1442: *  whom the fetch presented as, and of a redacted copy whoever made it, which need not be who approved it, `null` where
+intake/capture/contract.ts:1444: *  `redacted` one made from the document that `from` names, the page, the archive or the original, as is a
+intake/capture/contract.ts:1446: *  file cut from an archive, whether that archive was the team's own redacted copy; whether it came signed in, `null`
+intake/capture/contract.ts:1450: *  arrival is `redacted`; and where every arrival before the first `redacted` one, or every arrival if it has none, is
+intake/capture/contract.ts:1455: *  says that somebody sent it. `true` tells that there was a covered archive, and is shown to nobody who may not see
+intake/capture/contract.ts:1473:    | "redacted"
+intake/capture/contract.ts:1495: *  document so limited that gave way to a redacted copy of itself, whose bytes it did (`giveWayToCopy` of
+intake/capture/contract.ts:1498: *  whether an archive was the team's redacted copy. Where there is any, `arrivalsOf` is not every way the bytes came:
+intake/capture/contract.ts:1507: *  it, each with how: a page's part, an archive's file, a redacted copy, or the part kept of a register's file. It is
+intake/capture/contract.ts:1509: *  then gave way to a member's own redacted copy finds that copy by it. Internal. */
+intake/capture/contract.ts:1517:  readonly as: Extract<Arrived["came"], "with_page" | "unpacked" | "redacted" | "register_part">;
+intake/capture/contract.ts:1542: *  document was a redacted copy the team made is told by no name of its own then, but by the arrival of each file cut
+intake/gathering/src/bringing.ts:471:      routes: isArchived ? "any" : "publisher",
+intake/gathering/src/bringing.ts:481:      // A page that an archive kept has that archive's parts: those its publisher serves today are another page's.
+intake/gathering/src/brought.ts:1:// Material another package brings: what a member pulls from the inbox, a file of another team's published case, and the
+intake/gathering/src/requests.ts:34: *  which is another copy than the one first served where the page moved itself, `null` for a page its publisher served. */
+intake/gathering/src/slot.ts:14: *  was rendered. `null` in its whole is nothing told, as `intake/withholding` tells nothing of a redacted copy. */
+intake/gathering/src/filed.ts:117:    came.came === "ready" ? sourceOf(came.held) : { through: { route: "publisher" }, ...came.source };
+intake/gathering/contract.ts:3:// from the inbox, another team's published case and the kept part of a public register; and what comes with a file: a
+intake/gathering/contract.ts:446: *  (`registerReasonKept`). An upload spent for a redacted copy (`spendUpload`) files none, and its reason ends with it:
+intake/gathering/contract.ts:496: *  The address is asked first at the publisher, then by the other routes fetch offers. An address already held is asked
+intake/gathering/contract.ts:550: *  so. `archives`: whether the address may be asked of a web archive where the publisher fails, by the act's own count
+intake/gathering/contract.ts:907:   *  statement and never as evidence that it is so. `where` is the address it is published at, if they say so; or the
+intake/gathering/contract.ts:1085: *  the file they make, kept and not filed; or refuses. It is for `intake/withholding`, for a redacted copy that a
+intake/gathering/contract.ts:1183: *  that imports a published case. */
+intake/gathering/contract.ts:1334: *  it is within the published limits and its compression needs more memory than the main program has, so it waits, held
+intake/interpretation/src/reading.ts:33: *  and in every word and fact, came from the publisher's own. No comparing of words would tell, since a key and many a
+intake/interpretation/CLAUDE.md:65:- `beside.ts`: what stands beside the words kept and names them: a table's headings, by `tableDown` of `found/redaction`; a register's own field names; the words quoted; the name a proposed fact stands under. Every `Contacts`
+intake/interpretation/CLAUDE.md:70:- `judging.ts`, `reading.ts`: `judgeKind` and `readAsKind`. Where a machine read some of the text, the reader is run once more over the rest alone: what it finds there too is the publisher's own. A kind that goes by a page's 
+intake/interpretation/CLAUDE.md:95:- `found/recognisers`, `readers-civic`, `jurisdictions`: the readers of each kind, and what finds telephone numbers and streets. `found/redaction`: which headings stand over a table's cell. `found/formats`, `passages`, `readi
+intake/interpretation/contract.ts:391: *  publisher's writing. It is carried as it appears, and says nothing of who or what it is, all but what
+intake/withholding/src/removing.ts:69:  const places = isAsked && state.published !== null ? state.published(capture) : [];
+intake/withholding/src/removing.ts:81:    must(append(tx, PUBLISHED_IN, { removal, i, document, place: JSON.stringify(place) }), "a place in public");
+intake/withholding/src/removing.ts:145:/** Removes what this package itself holds of a document: the redactions made of it with the files that wait, the places
+intake/withholding/src/removing.ts:147: *  asked of it alone: that another document was redacted, where, why and by whom stays with that one, less what tells
+intake/withholding/src/removing.ts:161:  for (const table of [REDACTION, CANDIDATE, COPY_REFUSED]) removeFrom(tx, table, { document }, { ground, by }, hold);
+intake/withholding/src/removing.ts:164:    sql`UPDATE ${REDACTION} SET state = 'gone', copy = NULL, bytes = NULL, media_type = NULL, told = NULL WHERE redaction IN (SELECT redaction FROM ${APPROVAL} WHERE document = ${document})`,
+intake/withholding/src/removing.ts:173:  key: { readonly document: string; readonly redaction?: string },
+intake/withholding/src/removing.ts:180:/** Removes what stands of a document's file by a place in it, where the document stays: the redactions that wait, with
+intake/withholding/src/removing.ts:181: *  their files, and the places flagged. A redaction whose copy was approved stays, with what was withheld, why and by
+intake/withholding/src/removing.ts:187:    sql`SELECT redaction FROM ${REDACTION} WHERE document = ${document} AND state = 'waiting'`,
+intake/withholding/src/removing.ts:189:    removeFrom(tx, REDACTION, { document, redaction: String(row.redaction) }, act, hold);
+intake/withholding/src/tables.ts:4:// How each may leave the team, in either kind of its copy: redactions and flagged places are exported; what was removed,
+intake/withholding/src/tables.ts:36: *  taken while a hold covered it or couldn't be asked, which the feed of those alone tells; or while others held the
+intake/withholding/src/tables.ts:75:export const PUBLISHED_IN = table(
+intake/withholding/src/tables.ts:76:  "published_in",
+intake/withholding/src/tables.ts:84: *  that are homes of them; or, for what is no home, the document that holds them, with the redaction whose waiting copy
+intake/withholding/src/tables.ts:112:// ---- redaction ----
+intake/withholding/src/tables.ts:114:/** One row for each copy made: its document, its place among the redactions, what it removes and what is told of it, and
+intake/withholding/src/tables.ts:117:export const REDACTION = table(
+intake/withholding/src/tables.ts:118:  "redaction",
+intake/withholding/src/tables.ts:120:    sql`CREATE TABLE ${t} (redaction TEXT PRIMARY KEY, n INTEGER NOT NULL, document TEXT NOT NULL, state TEXT NOT NULL, removals TEXT NOT NULL, made TEXT NOT NULL, told TEXT, copy TEXT, bytes INTEGER, media_type TEXT, by_ac
+intake/withholding/src/tables.ts:123:  { key: ["redaction"], bundleColumn: "document" },
+intake/withholding/src/tables.ts:125:/** Who approved a redaction, when and why, and the document that its copy became, with which the row goes. */
+intake/withholding/src/tables.ts:129:    sql`CREATE TABLE ${t} (redaction TEXT PRIMARY KEY, document TEXT NOT NULL, by_actor TEXT NOT NULL, at TEXT NOT NULL, reason TEXT NOT NULL)`,
+intake/withholding/src/tables.ts:132:  { key: ["redaction"], bundleColumn: "document" },
+intake/withholding/src/tables.ts:170:  PUBLISHED_IN,
+intake/withholding/src/tables.ts:174:  REDACTION,
+intake/withholding/src/giving-way.ts:1:// A document that gives way to a redacted copy of itself, in one act.
+intake/withholding/src/giving-way.ts:51:          route: "redacted",
+intake/withholding/src/remains.ts:42:      sql`INSERT INTO ${table} (removal, document, copy) SELECT ${removal}, document, redaction FROM ${REDACTION} WHERE document = ${holder} AND copy IN (SELECT value FROM json_each(${JSON.stringify(captures)})) AND state =
+intake/withholding/src/remains.ts:108:export const copyFiled = (tx: Transaction, redaction: string, document: string): void => {
+intake/withholding/src/remains.ts:110:    runIn(tx, sql`UPDATE ${table} SET document = ${document}, copy = NULL WHERE copy = ${redaction}`);
+intake/withholding/src/cutting.ts:61:  for (const { redaction, document, removals } of state.rows(
+intake/withholding/src/cutting.ts:62:    sql`SELECT redaction, document, removals FROM ${REDACTION} WHERE instr(lower(replace(removals, ' ', '')), ${word}) > 0`,
+intake/withholding/src/cutting.ts:68:        sql`UPDATE ${REDACTION} SET removals = ${JSON.stringify(shorter)} WHERE redaction = ${redaction ?? null}`,
+intake/withholding/src/cutting.ts:72:    sql`SELECT a.redaction, a.document, a.reason, r.document AS original FROM ${APPROVAL} a LEFT JOIN ${REDACTION} r ON r.redaction = a.redaction WHERE instr(lower(replace(a.reason, ' ', '')), ${word}) > 0`,
+intake/withholding/src/cutting.ts:74:  for (const { redaction, document, reason, original } of approvals)
+intake/withholding/src/cutting.ts:76:      runIn(tx, sql`UPDATE ${APPROVAL} SET reason = ${cut.kept} WHERE redaction = ${redaction ?? null}`);
+intake/withholding/src/confiding.ts:366:    reasons: seen.redacted !== null || isMarked(state, document) || isMatched(state, ctx, document),
+intake/withholding/src/confiding.ts:382:/** Whether a reason stands with a place flagged on a document or with a redaction of it. */
+intake/withholding/src/confiding.ts:385:    sql`SELECT 1 AS one FROM ${CANDIDATE} WHERE document = ${document} UNION ALL SELECT 1 FROM ${REDACTION} WHERE document = ${document} AND state <> 'gone' LIMIT 1`,
+intake/withholding/src/gone.ts:51:        publishedIn: isConfided ? null : placesOf(state, position),
+intake/withholding/src/gone.ts:56:const placesOf = (state: State, removal: number): readonly C.PublishedPlace[] =>
+intake/withholding/src/gone.ts:58:    .rows(sql`SELECT place FROM ${PUBLISHED_IN} WHERE removal = ${removal} ORDER BY i`)
+intake/withholding/src/passages.ts:28:// the fixed words of a published case are, and are bound to no code; so they stand here, in English, and not with the
+intake/withholding/src/passages.ts:228:        // The digest that a copy states may have been covered since.
+intake/withholding/src/values.ts:90:/** Where a removal is, by its form alone: whether the file has such a place is the redactor's to say. */
+intake/withholding/src/redacting.ts:1:// A redacted copy: places flagged for it, the copy made and looked at, and its approval, by which it is a document.
+intake/withholding/src/redacting.ts:117:// ---- what is told of redactions ----
+intake/withholding/src/redacting.ts:119:/** A redaction as the call may see it, whoever sees its document; `null` for one whose copy became a document that is
+intake/withholding/src/redacting.ts:122:function redactionSeen(state: State, ctx: CallContext, row: Row): C.Redaction | null {
+intake/withholding/src/redacting.ts:127:    redaction: String(row.redaction),
+intake/withholding/src/redacting.ts:136:  } as unknown as Omit<C.Redaction, "heldFrom" | "approved">;
+intake/withholding/src/redacting.ts:139:  const [given] = state.rows(sql`SELECT * FROM ${APPROVAL} WHERE redaction = ${row.redaction ?? null}`);
+intake/withholding/src/redacting.ts:151:export async function redactionsRun(state: State, ctx: CallContext, { document }: { readonly document: string }) {
+intake/withholding/src/redacting.ts:159:    redactions: state
+intake/withholding/src/redacting.ts:160:      .rows(sql`SELECT * FROM ${REDACTION} WHERE document = ${document} ORDER BY n DESC`)
+intake/withholding/src/redacting.ts:161:      .flatMap((row) => redactionSeen(state, ctx, row) ?? []),
+intake/withholding/src/redacting.ts:176:type Redacting = {
+intake/withholding/src/redacting.ts:193:export async function redactRun(state: State, ctx: CallContext, args: Redacting) {
+intake/withholding/src/redacting.ts:219:    const redaction = drawn(state) as C.RedactionId;
+intake/withholding/src/redacting.ts:223:      copy: redaction,
+intake/withholding/src/redacting.ts:235:      sql`INSERT INTO ${REDACTION} (redaction, n, document, state, removals, made, told, copy, bytes, media_type, by_actor, at) VALUES (${redaction}, ${nextNumber(tx, REDACTION.name)}, ${seen.document}, 'waiting', ${JSON
+intake/withholding/src/redacting.ts:247:    return accept(redactionHeld(state, ctx, redaction));
+intake/withholding/src/redacting.ts:258:    const redacted =
+intake/withholding/src/redacting.ts:259:      given.redactor === null
+intake/withholding/src/redacting.ts:260:        ? refuse("kind_not_redacted", { detail: "format", place: null, shownAt: [] } as const)
+intake/withholding/src/redacting.ts:261:        : await given.redactor(original, read, args.removals, shownElsewhere);
+intake/withholding/src/redacting.ts:262:    if (!redacted.ok) {
+intake/withholding/src/redacting.ts:263:      const { code, detail, place, shownAt } = redacted;
+intake/withholding/src/redacting.ts:266:    const { bytes, mediaType: type, leftOut, unsought, stillShown, unread } = redacted.value;
+intake/withholding/src/redacting.ts:301:/** The most of what the redactor says of a copy that is kept with it. */
+intake/withholding/src/redacting.ts:315:const rowOf = (state: State, redaction: string): Row | undefined =>
+intake/withholding/src/redacting.ts:316:  state.rows(sql`SELECT * FROM ${REDACTION} WHERE redaction = ${redaction}`)[0];
+intake/withholding/src/redacting.ts:317:/** A redaction just written, as its writer sees it. */
+intake/withholding/src/redacting.ts:318:function redactionHeld(state: State, ctx: CallContext, redaction: string): C.Redaction {
+intake/withholding/src/redacting.ts:319:  const row = rowOf(state, redaction);
+intake/withholding/src/redacting.ts:320:  const seen = row === undefined ? null : redactionSeen(state, ctx, row);
+intake/withholding/src/redacting.ts:321:  if (seen === null) throw new TypeError("withholding: a redaction just written is not there");
+intake/withholding/src/redacting.ts:332:/** What a filing of a redacted copy says that is the same whoever has it made. */
+intake/withholding/src/redacting.ts:353:  args: { readonly redaction: string; readonly copyTo: "team" | "as_original"; readonly reason: string },
+intake/withholding/src/redacting.ts:359:    const row = rowOf(state, args.redaction);
+intake/withholding/src/redacting.ts:360:    const held = row === undefined ? null : redactionSeen(state, ctx, row);
+intake/withholding/src/redacting.ts:362:    if (row === undefined || held === null || original?.capture == null) return refuse("redaction_unknown");
+intake/withholding/src/redacting.ts:363:    if (held.approved !== null) return refuse("redaction_approved");
+intake/withholding/src/redacting.ts:391:        route: "redacted",
+intake/withholding/src/redacting.ts:413:    copyFiled(tx, args.redaction, became);
+intake/withholding/src/redacting.ts:414:    letFilesGo(given.fileHold, tx, { document, as: "waiting_copy", copy: args.redaction }, null);
+intake/withholding/src/redacting.ts:415:    runIn(tx, sql`UPDATE ${REDACTION} SET state = 'approved' WHERE redaction = ${args.redaction}`);
+intake/withholding/src/redacting.ts:418:      sql`INSERT INTO ${APPROVAL} (redaction, document, by_actor, at, reason) VALUES (${args.redaction}, ${became}, ${ctx.caller}, ${state.instant()}, ${args.reason})`,
+intake/withholding/src/redacting.ts:420:    return accept(redactionHeld(state, ctx, args.redaction));
+intake/withholding/src/declare.ts:134:  flagForRedaction: parser<ArgsOf<typeof C.flagForRedaction>>({ document: text, removals }),
+intake/withholding/src/declare.ts:135:  redactionsOf: parser<ArgsOf<typeof C.redactionsOf>>({ document: text }),
+intake/withholding/src/declare.ts:140:  redactDocument: parser<ArgsOf<typeof C.redactDocument>>({
+intake/withholding/src/declare.ts:145:  approveRedaction: parser<ArgsOf<typeof C.approveRedaction>>({
+intake/withholding/src/declare.ts:146:    redaction: text,
+intake/withholding/src/declare.ts:180:// ---- redaction ----
+intake/withholding/src/declare.ts:188:export const flagForRedaction: typeof C.flagForRedaction = must(
+intake/withholding/src/declare.ts:190:    ArgsOf<typeof C.flagForRedaction>,
+intake/withholding/src/declare.ts:198:    name: "flag_for_redaction",
+intake/withholding/src/declare.ts:201:    parse: PARSE.flagForRedaction,
+intake/withholding/src/declare.ts:204:        "Marks places in a document that may need to be covered before a copy of it leaves the team, for a member " +
+intake/withholding/src/declare.ts:205:        "to look at. Nothing is covered or removed by it.",
+intake/withholding/src/declare.ts:236:            reason: said("Why it may need to be covered. It never repeats what stands there."),
+intake/withholding/src/declare.ts:243:  "the op flag_for_redaction",
+intake/withholding/src/declare.ts:244:) as unknown as typeof C.flagForRedaction;
+intake/withholding/src/declare.ts:245:export const redactionsOf: typeof C.redactionsOf = look("redactions_of", PARSE.redactionsOf);
+intake/withholding/src/declare.ts:250:export const redactDocument: typeof C.redactDocument = act("redact_document", PARSE.redactDocument, REASONED);
+intake/withholding/src/declare.ts:251:export const approveRedaction: typeof C.approveRedaction = act(
+intake/withholding/src/declare.ts:252:  "approve_redaction",
+intake/withholding/src/declare.ts:253:  PARSE.approveRedaction,
+intake/withholding/src/start.ts:56:    provide(D.flagForRedaction, PARSE.flagForRedaction, flagRun),
+intake/withholding/src/start.ts:57:    provide(D.redactionsOf, PARSE.redactionsOf, redactionsRun),
+intake/withholding/src/start.ts:59:    provide(D.redactDocument, PARSE.redactDocument, redactRun),
+intake/withholding/src/start.ts:60:    provide(D.approveRedaction, PARSE.approveRedaction, approveRun),
+intake/withholding/src/start.ts:69:  if (state.published !== null) return refuse("published_reader_registered");
+intake/withholding/src/start.ts:70:  state.published = reader;
+intake/withholding/src/limiting.ts:122:  const published = [...all].filter((one) => wasPublished(state, one));
+intake/withholding/src/limiting.ts:123:  if (published.length > 0) return refuse("public_not_limited", { items: published });
+intake/withholding/src/limiting.ts:147: *  published. `limitDocuments` of `intake/capture` judges it whole, once nothing else stands in the way. */
+intake/withholding/src/limiting.ts:177:   *  of a redacted copy, whoever brought in what it was made from; `null` for one that was not handed on. */
+intake/withholding/src/limiting.ts:185:      const isCopy = first?.came === "redacted" && first.from !== null;
+intake/withholding/src/limiting.ts:203:    if (arrivals.some(({ by, came }) => came !== "redacted" && by !== null && !stands.has(by))) return "told";
+intake/withholding/src/limiting.ts:208:    const lost = arrivals.filter(({ came, fromCopy }) => came === "redacted" || fromCopy === true);
+intake/withholding/src/state.ts:20:// 2. A redaction, in `REDACTION.state`.
+intake/withholding/src/state.ts:21://      none               -> waiting    `redactDocument`; its file is named as a waiting copy of the original
+intake/withholding/src/state.ts:22://      waiting            -> approved   `approveRedaction`; the copy is filed as a document, `APPROVAL` names it, and the
+intake/withholding/src/state.ts:33://      none               -> open       `flagForRedaction`: none at a place that stands open, nor, by a machine, at one that
+intake/withholding/src/state.ts:35://      open               -> taken      `redactDocument` removes that very place
+intake/withholding/src/state.ts:42://      any                -> refused    the redactor refuses; it takes the place of an earlier one
+intake/withholding/src/state.ts:61://      a copy             -> covered    nothing was sent after all (`forgetAsItCame`): the copy is made anew without the digest,
+intake/withholding/src/state.ts:63://      covered            -> covered    another goes: a mark stays a mark, also once a sending is recorded anew
+intake/withholding/src/state.ts:77://   which places in public carried a removed document                                `PUBLISHED_IN`
+intake/withholding/src/state.ts:82://   which redaction made which copy, whether it is approved, and what it became      `REDACTION`, `APPROVAL`
+intake/withholding/src/state.ts:88://   what a redacted copy says of itself                                              `documentsSeen` of `intake/capture`
+intake/withholding/src/state.ts:119:  published: C.PublishedReader | null = null;
+intake/withholding/src/readings.ts:1:// What the exported rows name: the file of each redacted copy that waits.
+intake/withholding/src/readings.ts:24:        table === REDACTION ? waitingCopy : SAYS_NOTHING,
+intake/withholding/src/made-from.ts:1:// What goes with a document: the files that an archive holds, at any depth, and the redacted copies made from any of
+intake/withholding/src/made-from.ts:25:/** The redacted copies of a document: those that it was made into, and those that turned out to be a document held. */
+intake/withholding/src/made-from.ts:29:      .filter((one) => one.as === "redacted")
+intake/withholding/src/made-from.ts:33:        sql`SELECT a.document AS copy FROM ${APPROVAL} a JOIN ${REDACTION} r ON r.redaction = a.redaction WHERE r.document = ${document}`,
+intake/withholding/src/made-from.ts:57:/** Everything that goes with some documents, however it is limited itself: every file cut from them and every redacted
+intake/withholding/src/made-from.ts:70: *  every archive that holds one, at any depth; and the redacted copies of those. Of an archive so found, its other files
+intake/withholding/CLAUDE.md:3:The contract is `contract.ts`; it is this package's only export. What is held back, and what is taken away: limiting, sharing with more projects, opening and handing on, redacting, expunging, and cutting back the address of a pai
+intake/withholding/CLAUDE.md:21:`WithholdingActs` is for the packages that remove documents, that keep something of them, or that ask who may open one. **Binding:** `WITHHOLDING_PACKAGE`, `WITHHOLDING_READINGS`, `startWithholding`. **Material another package b
+intake/withholding/CLAUDE.md:28:- It has the captured bytes for the redactor alone, and gives out none of them.
+intake/withholding/CLAUDE.md:40:- `redacting.ts`: flagged places, a copy made or brought, what is told of redactions, and the approval. The copy waits as a file that the original names (`waiting_copy`); capture gives it the original's letter as it is filed. A 
+intake/withholding/CLAUDE.md:46:`intake/review`, `intake/gathering`, `intake/capture` and `intake/captured-files`, beneath it; `intake/attestations` (`forgetDocument`, `cutAddress`); `slice/looks` (`cutLookAddress`); `intake/addresses` (`readPublicAddress`) an
+intake/withholding/contract.ts:2:// projects, shares it with more, opens it to the team and hands it on; flags what may need redacting, makes the redacted copy and approves
+intake/withholding/contract.ts:9:// it undoes all of it. This package has the captured bytes by `keptFiles` of `intake/captured-files`, for the redactor
+intake/withholding/contract.ts:17:// - An expunging, with what `askHold` of `kernel/store` answered: `PublishedReader`; the forgetters
+intake/withholding/contract.ts:110:  approveRedaction as approveRedactionImpl,
+intake/withholding/contract.ts:112:  flagForRedaction as flagForRedactionImpl,
+intake/withholding/contract.ts:118:  redactDocument as redactDocumentImpl,
+intake/withholding/contract.ts:119:  redactionsOf as redactionsOfImpl,
+intake/withholding/contract.ts:146: *  tables, no id kind, and its dependencies. In either kind of a team's copy, why a redacted copy could not be made for
+intake/withholding/contract.ts:150: *  confidential, of whom it was limited to, or of a copy that a letter's file gave way to, is never exported. Redactions and flagged places are exported. No table
+intake/withholding/contract.ts:156:/** What this package's exported rows name, for an export: each redacted copy that waits, as a captured file. The
+intake/withholding/contract.ts:176: *  project, of every project, and of which demands are lawful; the maker of redacted copies, `null` where the runtime
+intake/withholding/contract.ts:203:  readonly redactor: Redactor | null;
+intake/withholding/contract.ts:233:/** A document that gives way to a redacted copy of itself: which; on what ground, and why, as for an expunging; and
+intake/withholding/contract.ts:246: *  copy as a redacted copy at the document's letter, sight and weighing, expunging the document as `expungeDocument`
+intake/withholding/contract.ts:248: *  caller (`document_unknown`, as `approveRedaction` has it), and leaves both as they were. It answers the copy,
+intake/withholding/contract.ts:249: *  which waits for its own verdict, and whether a litigation hold covered the document or could not be asked. The
+intake/withholding/contract.ts:336: *  file, at any depth; and the redacted copies of those. They are for the calling package, and each goes only by an act
+intake/withholding/contract.ts:352: *  its place in the index, its views, what members quoted from it, the redactions of it that wait with every place
+intake/withholding/contract.ts:353: *  flagged, and every earlier version. A redaction whose copy was approved stays, as the log of what was withheld. The copy is judged for safety and read as any file is; until then the document is out of use. What
+intake/withholding/contract.ts:376: *  defect and throws. A published edition stays as it is. A file that waits outside
+intake/withholding/contract.ts:444: *  redacted copy of it, is a document of its own. The digest that such a one's receipt had of the letter goes in the same
+intake/withholding/contract.ts:544: *  An archive goes with every limited document that a file of it is held as, and any document with the limited redacted
+intake/withholding/contract.ts:596: *  with it, those still to be cut included, and so do the limited redacted copies made from any of them. It answers
+intake/withholding/contract.ts:668:/** Another member brought in as well a document named, or a file or a redacted copy that would be limited with it, or
+intake/withholding/contract.ts:674:/** Something outside those projects may rest on a document named, on a file cut from it or on a redacted copy made from
+intake/withholding/contract.ts:682: *  the members of those projects, or none: each with every file cut from it and every open redacted copy made from any
+intake/withholding/contract.ts:686: *  Refused where one of them, or what it was cut or made from, was published (`PublicNotLimited` of `intake/capture`)
+intake/withholding/contract.ts:715: *  one of them states, a published case that carries one; and, where the package keeps facts drawn from documents, of
+intake/withholding/contract.ts:746:// ---- redaction ----
+intake/withholding/contract.ts:771:/** Why a redacted copy cannot be made here. The member may bring one they made. */
+intake/withholding/contract.ts:772:export type RedactorCode =
+intake/withholding/contract.ts:773:  /** The runtime has no redactor, or it does not redact files of this kind. */
+intake/withholding/contract.ts:774:  | "kind_not_redacted"
+intake/withholding/contract.ts:777:  /** The file could not be read, or is over what the redactor takes. */
+intake/withholding/contract.ts:783:   *  told by `redactionsOf`. */
+intake/withholding/contract.ts:787:/** What the redactor says of a copy it made, for the member who looks at it, as `found/redaction` states each: what
+intake/withholding/contract.ts:793:export type CopyTold = Pick<Redacted, "leftOut" | "unsought"> & {
+intake/withholding/contract.ts:803:/** Makes a redacted copy: takes the original's digest and media type, its bytes by range, the removals, and what
+intake/withholding/contract.ts:805: *  parts and its earlier saved states, and not merely covered, with what is to be told of it; or refuses, saying what
+intake/withholding/contract.ts:807: *  before it answers. Given by the composition root, from `found/redaction`. */
+intake/withholding/contract.ts:809:export type Redactor = (
+intake/withholding/contract.ts:817:    RedactorCode,
+intake/withholding/contract.ts:818:    Pick<RedactRefusal, "detail" | "place"> & { readonly shownAt: readonly JsonValue[] }
+intake/withholding/contract.ts:822:/** Takes a document, places that may need redacting, 1 to 1,000, each with its class and why, all of them together at
+intake/withholding/contract.ts:827:export const flagForRedaction: Op<
+intake/withholding/contract.ts:832:> = flagForRedactionImpl;
+intake/withholding/contract.ts:834:/** A redaction's id. */
+intake/withholding/contract.ts:835:export type RedactionId = Branded<string, "RedactionId">;
+intake/withholding/contract.ts:837:/** A redaction as it stands: its document, seen by whoever sees that; its removals; whether the copy was made here or
+intake/withholding/contract.ts:838: *  by the member; what the redactor says of it, `null` for a member's own; the copy's digest and size, and why it is
+intake/withholding/contract.ts:843:export type Redaction = {
+intake/withholding/contract.ts:844:  readonly redaction: RedactionId;
+intake/withholding/contract.ts:857:/** A copy that could not be made: when it was asked for; why; what that rests on, as `found/redaction` says; the index
+intake/withholding/contract.ts:863:  readonly why: RedactorCode;
+intake/withholding/contract.ts:864:  readonly detail: RedactRefusal["detail"];
+intake/withholding/contract.ts:865:  readonly place: RedactRefusal["place"];
+intake/withholding/contract.ts:870: *  flagged by the assistant; its redactions, newest first; and why the redactor refused the caller's own last try to
+intake/withholding/contract.ts:874:export const redactionsOf: Op<
+intake/withholding/contract.ts:878:    readonly redactions: readonly Redaction[];
+intake/withholding/contract.ts:883:> = redactionsOfImpl;
+intake/withholding/contract.ts:885:/** Takes a flagged document and candidates a member looked at and will not redact, 1 to 1,000, and passes them over.
+intake/withholding/contract.ts:899: *  made, and carries the redaction out, answering it for the member to look at: here, by the redactor, with what
+intake/withholding/contract.ts:908:export const redactDocument: Op<
+intake/withholding/contract.ts:916:  Redaction,
+intake/withholding/contract.ts:924:  | RedactorCode
+intake/withholding/contract.ts:932:> = redactDocumentImpl;
+intake/withholding/contract.ts:934:/** The redaction is not held, or the caller may not see it. */
+intake/withholding/contract.ts:935:export type RedactionUnknown = "redaction_unknown";
+intake/withholding/contract.ts:942:/** The redaction was approved already. */
+intake/withholding/contract.ts:943:export type RedactionApproved = "redaction_approved";
+intake/withholding/contract.ts:945:/** Takes a redaction, whether the copy opens to the whole team or stays limited as the original is, and a reason, and
+intake/withholding/contract.ts:949: *  copy leaves out (`HeldDocument.redacted` of `intake/review`), and tells nothing else of an original its reader may
+intake/withholding/contract.ts:960: *  on one; whoever sees one may approve it. The same member may redact and approve. Admitted to a session of a member who holds contribute;
+intake/withholding/contract.ts:968:export const approveRedaction: Op<
+intake/withholding/contract.ts:969:  { readonly redaction: string; readonly copyTo: "team" | "as_original"; readonly reason: string },
+intake/withholding/contract.ts:970:  Redaction,
+intake/withholding/contract.ts:974:  | RedactionUnknown
+intake/withholding/contract.ts:976:  | RedactionApproved
+intake/withholding/contract.ts:984:> = approveRedactionImpl;
+intake/withholding/contract.ts:988:/** What an expunging removed: the document; the ground; whether a litigation hold covered it or could not be asked,
+intake/withholding/contract.ts:1013: *  confidential it is kept for good which published editions and docket entries carried the bytes then
+intake/withholding/contract.ts:1014: *  (`registerPublishedReader`), as `PublishedPlace` says. Whatever cites it is flagged. The bytes are gone from the
+intake/withholding/contract.ts:1023: *  past published editions stay. Each document made from it stays too, and still states what it was made from
+intake/withholding/contract.ts:1024: *  (`Arrived.from` of `intake/capture`), its letter by that and, of a file cut from it, whether it was a redacted copy
+intake/withholding/contract.ts:1055: *  a litigation hold covered the document, or could not be asked, one for each act though its tombstones are many, and
+intake/withholding/contract.ts:1088: *  judged as the feed is read, and nothing is told again when one of them goes, but that one's own removal. A redacted
+intake/withholding/contract.ts:1096: *  `publishedIn` is the places in public that carried its bytes as it was removed, whether it was published itself or
+intake/withholding/contract.ts:1100: *  too: whether a place stands yet is the reader's to ask. Each names the very file there (`PublishedPlace`), which may
+intake/withholding/contract.ts:1101: *  be destroyed alone. No digest is kept here; what the published record states of such a file, its path in an edition
+intake/withholding/contract.ts:1103: *  asked; and a place that carries only an archive the document was cut from, or a covered copy made from it, is not
+intake/withholding/contract.ts:1113: *  stands, as in a published case. Each removal leaves the alarm at hand once its opener has armed it, so a reader's
+intake/withholding/contract.ts:1136:    readonly publishedIn: readonly PublishedPlace[] | null;
+intake/withholding/contract.ts:1147:export type PublishedPlace =
+intake/withholding/contract.ts:1158:export type PublishedReader = (capture: Sha256Hex) => readonly PublishedPlace[];
+intake/withholding/contract.ts:1160:/** A reader of what is published is already registered. */
+intake/withholding/contract.ts:1161:export type PublishedReaderRegistered = "published_reader_registered";
+intake/withholding/contract.ts:1163:/** Takes the handle and the reader the package that keeps the published files offers (`slice/publication`, from its
+intake/withholding/contract.ts:1169:  reader: PublishedReader,
+intake/withholding/contract.ts:1170:) => Outcome<true, PublishedReaderRegistered> = registerPublishedReaderImpl;
+intake/withholding/contract.ts:1248: *  and so does what left before in an export or a published case.
+slice/answer-check/src/clauses.ts:207: *  asked whether there is such a rule: "must the council publish it?", "whether the lease requires a bond". "Which law
+slice/answer-check/src/judge.ts:434:  const covered = (where: string, whole: string): boolean => {
+slice/answer-check/src/judge.ts:452:      if (!covered(where, part)) return "absence_not_looked";
+slice/answer-check/src/readings.ts:86:  /^(?:active|answered|approved|awarded|certified|closed|complete|completed|done|ended|filed|finished|granted|held|in_force|issued|kept|known|live|met|paid|present|published|read|ready|received|recorded|registered|resolved
+slice/export/src/asking.ts:205:  const covered = bounds({ value: day, precision: "day", zone: state.start.zone() });
+slice/export/src/asking.ts:206:  if ("refused" in covered) throw new TypeError(`export: a day could not be read (${covered.refused})`);
+slice/export/src/asking.ts:207:  return instantAt(Date.parse(String(covered.latest)), "millisecond");
+slice/export/src/constants.ts:20:export const EXPORTED_FILES = ["captured", "published", "imported"] as const;
+slice/export/src/render-others.ts:261:          publishedDate: now,
+slice/export/src/render-others.ts:262:          publisher: team === null ? null : { name: team },
+slice/export/src/shapes.ts:19:export const SCOPES: readonly Scope[] = Object.freeze(["head", "corpus", "meaning", "project", "published"]);
+slice/export/contract.ts:11:// published record needs none of this: anyone does it from what was published.
+slice/export/contract.ts:56:  PublishedFiles,
+slice/export/contract.ts:170: *  team's captured and published files; the reader of the recorded producing team; the handles of the dimensions a
+slice/export/contract.ts:180:  readonly published: FileStore;
+slice/export/contract.ts:650:/** The file stores whose files travel: the captured, the published and those of other teams' cases this team imported,
+slice/export/contract.ts:653:export type ExportedFiles = CapturedFiles | PublishedFiles | ImportedFiles;
+slice/find/contract.ts:243: *  publisher's copy stands, or `not_looked`. `newer`: whether the record holds a version the source served later:
+slice/register-imports/src/aside.ts:12:export type PieceOf = "came" | "covered" | "keep";
+slice/register-imports/src/aside.ts:18:  readonly covered?: RowCovered["row"];
+slice/register-imports/src/tables.ts:151:/** A piece of rows set aside, a derived file of this package's: `what` came, is covered, or is to be kept; `blocks` says
+slice/register-imports/src/source.ts:217:        routes: "publisher",
+slice/register-imports/src/runs.ts:260:  const covered = [fileInHand(run).address, headings].flatMap((one) => (one === null ? [] : [addressKey(one)]));
+slice/register-imports/src/runs.ts:261:  return (address, reached) => reached === "by_redirect" || covered.includes(addressKey(address));
+slice/register-imports/src/reading.ts:450:      rows.push(...got.rows.map(({ row, known }) => ({ known, covered: row })));
+slice/register-imports/src/reading.ts:454:    const made = await setAside(this.state, run.run, "covered", pieces(this.state, run.run, "covered"), rows);
+slice/register-imports/src/reading.ts:458:      also: (tx) => notePiece(tx, run.run, "covered", made),
+slice/register-imports/src/reading.ts:461:  /** One stretch of the file: its rows cut down to what is kept, those wanted or covered set aside, and of any other only
+slice/register-imports/src/reading.ts:487:      new Aside(this.state, run.run, ["covered"]),
+slice/register-imports/src/reading.ts:562:    const aside = new Aside(this.state, run.run, ["came", "covered"]);
+slice/register-imports/src/reading.ts:677:    dropped: entries.flatMap(({ known, came: c, covered }) =>
+slice/register-imports/src/reading.ts:678:      c === undefined && covered === undefined && met.has(known) ? [known] : [],
+slice/register-imports/src/reading.ts:680:    covered: entries.flatMap(({ known, covered }) => (covered === undefined ? [] : [{ row: covered, known }])),
+slice/register-imports/src/reading.ts:716:  covered: Pick<Aside, "among"> | null,
+slice/register-imports/src/reading.ts:746:    covered === null || unwanted.length === 0
+slice/register-imports/src/reading.ts:748:      : await covered.among(unwanted.map(({ known }) => known));
+slice/register-imports/src/plans.ts:474:          covered: [],
+slice/register-list/src/asked.ts:175:      routes: "publisher",
+slice/register-list/src/file-said.ts:99:/** The first that is known: the day the file states, the day its document states it was published, when its source says
+slice/register-list/src/file-said.ts:117:  const published = file.document === null ? [] : publishedOn(state, ctx, file.document);
+slice/register-list/src/file-said.ts:118:  const [on] = published;
+slice/register-list/src/file-said.ts:119:  if (on !== undefined && published.every(({ value }) => value === on.value))
+slice/register-list/src/file-said.ts:125:const publishedOn = (state: State, ctx: CallContext, document: InformationId) =>
+slice/register-list/src/file-said.ts:126:  teamTime(state.given.time, ctx).document(document)?.published ?? [];
+slice/register-list/src/declare.ts:90:        "Lists the public registers there are: what each is, who publishes it, its size, its columns, the limit on its use, and what the team holds of it.",
+slice/register-list/CLAUDE.md:56:- `substrate/time`: the day a document states it was published. `substrate/entities`, `slice/content`, `slice/follow-readings`, `slice/standing-acts`, `kernel/passages`: types and codes passed on.
+slice/register-list/contract.ts:1:// The contract of `slice/register-list`: the public registers there are. It says what each is, who publishes it, how
+slice/register-list/contract.ts:129: *  under; what it is of, its name, who publishes it, the address a person reads it at, who may read it, and on what
+slice/register-list/contract.ts:303:/** One file or list a register is published in, such as an election cycle or a form: its key, its name as the source
+slice/register-list/contract.ts:350:/** A register as it was described when a row was read: its name, who publishes it and its address. */
+slice/register-list/contract.ts:353:/** A register as it is listed: its id, what it is of, its name, who publishes it, the address a person reads it at and
+slice/register-list/contract.ts:502:/** What a member says of a register that is not listed: what it is of, its name, who publishes it and the address a
+slice/register-list/contract.ts:694:/** Which data a file holds, or a row is of: the part of the register, and what is covered.
+slice/register-list/contract.ts:696: *  **How a period stands to a part.** A part is a file as its source publishes it (`RegisterPart`). One part may be
+slice/register-list/contract.ts:697: *  published for one period after another, as an address that always serves this year's; and one period may lie in
+slice/register-list/contract.ts:709: *    published then, as the whole team saw that in `substrate/time` when the file was first read; with the words of the
+slice/register-list/contract.ts:825: *  brought it in, and `published` is the address they say it is published at, `null` where they say none, or, being
+slice/register-list/contract.ts:837:  | { readonly came: "given"; readonly at: Instant; readonly published: string | null };
+slice/registers/src/tables.ts:32:/** Data that files hold: a part of a register and what is covered, by its first and last day, or as it stands (`span`).
+slice/registers/src/tables.ts:155: *  derived files. Both digests are `NULL` once it is expunged. `redacted` is the ground its document went on where a member's own copy stands in its place, until
+slice/registers/src/tables.ts:160:    sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, reading TEXT NOT NULL, file_no INTEGER NOT NULL, register TEXT NOT NULL, part TEXT NOT NULL, file INTEGER, document TEXT UNIQUE, stands TEXT NOT NULL, columns TEXT NOT NULL, le
+slice/registers/src/tables.ts:252:/** The rows removed while a litigation hold covered them, or couldn't be asked, one for each kept file. */
+slice/registers/src/moving.ts:393:/** The data whose row has what was kept from a file: what the file covers now, but what it covered before until the
+slice/registers/src/moving.ts:484:  /** The other files that have a row, or had it while they covered these data. */
+slice/registers/src/keeping.ts:544:  const published = read.files.find(({ part }) => part === data.part)?.address;
+slice/registers/src/keeping.ts:547:    locator: { locator: "address", address: from.address ?? published ?? own },
+slice/registers/src/files.ts:19:/** The one form of what is covered: two periods are one where their first and last days are, whatever each is called. */
+slice/registers/src/files.ts:365:        : { came: "given", at: from.at, published: address },
+slice/registers/src/searched.ts:70:  if (kept.redacted !== null) await readCopy(state, ctx, kept, kept.redacted);
+slice/registers/src/forgetting.ts:67:/** The member's own redacted copy of a kept file that every member may read: the last one made, or else one of which the
+slice/registers/src/forgetting.ts:70:  const made = madeFrom(capturing, document as never).filter(({ as }) => as === "redacted");
+slice/registers/src/forgetting.ts:72:    (tie) => tie.source === document && tie.way === "redacted",
+slice/registers/src/forgetting.ts:84:/** A kept file: a member's own redacted copy takes its place, or its rows get their marks and go with it. */
+slice/registers/src/forgetting.ts:106:  runIn(tx, sql`UPDATE ${KEPT_FILE} SET sha256 = NULL, searched = NULL, redacted = NULL WHERE n = ${kept.n}`);
+slice/registers/src/evidence.ts:124:/** A register's file as it is told outside the team; `isCut` where something was left out of it as it arrived. Of one that
+slice/registers/src/evidence.ts:143:/** The row that a place shows: the one held of the data that the file it was read from covers now, or covered, until its
+slice/registers/src/evidence.ts:310:      return kept === null || kept.redacted !== null ? null : { rows: kept.lines, columns: kept.columns.length };
+slice/registers/src/texts.ts:78:  readonly redacted: Pick<Barring, "ground" | "by" | "at"> | null;
+slice/registers/src/texts.ts:92:  redacted: row.redacted === null ? null : parsed(row.redacted),
+slice/registers/src/comparing.ts:312:  const knowns = [...knownsCome, ...stretch.covered.map(({ known }) => known)];
+slice/registers/src/comparing.ts:327:  const covered = new Set(stretch.covered.map(({ row }) => row));
+slice/registers/src/comparing.ts:367:  const isImplied = (row: RowRow): boolean => row.came < file.listed && covered.has(row.row);
+slice/registers/src/comparing.ts:452:        if (!covered.has(other.row)) continue;
+slice/registers/src/comparing.ts:462:      if (covered.has(other.row)) missing(other, file.speaks === "whole" && read.key.length > 0 && stood === 0);
+slice/registers/src/copies.ts:78:  why: NonNullable<KeptRow["redacted"]>,
+slice/registers/src/copies.ts:85:    sql`UPDATE ${KEPT_FILE} SET document = ${copy}, sha256 = NULL, searched = NULL, redacted = ${JSON.stringify(why)} WHERE n = ${kept.n}`,
+slice/registers/src/copies.ts:90:  state.one(sql`SELECT 1 AS held FROM ${KEPT_FILE} WHERE redacted IS NOT NULL AND sha256 IS NULL LIMIT 1`) !== null;
+slice/registers/src/copies.ts:94:    sql`SELECT n, document FROM ${KEPT_FILE} WHERE redacted IS NOT NULL AND sha256 IS NULL LIMIT 200`,
+slice/registers/src/copies.ts:181:    accept(runIn(tx, sql`UPDATE ${KEPT_FILE} SET redacted = NULL, lines = ${line} WHERE n = ${kept.n}`).length),
+slice/registers/src/cells.ts:282:      return { name: said.name, ...(areaOf(kind, address.town) ?? { map: { title: "", publisher: "" }, basis: [] }) };
+slice/registers/contract.ts:24:// that one came out of, or from a redacted copy of either (`filesRead`). Another kept file with rows of it, and a file
+slice/registers/contract.ts:663:/** What a search covered of one register: every row held of it; when it was last read, as `RegisterHeld` says it; and,
+slice/registers/contract.ts:728: *  file given up for its redacted copy removes only the rows whose cells the copy no longer has. */
+slice/registers/contract.ts:852:/** A register's file as it is told outside the team: as `SourceFile` has it, but with no member's name, their reason or
+slice/registers/contract.ts:882: *  its register: neither is ever stated in a case or told outside the team. The row is the one that the place shows now;
+slice/registers/contract.ts:953:/** What removing a row did: the row; the ground; whether a litigation hold covered it, or could not be asked; the
+slice/registers/contract.ts:955: *  of it was taken from and that hold it still, each of which stays as it is, readable, until a member redacts or
+slice/registers/contract.ts:971: *  redacted copy in which the row's cells are empty, so that every other row keeps its place, and whatever cites the
+slice/registers/contract.ts:1008: *  `removeRow` while a litigation hold covered them, or could not be asked, one for each kept file that gave way so,
+slice/registers/contract.ts:1037: *  its use changed, or what is said of the register itself, its name, who publishes it or its address; or the record
+slice/registers/contract.ts:1205:/** The most rows of one stretch, those that came and those covered counted together. */
+slice/registers/contract.ts:1210: *  covers, in the order of `RowKnown`. A row is covered where any version held of it meets the filter, so one amended
+slice/registers/contract.ts:1235: *  every row that came there and is wanted or covered, in that order and no other; `dropped`, which `RowKnown` of these
+slice/registers/contract.ts:1237: *  `covered`, the rows held there for which this file speaks, of those `rowsMeeting` listed before it arrived, which
+slice/registers/contract.ts:1238: *  its caller judges: of an answer for one number, that number's alone. `came` and `covered` are together at most
+slice/registers/contract.ts:1247:  readonly covered: readonly RowCovered[];
+slice/registers/contract.ts:1283: *  3. A row that did not come is judged where it is `covered`: `gone` only where the file is `whole` and the register
+slice/registers/contract.ts:1284: *     has a key, which stands on no row that came; else not found (`RowStanding`). Of a row not covered, and of one
+substrate/analysis/src/compute.ts:150: *  outside, and a join can make many times the rows it is given. It is as many as the checker of a published case
+substrate/analysis/src/resting.ts:10:  type OutsideReader,
+substrate/analysis/src/resting.ts:55:  constructor(state: AnalysisState, hidden: HiddenReader, stands: OutsideReader, asked: LimitAsked) {
+substrate/analysis/src/resting.ts:154:  (analysis: Analysis, hidden: HiddenReader, stands: OutsideReader): OutsideReader =>
+substrate/analysis/src/resting.ts:162:  (analysis: Analysis, hidden: HiddenReader, stands: OutsideReader): RestingReader =>
+substrate/analysis/CLAUDE.md:52:**Kept of an evaluation** (`src/settings.ts`), so that `calculationForCase` can answer everything needed to make a calculation again: as its `read`, the settings (whose rows are people, the closed days, the spaces joined through
+substrate/analysis/CLAUDE.md:62:**A workbook's texts**, those quoted in its formulas and defined names too, are held without the telephone numbers and street addresses that stand in them (`withoutContacts`, `src/workbooks.ts`). A cell's text, one that its form
+substrate/analysis/CLAUDE.md:80:`kernel/grammar`, `kernel/store`, `kernel/ops`, `kernel/record`, `kernel/authority` (the types of its two readers), `kernel/passages` (citing, and what is limited afterward), `kernel/provenance` (whether a reason begins with a w
+substrate/analysis/contract.ts:888: *  acceptance, at publication and in the checker, never on a read. The caller gives their reason, which is kept; no act
+substrate/analysis/contract.ts:1102: *  and inputs are still those it was made with; whether that stops a case is for the publication to judge. */
+substrate/analysis/contract.ts:1358: *  (`CellBeside` of `found/redaction`), these for a numeral kept as text only where a cell names its kind (`inRows` of
+substrate/analysis/contract.ts:1626:export const analysesResting: (analysis: Analysis, hidden: HiddenReader, stands: OutsideReader) => RestingReader =
+substrate/analysis/contract.ts:1633:export const calculationsOutside: (analysis: Analysis, hidden: HiddenReader, stands: OutsideReader) => OutsideReader =
+substrate/datasets/src/resting.ts:10:  type OutsideReader,
+substrate/datasets/src/resting.ts:52:  constructor(state: DatasetsState, hidden: HiddenReader, stands: OutsideReader, asked: LimitAsked) {
+substrate/datasets/src/resting.ts:192:  (datasets: Datasets, hidden: HiddenReader, stands: OutsideReader): CountedOutside =>
+substrate/datasets/src/resting.ts:200:  (datasets: Datasets, hidden: HiddenReader, stands: OutsideReader): RestingReader =>
+substrate/datasets/contract.ts:91:  OutsideReader,
+substrate/datasets/contract.ts:1228:export const datasetsResting: (datasets: Datasets, hidden: HiddenReader, stands: OutsideReader) => RestingReader =
+substrate/datasets/contract.ts:1243:export const datasetsOutside: (datasets: Datasets, hidden: HiddenReader, stands: OutsideReader) => CountedOutside =
+substrate/entities/src/identifiers.ts:36:/** The space of that name the active profiles supply (one with a form, or one they mark as published or not), or
+substrate/entities/src/identifiers.ts:40:  return found !== undefined && (found.forms.length > 0 || found.published !== null) ? found : null;
+substrate/entities/src/identifiers.ts:280:  if (space.published === false) return accept({ found: "unpublished_at_source", removed });
+substrate/entities/contract.ts:688: *  neither includes nor excludes the date; or unpublished at source, where the jurisdiction does not publish
+substrate/entities/contract.ts:700: *  so (`found/id-spaces`' `Space.published` is `false`); there, a value no entity holds on the date answers
+substrate/organisation-forms/contract.ts:180: *  through `tiesConcerning` read by the slice that publishes; and the member's own disclosure to a project
+substrate/organisation-forms/contract.ts:330:/** The project has published; a tie is then disclosed by the case (`tiesConcerning`), not by the member's act. */
+substrate/organisation-forms/contract.ts:508:/** A member's attestation, before a work product is published, that they hold no undeclared tie to the entities it
+substrate/organisation-forms/contract.ts:559: *  before publication. */
+substrate/organisations/src/notes.ts:148: *  one of them was recorded after what went. Which date a line that went covered is known to nobody any more. A line is
+substrate/organisations/src/ties.ts:2:// administrators alone and never by the assistant; the attestation before publication; the member's own disclosure
+substrate/organisations/src/ties.ts:254: *  attribution they choose, before the project publishes. Nobody else discloses it, an administrator included. */
+substrate/organisations/src/ties.ts:290:  if (concerns.published) return refuse("project_published");
+substrate/organisations/src/items.ts:73:  // not published.
+substrate/organisations/src/items.ts:78:    !concerns.published &&
+substrate/organisations/src/resting.ts:11:  type OutsideReader,
+substrate/organisations/src/resting.ts:57:export function linesOutside(organisations: Organisations): OutsideReader {
+substrate/organisations/src/declare.ts:486:/** What is expunged never comes back, so it publishes that. */
+substrate/organisations/CLAUDE.md:33:The organizations and people dimension's lines. What else is held of a person is `substrate/people`'s, and interest checks are `substrate/interest-checks`'; both stand above. Lines, from the closed list `LINE_KINDS` with `C
+substrate/organisations/contract.ts:450: *  facts it holds (whose payees are its vendors, read through money's `factOf`), and whether it has published. */
+substrate/organisations/contract.ts:455:  readonly published: boolean;
+substrate/organisations/contract.ts:964: *  by the slice that publishes, to disclose them; answered only where the call may see the member's ties: that member's
+substrate/organisations/contract.ts:978: *  for the same two takes the place of the earlier. So whoever publishes names as the work product one edition, by an
+substrate/organisations/contract.ts:980: *  for an edition already published stands when the next is attested. A package calls it through `kernel/ops`'
+substrate/organisations/contract.ts:992: *  `null`. Read by the slice that publishes before it starts. */
+substrate/organisations/contract.ts:1004: *  publishes. Nobody else discloses a member's tie, an administrator included; the machine and the assistant never do.
+substrate/organisations/contract.ts:1108: *  never the content, as the act of a named member in their own session, the authority that releases and redacts;
+substrate/organisations/contract.ts:1209:export const linesOutside: (organisations: Organisations) => OutsideReader = linesOutsideImpl;
+substrate/people/src/resting.ts:10:  type OutsideReader,
+substrate/people/src/resting.ts:91:export function peopleOutside(people: People): OutsideReader {
+substrate/people/src/declare.ts:257:/** What is expunged never comes back, so it publishes that. */
+substrate/people/src/identity.ts:177:const DOCUMENT_DATES = ["issued", "published", "signed", "adopted", "entered", "received", "effective", "meeting"];
+substrate/people/contract.ts:571: *  authority that releases and redacts; never a machine's. Beside the tombstone of a claim or a fact is kept of whom
+substrate/people/contract.ts:696:export const peopleOutside: (people: People) => OutsideReader = peopleOutsideImpl;
+ui/find/src/recording.ts:127:  "published",
+ui/find/src/registers-listed.ts:334:      line1("source", "screen.registers.publisher", old?.source),
+ui/find/src/ask.ts:195:/** How the counts were made: what each part's search looks at, and what of the record it covered. */
+ui/find/src/ask.ts:218:    covered(answer, null),
+ui/find/src/registers-cells.ts:67:        "name" in one ? together(called(one.name), called(" ("), called(one.map.publisher), called(")")) : null,
+ui/find/src/find-results.ts:576:export function covered(answer: Found, counting: { readonly on: boolean; readonly turn: () => void } | null): View {
+ui/find/src/find-results.ts:579:    "screen.find.covered",
+ui/find/src/find-results.ts:581:      layout("small", said("screen.find.covered-says")),
+ui/find/src/find-results.ts:667:    covered(answer, { on: memory.counted, turn: () => view.remember({ counted: !memory.counted }) }),
+ui/find/src/registers-files.ts:119:      : together(said(codeWord("register-list", origin.came)), publishedSaid(origin)),
+ui/find/src/registers-files.ts:123:/** Where the member who gave a file says that it is published; nothing where they say none. */
+ui/find/src/registers-files.ts:125:const publishedSaid = ({ published }: Extract<SourceFile["origin"], { readonly came: "given" }>): View | null =>
+ui/find/src/registers-files.ts:126:  published === null
+ui/find/src/registers-files.ts:128:    : together(called(", "), said("screen.registers.published-at"), space, identifier(published));
+ui/find/src/registers-files.ts:133:    : together(said("screen.registers.a-given-file"), publishedSaid(origin));
+ui/find/CLAUDE.md:28:| `find-results.ts`       | What a search found, part by part; warnings, the wider reading, counts, narrowing by a field, and what was covered                        |

@@ -1,0 +1,41 @@
+substrate/norms Comparator  changed  ← edge/words (changed here), substrate/analysis, ui/action, ui/case, ui/find, ui/matter, ui/projects, substrate/policies (changed here)
+substrate/norms Copy  changed  ← edge/words (changed here), substrate/analysis, ui/action, ui/case, ui/find, ui/matter, ui/projects
+substrate/norms CopyKind  changed  ← edge/words (changed here), substrate/analysis, ui/action, ui/case, ui/find, ui/matter, ui/projects, ui/subjects
+substrate/norms DetailPart  changed  ← edge/words (changed here), substrate/analysis, ui/action, ui/case, ui/find, ui/matter, ui/projects, substrate/judgments, substrate/norm-binding (changed here), substrate/policies 
+substrate/norms FactId  changed  ← edge/words (changed here), substrate/analysis, ui/action, ui/case, ui/find, ui/matter, ui/projects, substrate/norm-binding (changed here)
+substrate/norms Force  changed  ← edge/words (changed here), substrate/analysis, ui/action, ui/case, ui/find, ui/matter, ui/projects, substrate/judgments, substrate/law, substrate/norm-binding (changed here), substrate
+substrate/norms Held  changed  ← edge/words (changed here), substrate/analysis, ui/action, ui/case, ui/find, ui/matter, ui/projects
+substrate/norms HeldPortion  changed  ← edge/words (changed here), substrate/analysis, ui/action, ui/case, ui/find, ui/matter, ui/projects, slice/contradiction, slice/inquiry, substrate/norm-binding (changed here), ui/
+substrate/norms HeldState  changed  ← edge/words (changed here), substrate/analysis, ui/action, ui/case, ui/find, ui/matter, ui/projects
+substrate/norms InForceAnswer  changed  ← edge/words (changed here), substrate/analysis, ui/action, ui/case, ui/find, ui/matter, ui/projects, slice/case-checks, slice/norm-answers, substrate/law, substrate/norm-binding
+substrate/norms InForceReason  changed  ← edge/words (changed here), substrate/analysis, ui/action, ui/case, ui/find, ui/matter, ui/projects
+substrate/norms Instrument  changed  ← edge/words (changed here), substrate/analysis, ui/action, ui/case, ui/find, ui/matter, ui/projects
+substrate/norms Issuer  changed  ← edge/words (changed here), substrate/analysis, ui/action, ui/case, ui/find, ui/matter, ui/projects, substrate/norm-binding (changed here), substrate/policies (changed here)
+substrate/norms KnownThrough  changed  ← edge/words (changed here), substrate/analysis, ui/action, ui/case, ui/find, ui/matter, ui/projects, substrate/norm-binding (changed here)
+substrate/norms Norm  changed  ← edge/words (changed here), substrate/analysis, ui/action, ui/case, ui/find, ui/matter, ui/projects, slice/case-checks, slice/determinations, slice/following, slice/norm-answers, slice/q
+substrate/norms NormId  changed  ← edge/words (changed here), substrate/analysis, ui/action, ui/case, ui/find, ui/matter, ui/projects, slice/action-dates, slice/action-keeping, slice/breach-effects, slice/case-checks, 
+substrate/norms NormKind  changed  ← edge/words (changed here), substrate/analysis, ui/action, ui/case, ui/find, ui/matter, ui/projects, slice/determinations, substrate/judgments, substrate/law, substrate/norm-binding 
+substrate/norms NotPublic  changed  ← edge/words (changed here), substrate/analysis, ui/action, ui/case, ui/find, ui/matter, ui/projects
+substrate/norms Override  changed  ← edge/words (changed here), substrate/analysis, ui/action, ui/case, ui/find, ui/matter, ui/projects, substrate/norm-binding (changed here), substrate/policies (changed here)
+substrate/norms PassageStanding  changed  ← edge/words (changed here), substrate/analysis, ui/action, ui/case, ui/find, ui/matter, ui/projects
+substrate/norms Period  changed  ← edge/words (changed here), substrate/analysis, ui/action, ui/case, ui/find, ui/matter, ui/projects
+substrate/norms PeriodBound  changed  ← edge/words (changed here), substrate/analysis, ui/action, ui/case, ui/find, ui/matter, ui/projects
+substrate/norms PlaceUndetermined  changed  ← edge/words (changed here), substrate/analysis, ui/action, ui/case, ui/find, ui/matter, ui/projects, substrate/judgments, substrate/norm-binding (changed here)
+substrate/norms ProposalId  changed  ← edge/words (changed here), substrate/analysis, ui/action, ui/case, ui/find, ui/matter, ui/projects, substrate/norm-binding (changed here), substrate/obligations
+substrate/norms ProvisionForce  changed  ← edge/words (changed here), substrate/analysis, ui/action, ui/case, ui/find, ui/matter, ui/projects, substrate/norm-binding (changed here)
+substrate/norms Relation  changed  ← edge/words (changed here), substrate/analysis, ui/action, ui/case, ui/find, ui/matter, ui/projects, slice/determinations, substrate/judgments, substrate/law, substrate/norm-binding 
+substrate/norms SourceMatch  changed  ← edge/words (changed here), substrate/analysis, ui/action, ui/case, ui/find, ui/matter, ui/projects
+substrate/norms Target  changed  ← edge/words (changed here), substrate/analysis, ui/action, ui/case, ui/find, ui/matter, ui/projects, substrate/policies (changed here), substrate/standards (changed here)
+substrate/norms VersionBasis  changed  ← edge/words (changed here), substrate/analysis, ui/action, ui/case, ui/find, ui/matter, ui/projects
+substrate/norms Withdrawal  changed  ← edge/words (changed here), substrate/analysis, ui/action, ui/case, ui/find, ui/matter, ui/projects, substrate/norm-binding (changed here)
+substrate/obligation-forms Occurrence  changed, its comment alone  ← substrate/obligations
+substrate/organisations expunge  changed, its comment alone  ← edge/words (changed here), ui/action, ui/apart, ui/entry, ui/matter, ui/projects, ui/settings, ui/subjects, substrate/people (changed here)
+substrate/people expungeOfPerson  changed, its comment alone  ← edge/words (changed here), ui/apart, ui/find, ui/intake, ui/subjects
+
+The merge would raise:
+contract notice on g5dgnf substrate/analysis: substrate/norm-forms.Norm
+contract notice on g5dgnf substrate/analysis: substrate/norms.normEvents
+contract notice on k7jj2s substrate/obligations: substrate/norms.normEvents
+contract notice on xcrk91 substrate/norms: substrate/norms: who must act is not stated
+contract notice on 2c0b51 substrate/obligation-forms: substrate/obligation-forms: who must act is not stated
+contract notice on 7nmas2 substrate/people: substrate/people: who must act is not stated

@@ -1,0 +1,44 @@
+(node:21965) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+TAP version 13
+# (node:21986) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: a sentence stays only where all it rests on, and each of its words, is still theirs to read
+ok 1 - a sentence stays only where all it rests on, and each of its words, is still theirs to read
+  ---
+  duration_ms: 408.22614
+  type: 'test'
+  ...
+# Subtest: why is said once and alone, whatever was left out and whenever
+ok 2 - why is said once and alone, whatever was left out and whenever
+  ---
+  duration_ms: 5.180809
+  type: 'test'
+  ...
+# Subtest: what else an answer holds stays by the same measure
+ok 3 - what else an answer holds stays by the same measure
+  ---
+  duration_ms: 4.566444
+  type: 'test'
+  ...
+# Subtest: a framing, a note and an interview are held to it too
+ok 4 - a framing, a note and an interview are held to it too
+  ---
+  duration_ms: 16.507018
+  type: 'test'
+  ...
+# Subtest: words that rest on nothing named stay where one text read, or the member, has them all
+ok 5 - words that rest on nothing named stay where one text read, or the member, has them all
+  ---
+  duration_ms: 4.509401
+  type: 'test'
+  ...
+1..5
+# tests 5
+# suites 0
+# pass 5
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1726.232392

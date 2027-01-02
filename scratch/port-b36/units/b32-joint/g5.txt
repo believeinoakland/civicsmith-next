@@ -1,0 +1,10 @@
+packages/slice/case-drafts
+packages/substrate/like-cases
+packages/slice/review-copies
+packages/slice/steps
+packages/slice/understanding
+packages/slice/reevaluation
+packages/slice/project-stances
+packages/slice/case-evidence
+packages/slice/norm-answers
+packages/slice/case-check-forms

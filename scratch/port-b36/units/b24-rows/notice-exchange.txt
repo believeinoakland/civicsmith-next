@@ -1,0 +1,9 @@
+Weight 2, before the job of a table is offered or asked of any AI: a wrong answer can pass. Found by reading, for `n7mc6ajsm`; nothing was run. Who must act: whoever builds `found/ai-exchange`, and then `found/ai-jobs` for its table recipe.
+
+A job can't see what stands in a reply under a name that no element has. It is counted as `field_dropped` and nobody is told.
+
+1. **A field beside a whole answer** (`src/reading.ts`, `takeAll`): a table's recipe with all its parts and, beside them, "not" or "exclude" with a condition in it is carried out without that condition, and nothing goes back.
+2. **A part under a wrong name that the job then fills in** (`src/rounds.ts`, `fillLeftOut`): with "limit": {…} in place of "result" and no group, or "top": 5 in place of "most" and no order, `leftOut` of `found/ai-jobs` says "none", since it sees only the answers that were read. By its right name either would have gone back, as not going together with the other parts.
+3. **A remark on a choice** (`choiceOf`): "count (each name once)" is read as "count", and the remark is told to nobody, though it says that something else is to be counted.
+
+Wanted: a job can learn the names, and what stands there, of fields that were dropped at the top of a reply, and of a remark that was dropped from a choice, so that it can send them back where they may change what comes out. A true remark still passes. In a condition and in the limit of a recipe this is mended in `found/ai-jobs` itself.

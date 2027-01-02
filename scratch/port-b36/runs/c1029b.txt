@@ -1,0 +1,97 @@
+##### substrate/entities substrate/norms
+
+test at ../../../tools/workers-test/suite.ts:124:17
+✖ a core opened with no layer answers no search (580.402876ms)
+  Error [AssertionError]: refused with registration_refused
+      at test/workers/support.ts:144:27
+      at test/workers/find.cases.ts:115:5
+      at ../../../tools/workers-test/cases.ts:36:9 {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    operator: 'fail',
+    diff: 'simple',
+    durableObjectId: '6cb4d2ef9a165367db13bf6826a3c82c7c1d06819193d40426ca04f55ea7ac1a',
+    remote: true,
+    [cause]: undefined
+  }
+ ELIFECYCLE  Test failed. See above for more details.
+
+FAILED: 28 tasks in 1.2 minutes
+  25 had passed before (0 from the shared cache, 25 from this machine's)
+  3 ran, 1 failed
+  failed: @civicsmith/substrate-norms#test
+  slowest: @civicsmith/substrate-norms#test 73 s, @civicsmith/substrate-entities#test 20 s
+  2 new passes kept for everyone, by Cloudflare's API
+  the whole output: .turbo/check-1798354851346.log
+ ELIFECYCLE  Command failed with exit code 1.
+##### substrate/obligations
+      at test/workers/occurrences.cases.ts:311:21
+      at ../../../tools/workers-test/cases.ts:36:15 {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    operator: 'fail',
+    diff: 'simple',
+    durableObjectId: '6cb4d2ef9a165367db13bf6826a3c82c7c1d06819193d40426ca04f55ea7ac1a',
+    remote: true,
+    [cause]: undefined
+  }
+
+test at ../../../tools/workers-test/suite.ts:124:17
+✖ a duty matched to an event put off or canceled is undetermined, never met on the day it did not happen (459.360682ms)
+  Error [AssertionError]: refused with registration_refused
+      at test/workers/support.ts:178:27
+(1244 more lines in .turbo/check-1798354937895.log)
+
+FAILED: 36 tasks in 2.1 minutes
+  27 had passed before (0 from the shared cache, 27 from this machine's)
+  9 ran, 1 failed
+  failed: @civicsmith/substrate-obligations#test
+  slowest: @civicsmith/substrate-obligations#test 128 s
+  7 new passes kept for everyone, by Cloudflare's API
+  the whole output: .turbo/check-1798354937895.log
+ ELIFECYCLE  Command failed with exit code 1.
+##### slice/contradiction
+
+> civicsmith@ check /home/user/sm-b5-two
+> node --no-warnings tools/build-cache/src/cli.ts check packages/slice/contradiction
+
+Passed: 103 tasks in 2.5 minutes
+  64 had passed before (0 from the shared cache, 64 from this machine's)
+  39 ran, 0 failed
+  slowest: @civicsmith/slice-contradiction#test 148 s, @civicsmith/slice-contradiction#test:leaving 99 s, @civicsmith/substrate-money-sums#typecheck 16 s, @civicsmith/slice-question-keeping#typecheck 14 s, @civicsmith/world-sources#typecheck 11 s
+  35 new passes kept for everyone, by Cloudflare's API
+  the whole output: .turbo/check-1798355079059.log
+##### slice/understanding slice/question-reading
+
+> civicsmith@ check /home/user/sm-b5-two
+> node --no-warnings tools/build-cache/src/cli.ts check packages/slice/understanding packages/slice/question-reading
+
+Passed: 110 tasks in 3.0 minutes
+  90 had passed before (0 from the shared cache, 90 from this machine's)
+  20 ran, 0 failed
+  slowest: @civicsmith/slice-understanding#test 181 s, @civicsmith/slice-question-reading#test 180 s, @civicsmith/slice-contradiction#typecheck 22 s, @civicsmith/substrate-patterns#typecheck 21 s, @civicsmith/substrate-analysis#typecheck 10 s
+  15 new passes kept for everyone, by Cloudflare's API
+  the shared cache failed 2 times (The operation was aborted due to timeout): what it might have held ran as before
+  the whole output: .turbo/check-1798355264202.log
+##### slice/inquiry slice/question-keeping
+
+> civicsmith@ check /home/user/sm-b5-two
+> node --no-warnings tools/build-cache/src/cli.ts check packages/slice/inquiry packages/slice/question-keeping
+
+Passed: 63 tasks in 0.7 minutes
+  61 had passed before (0 from the shared cache, 61 from this machine's)
+  2 ran, 0 failed
+  slowest: @civicsmith/slice-question-keeping#test 42 s, @civicsmith/slice-inquiry#test 38 s
+  2 new passes kept for everyone, by Cloudflare's API
+  the whole output: .turbo/check-1798355462212.log
+##### substrate/calendar substrate/contracts substrate/ties
+
+> civicsmith@ check /home/user/sm-b5-two
+> node --no-warnings tools/build-cache/src/cli.ts check packages/substrate/calendar packages/substrate/contracts packages/substrate/ties
+
+Passed: 31 tasks in 1.0 minutes
+  29 had passed before (0 from the shared cache, 29 from this machine's)
+  2 ran, 0 failed
+  slowest: @civicsmith/substrate-calendar#test 59 s, @civicsmith/substrate-contracts#test 28 s
+  2 new passes kept for everyone, by Cloudflare's API
+  the whole output: .turbo/check-1798355862932.log

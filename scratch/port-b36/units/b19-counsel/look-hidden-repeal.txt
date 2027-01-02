@@ -1,0 +1,594 @@
+(node:19197) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/sm-b19-counsel
+> node --no-warnings tools/build-cache/src/cli.ts once packages/slice/filings/test/zz-look.test.ts
+
+▶ zz-look.cases.ts
+  ✖ look (12019.951773ms)
+✖ zz-look.cases.ts (13977.424698ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 0
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 14286.936323
+
+✖ failing tests:
+
+test at ../../../tools/workers-test/suite.ts:124:17
+✖ look (12019.951773ms)
+  Error [AssertionError]: [
+   [
+    "before",
+    {
+     "is": "live"
+    },
+    "followed",
+    {
+     "by": {
+      "list": "port-ellery-contracts-over-50000",
+      "version": 1,
+      "sha256": "abd22d75ef21872b9d588ff790c8cbf988034665e119623dee93b7d411a57344"
+     },
+     "part": {
+      "key": "approval",
+      "speaksOf": "the vote before the contract was signed",
+      "notLookedAt": [
+       "whether the Town Clerk kept a copy of the contract"
+      ]
+     },
+     "worked": {
+      "method": "civicsmith-outcome/1",
+      "list": "port-ellery-contracts-over-50000",
+      "version": 1,
+      "states": {
+       "restsOn": [
+        "in_force",
+        "binds",
+        {
+         "question": "over_limit"
+        },
+        {
+         "question": "approved_first"
+        }
+       ],
+       "bothWays": [],
+       "compares": null,
+       "is": "followed"
+      },
+      "stood": [
+       {
+        "needs": "in_force",
+        "reads": "yes"
+       },
+       {
+        "needs": "binds",
+        "reads": "yes"
+       },
+       {
+        "needs": "overridden",
+        "reads": "no"
+       },
+       {
+        "needs": {
+         "law": "town_contracts_act"
+        },
+        "reads": "not_known"
+       }
+      ],
+      "reads": [
+       {
+        "question": "over_limit",
+        "reads": "yes",
+        "shown": [
+         {
+          "reads": "yes",
+          "value": {
+           "figure": {
+            "value": "72000",
+            "sign": "+",
+            "precision": "exact",
+            "currency": "GBP",
+            "asRead": "£72,000"
+           }
+          },
+          "day": null,
+          "against": {
+           "limit": {
+            "value": "50000",
+            "sign": "+",
+            "precision": "exact",
+            "currency": "GBP"
+           }
+          },
+          "by": {
+           "laid": [
+            "ea8497b07271f3912ba90ab7fd0d1b44"
+           ]
+          }
+         }
+        ],
+        "why": [],
+        "missing": [],
+        "gave": [],
+        "outranked": []
+       },
+       {
+        "question": "approved_first",
+        "reads": "yes",
+        "shown": [
+         {
+          "reads": "yes",
+          "value": {
+           "words": "approved"
+          },
+          "day": "2026-04-24",
+          "against": {
+           "day": "2026-05-01"
+          },
+          "by": {
+           "laid": [
+            "38090f71ce2c048e34be94cfebc4e018"
+           ]
+          }
+         }
+        ],
+        "why": [],
+        "missing": [],
+        "gave": [],
+        "outranked": []
+       },
+       {
+        "question": "named_in_order",
+        "reads": "no",
+        "shown": [
+         {
+          "reads": "no",
+          "value": null,
+          "day": "2026-05-08",
+          "against": {
+           "day": "2026-05-01"
+          },
+          "by": {
+           "keeper": "f10e82fc7853fc769b0e7a7b5a422678"
+          }
+         }
+        ],
+        "why": [],
+        "missing": [],
+        "gave": [],
+        "outranked": []
+       },
+       {
+        "question": "with_public_body",
+        "reads": "no",
+        "shown": [
+         {
+          "reads": "no",
+          "value": {
+           "words": "the supplier is a private company"
+          },
+          "day": null,
+          "against": null,
+          "by": {
+           "laid": [
+            "1dec4bb3d0fb7cf8344b97a14e6c655f"
+           ]
+          }
+         }
+        ],
+        "why": [],
+        "missing": [],
+        "gave": [],
+        "outranked": []
+       }
+      ]
+     },
+     "sayings": [
+      {
+       "question": "over_limit",
+       "says": "The contract is for {{value}}. The rule covers those for more than {{limit}}.",
+       "blanks": {
+        "value": {
+         "figure": {
+          "value": "72000",
+          "sign": "+",
+          "precision": "exact",
+          "currency": "GBP",
+          "asRead": "£72,000"
+         }
+        },
+        "limit": {
+         "value": "50000",
+         "sign": "+",
+         "precision": "exact",
+         "currency": "GBP"
+        },
+        "day": null,
+        "than": null,
+        "record": null,
+        "missing": []
+       }
+      },
+      {
+       "question": "approved_first",
+       "says": "The Selectboard approved the contract on {{day}}.",
+       "blanks": {
+        "value": {
+         "words": "approved"
+        },
+        "limit": null,
+        "day": "2026-04-24",
+        "than": "2026-05-01",
+        "record": null,
+        "missing": []
+       }
+      }
+     ],
+     "reaches": [],
+     "stillPartOf": [],
+     "aboutOthers": 0
+    },
+    {
+     "zone": "America/Halifax",
+     "days": {
+      "first": "2026-05-01",
+      "last": "2026-05-01"
+     }
+    },
+    [
+     [
+      "over_limit",
+      "{\"question\":\"over_limit\",\"asks\":\"Is the contract for more than £50,000?\",\"form\":{\"of\":[\"covers\"],\"takes\":\"figure\",\"quotes\":[{\"of\":\"rule\",\"words\":\"a contract for more than £50,000\"}],\"kinds\":[{\"document\":\"signed_contract\",\"calls\":\"the signed contract\",\"holds\":[\"signed\"],\"fromBody\":false,\"alone\":true,"
+     ],
+     [
+      "approved_first",
+      "{\"question\":\"approved_first\",\"asks\":\"Did the Selectboard approve the contract, by a vote at a public sitting, before it was signed?\",\"form\":{\"of\":[\"kept\"],\"takes\":\"vote\",\"quotes\":[{\"of\":\"rule\",\"words\":\"unless the Selectboard has first approved it by a vote at a public sitting\"},{\"of\":\"rule\",\"words\":"
+     ],
+     [
+      "named_in_order",
+      "{\"question\":\"named_in_order\",\"asks\":\"Did an emergency order of the Selectboard name the contract before it was signed?\",\"form\":{\"of\":[\"excepted\"],\"takes\":\"done\",\"quotes\":[{\"of\":\"rule\",\"words\":\"a contract that an emergency order of the Selectboard named before it was signed\"}],\"kinds\":[{\"document\":\"e"
+     ],
+     [
+      "with_public_body",
+      "{\"question\":\"with_public_body\",\"asks\":\"Is the other party to the contract a public body?\",\"form\":{\"of\":[\"excepted\"],\"takes\":\"named\",\"quotes\":[{\"of\":{\"law\":\"town_contracts_act\"},\"words\":\"A contract between a town and another public body\"}],\"kinds\":[{\"document\":\"signed_contract\",\"calls\":\"the signed co"
+     ]
+    ],
+    "stated",
+    {
+     "ok": true,
+     "value": {
+      "says": "Civicsmith states what the evidence shows: The act, in the team's words: “An act of 2026-05-01 (its kind and what it concerned aren't given here)”. The office, in the team's words: “City of Port Ellery”. The contract is for GBP 72,000. The rule covers those for more than GBP 50,000. The Selectboard approved the contract on 24 April 2026. On the vote before the contract was signed: the rule was followed. Not looked at: whether the Town Clerk kept a copy of the contract.",
+      "from": [
+       "INFO-2026-7p2l11axcfnq21v1",
+       "INFO-2026-by7u4pxv1g2vgo66",
+       "INFO-2026-dlqf9038tfm257lh"
+      ]
+     }
+    },
+    [
+     {
+      "determination": "DETR-2026-9uhiynbp06ukeag8",
+      "norm": "STD-2026-sri4gb38d0o95tm4",
+      "portion": null,
+      "says": "Civicsmith states what the evidence shows: The act, in the team's words: “An act of 2026-05-01 (its kind and what it concerned aren't given here)”. The office, in the team's words: “City of Port Ellery”. The contract is for GBP 72,000. The rule covers those for more than GBP 50,000. The Selectboard approved the contract on 24 April 2026. On the vote before the contract was signed: the rule was followed. Not looked at: whether the Town Clerk kept a copy of the contract.",
+      "stands": "stands",
+      "now": "Civicsmith states what the evidence shows: The act, in the team's words: “An act of 2026-05-01 (its kind and what it concerned aren't given here)”. The office, in the team's words: “City of Port Ellery”. The contract is for GBP 72,000. The rule covers those for more than GBP 50,000. The Selectboard approved the contract on 24 April 2026. On the vote before the contract was signed: the rule was followed. Not looked at: whether the Town Clerk kept a copy of the contract.",
+      "statedBy": null,
+      "from": [
+       "INFO-2026-7p2l11axcfnq21v1",
+       "INFO-2026-by7u4pxv1g2vgo66",
+       "INFO-2026-dlqf9038tfm257lh"
+      ],
+      "withheld": false
+     }
+    ]
+   ],
+   [
+    "after",
+    {
+     "is": "live"
+    },
+    "undetermined",
+    {
+     "by": {
+      "list": "port-ellery-contracts-over-50000",
+      "version": 1,
+      "sha256": "abd22d75ef21872b9d588ff790c8cbf988034665e119623dee93b7d411a57344"
+     },
+     "part": {
+      "key": "approval",
+      "speaksOf": "the vote before the contract was signed",
+      "notLookedAt": [
+       "whether the Town Clerk kept a copy of the contract"
+      ]
+     },
+     "worked": {
+      "method": "civicsmith-outcome/1",
+      "list": "port-ellery-contracts-over-50000",
+      "version": 1,
+      "states": {
+       "restsOn": [
+        "in_force",
+        "binds",
+        {
+         "question": "over_limit"
+        },
+        {
+         "question": "approved_first"
+        }
+       ],
+       "bothWays": [],
+       "compares": null,
+       "is": "undetermined",
+       "missing": [
+        {
+         "needs": "in_force",
+         "why": [
+          "rule_untold"
+         ],
+         "days": [],
+         "calls": []
+        },
+        {
+         "needs": "binds",
+         "why": [
+          "rule_untold"
+         ],
+         "days": [],
+         "calls": []
+        },
+        {
+         "needs": "overridden",
+         "why": [
+          "rule_untold"
+         ],
+         "days": [],
+         "calls": []
+        }
+       ]
+      },
+      "stood": [
+       {
+        "needs": "in_force",
+        "reads": "not_known"
+       },
+       {
+        "needs": "binds",
+        "reads": "not_known"
+       },
+       {
+        "needs": "overridden",
+        "reads": "not_known"
+       },
+       {
+        "needs": {
+         "law": "town_contracts_act"
+        },
+        "reads": "not_known"
+       }
+      ],
+      "reads": [
+       {
+        "question": "over_limit",
+        "reads": "yes",
+        "shown": [
+         {
+          "reads": "yes",
+          "value": {
+           "figure": {
+            "value": "72000",
+            "sign": "+",
+            "precision": "exact",
+            "currency": "GBP",
+            "asRead": "£72,000"
+           }
+          },
+          "day": null,
+          "against": {
+           "limit": {
+            "value": "50000",
+            "sign": "+",
+            "precision": "exact",
+            "currency": "GBP"
+           }
+          },
+          "by": {
+           "laid": [
+            "ea8497b07271f3912ba90ab7fd0d1b44"
+           ]
+          }
+         }
+        ],
+        "why": [],
+        "missing": [],
+        "gave": [],
+        "outranked": []
+       },
+       {
+        "question": "approved_first",
+        "reads": "yes",
+        "shown": [
+         {
+          "reads": "yes",
+          "value": {
+           "words": "approved"
+          },
+          "day": "2026-04-24",
+          "against": {
+           "day": "2026-05-01"
+          },
+          "by": {
+           "laid": [
+            "38090f71ce2c048e34be94cfebc4e018"
+           ]
+          }
+         }
+        ],
+        "why": [],
+        "missing": [],
+        "gave": [],
+        "outranked": []
+       },
+       {
+        "question": "named_in_order",
+        "reads": "no",
+        "shown": [
+         {
+          "reads": "no",
+          "value": null,
+          "day": "2026-05-08",
+          "against": {
+           "day": "2026-05-01"
+          },
+          "by": {
+           "keeper": "f10e82fc7853fc769b0e7a7b5a422678"
+          }
+         }
+        ],
+        "why": [],
+        "missing": [],
+        "gave": [],
+        "outranked": []
+       },
+       {
+        "question": "with_public_body",
+        "reads": "no",
+        "shown": [
+         {
+          "reads": "no",
+          "value": {
+           "words": "the supplier is a private company"
+          },
+          "day": null,
+          "against": null,
+          "by": {
+           "laid": [
+            "1dec4bb3d0fb7cf8344b97a14e6c655f"
+           ]
+          }
+         }
+        ],
+        "why": [],
+        "missing": [],
+        "gave": [],
+        "outranked": []
+       }
+      ]
+     },
+     "sayings": [
+      {
+       "question": "over_limit",
+       "says": "The contract is for {{value}}. The rule covers those for more than {{limit}}.",
+       "blanks": {
+        "value": {
+         "figure": {
+          "value": "72000",
+          "sign": "+",
+          "precision": "exact",
+          "currency": "GBP",
+          "asRead": "£72,000"
+         }
+        },
+        "limit": {
+         "value": "50000",
+         "sign": "+",
+         "precision": "exact",
+         "currency": "GBP"
+        },
+        "day": null,
+        "than": null,
+        "record": null,
+        "missing": []
+       }
+      },
+      {
+       "question": "approved_first",
+       "says": "The Selectboard approved the contract on {{day}}.",
+       "blanks": {
+        "value": {
+         "words": "approved"
+        },
+        "limit": null,
+        "day": "2026-04-24",
+        "than": "2026-05-01",
+        "record": null,
+        "missing": []
+       }
+      }
+     ],
+     "reaches": [],
+     "stillPartOf": [],
+     "aboutOthers": 0
+    },
+    {
+     "zone": "America/Halifax",
+     "days": {
+      "first": "2026-05-01",
+      "last": "2026-05-01"
+     }
+    },
+    [
+     [
+      "over_limit",
+      "{\"question\":\"over_limit\",\"asks\":\"Is the contract for more than £50,000?\",\"form\":{\"of\":[\"covers\"],\"takes\":\"figure\",\"quotes\":[{\"of\":\"rule\",\"words\":\"a contract for more than £50,000\"}],\"kinds\":[{\"document\":\"signed_contract\",\"calls\":\"the signed contract\",\"holds\":[\"signed\"],\"fromBody\":false,\"alone\":true,"
+     ],
+     [
+      "approved_first",
+      "{\"question\":\"approved_first\",\"asks\":\"Did the Selectboard approve the contract, by a vote at a public sitting, before it was signed?\",\"form\":{\"of\":[\"kept\"],\"takes\":\"vote\",\"quotes\":[{\"of\":\"rule\",\"words\":\"unless the Selectboard has first approved it by a vote at a public sitting\"},{\"of\":\"rule\",\"words\":"
+     ],
+     [
+      "named_in_order",
+      "{\"question\":\"named_in_order\",\"asks\":\"Did an emergency order of the Selectboard name the contract before it was signed?\",\"form\":{\"of\":[\"excepted\"],\"takes\":\"done\",\"quotes\":[{\"of\":\"rule\",\"words\":\"a contract that an emergency order of the Selectboard named before it was signed\"}],\"kinds\":[{\"document\":\"e"
+     ],
+     [
+      "with_public_body",
+      "{\"question\":\"with_public_body\",\"asks\":\"Is the other party to the contract a public body?\",\"form\":{\"of\":[\"excepted\"],\"takes\":\"named\",\"quotes\":[{\"of\":{\"law\":\"town_contracts_act\"},\"words\":\"A contract between a town and another public body\"}],\"kinds\":[{\"document\":\"signed_contract\",\"calls\":\"the signed co"
+     ]
+    ],
+    "stated",
+    {
+     "ok": true,
+     "value": {
+      "says": "Civicsmith states what the evidence shows: The act, in the team's words: “An act of 2026-05-01 (its kind and what it concerned aren't given here)”. The office, in the team's words: “City of Port Ellery”. The contract is for GBP 72,000. The rule covers those for more than GBP 50,000. The Selectboard approved the contract on 24 April 2026. Whether the rule was in force on the day of the act isn't known. Whether the rule binds the office isn't known. Whether another rule took the place of this one that day isn't known. On the vote before the contract was signed: the evidence can't tell whether the rule was followed. Not looked at: whether the Town Clerk kept a copy of the contract.",
+      "from": [
+       "INFO-2026-7p2l11axcfnq21v1",
+       "INFO-2026-by7u4pxv1g2vgo66",
+       "INFO-2026-dlqf9038tfm257lh"
+      ]
+     }
+    },
+    [
+     {
+      "determination": "DETR-2026-9uhiynbp06ukeag8",
+      "norm": "STD-2026-sri4gb38d0o95tm4",
+      "portion": null,
+      "says": "Civicsmith states what the evidence shows: The act, in the team's words: “An act of 2026-05-01 (its kind and what it concerned aren't given here)”. The office, in the team's words: “City of Port Ellery”. The contract is for GBP 72,000. The rule covers those for more than GBP 50,000. The Selectboard approved the contract on 24 April 2026. On the vote before the contract was signed: the rule was followed. Not looked at: whether the Town Clerk kept a copy of the contract.",
+      "stands": "moved",
+      "now": "Civicsmith states what the evidence shows: The act, in the team's words: “An act of 2026-05-01 (its kind and what it concerned aren't given here)”. The office, in the team's words: “City of Port Ellery”. The contract is for GBP 72,000. The rule covers those for more than GBP 50,000. The Selectboard approved the contract on 24 April 2026. Whether the rule was in force on the day of the act isn't known. Whether the rule binds the office isn't known. Whether another rule took the place of this one that day isn't known. On the vote before the contract was signed: the evidence can't tell whether the rule was followed. Not looked at: whether the Town Clerk kept a copy of the contract.",
+      "statedBy": null,
+      "from": [
+       "INFO-2026-7p2l11axcfnq21v1",
+       "INFO-2026-by7u4pxv1g2vgo66",
+       "INFO-2026-dlqf9038tfm257lh"
+      ],
+      "withheld": false
+     }
+    ]
+   ]
+  ]
+      at test/workers/zz-look.cases.ts:66:12
+      at ../../../tools/workers-test/cases.ts:36:9 {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    operator: 'fail',
+    diff: 'simple',
+    durableObjectId: '6cb4d2ef9a165367db13bf6826a3c82c7c1d06819193d40426ca04f55ea7ac1a',
+    remote: true,
+    [cause]: undefined
+  }
+FAILED: packages/slice/filings/test/zz-look.test.ts
+ ELIFECYCLE  Command failed with exit code 1.

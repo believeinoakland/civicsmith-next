@@ -1,0 +1,3 @@
+Low. On the page Standard, where another member decides on a proposal while its form stands open here, the row loses its form and what the page remembers of it (`memory.proposal`, packages/ui/subjects/src/standard.ts) stays. So "Enter a rule" isn't drawn until the member turns a page of proposals, changes "Made for" or opens the page anew. Nothing is lost and nothing said is untrue. Found by reading the code, not by a run.
+
+To mend: forget the open form, with what was chosen in it, once the read of the proposals (open or set aside) no longer has that proposal as one that can be taken up. The drawing itself doesn't remember, so it belongs where the page's readings arrive.

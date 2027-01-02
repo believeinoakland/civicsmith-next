@@ -1,0 +1,513 @@
+diff --git a/packages/slice/action-keeping/contract.ts b/packages/slice/action-keeping/contract.ts
+index 94d9c423a..1a6304ae2 100644
+--- a/packages/slice/action-keeping/contract.ts
++++ b/packages/slice/action-keeping/contract.ts
+@@ -40,6 +40,24 @@
+ // | any other entry, taken back | `planned`, `active`, `awaiting` | what the entries left and the moves come to |
+ // | anything else, a silence among it; or anything but a move once it has ended | any | no change |
+ //
++// Rule: what an action carries of Civicsmith's own statements. That a norm was not followed stands in what the team
++// sends only as Civicsmith's statement of what the evidence shows (`statementOf` of `slice/determinations`), whole, or
++// not at all. An action names the statements it carries, each by its determination, norm and portion, and keeps the
++// outcome that each gave as a member put it there (`gave`); their words are `slice/filings`' to place. It rests on every
++// determination of which it carries a statement, whether or not a member named that one too. How a statement stands is
++// worked out at each read:
++//
++// | It | When | Moved on by |
++// |---|---|---|
++// | `stands` | its determination is live, and the norm reads there as it gave | |
++// | `moved` | its determination is live, and the norm reads another outcome | the evidence, which can bring the first one back; a member who names it anew, or takes it off |
++// | `gone` | its determination is undetermined, or another took its place; or no outcome is stated of the norm | the same |
++//
++// What was sent stays as it was, and the action says beside it how the statement stands now. An action tells of a breach
++// where a statement it carries gave `not_followed`, whatever that reads since. To a call from which that norm's answers
++// are withheld, a statement gives neither the outcome nor how it stands, and `withheld` says that something is; one whose
++// determination or norm the call may not see is left out whole, and `withheld` says the same.
++//
+ // Rule: which entries count. One taken back counts for nothing, wherever an item here speaks of what was sent or came;
+ // one whose words were expunged still counts. A reply is the addressee's own where `saidBy` says so and by nothing
+ // else. A reply or a silence answers the sending it names, else the last that counts of those sent no later than it
+@@ -52,7 +70,10 @@
+ 
+ import type { When } from "@civicsmith/found-civil-time";
+ import type { GuideState, LawLevel } from "@civicsmith/found-jurisdictions";
++import type { PortionPath } from "@civicsmith/found-passages";
++import type { OutcomeKind } from "@civicsmith/found-rule-questions";
+ import type { InformationId } from "@civicsmith/intake-capture";
++import type { Sources } from "@civicsmith/intake-sources";
+ import type { RestingReader } from "@civicsmith/intake-withholding";
+ import type {
+   ActiveMemberReader,
+@@ -120,6 +141,7 @@ import {
+   actionsNaming as actionsNamingImpl,
+   claimStands as claimStandsImpl,
+   deedsOf as deedsOfImpl,
++  determinationShown as determinationShownImpl,
+   entriesOf as entriesOfImpl,
+   entryOf as entryOfImpl,
+   expungeHeldWords as expungeHeldWordsImpl,
+@@ -127,6 +149,7 @@ import {
+   kindNow as kindNowImpl,
+   linkedTo as linkedToImpl,
+   mayGoOut as mayGoOutImpl,
++  mayStandOutside as mayStandOutsideImpl,
+   openAction as openActionImpl,
+   placeOf as placeOfImpl,
+   repliesMarked as repliesMarkedImpl,
+@@ -134,6 +157,7 @@ import {
+   responsesAfter as responsesAfterImpl,
+   ruleForOffice as ruleForOfficeImpl,
+   sightOf as sightOfImpl,
++  statementsCarried as statementsCarriedImpl,
+   toldOfAction as toldOfActionImpl,
+   writeAction as writeActionImpl,
+ } from "./src/bound.ts";
+@@ -218,7 +242,8 @@ export type HeldActionsWriter = Branded<object, "HeldActionsWriter">;
+ 
+ /** What this package is given at startup: its store handle; its holds on ops and on the record, bound with
+  *  `ACTION_TYPES`; the handles by which it says how what an action names stands, and that of obligations, by which it
+- *  tells whom a duty is of and which rule sets its day (`requestsSent`); authority's readers; what says, for a call that sees
++ *  tells whom a duty is of and which rule sets its day (`requestsSent`); that on sources, by which it tells what may stand
++ *  outside the team (`mayStandOutside`), without which nothing may; authority's readers; what says, for a call that sees
+  *  a document, what was taken out of it since it came (`EntryShown`), `null` for nothing; the active profiles read as
+  *  one; the context of the scheduler's own calls, which sees every project, for what is so and is
+  *  shown to nobody; the clock and the randomness. */
+@@ -233,6 +258,7 @@ export type ActionKeepingStart = {
+   readonly obligations: Obligations;
+   readonly entities: Entities;
+   readonly organisations: Organisations;
++  readonly sources?: Sources;
+   readonly stances: ProjectStances;
+   readonly joined: JoinedReader;
+   readonly owners: ProjectReader;
+@@ -250,7 +276,7 @@ export type RegistrationRefused = "registration_refused";
+ 
+ /** Takes what this package is given; registers with the record its type, the edge kinds `action_basis`,
+  *  `responds_to` and `references`, an entry as a kind of row, the checks that no action claiming a breach is held
+- *  without a ground or to anyone but an office, and the project each action names as the reader of its focus;
++ *  without a ground, and that neither one that does nor one that tells of one is held to anyone but an office, and the project each action names as the reader of its focus;
+  *  provides the ops below, which admit a member's session and the assistant; and returns the two holds, or refuses.
+  *  Called once by the composition root, at startup, before `slice/action` starts.
+  *
+@@ -527,17 +553,46 @@ export type BasisKept = {
+   readonly as: "rests_on" | "advances";
+ };
+ 
+-/** The same as it is read; a determination with whether it carries a claim of a breach now. */
+-// canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed, or a norm it names didn't apply
++/** The same as it is read; a determination with whether it finds a breach now, by those norms of it alone of which the call
++ *  is told that, `null` where it is told that of none and how one reads is withheld from it; and with what the call is told went of when the act was, of whether its norms
++ *  applied and of what was done (`ActShown`, `NormThen` and `Row` of what it rests on), a passage of a letter removed since,
++ *  which nothing here keeps. One of which the action carries a statement is among them (rule: what an action carries of
++ *  Civicsmith's own statements). */
++// canon:tnxf4b — The removal of cited material is never silent
++// canon:e2accy — A determination is worked out anew when what it rests on changes, and reads "undetermined" while something it needs has fallen away
+ export type BasisShown = {
+   readonly on:
+-    | { readonly determination: DeterminationId; readonly breach: BreachStands }
++    | {
++        readonly determination: DeterminationId;
++        readonly breach: BreachStands | null;
++        readonly removed: readonly RemovedNote[];
++      }
+     | { readonly success: SuccessId }
+     | { readonly question: QuestionId }
+     | { readonly document: InformationId };
+   readonly as: "rests_on" | "advances";
+ };
+ 
++/** One of Civicsmith's statements that an action carries, as it is kept: of which determination and norm, `portion` being
++ *  `null` for the whole norm; and the outcome it gave as a member put it there. No member writes an outcome. */
++// canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination
++export type StatementKept = {
++  readonly determination: DeterminationId;
++  readonly norm: NormId;
++  readonly portion: PortionPath | null;
++  readonly gave: OutcomeKind;
++};
++
++/** How a statement that an action carries stands (rule: what an action carries of Civicsmith's own statements). */
++export type StatementStands = "stands" | "moved" | "gone";
++
++/** The same as it is read: what it gave, and how it stands, both `null` where that norm's answers are withheld from the
++ *  call. */
++export type StatementShown = Omit<StatementKept, "gave"> & {
++  readonly gave: OutcomeKind | null;
++  readonly stands: StatementStands | null;
++};
++
+ /** The same as it is read. */
+ // canon:5b700g — Without a determination, an act asserting a breach proceeds only on one of two grounds, with the member's reason
+ export type OverrideGround =
+@@ -612,10 +667,10 @@ export type WhoseMove = "ours" | "theirs" | "nobody";
+ /** An action as a list has it, but for its dates and holds: its id; its project, or `null`; its kind, with what the
+  *  profiles call that (`label` of `KindShown`), and its name; whom it speaks to; how it stands and whose move it is;
+  *  how it was resolved, or `null`; its risk; whether it is confidential; whether something it rests on, that the call
+- *  may see, is undetermined, superseded or no longer finds a breach the action claims, of anything else `withheld`
+- *  alone being said; whether any part is withheld; and who started it, and when. */
++ *  may see, is undetermined or superseded or no longer finds a breach the action claims, or a statement it carries stands
++ *  no more, of anything withheld from the call `withheld` alone being said; whether any part is withheld; and who started it, and when. */
+ // canon:mydh7q — Action
+-// canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed, or a norm it names didn't apply
++// canon:e2accy — A determination is worked out anew when what it rests on changes, and reads "undetermined" while something it needs has fallen away
+ // canon:9egx2d — The Action dashboard
+ export type ActionBrief = {
+   readonly action: ActionId;
+@@ -637,14 +692,17 @@ export type ActionBrief = {
+ 
+ /** An action whole, but for its dates and holds, which `slice/action-dates` and `slice/litigation-holds` keep: what
+  *  a list shows; what it asks; whom it copies, its partners, its contact and its press terms; its laws; what it
+- *  rests on; whether it claims a breach, with the override or `null`; what everything prepared from it discloses;
+- *  for a kind that thanks, whether it rests on a compliant determination, a success record or only what was
+- *  promised; what a records request seeks; whether a reply is owed, `null` until a member says; its stake; the
++ *  rests on; the statements it carries, in the order a member gave them; whether a member claims a breach by it, with the
++ *  override or `null`; what everything prepared from it discloses; for a kind that thanks, what for, the first that fits:
++ *  `compliant`, a live determination it rests on of which a norm reads `followed` and none `not_followed`, or a cure of one by a
++ *  later act that followed; `undone`, a cure of one by which the office undid the act, never told as followed; a success
++ *  record; or only what was promised; and `null` too where that turns on what is withheld from the call, a norm that may
++ *  read `not_followed` among it; what a records request seeks; whether a reply is owed, `null` until a member says; its stake; the
+  *  action it follows and those that follow it; the step it was started for; the plan and option it came from; its
+  *  promises; what came of it, in words; and how it read. All of it is answered at once, as the call may see it. */
+ // canon:xh9rrm — Action
+ // canon:mdja54 — The ground and the reason are disclosed on the action and on everything prepared from it
+-// canon:kcwkwe — Recognition is an action, resting on a compliant determination or a success record
++// canon:kcwkwe — Recognition is an action, resting on a compliant determination, a success record, or a cure by which the office undid the act
+ export type ActionHeld = ActionBrief & {
+   readonly asks: Written | null;
+   readonly copied: readonly EntityId[];
+@@ -653,10 +711,11 @@ export type ActionHeld = ActionBrief & {
+   readonly press: PressTerms | null;
+   readonly laws: readonly LawShown[];
+   readonly rests: readonly BasisShown[];
++  readonly states: readonly StatementShown[];
+   readonly claimsBreach: boolean;
+   readonly override: OverrideShown | null;
+   readonly discloses: readonly DisclosureHeld[];
+-  readonly thanksFor: "compliant" | "success" | "promise_only" | null;
++  readonly thanksFor: "compliant" | "undone" | "success" | "promise_only" | null;
+   readonly seeks: readonly Seeks[];
+   readonly replyOwed: boolean | null;
+   readonly stake: Written | null;
+@@ -966,9 +1025,10 @@ export const linkedTo: (held: HeldActions, project: Id<string>) => readonly Id<s
+ /** Takes the hold and an action, and returns what carries its claim that a norm was broken, the first that fits: a
+  *  determination it rests on that stands and finds a breach; the ground of an override; or nothing, `ungrounded`, as
+  *  after a determination fell, which stops no recording; and `null` for an action that claims none, or isn't held.
+- *  What it only advances carries nothing. It is the one judge of this, for the start and every change, for what is
++ *  What it only advances carries nothing. A statement of Civicsmith's that it carries is no claim: how that stands is told by
++ *  `statementsCarried`. It is the one judge of this, for the start and every change, for what is
+  *  published, and for `slice/filings`, which approves nothing ungrounded. Internal: it applies no sight. */
+-// canon:7tkt9r — A sentence asserting a breach as the team's finding needs a live noncompliant determination
++// canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination
+ // canon:5b700g — Without a determination, an act asserting a breach proceeds only on one of two grounds, with the member's reason
+ // canon:xqks2a — Start and send
+ export const claimStands: (
+@@ -976,6 +1036,40 @@ export const claimStands: (
+   action: Id<string>,
+ ) => "determination" | "override" | "ungrounded" | null = claimStandsImpl;
+ 
++/** Takes the hold, an action, and the context of the call in which it is asked, `null` or absent for none, by which only
++ *  what that call worked out is found again; and returns each statement that the action carries, with how it stands (rule:
++ *  what an action carries of Civicsmith's own statements), none where it carries none or isn't held. It is the one judge
++ *  of that, for the packages above too. It says nothing of whether what a statement rests on may still stand outside:
++ *  whoever places one asks `statementOf` of `slice/determinations` anew, with `mayStandOutside`. Internal: it applies no
++ *  sight. */
++// canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination
++// canon:xqks2a — Start and send
++export const statementsCarried: (
++  held: HeldActions,
++  action: Id<string>,
++  within?: CallContext | null,
++) => readonly (StatementKept & { readonly stands: StatementStands })[] = statementsCarriedImpl;
++
++/** Takes the hold, the call's context and a determination's id from outside, and returns it as `BasisShown` has one that an
++ *  action rests on, or `null` where the call may not see it. It is for what an action would rest on, before one is held,
++ *  asked by a call that takes part in the project it is to be of. */
++// canon:e2accy — A determination is worked out anew when what it rests on changes, and reads "undetermined" while something it needs has fallen away
++export const determinationShown: (
++  held: HeldActions,
++  ctx: CallContext,
++  determination: unknown,
++) => Extract<BasisShown["on"], { readonly determination: DeterminationId }> | null = determinationShownImpl;
++
++/** Takes the hold and a document, and returns whether something that Civicsmith states to somebody outside the team, in a
++ *  letter or a published record of actions, may rest on it: every member may see it (`openToAll` of
++ *  `slice/project-stances`); and either `restsOf` of `intake/sources`, for the public, says `no_source` or `named`, or
++ *  something is recorded that shows it genuine (`isShownGenuine`). `undetermined` is as `withheld`. What can't be read is
++ *  `false`. It is the one judge of this for an action, a text and an escalation; what a case may carry is judged for that
++ *  case. Internal: it applies no sight. */
++// canon:m8t6ry — What the team's record holds on a question counts, whether or not a member cited it
++// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
++export const mayStandOutside: (held: HeldActions, document: Id<string>) => boolean = mayStandOutsideImpl;
++
+ /** Takes the hold and an action, and returns whether anything of it may be in what is published, or told to a member
+  *  only invited to its project: something sent under it stands, it isn't confidential, and its project is no counsel
+  *  matter's, which of an action of no project isn't asked. What can't be read is `false`. It is the one judge of
+@@ -994,7 +1088,8 @@ export const toldOfAction: (held: HeldActions, action: ActionId) => readonly Act
+ 
+ // ---- writing an action ----
+ 
+-/** What an action says, as it is kept: what a member stated, judged already by whoever writes it. A law that keeps
++/** What an action says, as it is kept: what a member stated, judged already by whoever writes it. `states` may be left out,
++ *  which reads as none, or in a change as what stands. A law that keeps
+  *  its key is the one that stands under it, and one without is given a key. A `null` in place of a citation, or of a
+  *  partner's role, leaves what that law or that partner has there as it stands, its words removed for good or not. */
+ // canon:343836 — A write over a stale base is never silently applied
+@@ -1011,6 +1106,7 @@ export type ActionSays = AsWritten<
+     readonly citation: Wording | null;
+   })[];
+   readonly rests: readonly BasisKept[];
++  readonly states?: readonly StatementKept[];
+   readonly claimsBreach: boolean;
+   readonly override: AsWritten<Pick<OverrideShown, "ground" | "reason">> | null;
+   readonly tier: RiskTier;
+@@ -1127,6 +1223,7 @@ export type ActionField =
+   | "tier"
+   | "laws"
+   | "claims_breach"
++  | "states"
+   | "confidential"
+   | "reply_owed";
+ 
+diff --git a/packages/slice/action/contract.ts b/packages/slice/action/contract.ts
+index f75d7cce6..1b8573354 100644
+--- a/packages/slice/action/contract.ts
++++ b/packages/slice/action/contract.ts
+@@ -1,7 +1,7 @@
+ // The contract of `slice/action`: what the team does toward an office, the press, an organization or an audience, as
+ // its members do it. A member starts an action, says whom it speaks to, what it asks, what it rests on, under which
+-// laws and with how much legal risk; changes and moves it; and records what was sent, what came back and what never
+-// came.
++// laws and with how much legal risk; puts Civicsmith's own statement of what the evidence shows on it, or leaves that
++// off; changes and moves it; and records what was sent, what came back and what never came.
+ //
+ // Nothing here sends anything. A member sends by the venue's own means and records that they did; recording what
+ // happened is never refused for what it was. Nothing rates an ending, a reply or an office. The text of what is sent is
+@@ -111,12 +111,13 @@ import type {
+   RegistrationRefused,
+   Resolution,
+   SentStage,
++  StatementShown,
+   VenueForOffice,
+   Wording,
+ } from "@civicsmith/slice-action-keeping";
+ import type { RiskTier } from "@civicsmith/slice-case-facts";
+ import type { Citing, QuestionOpener } from "@civicsmith/slice-citing";
+-import type { Determinations, DeterminationUnknown } from "@civicsmith/slice-determinations";
++import type { Determinations, DeterminationUnknown, NoStatement } from "@civicsmith/slice-determinations";
+ import type { PressureKind } from "@civicsmith/slice-docket";
+ import type { ActionKindReader, JurisdictionReader } from "@civicsmith/slice-guides";
+ import type { Inquiries, PersonUnacknowledged, QuestionId, QuestionUnknown } from "@civicsmith/slice-inquiry";
+@@ -228,6 +229,9 @@ export type {
+   SaidBy,
+   Seeks,
+   SentStage,
++  StatementKept,
++  StatementShown,
++  StatementStands,
+   TierShown,
+   VenueForOffice,
+   WhoseMove,
+@@ -253,6 +257,7 @@ export {
+   kindNow,
+   linkedTo,
+   mayGoOut,
++  mayStandOutside,
+   placeOf,
+   projectActions,
+   repliesMarked,
+@@ -261,6 +266,7 @@ export {
+   responsesOf,
+   ruleForOffice,
+   sightOf,
++  statementsCarried,
+   toldOfAction,
+ } from "@civicsmith/slice-action-keeping";
+ 
+@@ -352,14 +358,15 @@ export const startActions: (
+ export const actionRebuild: (actions: Actions) => OwnerRebuild = actionRebuildImpl;
+ 
+ /** What an item about an action's basis says: that a determination it rests on reads undetermined, was superseded,
+- *  or no longer finds a breach the action claims. */
+-export type BasisMovedCode = "basis_undetermined" | "basis_superseded" | "breach_not_found";
++ *  no longer finds a breach the action claims, or that a statement the action carries reads another outcome now, or none. */
++export type BasisMovedCode = "basis_undetermined" | "basis_superseded" | "breach_not_found" | "statement_moved";
+ 
+ /** The kind of item action puts before members, for the composition root to bind to the catalog: a Status for an
+- *  action under way whose basis moved, to whoever is told of it (`toldOfAction`), of those who may see what moved.
++ *  action under way whose basis moved, to whoever is told of it (`toldOfAction`), of those who may see what moved, and
++ *  for a statement never to one from whom its norm's answers are withheld. It names no outcome.
+  *  It leaves by `changeAction`, `changeWithReason` or `moveAction`, or by itself once the determination reads as it
+  *  did. Nothing is sent outside the queue. */
+-// canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed, or a norm it names didn't apply
++// canon:e2accy — A determination is worked out anew when what it rests on changes, and reads "undetermined" while something it needs has fallen away
+ // canon:0rc6yv — A To-do is addressed to somebody or honestly unassigned, and its refusal says who it is with
+ // canon:13278s — A Status item is recorded, shown in place, or actionable, and only an actionable one reaches the queue
+ export const ACTION_ITEMS: readonly [ItemKind<BasisMovedCode>] = ACTION_ITEMSImpl;
+@@ -371,14 +378,15 @@ export const ACTION_ITEMS: readonly [ItemKind<BasisMovedCode>] = ACTION_ITEMSImp
+  *  sending or a law's citation. */
+ export const ACTION_TEXT_MAX: { readonly long: 2000; readonly note: 500; readonly name: 200 } = ACTION_TEXT_MAXImpl;
+ 
+-/** The most a member states of each for one action: offices copied; partners; laws; things it rests on; records it
+- *  seeks; claims laid out for one reply. What the action names already that the member may not see is kept beside them
++/** The most a member states of each for one action: offices copied; partners; laws; things it rests on; statements it
++ *  carries; records it seeks; claims laid out for one reply. What the action names already that the member may not see is kept beside them
+  *  and isn't counted, since a refusal would tell how much there is of it. */
+ export const ACTION_MAX: {
+   readonly copied: 20;
+   readonly partners: 20;
+   readonly laws: 12;
+   readonly rests: 50;
++  readonly states: 12;
+   readonly seeks: 12;
+   readonly claims: 50;
+ } = ACTION_MAXImpl;
+@@ -538,17 +546,43 @@ export type OverrideGroundAsked =
+ // canon:5b700g — Without a determination, an act asserting a breach proceeds only on one of two grounds, with the member's reason
+ export type OverrideAsked = { readonly ground: OverrideGroundAsked; readonly reason: Wording };
+ 
++/** One of Civicsmith's statements that an action is to carry, unchecked: of which determination and which norm of it,
++ *  `portion` being `null` for the whole. It has no place for an outcome, nor for words. */
++// canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination
++export type StatesAsked = {
++  readonly determination: string;
++  readonly norm: string;
++  readonly portion: string | null;
++};
++
++/** The determination names no such norm and portion, for the call; the items name what was given. */
++export type StatementUnknown = "statement_unknown";
++
++/** Why a statement is not put on an action; the items name its determination and norm. For `no_statement` a fact gives the
++ *  `reason`: as `statementOf` of `slice/determinations` has it, asked with `mayStandOutside`, `not_live`, `not_stated`,
++ *  `withheld` or `not_publishable`; or `another_project`, where the determination is of another project than the action, or
++ *  the action of none, since whoever sees the action reads what it states. `not_publishable` alone names in the items,
++ *  after these, each document that counts there and may not stand outside, and none where it is something else that can't
++ *  be told there, as that a document is still unread; `statementOf` tells it only to a call that may see all that counts;
++ *  any other call is told `withheld`, and nothing more. The member sends facts and what is asked for without it, or
++ *  somebody who may opens the document. */
++// canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination
++// canon:m8t6ry — What the team's record holds on a question counts, whether or not a member cited it
++export type StatementRefused = StatementUnknown | NoStatement;
++
+ /** The action would claim a breach, and rests on no determination that stands and finds one, and no ground is given;
+  *  facts name the two grounds (`ground`). What it only asks, seeks or enforces of the team's own request is never
+  *  held back: the member unticks the claim, waits for the determination, or gives a ground. */
+-// canon:7tkt9r — A sentence asserting a breach as the team's finding needs a live noncompliant determination
++// canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination
+ // canon:5b700g — Without a determination, an act asserting a breach proceeds only on one of two grounds, with the member's reason
+ // canon:6k13t3 — An override without one of the two grounds is refused, naming the two grounds
+ // canon:v54d2e — Outward acts are classed by what their text does, and asking, seeking evidence and enforcing the team's own request are never held back
+ export type BreachUngrounded = "breach_ungrounded";
+ 
+-/** An action that claims a breach is addressed to an office. */
+-// canon:e75rf0 — An action asserting a breach is addressed to an office, and one about a person's statutory duty to the office that enforces it
++/** An action that claims a breach, or carries a statement that a norm was not followed, is addressed to an office. One to an
++ *  office stays with an office too where what a statement on it gave is withheld from the member, whatever that was, so
++ *  that this never tells them that a norm was not followed: somebody who sees all of it names another addressee. */
++// canon:e75rf0 — An action that carries Civicsmith's statement that a rule was not followed is addressed to an office, and one about a person's statutory duty to the office that enforces it
+ export type BreachNeedsOffice = "breach_needs_office";
+ 
+ // ---- starting one ----
+@@ -558,13 +592,15 @@ export type BreachNeedsOffice = "breach_needs_office";
+ export type SeeksAsked = { readonly progression: string; readonly of: string; readonly stage: string };
+ 
+ /** What an action states when it is started, unchecked: the project it is made in, or `null`; its kind; a name for it;
+- *  what it asks, or `null`; its addressee; what it rests on; whether its text claims that a norm was broken, which one
++ *  what it asks, or `null`; its addressee; what it rests on; the statements of Civicsmith's that it carries, which one of
++ *  any kind may, and which may be none or left out, since a letter says nothing else of whether a norm was followed;
++ *  whether its text claims that a norm was broken, which one
+  *  of any kind may, with the ground where no determination says so; whether whoever it is addressed to owes the team a
+  *  reply, or `null` where the member doesn't say; the action, and the reply, it follows, or `null`; and the step it is
+  *  started for, or `null`. Its risk is undetermined and its laws are none until a member states them. */
+ // canon:mydh7q — Action
+ // canon:jehzrp — An action rests on the record, a breach action on a case, and evidence-seeking actions may be taken at any point
+-// canon:v0sc9r — The member resolves each sentence pointed out, and nothing is refused for wording alone
++// canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination
+ // canon:vrby7r — Reconsideration is a stage on the request; mediation, an ethics complaint and a court petition are new linked actions
+ // canon:tbh9sh — A records request a step needs is started as an action, and what comes back is the step's product
+ export type ActionAsked = {
+@@ -574,6 +610,7 @@ export type ActionAsked = {
+   readonly asks: Wording | null;
+   readonly to: AddresseeAsked;
+   readonly rests: readonly BasisAsked[];
++  readonly states?: readonly StatesAsked[];
+   readonly claimsBreach: boolean;
+   readonly override: OverrideAsked | null;
+   readonly replyOwed: boolean | null;
+@@ -587,6 +624,7 @@ export type StatedRefused =
+   | EntityUnknown
+   | AddresseeRefused
+   | BasisRefused
++  | StatementRefused
+   | BreachUngrounded
+   | BreachNeedsOffice
+   | DayMalformed
+@@ -598,10 +636,10 @@ export type StatedRefused =
+ /** Takes the handle, the call's context and what an action states, and returns what starting it would come to, before
+  *  anything is written: every code it would be refused with, not the first alone, each with what it concerns (rule:
+  *  what a refusal tells); its kind, as it is offered for the office it is addressed to, or `null`; how each thing it
+- *  rests on stands; what everything prepared from it would disclose; and the actions under way with the same office that
++ *  rests on stands; each statement it would carry, with the outcome that gives; what everything prepared from it would
++ *  disclose; and the actions under way with the same office that
+  *  the call may see. It answers at once, and is the one judge of what an action states: `createAction` and `createFor`
+  *  go by it, and `beforeStarting` of `slice/action-dates` shows it. */
+-// canon:c1m51v — Where the law's window is short, the refusal shows the window and a quick route to a determination
+ // canon:jehzrp — An action rests on the record, a breach action on a case, and evidence-seeking actions may be taken at any point
+ export const judgeStated: (
+   actions: Actions,
+@@ -612,6 +650,7 @@ export const judgeStated: (
+     readonly refusedFor: readonly WouldRefuse<StatedRefused>[];
+     readonly kind: KindOffered | null;
+     readonly rests: readonly BasisShown[];
++    readonly states: readonly StatementShown[];
+     readonly discloses: readonly DisclosureHeld[];
+     readonly openWithOffice: readonly ActionId[];
+   },
+@@ -623,7 +662,7 @@ export const judgeStated: (
+  *  exists. It waits for no other member and sends nothing. Rung: reversible. */
+ // canon:jehzrp — An action rests on the record, a breach action on a case, and evidence-seeking actions may be taken at any point
+ // canon:v54d2e — Outward acts are classed by what their text does, and asking, seeking evidence and enforcing the team's own request are never held back
+-// canon:7tkt9r — A sentence asserting a breach as the team's finding needs a live noncompliant determination
++// canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination
+ // canon:6yerxn — A member takes every act that commits the team
+ export const createAction: Op<ActionAsked, { readonly action: ActionHeld }, ActRefused | StatedRefused, "authored"> =
+   createActionImpl;
+@@ -634,7 +673,11 @@ export const createAction: Op<ActionAsked, { readonly action: ActionHeld }, ActR
+  *  (organizations acting with the team, by a role in each), `contact` (the member who answers for it, which gives them
+  *  nothing), `press` (the terms of a press action: whether on the record, until when it is held back, when it may be
+  *  released), `seeks`, for a records request, `stake`, the team's stake in this matter beyond its usual one, `null` for
+- *  none, and `rests`, the whole of what it rests on, by which one that lost its determination is given another. */
++ *  none; `rests`, the whole of what it rests on, by which one that lost its determination is given another, one of which
++ *  it carries a statement staying whether named or not; and `states`, the whole of the statements it carries, each then
++ *  giving what it gives now: so one that moved is taken as it is, one whose determination another took the place of is
++ *  named by that, and none takes them off. One of whose norm the answers are withheld from the member stays as it stands,
++ *  where they name it. It needs no reason, since no member says anything by it. */
+ // canon:gp7765 — Partners on a joint action are organizations by role
+ // canon:d730yd — One action is made per office addressed, and a venue's delivery point is held on the venue
+ // canon:0zcpjb — Press terms are noted on each press action
+@@ -653,7 +696,8 @@ export type ActionChange =
+     }
+   | { readonly set: "seeks"; readonly seeks: readonly SeeksAsked[] }
+   | { readonly set: "stake"; readonly stake: Wording | null }
+-  | { readonly set: "rests"; readonly rests: readonly BasisAsked[] };
++  | { readonly set: "rests"; readonly rests: readonly BasisAsked[] }
++  | { readonly set: "states"; readonly states: readonly StatesAsked[] };
+ 
+ /** The change is not one for this kind of action: press terms on one to no press, or what a records request seeks on
+  *  another kind. */
+@@ -677,6 +721,7 @@ export const changeAction: Op<
+   | AddresseeRefused
+   | AddresseeFixed
+   | BasisRefused
++  | StatementRefused
+   | BreachUngrounded
+   | BreachNeedsOffice
+   | ProgressionUnknown
+@@ -1140,6 +1185,7 @@ export const changeIn: (
+   | AddresseeRefused
+   | AddresseeFixed
+   | BasisRefused
++  | StatementRefused
+   | BreachUngrounded
+   | BreachNeedsOffice
+   | ProgressionUnknown

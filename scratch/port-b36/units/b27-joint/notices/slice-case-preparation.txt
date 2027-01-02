@@ -1,0 +1,92 @@
+ngvqkt6py  requirement  rh116q  Outside the team, a group of fewer than ten people is given as "fewer than ten"  (open)
+  change cb058fd1t: Harvest map §6 item 973 (Bob, 27 December 2026, his own words in the viewer, on q5aw0bnq8): people may be compared by race, ethnicity, sex, age or the like inside the team, and outside it these facts are given only anonymized, aggregated as figures, or both.
+  change cs47naaqg: Harvest map §6 item 1058 (27 December 2026, sessions, under Bob's delegation of technical questions, item 243; none of it his words): when an office is part of a body, how the use of a policy is counted, when a standard may be leaned on, and how small numbers are told, for what Bob ruled in items 957, 959, 960, 973, 976, 990 and 991. By Port B's contracts on paper, units 7 to 12.
+  change csafdxazd: Harvest map §6 item 1211 (29 December 2026, sessions, under Bob's delegation of technical questions, items 208 and 243; none of it his words): how numbers of people by race or the like are told outside the team, as slice/use-counts was built (pull request 1253). Readings of his item 1109 ("option 2") and of item 973, for him to overturn.
+  change cn3rfsxc0: Harvest map §6 item 1057, as brought up to date on 29 December 2026 (sessions, under Bob's delegation of technical questions, items 208 and 243; none of it his words): what substrate/like-cases gives, by its contract on paper for unit 4, and that how often like cases ended alike isn't told outside the team by a column of people. The latter is a reading of his items 973 and 1109, for him to overturn.
+  change c0a1crxze: Harvest map §6 items 1057 and 1058, as brought up to date on 29 December 2026 (sessions, under Bob's delegation of technical questions, items 208 and 243; none of it his words), asked by Port B #14: what of like cases and repeated reasons is told outside the team, a reading of items 1109 and 1214; and which acts a count's period holds. Both are for him to overturn.
+  change c05k27r28: Harvest map §6 items 1231 and 1238 (sessions, under Bob's delegation of technical questions, items 208 and 243, 29 December 2026; none of it his words), as built in pull request 1271: how often reasons are repeated is told outside the team, a reading of Bob's items 1109 and 1214 for him to overturn; the measures are built; and of what is asked of the public registers only a search in the member's own words is the asker's alone.
+  new entry:
+    title:
+      Outside the team, a group of fewer than ten people is given as "fewer than ten"
+    kind:
+      rule
+    standing:
+      settled
+    status:
+      current
+    body:
+      In a comparison of people by race, ethnicity, sex, age or the like, a group of fewer than ten is given outside the team only as "fewer than ten". Nothing beside it lets that number be worked out, nor any other number of one to nine people, nor to which group somebody belongs. The ten is of different people, also where the numbers told are of acts. Each number told of a group goes by the same rule, such as how many of its people were refused. Groups told together for that are named as such, and none is called fewer than ten that isn't.
+      
+      People alike in all their acts cover one another: of each group they are none, or ten or more, and they are of two groups at least. Where somebody has several acts and few others are like them, such as a vendor with three contracts, numbers are given only where all the acts of such people together would fit into either of two groups with ten to spare.
+      
+      Where this can't be kept, no numbers by that column are given. If none are public before, the edition doesn't mention it, and only the team sees that they were kept back.
+      
+      How often like cases ended alike isn't given outside the team at all where such a column is among what makes them alike, nor by a column that sorts people, nor of one group alone: a case names the acts and how each ended, so that one number could tell somebody's group. How often reasons are repeated is told outside the team only where the acts whose reason is another's too, and the rest, are each none or of ten different people or more; and beside another such share of any of the same acts or people, only the very same one. Not built yet: no case, review copy or letter gives a measure of like cases or of repeated reasons.
+  cited at: (nowhere in this package)
+
+nk2b8zshh  requirement  wg6dga  Outside the team, a person's race, ethnicity, sex, age or the like in a comparison is given only anonymized, as aggregated figures, or both, but for a person whom a case names with a reason  (open)
+  change cb058fd1t: Harvest map §6 item 973 (Bob, 27 December 2026, his own words in the viewer, on q5aw0bnq8): people may be compared by race, ethnicity, sex, age or the like inside the team, and outside it these facts are given only anonymized, aggregated as figures, or both.
+  change c3g7949x3: Harvest map §6 item 1185 (Bob, 29 December 2026, 16:55:20 UTC, "option 3", in the viewer, on q5yg5ktfk): where a private person's race is material to the case, the case may name that person beside it, where the case's owners say why. It governs as the later over item 973 for a person so named.
+  change c8b4hse5n: Harvest map §6 item 1207 (Bob, 29 December 2026, 18:59:54 UTC, his own words in the viewer, on q94ddrd3g): where the original document was public, nothing justifies hiding what it says of people in a published case. It governs as the later over item 984, and over the readings of items 1180 and 1185 on what is covered in a list, for a document that was public. That home addresses and telephone numbers stay covered (item 756), what counts as public, and that a list that wasn't public doesn't leave until it can surely be covered, are the session's readings, for him to overturn.
+  change ctrmgyjc0: Harvest map §6 item 1218 (Bob, 29 December 2026, about 19:29 UTC, his own words in chat): "a home address that a public document itself prints may be left in sight in the case's copy of the document." It governs as the later over item 756 for the copy of a document that was public, and replaces reading 1 of item 1216 and reading 2 of item 1207. That telephone numbers go the same way is the session's reading, for him to overturn.
+  new entry:
+    title:
+      Outside the team, a person's race, ethnicity, sex, age or the like in a comparison is given only anonymized, as aggregated figures, or both, but for a person whom a case names with a reason
+    kind:
+      rule
+    standing:
+      settled
+    status:
+      current
+    body:
+      Where people are compared by race, ethnicity, sex, age or the like, whatever goes outside the team gives those facts only anonymized, aggregated as figures, or both. That holds for a published case, a review copy, a filing and an export shared with others. Anonymized means that nothing beside the fact lets a reader recognize the person. One person's case may be told so too. The one exception is a private person whom a published case names beside such a fact, where it is material to the case and the case's owners say why.
+      
+      A document that was public, and that the comparison rests on, isn't covered for this: a published case carries it as it is.
+  cited at: (nowhere in this package)
+
+nt6bfv3kc  requirement  8g2s0y  Other numbers by race, ethnicity, sex, age or the like over the same acts are published only where they differ by ten people or more  (open)
+  change cs47naaqg: Harvest map §6 item 1058 (27 December 2026, sessions, under Bob's delegation of technical questions, item 243; none of it his words): when an office is part of a body, how the use of a policy is counted, when a standard may be leaned on, and how small numbers are told, for what Bob ruled in items 957, 959, 960, 973, 976, 990 and 991. By Port B's contracts on paper, units 7 to 12.
+  change chzbpmer1: Harvest map §6 item 1109 (Bob, 28 December 2026, "option 2" on qcg4d7rms): other numbers by race or the like over the same acts are given only where nobody can be singled out.
+  change csafdxazd: Harvest map §6 item 1211 (29 December 2026, sessions, under Bob's delegation of technical questions, items 208 and 243; none of it his words): how numbers of people by race or the like are told outside the team, as slice/use-counts was built (pull request 1253). Readings of his item 1109 ("option 2") and of item 973, for him to overturn.
+  new entry:
+    title:
+      Other numbers by race, ethnicity, sex, age or the like over the same acts are published only where they differ by ten people or more
+    kind:
+      rule
+    standing:
+      settled
+    status:
+      current
+    why:
+      One number less another that shares its acts is a small one, and could tell who a person is.
+    body:
+      Once a published edition of the team, whichever project's, has given numbers by race, ethnicity, sex, age or the like, a later one gives other numbers that share an act or a person with them only where nobody can be singled out by setting them side by side. Over the same acts, every number told of a group is the same as before or differs by ten people or more. So the number of a group's people may stay the same while what came of them changed. The ten holds of each part by itself: of the people who came, of those who dropped out and of those put right in one way, each group has none, or ten or more, and they are of two groups at least. Numbers by another such column, or with other groups told together over the same acts, aren't given beside the earlier ones.
+      
+      The same numbers of the same acts may be given again; the later edition says so and leads there. Where the earlier numbers were wrong, the new edition says so, whatever the right ones come to, and takes them out of what the case rests on. Where it gives no new ones, it says why, with one reason, whichever part of this rule stood in the way.
+      
+      Every edition that is public is compared, those that hang together only through another among them, and so is what the same edition tells already. One that says it gives no numbers is compared as if it had given them, since that too tells of people. Nothing else is looked at. Where nothing of the kind is public before it, an edition doesn't mention numbers that it can't give; only the team sees that they were kept back. That another project has such numbers in a draft or in a review copy is told to nobody.
+  cited at: (nowhere in this package)
+
+n2zjcwr20  flaw  registerPreparationHolds  (open)
+  from: report by vm:3660 2027-01-01T07:06:49.064Z
+      On slice/case-preparation `registerPreparationHolds` (rule: the text), kind flaw against 6v3f9w and 5qbxm3. **4-11. WEIGHT 1: something under a litigation hold is lost for good.**
+      
+      The text of a prepared case under a litigation hold is destroyed, with no locked copy and no word to anybody, by a removal that itself only locks. A prepared edition, asked of every owner to agree to, stood when a hold was placed on its project. An owner then removed one page that it quotes, as given in confidence. The page went into a locked copy, file and all. 23 seconds later the prepared case was made void ("finding_moved", "material_removed", "check_fails") and its text deleted: its row in `case_text` is gone, no locked copy holds it, and the text is found nowhere in the store or among the kept files. Of the members' work that went with the removed papers it is the only thing not locked. So whoever wants a held case's prepared text gone needs only to remove one paper it quotes. At the release the placer then reads that "the texts prepared of cases that are void or ended" are destroyed now, as if it had been kept until then.
+      
+      Should: under a hold the text of a void or ended case is kept until the release ("Nothing named in a litigation hold is purged"). Where something it quotes is removed, the text goes the way that the document went (5qbxm3: "What is removed because a document was goes the way that the document went"): removed as confidential, it goes out of sight and a locked copy stays until the holds have ended; removed as unlawful to hold, by a court's order or a lawful demand, it goes, and the hold is recorded on it. Where the ground can't be told, it is kept.
+      
+      Cause, read: src/voiding.ts, `clearText`: `if (state.isHeldBack(project, held.as.case) && moved?.expunged !== true) return false; dropText(tx, held);`. The exception is meant for a removal that goes on under a hold ("what an expunging removes that goes on under a hold goes"), but `expunged` of `CaseMoved` (slice/case-checks, src/moved.ts, `documents_gone` and others) is true of every removal and doesn't tell its ground. `dropText` then deletes the rows of `CASE_TEXT` and `DEALT` in a plain commit, without `askHoldOf` of kernel/store with `ground` and `follows`, by which slice/case-evidence (src/consumer.ts, `goneConsumer`) has its own rows go the way of the document. It is reached by the consumer (src/consumer.ts, `look`), by `endHold`, by src/preparing.ts and src/readings.ts through `writeVoid`, and by `preparationHoldReleased`: one place is to judge for all. That slice/case-checks tells the ground, or which removal it was, may be needed: then `CaseMoved` changes with it.
+      
+      Found by walking on 1 January 2027, walk 4 of the case, on claude/walk-case b5c490602a. Seen once, in the store; the cause was read, and src/voiding.ts is the same on origin/claude/sm-b25-withdraw.
+
+nm2620ms1  flaw  checkCase  (open)
+  from: report by vm:21924 2027-01-01T08:01:29.120Z
+      On slice/case-preparation `checkCase`, kind flaw. **2-7. Weight 3.** Each opening and each save of the draft of a later edition took 20 to 27 seconds, in which most other questions of the page weren't answered either.
+      
+      Seen: on a machine of four processors, shared with one other copy that was walked, so the number itself says little. For as long as it lasts the sentence just saved isn't there, and "Nobody has written this yet" stands in its place, so that it is easily written twice (that a page doesn't say that it is reading again is nhnaq1p6t).
+      
+      Should: a save answers soon, and what has to be composed is composed once for a draft as it stands.
+      
+      Cause, by reading and not measured: the whole case is composed twice for one save. The act's own commit takes the drawn evidence away, and slice/review-copies composes it (`draw`, src/drawing.ts:140); `checkCase` then composes the same draft again from nothing (src/checking.ts:80, `composeCase`), since what one call worked out is kept for that call alone (`onceInCall`). ui/case asks both at each opening and after each save. Which part of a composition takes the time isn't known; a measurement would be proposed first.
+      
+      Found by walking on 1 January 2027, walk 2 of the case (the case undone), on claude/walk-case b5c490602a; the cause was read there and in no test.

@@ -1,0 +1,85 @@
+packages/substrate/event-forms | own 1 | beneath 
+packages/substrate/contracts | own 2 | beneath 
+packages/substrate/norm-forms | own 3 | beneath packages/kernel/work/contract.ts; packages/kernel/passages/contract.ts; packages/kernel/store/contract.ts; packages/found/calc/contract.ts; packages/substrate/entities/contract.ts; packages/found/passages/contract.ts; packages/found/civil-time/contract.ts; packages/substrate/event-forms/contract.ts; packages/found/jurisdictions/contract.ts; packages/kernel/grammar/contract.ts; packages/kernel/dimension/contract.ts
+packages/substrate/time | own 41 | beneath 
+packages/substrate/calendar | own 4 | beneath packages/substrate/time/contract.ts
+packages/substrate/norms | own 27 | beneath packages/substrate/norm-forms/contract.ts; packages/substrate/time/contract.ts
+packages/substrate/money | own 7 | beneath packages/substrate/time/contract.ts
+packages/substrate/norm-binding | own 14 | beneath packages/substrate/norms/contract.ts; packages/substrate/time/contract.ts; packages/substrate/norm-forms/contract.ts
+packages/substrate/money-sums | own 12 | beneath packages/substrate/time/contract.ts; packages/substrate/contracts/contract.ts; packages/substrate/money/contract.ts
+packages/substrate/organisations | own 4 | beneath packages/substrate/time/contract.ts
+packages/substrate/law | own 6 | beneath packages/substrate/norm-binding/contract.ts; packages/substrate/time/contract.ts; packages/substrate/event-forms/contract.ts; packages/substrate/norm-forms/contract.ts; packages/kernel/dimension/contract.ts; packages/substrate/norms/contract.ts
+packages/substrate/people | own 1 | beneath packages/substrate/time/contract.ts
+packages/substrate/policies | own 2 | beneath packages/substrate/norm-forms/contract.ts; packages/substrate/norms/contract.ts
+packages/substrate/standards | own 2 | beneath packages/substrate/norm-forms/contract.ts; packages/substrate/norms/contract.ts; packages/substrate/norm-binding/contract.ts
+packages/substrate/obligation-forms | own 1 | beneath packages/substrate/norms/contract.ts; packages/substrate/norm-forms/contract.ts
+packages/substrate/judgments | own 0 | beneath packages/substrate/norm-forms/contract.ts; packages/substrate/norm-binding/contract.ts; packages/substrate/norms/contract.ts
+packages/substrate/obligations | own 15 | beneath packages/substrate/norms/contract.ts; packages/substrate/norm-forms/contract.ts; packages/substrate/time/contract.ts; packages/substrate/obligation-forms/contract.ts; packages/substrate/norm-binding/contract.ts
+packages/substrate/office-acts | own 10 | beneath packages/substrate/obligation-forms/contract.ts; packages/substrate/norms/contract.ts; packages/substrate/time/contract.ts; packages/substrate/norm-forms/contract.ts
+packages/substrate/datasets | own 8 | beneath packages/substrate/norms/contract.ts; packages/substrate/obligation-forms/contract.ts; packages/substrate/norm-forms/contract.ts; packages/substrate/office-acts/contract.ts; packages/substrate/time/contract.ts
+packages/substrate/analysis | own 7 | beneath packages/substrate/norm-forms/contract.ts; packages/substrate/obligation-forms/contract.ts; packages/substrate/norms/contract.ts; packages/substrate/norm-binding/contract.ts; packages/substrate/time/contract.ts
+packages/substrate/analysis-proposals | own 0 | beneath packages/substrate/norms/contract.ts; packages/substrate/norm-forms/contract.ts
+packages/substrate/patterns | own 0 | beneath packages/substrate/norms/contract.ts; packages/substrate/norm-forms/contract.ts
+packages/slice/inquiry | own 0 | beneath packages/substrate/norms/contract.ts; packages/substrate/norm-forms/contract.ts
+packages/slice/content | own 0 | beneath packages/substrate/norm-forms/contract.ts; packages/substrate/norms/contract.ts
+packages/slice/follow-readings | own 0 | beneath packages/substrate/norms/contract.ts; packages/substrate/norm-forms/contract.ts
+packages/slice/following | own 0 | beneath packages/substrate/norms/contract.ts; packages/substrate/norm-forms/contract.ts
+packages/slice/question-reading | own 0 | beneath packages/substrate/obligation-forms/contract.ts; packages/substrate/norms/contract.ts; packages/substrate/norm-forms/contract.ts
+packages/slice/citing | own 0 | beneath packages/substrate/norm-forms/contract.ts; packages/substrate/norms/contract.ts
+packages/slice/case-drafts | own 0 | beneath packages/substrate/norm-forms/contract.ts; packages/substrate/norms/contract.ts
+packages/slice/contradiction | own 0 | beneath packages/substrate/norm-forms/contract.ts; packages/substrate/norms/contract.ts
+packages/slice/steps | own 0 | beneath packages/substrate/norm-forms/contract.ts; packages/substrate/norms/contract.ts
+packages/slice/contradiction-acts | own 0 | beneath packages/substrate/norms/contract.ts; packages/substrate/norm-forms/contract.ts
+packages/slice/review-copies | own 0 | beneath packages/substrate/norm-forms/contract.ts; packages/substrate/norms/contract.ts
+packages/slice/watches | own 0 | beneath packages/substrate/norms/contract.ts; packages/substrate/norm-forms/contract.ts
+packages/substrate/like-cases | own 0 | beneath packages/substrate/norms/contract.ts; packages/substrate/norm-forms/contract.ts
+packages/slice/understanding | own 3 | beneath packages/substrate/obligation-forms/contract.ts; packages/substrate/norms/contract.ts; packages/substrate/norm-forms/contract.ts; packages/substrate/time/contract.ts
+packages/slice/aspirations | own 0 | beneath packages/substrate/time/contract.ts
+packages/slice/docket-signing | own 0 | beneath packages/substrate/norms/contract.ts; packages/substrate/norm-forms/contract.ts
+packages/slice/reevaluation | own 0 | beneath packages/substrate/norms/contract.ts; packages/substrate/obligation-forms/contract.ts; packages/substrate/norm-forms/contract.ts
+packages/slice/project-stances | own 0 | beneath packages/substrate/norms/contract.ts; packages/substrate/norm-forms/contract.ts
+packages/slice/norm-answers | own 0 | beneath packages/substrate/norm-binding/contract.ts; packages/substrate/time/contract.ts; packages/substrate/norms/contract.ts; packages/substrate/norm-forms/contract.ts
+packages/slice/project-journal | own 0 | beneath packages/substrate/time/contract.ts
+packages/slice/case-evidence | own 0 | beneath packages/substrate/obligation-forms/contract.ts; packages/substrate/norm-forms/contract.ts; packages/substrate/norms/contract.ts
+packages/slice/case-check-forms | own 0 | beneath packages/substrate/norms/contract.ts; packages/substrate/norm-forms/contract.ts
+packages/slice/projects | own 0 | beneath packages/substrate/time/contract.ts
+packages/slice/case-checks | own 0 | beneath packages/substrate/time/contract.ts; packages/substrate/norm-forms/contract.ts; packages/substrate/norm-binding/contract.ts; packages/substrate/obligation-forms/contract.ts; packages/substrate/norms/contract.ts
+packages/slice/case-preparation | own 0 | beneath packages/substrate/obligation-forms/contract.ts; packages/substrate/norms/contract.ts; packages/substrate/norm-forms/contract.ts
+packages/slice/determinations | own 0 | beneath packages/substrate/norms/contract.ts; packages/substrate/time/contract.ts; packages/substrate/norm-binding/contract.ts; packages/substrate/norm-forms/contract.ts
+packages/slice/breach-effects | own 0 | beneath packages/substrate/norm-forms/contract.ts; packages/substrate/norms/contract.ts; packages/substrate/norm-binding/contract.ts
+packages/slice/success-records | own 0 | beneath packages/substrate/obligation-forms/contract.ts; packages/substrate/time/contract.ts; packages/substrate/norm-binding/contract.ts; packages/substrate/norms/contract.ts; packages/substrate/norm-forms/contract.ts
+packages/slice/action-keeping | own 0 | beneath packages/substrate/norm-forms/contract.ts; packages/substrate/norms/contract.ts
+packages/slice/action | own 0 | beneath packages/substrate/norm-forms/contract.ts; packages/substrate/norms/contract.ts
+packages/slice/filing-templates | own 0 | beneath packages/substrate/norms/contract.ts; packages/substrate/norm-forms/contract.ts
+packages/slice/litigation-holds | own 0 | beneath packages/substrate/norms/contract.ts; packages/substrate/norm-forms/contract.ts
+packages/slice/action-dates | own 0 | beneath packages/substrate/norm-forms/contract.ts; packages/substrate/time/contract.ts; packages/substrate/obligation-forms/contract.ts; packages/substrate/norms/contract.ts
+packages/slice/case-signing | own 0 | beneath packages/substrate/norms/contract.ts; packages/substrate/norm-forms/contract.ts
+packages/slice/escalation | own 0 | beneath packages/substrate/norm-forms/contract.ts; packages/substrate/norms/contract.ts
+packages/slice/filing-facts | own 0 | beneath packages/substrate/time/contract.ts; packages/substrate/obligation-forms/contract.ts; packages/substrate/norms/contract.ts; packages/substrate/norm-forms/contract.ts
+packages/slice/filings | own 0 | beneath packages/substrate/obligation-forms/contract.ts; packages/substrate/norm-forms/contract.ts; packages/substrate/norms/contract.ts; packages/substrate/time/contract.ts
+packages/slice/counsel-packets | own 0 | beneath packages/substrate/norm-forms/contract.ts; packages/substrate/norms/contract.ts; packages/substrate/time/contract.ts
+packages/slice/plans | own 0 | beneath packages/substrate/norm-forms/contract.ts; packages/substrate/norms/contract.ts; packages/substrate/time/contract.ts; packages/substrate/obligation-forms/contract.ts
+packages/slice/plan-replies | own 0 | beneath packages/substrate/obligation-forms/contract.ts; packages/substrate/norms/contract.ts; packages/substrate/norm-forms/contract.ts
+packages/edge/words | own 4 | beneath packages/substrate/norm-forms/contract.ts; packages/substrate/norms/contract.ts; packages/substrate/norm-binding/contract.ts; packages/substrate/law/contract.ts; packages/substrate/office-acts/contract.ts; packages/substrate/obligation-forms/contract.ts; packages/substrate/contracts/contract.ts; packages/substrate/time/contract.ts
+packages/ui/ai | own 0 | beneath packages/substrate/norm-binding/contract.ts; packages/substrate/norms/contract.ts; packages/substrate/norm-forms/contract.ts; packages/substrate/time/contract.ts
+packages/ui/action | own 0 | beneath packages/substrate/norm-forms/contract.ts; packages/substrate/norms/contract.ts; packages/substrate/time/contract.ts
+packages/ui/find | own 0 | beneath packages/substrate/norm-forms/contract.ts; packages/substrate/norms/contract.ts; packages/substrate/norm-binding/contract.ts; packages/substrate/obligation-forms/contract.ts; packages/substrate/time/contract.ts
+packages/ui/home | own 0 | beneath packages/substrate/norms/contract.ts; packages/substrate/norm-forms/contract.ts; packages/substrate/obligation-forms/contract.ts
+packages/ui/intake | own 0 | beneath packages/substrate/norms/contract.ts; packages/substrate/norm-forms/contract.ts
+packages/ui/matter | own 0 | beneath packages/substrate/norm-forms/contract.ts; packages/substrate/norms/contract.ts; packages/substrate/norm-binding/contract.ts; packages/substrate/obligation-forms/contract.ts; packages/substrate/time/contract.ts
+packages/ui/projects | own 0 | beneath packages/substrate/norm-forms/contract.ts; packages/substrate/norms/contract.ts; packages/substrate/norm-binding/contract.ts; packages/substrate/office-acts/contract.ts; packages/substrate/obligation-forms/contract.ts; packages/substrate/time/contract.ts
+packages/ui/question | own 0 | beneath packages/substrate/norm-binding/contract.ts; packages/substrate/norms/contract.ts; packages/substrate/norm-forms/contract.ts; packages/substrate/obligation-forms/contract.ts
+packages/ui/subjects | own 3 | beneath packages/substrate/norm-forms/contract.ts; packages/substrate/norms/contract.ts; packages/substrate/norm-binding/contract.ts; packages/substrate/law/contract.ts; packages/substrate/contracts/contract.ts; packages/substrate/office-acts/contract.ts; packages/substrate/obligation-forms/contract.ts; packages/substrate/time/contract.ts
+packages/app/plane | own 12 | beneath packages/substrate/law/contract.ts; packages/substrate/norm-forms/contract.ts; packages/substrate/obligation-forms/contract.ts; packages/substrate/time/contract.ts; packages/substrate/norms/contract.ts; packages/substrate/contracts/contract.ts; packages/substrate/norm-binding/contract.ts
+packages/ui/document | own 0 | beneath packages/substrate/norms/contract.ts; packages/substrate/norm-forms/contract.ts; packages/substrate/time/contract.ts
+packages/ui/case | own 0 | beneath packages/substrate/norm-forms/contract.ts; packages/substrate/norms/contract.ts; packages/substrate/obligation-forms/contract.ts; packages/substrate/time/contract.ts
+
+75 due, 75 of them here
+g1: packages/substrate/event-forms packages/substrate/contracts packages/substrate/norm-forms packages/substrate/time packages/substrate/calendar packages/substrate/norms packages/substrate/money packages/substrate/norm-binding packages/substrate/money-sums packages/substrate/organisations
+g2: packages/substrate/law packages/substrate/people packages/substrate/policies packages/substrate/standards packages/substrate/obligation-forms packages/substrate/judgments packages/substrate/obligations packages/substrate/office-acts packages/substrate/datasets packages/substrate/analysis
+g3: packages/substrate/analysis-proposals packages/substrate/patterns packages/slice/inquiry packages/slice/content packages/slice/follow-readings packages/slice/following packages/slice/question-reading packages/slice/citing packages/slice/case-drafts packages/slice/contradiction
+g4: packages/slice/steps packages/slice/contradiction-acts packages/slice/review-copies packages/slice/watches packages/substrate/like-cases packages/slice/understanding packages/slice/aspirations packages/slice/docket-signing packages/slice/reevaluation packages/slice/project-stances
+g5: packages/slice/norm-answers packages/slice/project-journal packages/slice/case-evidence packages/slice/case-check-forms packages/slice/projects packages/slice/case-checks packages/slice/case-preparation packages/slice/determinations packages/slice/breach-effects packages/slice/success-records
+g6: packages/slice/action-keeping packages/slice/action packages/slice/filing-templates packages/slice/litigation-holds packages/slice/action-dates packages/slice/case-signing packages/slice/escalation packages/slice/filing-facts packages/slice/filings packages/slice/counsel-packets
+g7: packages/slice/plans packages/slice/plan-replies packages/edge/words packages/ui/ai packages/ui/action packages/ui/find packages/ui/home packages/ui/intake packages/ui/matter packages/ui/projects
+g8: packages/ui/question packages/ui/subjects packages/app/plane packages/ui/document packages/ui/case

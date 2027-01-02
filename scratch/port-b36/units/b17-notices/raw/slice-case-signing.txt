@@ -1,0 +1,170 @@
+n3gjw62td  requirement  ben2x2  A case is committed only under an owner's signature  (open)
+  change c3mxs2e9d: Harvest map §6 item 1090 (Bob, 28 December 2026, 00:52 UTC, on qw7736zt4, typed in chat): "All owners must agree on what goes into a case." One of them still signs; that is the session's reading.
+    why before:
+      Publication binds the team; an owner of the publishing project stands behind it.
+    why now:
+      Publication binds the team; the owners of the publishing project stand behind it.
+    body before:
+      A case is committed only under the signature of an owner of the publishing project.
+    body now:
+      A case is committed only under the signature of an owner of the publishing project, once every owner of it has agreed to what the case holds.
+  cited at: packages/slice/case-signing/contract.ts ((file)), packages/slice/case-signing/contract.ts ((file))
+
+nesq20sf9  requirement  zsh6r9  Every owner of the project agrees to what a case holds before one of them signs it  (open)
+  change c3mxs2e9d: Harvest map §6 item 1090 (Bob, 28 December 2026, 00:52 UTC, on qw7736zt4, typed in chat): "All owners must agree on what goes into a case." One of them still signs; that is the session's reading.
+  change c50rj74wj: Harvest map §6 item 1239 (Bob, 29 December 2026, 21:57:57 UTC, in the canon viewer, on qxp0c7258): "As recommended." Before a case is signed, an owner decides on each AI suggestion against a claim that nobody has taken up: connects it to the question, or sets it aside, with a reason if they wish; the case then names every one. It changes his answer of item 1227: the later governs. The readings in the item are not his words, and are his to overturn.
+  change c3vcdsj9q: Harvest map §6 item 1244 (Bob, 29 December 2026, 23:40:15 UTC, in the canon viewer, on qrpw1x5ws): "As recommended." Before signing, the owners decide on each other answer that an AI suggested to the same question too, and say whether it speaks against the claim. If it does: connected, or set aside and named in the case. If not, they say so with one click, and the case doesn't name it. It goes beyond item 1239, which it leaves as it is. The readings in the item are not his words, and are his to overturn.
+  change cchxwqe86: Harvest map §6 item 1244 (Bob, 29 December 2026, "As recommended."), as built in slice/citing with pull request 1285: how another answer is told from the claim, and what an owner's word on it does. These are readings and decisions of sessions, confirmed by Arch #32; none is Bob's words, and all are his to overturn. With them, from item 1229 and pull request 1278, that a member who sets aside something against a claim is told that the reason may be published. No page and no signing uses any of it yet.
+  new entry:
+    title:
+      Every owner of the project agrees to what a case holds before one of them signs it
+    kind:
+      rule
+    standing:
+      settled
+    status:
+      current
+    body:
+      What goes into a case is agreed by all the owners of its project. Each owner agrees, by an act of their own, to the prepared edition as it will be published, having been shown the same text, disclosures and warnings as the one who signs. Then one of them signs. A sole owner agrees by signing.
+      
+      - An owner is told when an edition waits for their agreement. One who doesn't agree says what they object to, and the other owners see it. The edition isn't signed until every owner agrees.
+      - Any change to the edition ends the agreements given, and each is asked for again.
+      - An owner agrees only once each suggestion of an AI's against a claim of the case that they may see, and that nobody had taken up or set aside, has been decided on, by them or by another owner; and so with each other answer that an AI suggested to the same question and that no member has taken up. A suggestion against a claim that comes after they agreed ends their agreement until it is decided on. Another answer that comes then holds up the signing until an owner says whether it speaks against the claim: if it doesn't, the agreements given stand; if it does, they end, and are asked for again (not built yet).
+      - An owner may take their agreement back until the edition is public. One that is signed and waits for its hour then stops.
+      - An owner whose membership is inactive isn't asked.
+      - No administrator agrees in an owner's place.
+      
+      Each new edition is agreed to anew. Who agreed, and when, is in the project's record. The case names only its publisher.
+  cited at: (nowhere in this package)
+
+npjh2vqbm  requirement  ybm701  The publisher is the owner whose signature commits the case  (open)
+  change c3mxs2e9d: Harvest map §6 item 1090 (Bob, 28 December 2026, 00:52 UTC, on qw7736zt4, typed in chat): "All owners must agree on what goes into a case." One of them still signs; that is the session's reading.
+    body before:
+      The publisher is the owner whose signature commits the case.
+    body now:
+      The publisher is the owner whose signature commits the case. Every owner of the project has agreed to what the case holds before that signature.
+  cited at: packages/slice/case-signing/contract.ts ((file))
+
+nqcm91cz4  requirement  rab5ae  A signed edition may be scheduled to publish at a time the owner chooses  (open)
+  change c3mxs2e9d: Harvest map §6 item 1090 (Bob, 28 December 2026, 00:52 UTC, on qw7736zt4, typed in chat): "All owners must agree on what goes into a case." One of them still signs; that is the session's reading.
+    body before:
+      A signed edition may be set to publish at a time the owner chooses. Until then nothing of it is public. At that time every signing check runs again, and the edition is published only if nothing has changed; otherwise it stops, once, and needs a new signing. An owner may move or cancel the time until it comes. A litigation hold placed on the case or its project stops the scheduled publication while it stands.
+    body now:
+      A signed edition may be set to publish at a time the owner chooses. Until then nothing of it is public. At that time every signing check runs again, the agreement of every owner included, and the edition is published only if nothing has changed; otherwise it stops, once, and needs a new signing. An owner may move or cancel the time until it comes. A litigation hold placed on the case or its project stops the scheduled publication while it stands.
+  cited at: (nowhere in this package)
+
+n3rj1rahw  requirement  50fjkk  Opened to the public, a hidden project's thinking crosses with the signed case, labeled as thinking and never relied on  (open)
+  change c754j2qp3: Harvest map §6 item 1093 (Bob, 28 December 2026, 00:52 UTC, on q05hydn5w, typed in chat): a hidden project's internal thinking may be published along with its case if the publisher agrees. The canon allowed it provisionally.
+    standing before:
+      provisional
+    standing now:
+      settled
+    body before:
+      Opened to the public, a hidden project's thinking crosses with the case and under the publisher's signature, as part of the signed act of publishing, so nothing crosses outside a signed case. It crosses labeled as the project's thinking and not as evidence. No finding of the case rests on it and nothing of it is relied on, so it never becomes evidence a finding rests on; that rule is read with this one exception. What crosses is the project's questions, what it ruled out, concluded or took back, and why. A note shared with the project, a status report, an interview and what a member recalled never cross.
+    body now:
+      If the publisher agrees, a hidden project's thinking is published along with its case. It crosses with the case and under the publisher's signature, as part of the signed act of publishing, so nothing crosses outside a signed case. It stands apart from what the case states, labeled as the project's thinking and not as evidence. No finding of the case rests on it and nothing of it is relied on, so it never becomes evidence a finding rests on; that rule is read with this one exception. What crosses is the project's questions, what it ruled out, concluded or took back, and why. A note shared with the project, a status report, an interview and what a member recalled never cross.
+  cited at: packages/slice/case-signing/CLAUDE.md (package), packages/slice/case-signing/contract.ts (ThinkingJudgedSince), packages/slice/case-signing/contract.ts ((file)), packages/slice/case-signing/src/thinking.ts (movedSince), packages/slice/case-signing/test/workers/beside.cases.ts (Cases.a thing judged to tell of a source stops a case that opens it, and only an owner is told why)
+
+naeq9p6v8  requirement  hcfewr  Publishing a case opens what it carries; the rest of a hidden project's thinking is the publisher's choice  (open)
+  change c754j2qp3: Harvest map §6 item 1093 (Bob, 28 December 2026, 00:52 UTC, on q05hydn5w, typed in chat): a hidden project's internal thinking may be published along with its case if the publisher agrees. The canon allowed it provisionally.
+    body before:
+      Publishing a case opens what the case carries: all its supporting evidence and reasoning, a source's identity still withheld. Whether publishing also opens the rest of a hidden project's thinking (lines ruled out, hunches cleared, notes) is an option the publisher chooses; the publisher is the owner whose signature commits the case. The publisher chooses one of three: keep closed, open to the team, or open to the public; the default is closed. A note shared with the project, a status report, an interview and what a member recalled are never published, so they open to the team at most. Whichever is chosen, nothing about a source opens that the rule on a source's details withholds: a detail is shown only under a standing consent, or because it is already public elsewhere with a citation.
+    body now:
+      Publishing a case opens what the case carries: all its supporting evidence and reasoning, a source's identity still withheld. Whether publishing also opens the rest of a hidden project's thinking (lines ruled out, hunches cleared, notes) is an option the publisher chooses; the publisher is the owner whose signature commits the case. The publisher chooses one of three: keep closed, open to the team, or open to the public; the default is closed. The project's other owners see the choice in the edition they agree to. A note shared with the project, a status report, an interview and what a member recalled are never published, so they open to the team at most. Whichever is chosen, nothing about a source opens that the rule on a source's details withholds: a detail is shown only under a standing consent, or because it is already public elsewhere with a citation.
+  cited at: packages/slice/case-signing/CLAUDE.md (package), packages/slice/case-signing/contract.ts ((file)), packages/slice/case-signing/contract.ts ((file)), packages/slice/case-signing/contract.ts (ThinkingJudged), packages/slice/case-signing/contract.ts ((file)), packages/slice/case-signing/src/thinking.ts ((file)), packages/slice/case-signing/src/thinking.ts ((file)), packages/slice/case-signing/test/workers/beside.cases.ts (Cases.what is opened of a project's thinking is what an owner cleared of every source its editions withhold)
+
+nmvnje1z7  requirement  cg6zej  Publication ceremony  (open)
+  change cwsq4nha8: Harvest map §6 items 1087 to 1090 and 1095 (Bob, 27 and 28 December 2026): what the publishing ceremony and the screens of a case show, now that a case marks its opinions, says what evidence against it was left out, gives the reason where it states no outcome of a rule, and is agreed to by every owner.
+  change c9fd1xbjx: Harvest map §6 item 1157 (Bob, 29 December 2026, in chat, on qy34mxaqn): a case speaks to exactly which act it refers to. How that is said, where a case waits for it, and how two cases are known to be of the same act are the session's readings, for him to overturn.
+  change c67tge7tr: Harvest map §6 item 1227 (Bob, 29 December 2026, 21:00 UTC, in the canon viewer, on qh1pyjqna, "As recommended."): what only an AI has suggested speaks against a claim is shown to the owners before they sign, and the case doesn't mention it.
+  change c5qs5pfj4: Harvest map §6 item 1223 (a session, under Bob's delegation, 29 December 2026; built in pull request 1259), on Bob's item 1095: who is shown what of the rules that a case sets beside an act, where they stand in the ceremony, and that a rule put in is of one determination.
+  change cdzb4n32s: Harvest map §6 item 1228 (Bob, 29 December 2026, about 21:20 and 21:22 UTC, typed in chat to Arch #32: "Set aside suggestions should still be visible in the project, though not factored into the project, and visually indicated to have been set aside"; and, of how that was read, "Yes, that's what I meant, including the signing part").
+  change c4prs44h1: Harvest map §6 items 1232 to 1237 (Bob, 29 December 2026, 21:36 to 21:44 UTC, in the canon viewer, on q0adhka2h, q86nftam3, qp7hd160h, qmq8p7kxw, qmgjrxhp0 and qsby3ezjv): what his ruling on suggestions set aside (item 1228) covers, what the owners are told, that a published case names those against its claims, that both acts are kept, and when a placement in a theme is proposed again. The readings with them are Arch #32's, marked so in the items.
+  change c3yz25g2r: Harvest map §6 items 1235 and 1237 (Bob, 29 December 2026): two readings by Arch #32, not Bob's words and marked so in the items, for him to overturn. A published case names a set-aside suggestion only where all that it rests on is open to the whole project, and says nothing of one that rests on something limited; and what it is for a theme's test or a document to have changed.
+  change c50rj74wj: Harvest map §6 item 1239 (Bob, 29 December 2026, 21:57:57 UTC, in the canon viewer, on qxp0c7258): "As recommended." Before a case is signed, an owner decides on each AI suggestion against a claim that nobody has taken up: connects it to the question, or sets it aside, with a reason if they wish; the case then names every one. It changes his answer of item 1227: the later governs. The readings in the item are not his words, and are his to overturn.
+  change c3vcdsj9q: Harvest map §6 item 1244 (Bob, 29 December 2026, 23:40:15 UTC, in the canon viewer, on qrpw1x5ws): "As recommended." Before signing, the owners decide on each other answer that an AI suggested to the same question too, and say whether it speaks against the claim. If it does: connected, or set aside and named in the case. If not, they say so with one click, and the case doesn't name it. It goes beyond item 1239, which it leaves as it is. The readings in the item are not his words, and are his to overturn.
+    body before:
+      The required wizard: checks, disclosures, ties confirmed, preview, then signing inside the ceremony: when it becomes public, the password asked again, the member's own device confirming the key, signed and waiting or published; no key in this browser, a phone, a member who isn't an owner.
+      
+      **Acts:** Which draft; Check before publishing; See what must be disclosed; Ask for the confirmation again; Add your signed account; Sign and publish now; Confirm your ties and prepare the edition for signing; Sign now and publish at a set time, checked again then; Mark who and what to obscure in a photo; Withdraw a mark on a photo, with a reason; Register a signing key in this browser; Ask an owner to sign; Move the publishing time; Cancel publishing; See the details of this work.
+      
+      **It must show:**
+      - What is about to become permanent, and what it will and will not claim (bytes, address, date, route; not authenticity).
+      - An explicit key act; signer and deliverer as two facts.
+      - Correction moves forward: a new edition, never erasure.
+      - Before the first screen, the pre-flight's real refusals, writing nothing: an uncleared hunch first, below the bar, no attesting key (with a remedy naming self-registration).
+      - Step three: exclusions and their acknowledgments, what was searched, the bias acknowledged, any unresolved record contradiction for the owner to disclose, and consent for any source identity the case would reveal.
+      - Each document's capture grade and whether it is co-attested; a missing co-attestation retried late first (reattest), then acknowledged with a reason and marked 'self-attested only', with the capturing member's signed accounts.
+      - Each document that was fetched signed in, told as one that may hold a key to the session it was fetched in, for the owner to judge.
+      - Signing in the browser with a key the owner registered themself or an administrator registered, confirmed by passphrase or device unlock; any key origin verifies.
+      - Each tension in one of four sentences ("In tension, not yet resolved", "Explained, not yet shown", "Held irreconcilable by the team", "Rests on a side in conflict with a record not shown"); a conflict whose other side the owner cannot see is told as such, and the owner is told it will be highlighted in the case.
+      - The publish act carries the self-attested prompt; recording a source's consent carries the consent prompt.
+      
+      **It must never show or do:**
+      - Never a button in a row of buttons; the ceremony is the safeguard.
+      - Never let a machine credential or bearer token deliver an attested act.
+      - Never let a missing signing key be found only after signing.
+      - Never refuse a case because a contradiction exists; refuse only one left undisclosed.
+      - Never refuse outright a document that cannot be co-archived.
+    body now:
+      The required wizard: checks, disclosures, ties confirmed, preview, then signing inside the ceremony: when it becomes public, the password asked again, the member's own device confirming the key, signed and waiting or published; no key in this browser, a phone, a member who isn't an owner.
+      
+      **Acts:** Which draft; Check before publishing; See what must be disclosed; Connect an AI's suggestion against a claim to its question, or set it aside, with a reason if you wish (not built yet); Say that an AI's other answer to the question doesn't speak against the claim (not built yet); Ask for the confirmation again; Add your signed account; Sign and publish now; Confirm your ties and prepare the edition for signing; Sign now and publish at a set time, checked again then; Mark who and what to obscure in a photo; Withdraw a mark on a photo, with a reason; Register a signing key in this browser; Ask an owner to sign; Move the publishing time; Cancel publishing; See the details of this work.
+      
+      **It must show:**
+      - What is about to become permanent, and what it will and will not claim (bytes, address, date, route; not authenticity).
+      - An explicit key act; signer and deliverer as two facts.
+      - Which owners have agreed to this edition, and who is still asked; no signing before all have.
+      - Each opinion that seems to make a claim, for the publisher to correct or confirm.
+      - What the record holds against each claim, and what of it the case leaves out.
+      - Apart from that, what only an AI has suggested points against a claim, marked as its suggestion, to be decided on by an owner before the edition is signed: connect it to the question, or set it aside, with a reason if they wish, which may be published. With them, each other answer that an AI suggested to the same question and that no member has taken up, for an owner to say whether it speaks against the claim: if it does, it is connected or set aside like the others; if it doesn't, one click says so, and the case doesn't name it. How many are still to be decided on, of those that this owner may see. Of an owner who can't agree yet because of one that the others may not see, the others are shown only that this agreement is still awaited. Beside it, how many suggestions against the case's claims were set aside, of those that this owner may see, with the way to them; and which of them the case names, and which it says nothing of because they rest on something limited (not built yet).
+      - After the strength of the findings, what the case states of rules, act by act; once the case is prepared, in the very words that would be signed. Beside each rule an owner is shown what they are warned of, and can take the rule out. A member who is no owner is shown only the rules chosen, without the warnings.
+      - To the owners, each rule on which no outcome can be stated, with the sentence the case will carry and the warning that it could point to a source; the owner publishes with it or takes the rule out.
+      - Each act with an outcome where what the case may say of the act would fit another act too, with the kind of detail that is missing; the case isn't ready until it says which act, or the act is taken out.
+      - Correction moves forward: a new edition, never erasure.
+      - Before the first screen, the pre-flight's real refusals, writing nothing: an uncleared hunch first, below the bar, no attesting key (with a remedy naming self-registration).
+      - Step three: exclusions and their acknowledgments, what was searched, the bias acknowledged, any unresolved record contradiction for the owner to disclose, and consent for any source identity the case would reveal.
+      - Each document's capture grade and whether it is co-attested; a missing co-attestation retried late first (reattest), then acknowledged with a reason and marked 'self-attested only', with the capturing member's signed accounts.
+      - Each document that was fetched signed in, told as one that may hold a key to the session it was fetched in, for the owner to judge.
+      - Signing in the browser with a key the owner registered themself or an administrator registered, confirmed by passphrase or device unlock; any key origin verifies.
+      - Each tension in one of four sentences ("In tension, not yet resolved", "Explained, not yet shown", "Held irreconcilable by the team", "Rests on a side in conflict with a record not shown"); a conflict whose other side the owner cannot see is told as such, and the owner is told it will be highlighted in the case.
+      - The publish act carries the self-attested prompt; recording a source's consent carries the consent prompt.
+      
+      **It must never show or do:**
+      - Never a button in a row of buttons; the ceremony is the safeguard.
+      - Never let a machine credential or bearer token deliver an attested act.
+      - Never let a missing signing key be found only after signing.
+      - Never refuse a case because a contradiction exists; refuse only one left undisclosed.
+      - Never refuse outright a document that cannot be co-archived.
+  cited at: packages/slice/case-signing/contract.ts (ToSign), packages/slice/case-signing/contract.ts ((file)), packages/slice/case-signing/contract.ts ((file)), packages/slice/case-signing/contract.ts ((file)), packages/slice/case-signing/src/asking.ts (askToSignRun), packages/slice/case-signing/src/asking.ts (askedToSignRun), packages/slice/case-signing/src/items.ts ((file)), packages/slice/case-signing/test/workers/beside.cases.ts (Cases.an owner is asked to sign a draft once, until it is signed or the asking is taken back)
+
+nt3m7c9rt  requirement  tngehn  The publishing ceremony, from a concluded finding to a published edition  (open)
+  change cwsq4nha8: Harvest map §6 items 1087 to 1090 and 1095 (Bob, 27 and 28 December 2026): what the publishing ceremony and the screens of a case show, now that a case marks its opinions, says what evidence against it was left out, gives the reason where it states no outcome of a rule, and is agreed to by every owner.
+  change c5qs5pfj4: Harvest map §6 item 1223 (a session, under Bob's delegation, 29 December 2026; built in pull request 1259), on Bob's item 1095: who is shown what of the rules that a case sets beside an act, where they stand in the ceremony, and that a rule put in is of one determination.
+  change c50rj74wj: Harvest map §6 item 1239 (Bob, 29 December 2026, 21:57:57 UTC, in the canon viewer, on qxp0c7258): "As recommended." Before a case is signed, an owner decides on each AI suggestion against a claim that nobody has taken up: connects it to the question, or sets it aside, with a reason if they wish; the case then names every one. It changes his answer of item 1227: the later governs. The readings in the item are not his words, and are his to overturn.
+  change c3vcdsj9q: Harvest map §6 item 1244 (Bob, 29 December 2026, 23:40:15 UTC, in the canon viewer, on qrpw1x5ws): "As recommended." Before signing, the owners decide on each other answer that an AI suggested to the same question too, and say whether it speaks against the claim. If it does: connected, or set aside and named in the case. If not, they say so with one click, and the case doesn't name it. It goes beyond item 1239, which it leaves as it is. The readings in the item are not his words, and are his to overturn.
+    body before:
+      A project's owner prepares a case: which concluded findings it rests on and in what role, what it covers and excludes, what was searched, and what bias it discloses. The system writes the case document from the record and the owner's words and holds it unsigned. The checks run before the first screen. The owner may stop there and hold the case, checked for publication and unsigned, for as long as the project chooses, for instance to act on it first; any change to what the check covered voids it until it is run again. Otherwise the ceremony has five steps. Where the project is hidden, the owner also chooses whether publishing keeps the rest of the project's thinking closed, opens it to the team, or opens it to the public; the default is closed, and a source the case withholds stays withheld whichever is chosen. A source's withdrawal of consent waiting in the inbox holds the publication.
+      
+      | Step | What the owner is shown |
+      |---|---|
+      | What becomes permanent | The edition, the findings it names, and the evidence that crosses |
+      | What this rests on | Each finding's role, its capture and connection grades against the project's bar, and its testimony grade beside them |
+      | What you are leaving out | The statement and its acknowledgments, what was searched, the bias disclosed, any unresolved contradiction in the team's own record, and consent for any source identity revealed |
+      | The edition this creates | The edition number and what it supersedes |
+      | Sign | The owner's signature, in the browser |
+      
+      After the case document is signed, each finding and its evidence crosses by its own signature.
+    body now:
+      A project's owner prepares a case: which concluded findings it rests on and in what role, what it covers and excludes, what was searched, and what bias it discloses. The system writes the case document from the record and the owner's words and holds it unsigned. The checks run before the first screen. The owner is shown there what the record holds against each claim, decides on each suggestion of an AI's against one that nobody has taken up or set aside, and says of each other answer that an AI suggested to the same question whether it speaks against the claim (not built yet), confirms what is marked as fact and what as opinion, and is warned of each sentence that could point to a source. Every other owner then agrees to the edition as it will be published. The owner may stop there and hold the case, checked for publication and unsigned, for as long as the project chooses, for instance to act on it first; any change to what the check covered voids it until it is run again. Otherwise the ceremony has five steps. Where the project is hidden, the owner also chooses whether publishing keeps the rest of the project's thinking closed, opens it to the team, or opens it to the public; the default is closed, and a source the case withholds stays withheld whichever is chosen. A source's withdrawal of consent waiting in the inbox holds the publication.
+      
+      | Step | What the owner is shown |
+      |---|---|
+      | What becomes permanent | The edition, the findings it names, and the evidence that crosses |
+      | What this rests on | Each finding's role, its capture and connection grades against the project's bar, and its testimony grade beside them; then what the case states of each rule, and the reason where it can state no outcome |
+      | What you are leaving out | The statement and its acknowledgments, the evidence left out that points the other way, what was searched, the bias disclosed, any unresolved contradiction in the team's own record, and consent for any source identity revealed |
+      | The edition this creates | The edition number and what it supersedes |
+      | Sign | Who has agreed, and the owner's signature, in the browser |
+      
+      After the case document is signed, each finding and its evidence crosses by its own signature.
+  cited at: (nowhere in this package)

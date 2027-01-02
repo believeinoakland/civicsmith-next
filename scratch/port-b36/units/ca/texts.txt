@@ -1,0 +1,585 @@
+
+######## 1a89rd
+requirement  1a89rd  A finding with an unresolved record contradiction may be published; publication discloses and never blocks  (open)
+  change c3mexemmd: Harvest map §6 item 1086 (Bob, 27 December 2026, on qfahwq7eq): the member has the final say on what goes into a case. Three rules on conflicts put something into a case and don't say that its owners may leave the finding out, or decide on the naming. Findings 11 and 12 of docs/engineering/slices/port/owed/duality-canon.md. The design is the session's.
+    body before:
+      A finding whose basis holds an unresolved record contradiction may be published. Publication discloses and never blocks: an undisclosed one refuses the case, a disclosed one does not.
+    body now:
+      A finding whose basis holds an unresolved record contradiction may be published. Publication discloses and never blocks: an undisclosed one refuses the case, a disclosed one does not. The owners may leave the finding out instead.
+  >> nxg8vq6j3 slice/case-check-forms [C19] CITED: packages/slice/case-check-forms/contract.ts (Wanted), packages/slice/case-check-forms/contract.ts (CaseNotice)
+  >> nrj1rb93m slice/case-checks [C19] CITED: packages/slice/case-checks/contract.ts ((file)), packages/slice/case-checks/src/acknowledge.ts (acknowledgeRun), packages/slice/case-checks/src/checks.ts (JUDGED.contradiction_undisclosed), packages/slice/case-checks/src/conflicts.ts (contradictionsStated), packages/slice/case-checks/src/notices.ts (NOTICES.conflicts_not_looked_for), packages/slice/case-checks/test/workers/judging.cases.ts (Cases.a conflict an owner acknowledged is stated with who and when, and a new one is wanted of a case already prepared), packages/slice/case-checks/test/workers/moved.cases.ts (Cases.a conflict on what stood in a letter's old file is told of the finding whose leg cites it there), packages/slice/case-checks/test/workers/told.cases.ts (Cases.a conflict waits for an owner's word, with both sides in their words, and says so of one the case doesn't carry)
+  >> n59z71h7g slice/case-document [C19] CITED: packages/slice/case-document/contract.ts (DisclosedContradiction), packages/slice/case-document/contract.ts (CarriedSide), packages/slice/case-document/src/content.ts (contradictions)
+  >> n2h2g4k7d slice/case-drafts [C19] CITED: packages/slice/case-drafts/contract.ts (DraftDisclosure), packages/slice/case-drafts/src/judge.ts (disclosuresOf)
+  >> n92615a2f slice/case-judging [C19] CITED: packages/slice/case-judging/contract.ts (DocumentCheck), packages/slice/case-judging/contract.ts (RecordCheck), packages/slice/case-judging/test/checks.test.ts (what a contradiction, a person's basis or the timeline names is in the document)
+  >> ncwq1tksd slice/contradiction [C19] CITED: packages/slice/contradiction/contract.ts (Disclosures), packages/slice/contradiction/contract.ts ((file)), packages/slice/contradiction/contract.ts ((file)), packages/slice/contradiction/src/disclosing.ts ((file)), packages/slice/contradiction/src/disclosing.ts (conflictsToDisclose), packages/slice/contradiction/src/given-way.ts (namesOf), packages/slice/contradiction/test/workers/leaving.cases.ts (Cases.a conflict on a letter's old passage is found by the old address, in a copy put back and once the letter is gone too), packages/slice/contradiction/test/workers/telling.cases.ts (Cases.a case is told of each unresolved conflict on what its finding claims, concludes and rests on, one level deep), packages/slice/contradiction/test/workers/telling.cases.ts (Cases.asked in the system's own context, every conflict on a finding is told with both its sides, at the version pinned), packages/slice/contradiction/test/workers/telling.cases.ts (Cases.a finding with more conflicts than one page holds is told of every one)
+  >> nsm0nm3kr slice/docket-signing [C19] CITED: packages/slice/docket-signing/contract.ts (Owed), packages/slice/docket-signing/contract.ts ((file)), packages/slice/docket-signing/src/conflicts.ts (disclosedByEdition), packages/slice/docket-signing/test/meant.test.ts (of conflicts of two passages in the same words, a disclosure is of the one whose place it cites), packages/slice/docket-signing/test/meant.test.ts (a disclosure is of a conflict whose passage went with a letter's file, by the name that stands for it since), packages/slice/docket-signing/test/workers/owed.cases.ts (Cases.a conflict found after publication is owed until an entry discloses it), packages/slice/docket-signing/test/workers/owed.cases.ts (Cases.a disclosure of the edition counts for the conflict it states, and one of the finding's own side alone only for one that stood as it was signed), packages/slice/docket-signing/test/workers/owed.cases.ts (Cases.a conflict an edition states with both its sides is owed to nobody, an owner who may not see the other among them), packages/slice/docket-signing/test/workers/owed.cases.ts (Cases.a conflict held irreconcilable that an edition states is disclosed still once a letter's passage, its side, went), packages/slice/docket-signing/test/workers/owed.cases.ts (Cases.a conflict that an edition states by its own side alone is disclosed still once another that it states whole was settled, whoever asks), packages/slice/docket-signing/test/workers/owed.cases.ts (Cases.a conflict that an edition may disclose, or anothe
+  >> n9znf3ebm ui/case [C19] CITED: packages/ui/case/src/case-tensions.ts (tensions), packages/ui/case/test/case.test.ts (an owner acknowledges each contradiction, one whose other side they can't see among them, and nobody else can)
+  >> n9eaxaddv ui/published [C19] CITED: packages/ui/published/src/about.ts ((file))
+
+######## w6sevv
+requirement  w6sevv  A conflict with a hidden project that remains at publication is stated and highlighted, never naming it  (open)
+  change c3mexemmd: Harvest map §6 item 1086 (Bob, 27 December 2026, on qfahwq7eq): the member has the final say on what goes into a case. Three rules on conflicts put something into a case and don't say that its owners may leave the finding out, or decide on the naming. Findings 11 and 12 of docs/engineering/slices/port/owed/duality-canon.md. The design is the session's.
+    body before:
+      If a conflict with a side in a project the member may not see remains at publication, the publishing act says so and tells the publishing member that it will be highlighted. The publication states that the finding rests on a side in conflict with a record not shown, never naming the hidden project or its content.
+    body now:
+      If a conflict with a side in a project the member may not see remains at publication, the publishing act says so and tells the publishing member that it will be highlighted. The publication states that the finding rests on a side in conflict with a record not shown, never naming the hidden project or its content. The owners are warned before signing that the sentence may point to a source, and may leave the finding out instead.
+  >> n3jsk35vq slice/case-document [C25] CITED: packages/slice/case-document/contract.ts (ContradictionStanding), packages/slice/case-document/contract.ts (DisclosedContradiction), packages/slice/case-document/contract.ts (FixedWordKey), packages/slice/case-document/src/content.ts (contradictions), packages/slice/case-document/src/document-shape.ts ((file)), packages/slice/case-document/src/words.ts (WORDS_1.contradiction.not_shown), packages/slice/case-document/test/document.test.ts (a contradiction with a record not shown has one side and nothing of the other, and any other standing has both), packages/slice/case-document/test/edition.test.ts (each contradiction says how it stands and who acknowledged it and when, and one with a record not shown alone is marked)
+  >> nvk8hrc75 slice/case-judging [C25] CITED: packages/slice/case-judging/contract.ts (RecordCheck)
+  >> n8b7kar0d slice/contradiction-acts [C25] CITED: (nowhere in this package)
+  >> ntate6ren slice/contradiction [C25] CITED: packages/slice/contradiction/contract.ts (ToDisclose), packages/slice/contradiction/contract.ts ((file)), packages/slice/contradiction/src/disclosing.ts (toDisclose), packages/slice/contradiction/test/workers/telling.cases.ts (Cases.a case is told of each unresolved conflict on what its finding claims, concludes and rests on, one level deep)
+  >> n999k9pqh slice/docket-signing [C25] CITED: packages/slice/docket-signing/contract.ts (Owed), packages/slice/docket-signing/contract.ts (EntryTold), packages/slice/docket-signing/src/conflicts.ts (disclosedByEdition), packages/slice/docket-signing/src/owed.ts (Answered), packages/slice/docket-signing/test/workers/owed.cases.ts (Cases.conflicts whose other side the owner may not see are owed as one, and one entry answers them all), packages/slice/docket-signing/test/workers/owed.cases.ts (Cases.whether the edition may disclose a conflict never tells an owner what a side they may not see says)
+  >> np4ddct4j slice/review-copies [C25] CITED: packages/slice/review-copies/test/contract-types.ts ((file))
+  >> nk0051gkb ui/published [C25] CITED: packages/ui/published/src/about.ts ((file)), packages/ui/published/test/published.test.ts (a contradiction whose other side was not seen is told with the one side alone)
+
+######## 9vk4q9
+requirement  9vk4q9  Expunging is a named member's act on one of four grounds  (open)
+  change czbhz82j6: Harvest map §6 item 1084 (Bob, 27 December 2026, 15:11:03 UTC, "option 3" on q3gmgt43r): nobody may remove, for good, the reasons given in a vote on a removal while that vote is open, for the owners of a project and the administrators of a team alike.
+    body before:
+      Expunging is the one sanctioned exception to the accretive store for material that may not be held. It is a named member's act, never a machine's, on one of four grounds: unlawful to hold; confidential; a recorded court order, which it names; or a lawful demand of a kind the jurisdiction profile lists, which it names. Any other ground is refused. Under a litigation hold the confidential ground waits for the hold's release.
+    body now:
+      Expunging is the one sanctioned exception to the accretive store for material that may not be held. It is a named member's act, never a machine's, on one of four grounds: unlawful to hold; confidential; a recorded court order, which it names; or a lawful demand of a kind the jurisdiction profile lists, which it names. Any other ground is refused. Under a litigation hold the confidential ground waits for the hold's release. On all four grounds, the reasons given in a vote to remove an owner or an administrator wait until that vote is over.
+  >> nzsj2gzgq slice/case-checks [L37] CITED: packages/slice/case-checks/contract.ts ((file)), packages/slice/case-checks/src/removing.ts (whyOf), packages/slice/case-checks/test/workers/after.cases.ts (Cases.a reason removed for good counts as none, voids the case that quoted it, and is told by its ground under a hold)
+  >> nd5g1rg6t slice/case-drafts [L37] CITED: packages/slice/case-drafts/contract.ts (WordsPlace)
+  >> nfmtdhh61 slice/case-evidence [L37] CITED: packages/slice/case-evidence/contract.ts (ExpungedPlace), packages/slice/case-evidence/contract.ts (DemandKindUnlisted), packages/slice/case-evidence/contract.ts ((file)), packages/slice/case-evidence/contract.ts ((file)), packages/slice/case-evidence/src/removing.ts (whyOf), packages/slice/case-evidence/src/removing.ts (expungeRun), packages/slice/case-evidence/src/removing.ts (expungeOwnRun), packages/slice/case-evidence/test/workers/removing.cases.ts (Cases.an owner removes a credit's words by the contribution, and is not told that nobody chose)
+  >> npg9v7t6m slice/case-preparation [L37] CITED: packages/slice/case-preparation/contract.ts ((file)), packages/slice/case-preparation/src/expunging.ts (expungeRun), packages/slice/case-preparation/src/values.ts ((file)), packages/slice/case-preparation/test/workers/expunging.cases.ts (Cases.why a hold was ended is removed for good by an owner, and one that a litigation hold doesn't stop is told of)
+
+######## ben2x2
+requirement  ben2x2  A case is committed only under an owner's signature  (open)
+  change c3mxs2e9d: Harvest map §6 item 1090 (Bob, 28 December 2026, 00:52 UTC, on qw7736zt4, typed in chat): "All owners must agree on what goes into a case." One of them still signs; that is the session's reading.
+    why before:
+      Publication binds the team; an owner of the publishing project stands behind it.
+    why now:
+      Publication binds the team; the owners of the publishing project stand behind it.
+    body before:
+      A case is committed only under the signature of an owner of the publishing project.
+    body now:
+      A case is committed only under the signature of an owner of the publishing project, once every owner of it has agreed to what the case holds.
+  >> nk86cjns4 kernel/credentials [C39] CITED: (nowhere in this package)
+  >> nssn79kn1 kernel/members [C39] CITED: (nowhere in this package)
+  >> nqhhh90et slice/public-docket [C39] CITED: packages/slice/public-docket/contract.ts (SignerNotOwner)
+  >> n9ce756gz slice/publication [C39] CITED: packages/slice/publication/contract.ts ((file)), packages/slice/publication/contract.ts ((file)), packages/slice/publication/src/kernel.ts (Kernel.owns), packages/slice/publication/test/workers/publish.cases.ts (Cases.the key must be accepted as the signer's now, and the signer must own the project), packages/slice/publication/test/workers/publish.cases.ts (Cases.the key is asked again after the files, and the owners in the commit)
+
+######## g8fs3a
+requirement  g8fs3a  No member picks the acts by which the use of a policy is counted, and what a count leaves out is said with it  (open)
+  change c22jzr636: Harvest map §6 item 1114 (Bob, 28 December 2026, 01:31 UTC, in the canon viewer, on qgd915vf8, "As recommended."): what a case, a letter, a count, a cure and recognition say of an outcome that speaks of a part of a rule. With it, a sentence of item 1095 that stood against his answer on qk0wcfwf2 goes.
+    body before:
+      A count takes in every act of the kind that the policy covers, by the office itself, in the period, that counts for the project. Each counts by what the evidence shows of it. Those of which that can't be told are a number beside the others, and no share is given. The period lies within the days on which that version of the policy was in force. Said with the count are the kind of act, the limits the policy states, how many such acts are held of the other days of that version, how many have no known day or lie outside the limits, and that there may be others. A policy without a published list of questions gets no count.
+    body now:
+      A count takes in every act of the kind that the policy covers, by the office itself, in the period, that counts for the project. Each counts by what the evidence shows of it, and the count names the part of the policy it speaks of and what wasn't looked at. Those of which that can't be told are a number beside the others, and no share is given. The period lies within the days on which that version of the policy was in force. Said with the count are the kind of act, the limits the policy states, how many such acts are held of the other days of that version, how many have no known day or lie outside the limits, and that there may be others. A policy without a published list of questions gets no count.
+  >> nsn982x5t slice/citing [L41] CITED: (nowhere in this package)
+  >> ngjpw8s98 slice/inquiry [L41] CITED: (nowhere in this package)
+  >> n3g7x7ndn slice/question-keeping [L41] CITED: (nowhere in this package)
+  >> nyrqfx96g slice/question-reading [L41] CITED: (nowhere in this package)
+
+######## hcfewr
+requirement  hcfewr  Publishing a case opens what it carries; the rest of a hidden project's thinking is the publisher's choice  (open)
+  change c754j2qp3: Harvest map §6 item 1093 (Bob, 28 December 2026, 00:52 UTC, on q05hydn5w, typed in chat): a hidden project's internal thinking may be published along with its case if the publisher agrees. The canon allowed it provisionally.
+    body before:
+      Publishing a case opens what the case carries: all its supporting evidence and reasoning, a source's identity still withheld. Whether publishing also opens the rest of a hidden project's thinking (lines ruled out, hunches cleared, notes) is an option the publisher chooses; the publisher is the owner whose signature commits the case. The publisher chooses one of three: keep closed, open to the team, or open to the public; the default is closed. A note shared with the project, a status report, an interview and what a member recalled are never published, so they open to the team at most. Whichever is chosen, nothing about a source opens that the rule on a source's details withholds: a detail is shown only under a standing consent, or because it is already public elsewhere with a citation.
+    body now:
+      Publishing a case opens what the case carries: all its supporting evidence and reasoning, a source's identity still withheld. Whether publishing also opens the rest of a hidden project's thinking (lines ruled out, hunches cleared, notes) is an option the publisher chooses; the publisher is the owner whose signature commits the case. The publisher chooses one of three: keep closed, open to the team, or open to the public; the default is closed. The project's other owners see the choice in the edition they agree to. A note shared with the project, a status report, an interview and what a member recalled are never published, so they open to the team at most. Whichever is chosen, nothing about a source opens that the rule on a source's details withholds: a detail is shown only under a standing consent, or because it is already public elsewhere with a citation.
+  >> nqcd20ptg kernel/authority [C43] CITED: (nowhere in this package)
+  >> nd2n3t9f2 slice/action-keeping [C43] CITED: packages/slice/action-keeping/contract.ts ((file)), packages/slice/action-keeping/src/state.ts (sightInto), packages/slice/action-keeping/test/workers/seen.cases.ts (Cases.whom a published case lets in may look, sees nothing that tells of a source, and writes nothing)
+  >> ngmkwzfds slice/action [C43] CITED: packages/slice/action/src/state.ts (actionSeen), packages/slice/action/test/workers/stating.cases.ts (Cases.an act is for whoever takes part, and tells anybody else no more than they may know)
+  >> nm92s04kr slice/project-stances [C43] CITED: packages/slice/project-stances/contract.ts ((file)), packages/slice/project-stances/contract.ts (OpenedTo), packages/slice/project-stances/contract.ts (OpenedReader), packages/slice/project-stances/contract.ts ((file)), packages/slice/project-stances/contract.ts ((file)), packages/slice/project-stances/src/thinking.ts ((file)), packages/slice/project-stances/test/workers/gate.cases.ts (Cases.a published case that opened a hidden project lets every member read it, but for what tells of a source), packages/slice/project-stances/test/workers/given.cases.ts (Cases.what is opened to the public has nothing that a source or a limit keeps back, and says that something is)
+
+######## kz6rn4
+requirement  kz6rn4  The disclosure is stated and attributed  (open)
+  change c3mexemmd: Harvest map §6 item 1086 (Bob, 27 December 2026, on qfahwq7eq): the member has the final say on what goes into a case. Three rules on conflicts put something into a case and don't say that its owners may leave the finding out, or decide on the naming. Findings 11 and 12 of docs/engineering/slices/port/owed/duality-canon.md. The design is the session's.
+    body before:
+      The disclosure is stated and attributed: the finding, both sides with their sources, its state, who acknowledged it and when.
+    body now:
+      The disclosure is stated and attributed: the finding, both sides with their sources, its state, who acknowledged it and when. What is said of it is the owners' own words, held to the evidence as every sentence of the case is.
+  >> ntnc3m8rd slice/case-check-forms [C45] CITED: packages/slice/case-check-forms/contract.ts (Acknowledged), packages/slice/case-check-forms/contract.ts (Wanted), packages/slice/case-check-forms/contract.ts (CaseNotice)
+  >> nj5dav918 slice/case-checks [C45] CITED: packages/slice/case-checks/contract.ts ((file)), packages/slice/case-checks/src/acknowledge.ts (acknowledgeRun), packages/slice/case-checks/src/conflicts.ts (contradictionsStated), packages/slice/case-checks/src/notices.ts (NOTICES.conflict_stated), packages/slice/case-checks/test/workers/judging.cases.ts (Cases.a conflict an owner acknowledged is stated with who and when, and a new one is wanted of a case already prepared), packages/slice/case-checks/test/workers/told.cases.ts (Cases.a conflict waits for an owner's word, with both sides in their words, and says so of one the case doesn't carry)
+  >> nfz2xdwv2 slice/review-copies [C45] CITED: packages/slice/review-copies/contract.ts (CopyContradiction)
+  >> n817c8gtv ui/case [C45] CITED: packages/ui/case/src/case-seen.ts ((file)), packages/ui/case/src/case-tensions.ts (tensions), packages/ui/case/src/review-file.ts ((file)), packages/ui/case/test/case.test.ts (a calculation the case has to explain is explained once, whichever findings rest on it), packages/ui/case/test/case.test.ts (the words on a contradiction stay with it, are any writer's, and are read by an owner whose draft is set aside)
+  >> ny8b4n3gr slice/contradiction [C159] CITED: packages/slice/contradiction/contract.ts (ToDisclose), packages/slice/contradiction/contract.ts ((file)), packages/slice/contradiction/src/disclosing.ts (toDisclose)
+
+######## rjqgja
+requirement  rjqgja  What a relied-on finding rests on travels whole in the case file, with its text and fingerprints  (open)
+  change cdagt0xr0: Harvest map §6 item 984 (Bob, 27 December 2026, "As recommended.", to q1f684pdj): in the published copy of a document that lists private persons by their race or the like, what tells who they are is covered, and the race stays.
+    body before:
+      Every document and observation a relied-on finding rests on travels in the case file whole, with its extracted text and fingerprints, with four exceptions. Photos and member-supplied documents travel as the covered and cleaned copies this construct provides for. A document with a person's home address or phone number printed in it travels as a copy in which the house number and street, or the number, are covered. A standard whose text is not free to publish travels as its citation, its fingerprint and the passages relied on, and the case says that its text is not included. A public register's kept file does not travel: each row cited from it does, as a labeled extract.
+    body now:
+      Every document and observation a relied-on finding rests on travels in the case file whole, with its extracted text and fingerprints, with five exceptions. Photos and member-supplied documents travel as the covered and cleaned copies this construct provides for. A document with a person's home address or phone number printed in it travels as a copy in which the house number and street, or the number, are covered. A document that lists private persons with their race, ethnicity, sex, age or the like travels as a copy in which what tells who they are is covered. A standard whose text is not free to publish travels as its citation, its fingerprint and the passages relied on, and the case says that its text is not included. A public register's kept file does not travel: each row cited from it does, as a labeled extract, covered in the same way.
+  >> nesa8634s slice/content [L47] CITED: packages/slice/content/contract.ts ((file)), packages/slice/content/src/observing.ts (observationFile)
+  >> nxcz9ge8h slice/public-docket [L47] CITED: packages/slice/public-docket/contract.ts (FileNotCarried)
+  >> nd7fv3wfr slice/publication [L47] CITED: packages/slice/publication/contract.ts (OwedFile), packages/slice/publication/contract.ts ((file)), packages/slice/publication/contract.ts ((file)), packages/slice/publication/contract.ts (FilePlace), packages/slice/publication/src/carry.ts (sizesOf), packages/slice/publication/src/contents.ts (evidenceFiles)
+  >> nxhfweq6q substrate/norms [L47] CITED: packages/substrate/norms/src/kept.ts ((file))
+
+######## 50fjkk
+requirement  50fjkk  Opened to the public, a hidden project's thinking crosses with the signed case, labeled as thinking and never relied on  (open)
+  change c754j2qp3: Harvest map §6 item 1093 (Bob, 28 December 2026, 00:52 UTC, on q05hydn5w, typed in chat): a hidden project's internal thinking may be published along with its case if the publisher agrees. The canon allowed it provisionally.
+    standing before:
+      provisional
+    standing now:
+      settled
+    body before:
+      Opened to the public, a hidden project's thinking crosses with the case and under the publisher's signature, as part of the signed act of publishing, so nothing crosses outside a signed case. It crosses labeled as the project's thinking and not as evidence. No finding of the case rests on it and nothing of it is relied on, so it never becomes evidence a finding rests on; that rule is read with this one exception. What crosses is the project's questions, what it ruled out, concluded or took back, and why. A note shared with the project, a status report, an interview and what a member recalled never cross.
+    body now:
+      If the publisher agrees, a hidden project's thinking is published along with its case. It crosses with the case and under the publisher's signature, as part of the signed act of publishing, so nothing crosses outside a signed case. It stands apart from what the case states, labeled as the project's thinking and not as evidence. No finding of the case rests on it and nothing of it is relied on, so it never becomes evidence a finding rests on; that rule is read with this one exception. What crosses is the project's questions, what it ruled out, concluded or took back, and why. A note shared with the project, a status report, an interview and what a member recalled never cross.
+  >> nacezyjf9 slice/case-document [L49] CITED: packages/slice/case-document/contract.ts (OpenedThinking), packages/slice/case-document/contract.ts (FixedWordKey), packages/slice/case-document/src/content.ts (thinking), packages/slice/case-document/src/document-shape.ts ((file))
+  >> nccx8tym8 slice/case-judging [L49] CITED: packages/slice/case-judging/src/checks.ts (JUDGES.metadata_missing), packages/slice/case-judging/test/checks.test.ts (nothing that is opened of the project's thinking is blank)
+  >> n0bm0xvmc slice/publication [L49] CITED: (nowhere in this package)
+
+######## 6yerxn
+requirement  6yerxn  A member takes every act that commits the team  (open)
+  change cae6n0rw4: Harvest map §6 item 995 (Bob, 27 December 2026, his own words in chat), with item 991: the evidence decides whether a rule was broken. Part 3: escalations, missed dates, and the entries of other subjects that still called a determination a member's.
+    body before:
+      A member takes every act that commits the team: declaring a norm, determining, assessing a consequence or a success, choosing an option, approving, sending, advancing or stopping a stage, resolving, closing.
+    body now:
+      A member takes every act that commits the team: declaring a norm, recording a determination, assessing a consequence or a success, choosing an option, approving, sending, advancing or stopping a stage, resolving, closing.
+  >> necc57tgn slice/action-keeping [L51] CITED: (nowhere in this package)
+  >> nmtxcy27m slice/action [L51] CITED: packages/slice/action/contract.ts ((file)), packages/slice/action/contract.ts ((file)), packages/slice/action/contract.ts ((file)), packages/slice/action/src/declare.ts ((file)), packages/slice/action/src/stated.ts (start), packages/slice/action/test/workers/above.cases.ts (Cases.an action started from a plan lands with it or not at all, and is judged as any)
+  >> nk1x3dxh2 slice/litigation-holds [L51] CITED: packages/slice/litigation-holds/contract.ts ((file)), packages/slice/litigation-holds/src/state.ts ((file))
+
+######## dwfzth
+requirement  dwfzth  An AI's comparison of an act against a norm settles nothing: that the norm was broken or followed is only a proposal  (open)
+  change ctz9ff2wy: Harvest map §6 item 995 (Bob, 27 December 2026, his own words in chat, on qw8pq8gcd), with items 990, 991 and 994: members don't decide whether a rule was broken, the evidence does. Part 1: what a determination is, and what it asks of a norm. The design is the session's.
+  change c2dew6x5v: Harvest map §6 item 1125 (Bob, 28 December 2026, his own words in the viewer): an AI may propose that a rule was broken, as a proposed interpretation of the facts, with all the evidence for and against, and a member must explicitly agree. It governs as the later over items 990 to 995 where they conflict, and only there. How it is read is the session's. Whether an agreed proposal may leave the team is open (q0z6b04kq).
+    title before:
+      A machine comparison of an act against a norm never yields a breach, a verdict or a determination
+    title now:
+      An AI's comparison of an act against a norm settles nothing: that the norm was broken or followed is only a proposal
+    body before:
+      A machine comparison of an act against a norm never yields "breach", "within powers", a verdict or a determination. A proposal cannot determine.
+    body now:
+      An AI's comparison of an act against a norm settles nothing. That the act broke the norm, or followed it, an AI may say only as a proposed determination, with all the evidence for and against, and it counts for nothing until a member explicitly agrees. What Civicsmith states in a determination is no such proposal: it follows by fixed steps from answers that rest on captured documents and that members have taken up.
+  >> n67dpz8xj slice/action-keeping [L53] CITED: (nowhere in this package)
+  >> nb7mshndm slice/action [L53] CITED: (nowhere in this package)
+  >> nnhc1vvpk slice/litigation-holds [L53] CITED: (nowhere in this package)
+
+######## fgqh1e
+requirement  fgqh1e  A norm that changed since a member last looked is marked beside it, though the determination still holds  (open)
+  change ctz9ff2wy: Harvest map §6 item 995 (Bob, 27 December 2026, his own words in chat, on qw8pq8gcd), with items 990, 991 and 994: members don't decide whether a rule was broken, the evidence does. Part 1: what a determination is, and what it asks of a norm. The design is the session's.
+    body before:
+      Where a norm that a determination names changed since a member last looked, and the determination still holds, that is marked beside the norm, for whoever may see the change, until somebody looks again.
+    body now:
+      Where a norm that a determination names changed since a member last looked, and the outcome worked out anew is the same, that is marked beside the norm, for whoever may see the change, until somebody looks again.
+  >> nb65a1j45 substrate/norm-binding [L55] CITED: packages/substrate/norm-binding/contract.ts ((file)), packages/substrate/norm-binding/src/changes-seen.ts ((file)), packages/substrate/norm-binding/test/workers/feed.cases.ts (Cases.a change of whom a norm binds is told to whoever sees every thing the fact names, once it was withdrawn too)
+  >> n33ete7fy substrate/norms [L55] CITED: packages/substrate/norms/contract.ts ((file)), packages/substrate/norms/src/changes-seen.ts ((file)), packages/substrate/norms/test/workers/sight.cases.ts (Cases.a change of a norm is told to whoever could see all that it was on, and what goes with an expunged document is told once)
+  >> ndw074jt6 substrate/time [L55] CITED: packages/substrate/time/contract.ts (ChangesSeen)
+
+######## m8t6ry
+requirement  m8t6ry  What the team's record holds on a question counts, whether or not a member cited it  (open)
+  change crxxj14h8: Harvest map §6 item 1095 (Bob, 27 December 2026, on qfyvrj1mv, qvbxdr79y and q0yjp3ex9, typed in chat): some cases claim no broken rule; where a case cites a rule and can state no outcome, it gives the reason; the owner is warned first, and may take the rule out. With it, findings 7 and 8 of docs/engineering/slices/port/owed/duality-canon.md.
+  change cx140x919: Harvest map §6 item 1114 (Bob, 28 December 2026, 01:31 UTC, in the canon viewer, on qgd915vf8, "As recommended."): an outcome names the part of the rule it speaks of, whichever way it comes out, and the part not looked at always stands beside it. What a list and an outcome are.
+    body before:
+      No outcome is stated before every question that matters is answered, the exceptions included. What the team's record holds on a question counts, whether or not a member cited it. Where an outcome needs something that counts for the case's own project and can't be published, or would be changed by it, the case states no outcome, and only a member who may see that thing is told why; an outcome that reads the same without it is stated.
+    body now:
+      No outcome is stated before every question that matters to the part of the norm it speaks of is answered, the exceptions included. What the team's record holds on a question counts, whether or not a member cited it. Where an outcome needs something that counts for the case's own project and can't be published, or would be changed by it, the case states no outcome, and gives as the reason that the team holds something it can't publish. Only a member who may see that thing is told what it is. An outcome that reads the same without it is stated.
+  >> nz6z3ee10 found/rule-questions [C57] CITED: packages/found/rule-questions/contract.ts (AnswerGiven)
+  >> ng3x34vw6 slice/action-keeping [C57] CITED: packages/slice/action-keeping/contract.ts ((file)), packages/slice/action-keeping/src/outside.ts (mayStandOutside), packages/slice/action-keeping/test/workers/claims.cases.ts (Cases.of a statement that rests on a paper withheld from a reader they learn neither the outcome nor how it stands)
+  >> npst57x0g slice/action [C57] CITED: packages/slice/action/contract.ts (StatementRefused), packages/slice/action/src/basis.ts (statesOf), packages/slice/action/test/workers/carrying.cases.ts (Cases.no statement is put on an action that rests on what may not stand outside the team)
+
+######## pqeqn9
+requirement  pqeqn9  A determination may rest on findings of a held case, and says so  (open)
+  change ctz9ff2wy: Harvest map §6 item 995 (Bob, 27 December 2026, his own words in chat, on qw8pq8gcd), with items 990, 991 and 994: members don't decide whether a rule was broken, the evidence does. Part 1: what a determination is, and what it asks of a norm. The design is the session's.
+    body before:
+      A determination may rest on findings of a held case. An action, and everything prepared from it, then says that it rests on findings checked for publication on that date and not yet published. While the check is void the determination reads undetermined until the check is run again and a member re-evaluates it. When the case is published, the determination re-pins to the published edition.
+    body now:
+      A determination may rest on findings of a held case. An action, and everything prepared from it, then says that it rests on findings checked for publication on that date and not yet published. While the check is void the determination reads undetermined until the check is run again, and is then worked out anew. When the case is published, the determination re-pins to the published edition.
+  >> nrrb5styp slice/action-keeping [C59] CITED: packages/slice/action-keeping/contract.ts (DisclosureHeld), packages/slice/action-keeping/src/shown.ts (disclosed), packages/slice/action-keeping/test/workers/claims.cases.ts (Cases.a claim is carried by a live determination, and by none that fell)
+  >> njrpvzf9v slice/action [C59] CITED: packages/slice/action/src/stated.ts (wouldDisclose)
+  >> nx5scecqg slice/case-evidence [C59] CITED: (nowhere in this package)
+
+######## rdgm2h
+requirement  rdgm2h  The machine may find, compare, compute, propose and draft, labeled, and never files or sends  (open)
+  change cae6n0rw4: Harvest map §6 item 995 (Bob, 27 December 2026, his own words in chat), with item 991: the evidence decides whether a rule was broken. Part 3: escalations, missed dates, and the entries of other subjects that still called a determination a member's.
+    body before:
+      The machine may find, compare, compute, propose and draft, always labeled as machine work. It never does any act that commits the team (declaring a norm, determining, assessing a consequence or a success, choosing an option, approving, sending, advancing or stopping a stage, resolving, closing), and it never files or sends.
+    body now:
+      The machine may find, compare, compute, propose and draft, always labeled as machine work. It never does any act that commits the team (declaring a norm, recording a determination, assessing a consequence or a success, choosing an option, approving, sending, advancing or stopping a stage, resolving, closing), and it never files or sends.
+  >> n23dgg7rw slice/action-keeping [L61] CITED: (nowhere in this package)
+  >> nma1k4sjq slice/action [L61] CITED: (nowhere in this package)
+  >> n5r1qr1ds slice/litigation-holds [L61] CITED: (nowhere in this package)
+
+######## zfxwwe
+requirement  zfxwwe  A member who is leaving hands off the confidential material they hold first, since otherwise nobody can open it  (open)
+  change cnq8gbqhy: Harvest map §6 item 1096 (Bob, 27 December 2026, typed in chat to Arch Q, to qkm4h3vs8 and q4m4fvvzx): whoever holds material limited to some projects is told of the discoverable projects whose question it bears on, and can share it with those they pick.
+    body before:
+      A member who has limited confidential material to named projects can hand it to another member of those projects, who then stands in their place: that member alone can open it to the team, or let it go to an outside security company. A member who is leaving the team, or a project the material is limited to, hands off what they hold before they go. If they leave without doing so, the members of the named projects still read the material, and nobody can open it any further. Whoever removes a member is first shown how many pieces of confidential material that member holds, as a count alone.
+    body now:
+      A member who has limited confidential material to named projects can hand it to another member of those projects, who then stands in their place: that member alone can share it with more projects, open it to the team, or let it go to an outside security company. A member who is leaving the team, or a project the material is limited to, hands off what they hold before they go. If they leave without doing so, the members of the named projects still read the material, and nobody can open it any further. Whoever removes a member is first shown how many pieces of confidential material that member holds, as a count alone.
+  >> nsjkknxr0 intake/capture [L63] CITED: packages/intake/capture/contract.ts ((file)), packages/intake/capture/src/holding.ts (holding), packages/intake/capture/src/holding.ts ((file)), packages/intake/capture/src/state.ts (holderOf), packages/intake/capture/test/workers/moved.cases.ts (Cases.the limited documents are listed to whoever sees them, newest first, and by who holds them)
+  >> n6qpxc9hd intake/file-safety [L63] CITED: packages/intake/file-safety/contract.ts (AskOf), packages/intake/file-safety/test/workers/deeper.cases.ts (Cases.limited material goes to an outside company only as the member who holds it asks, and others are told whom to ask)
+  >> nhawzahh5 slice/project-journal [L63] CITED: packages/slice/project-journal/contract.ts (ConfidentialReader), packages/slice/project-journal/contract.ts ((file)), packages/slice/project-journal/contract.ts (IfTheyLeave), packages/slice/project-journal/contract.ts ((file)), packages/slice/project-journal/src/leaving.ts (ifTheyLeaveRun), packages/slice/project-journal/test/workers/told.cases.ts (Cases.what a project is left with is told to the member who may go and to an owner)
+
+######## 372vkk
+requirement  372vkk  The three risk tiers and what Civicsmith prepares at each  (open)
+  change ck5as2mep: Harvest map §6 item 995 (Bob, 27 December 2026, his own words in chat), with item 990: a member never claims that anybody broke a rule. Part 2: conclusions, letters and the text of a case, and the grounds for asserting a breach early, which go. The design is the session's.
+    body before:
+      - **Tier 1, File Freely:** actions where an incorrect filing creates no lasting legal harm; any individual can initiate them. Civicsmith prepares a filing from a template, included in the evidence package.
+      - **Tier 2, File with Caution:** actions where a procedural error could result in dismissal, typically without prejudice. A filing from a template, with an advisory note recommending legal review before filing; the counsel packet is offered.
+      - **Tier 3, Do Not File Without Competent Legal Counsel:** actions where a loss on the merits could create adverse precedent binding on future litigants. No filing template. The evidence package identifies that the legal theories are available, explains the factual basis and why they require competent counsel, and gives contacts for legal organizations. A counsel packet is prepared for counsel the team names. Counsel drafts and files.
+      
+      Examples of each tier are profile data, not product rules. Evidence packages, including which laws or policies appear to have been violated and the factual basis for that determination, are fully public. Civicsmith minimizes financial barriers to escalation but does not provide or manage funding.
+    body now:
+      - **Tier 1, File Freely:** actions where an incorrect filing creates no lasting legal harm; any individual can initiate them. Civicsmith prepares a filing from a template, included in the evidence package.
+      - **Tier 2, File with Caution:** actions where a procedural error could result in dismissal, typically without prejudice. A filing from a template, with an advisory note recommending legal review before filing; the counsel packet is offered.
+      - **Tier 3, Do Not File Without Competent Legal Counsel:** actions where a loss on the merits could create adverse precedent binding on future litigants. No filing template. The evidence package identifies that the legal theories are available, explains the factual basis and why they require competent counsel, and gives contacts for legal organizations. A counsel packet is prepared for counsel the team names. Counsel drafts and files.
+      
+      Examples of each tier are profile data, not product rules. Evidence packages, including what the evidence shows of which laws or policies were not followed, with the facts beneath it, are fully public. Civicsmith minimizes financial barriers to escalation but does not provide or manage funding.
+  >> n65vnyxz8 slice/action-keeping [L65] CITED: packages/slice/action-keeping/contract.ts (TierShown), packages/slice/action-keeping/src/kinds.ts ((file))
+  >> n6dbq91ey slice/action [L65] CITED: (nowhere in this package)
+
+######## 4c1tcp
+requirement  4c1tcp  Met and missed dates  (open)
+  change cae6n0rw4: Harvest map §6 item 995 (Bob, 27 December 2026, his own words in chat), with item 991: the evidence decides whether a rule was broken. Part 3: escalations, missed dates, and the entries of other subjects that still called a determination a member's.
+    body before:
+      How a date that passed is shown: as a question until a member determines, and with the same care whether met or missed.
+    body now:
+      How a date that passed is shown: as a question until a determination shows more, and with the same care whether met or missed.
+  >> n92g1hzvf slice/action-keeping [L67] CITED: (nowhere in this package)
+  >> nz1cert7n slice/action [L67] CITED: (nowhere in this package)
+
+######## 6kg9g3
+requirement  6kg9g3  Who does what in time and events: the member, the system and the assistant  (open)
+  change cn8p51n50: Harvest map §6 item 1128 (Bob, 29 December 2026, his own words in the viewer, on qfb5r32sj): an AI needn't sum days to know when a deadline is reached, since there are functions that can do that for it. The approved rule "Do no sums yourself" stays.
+    body before:
+      - **A member** types a date with its basis; adopts a computed deadline; confirms, corrects or disputes a local fact; holds each event, attestation and participant from a passage; declares a flow; chooses which body to follow.
+      - **The system** counts every period; derives due dates, sequence, "when" and a flow's missing and overdue stages on read; writes events from a followed body's own rows; raises "Noticed".
+      - **The assistant, where enabled,** proposes dated facts, events, participants, relations and deadline entries, labeled. It never invents a rule, never confirms a local fact, and runs on no schedule except a member's standing question and exploring that an account owner has enabled.
+    body now:
+      - **A member** types a date with its basis; adopts a computed deadline; confirms, corrects or disputes a local fact; holds each event, attestation and participant from a passage; declares a flow; chooses which body to follow.
+      - **The system** counts every period; derives due dates, sequence, "when" and a flow's missing and overdue stages on read; writes events from a followed body's own rows; raises "Noticed".
+      - **The assistant, where enabled,** proposes dated facts, events, participants, relations and deadline entries, labeled. It counts no days itself: it may ask the system for a due date, and whether a deadline is reached. It never invents a rule, never confirms a local fact, and runs on no schedule except a member's standing question and exploring that an account owner has enabled.
+  >> n7bb45kqx substrate/calendar [L69] CITED: (nowhere in this package)
+  >> n2fbxw1n4 substrate/time [L69] CITED: packages/substrate/time/contract.ts (TimeProposal), packages/substrate/time/src/proposals.ts (acceptTimeProposalRun), packages/substrate/time/test/workers/proposals.cases.ts (Cases.a proposal is held apart until a member takes it up, which performs it as the member's act)
+
+######## 843ch5
+requirement  843ch5  Who does what with obligations: the member, the system and the assistant  (open)
+  change cae6n0rw4: Harvest map §6 item 995 (Bob, 27 December 2026, his own words in chat), with item 991: the evidence decides whether a rule was broken. Part 3: escalations, missed dates, and the entries of other subjects that still called a determination a member's.
+  change c2dew6x5v: Harvest map §6 item 1125 (Bob, 28 December 2026, his own words in the viewer): an AI may propose that a rule was broken, as a proposed interpretation of the facts, with all the evidence for and against, and a member must explicitly agree. It governs as the later over items 990 to 995 where they conflict, and only there. How it is read is the session's. Whether an agreed proposal may leave the team is open (q0z6b04kq).
+    body before:
+      | | Does |
+      |---|---|
+      | A member | Adopts an obligation, naming the clause; matches events to occurrences; decides which "Noticed" items to pursue; determines, in Action, whether a rule was broken |
+      | The system | Derives occurrences, their states and whether an obligation is in force; records each change of state; raises "overdue" once as "Noticed"; lists an office's powers with their instruments |
+      | The assistant, where enabled | Proposes obligations and powers from documents, labeled. It never adopts one and never says an act was within or outside a power |
+    body now:
+      | | Does |
+      |---|---|
+      | A member | Adopts an obligation, naming the clause; matches events to occurrences; decides which "Noticed" items to pursue; brings in what shows, in Action, whether a rule was followed |
+      | The system | Derives occurrences, their states and whether an obligation is in force; records each change of state; raises "overdue" once as "Noticed"; lists an office's powers with their instruments |
+      | The assistant, where enabled | Proposes obligations and powers from documents, labeled. It never adopts one. That an act broke or followed a rule on a power it may only propose, in Action, and a member must agree |
+  >> nk2yxdnzj substrate/obligation-forms [L71] CITED: packages/substrate/obligation-forms/contract.ts (Transition)
+  >> n1aamfsfr substrate/obligations [L71] CITED: packages/substrate/obligations/contract.ts (ObligationsProposal), packages/substrate/obligations/src/proposals.ts (acceptRun), packages/substrate/obligations/src/state.ts ((file)), packages/substrate/obligations/test/workers/acts.cases.ts (Cases.only a member in their own session declares, revises or withdraws), packages/substrate/obligations/test/workers/transitions.cases.ts (Cases.the consumer records each change of state once, by the system, and a firing repeated records nothing)
+
+######## bas156
+requirement  bas156  Published case  (open)
+  change cwsq4nha8: Harvest map §6 items 1087 to 1090 and 1095 (Bob, 27 and 28 December 2026): what the publishing ceremony and the screens of a case show, now that a case marks its opinions, says what evidence against it was left out, gives the reason where it states no outcome of a rule, and is agreed to by every owner.
+  change c22jzr636: Harvest map §6 item 1114 (Bob, 28 December 2026, 01:31 UTC, in the canon viewer, on qgd915vf8, "As recommended."): what a case, a letter, a count, a cure and recognition say of an outcome that speaks of a part of a rule. With it, a sentence of item 1095 that stood against his answer on qk0wcfwf2 goes.
+    body before:
+      The public page: findings, strengths, timeline, people named, evidence; checkable without the team.
+      
+      **Acts:** Check the signature; Read the case; Show only findings this strong; Back to the whole case; Print the case; Details of this work.
+      
+      **It must show:**
+      - Each finding's frozen pair per axis and role (load-bearing or supporting); where cases disagree, each case's own pair.
+      - The exclusion statement, its writer, its acknowledgments (list / nobody but the author / document silent: three states).
+      - The bias manifest and authored acknowledgment.
+      - Signer and deliverer; deliverer undetermined stated for older records.
+      - Edition and supersession, surfaced not followed.
+      - The team's identity: display name with short name; its web domain only while verified, with the date.
+      - Evidence package risk classification.
+      - Visuals that open layer by layer on screen, and a print version that carries the whole case.
+      - Each document's capture grade and whether it is co-attested, or 'self-attested only' with the acknowledgment and the capturing member's signed accounts, verifiable from the document alone.
+      - Each unresolved record contradiction, disclosed and attributed, reaching one level and saying so; one whose other side was not seen, highlighted without naming that record.
+      - For a finding against an office: Criteria, Condition, Cause or 'cause not established', Effect, Recommendation.
+      - The origin mark on work from other teams.
+      - A source only as the source consented or as already public; otherwise 'an unnamed source' with the receipt's fingerprint and the day it came in, never the time. A timestamp on their material is the one asked after that day had ended; the case says that an earlier one is held and left out because it would tell the hour, or that it has no timestamp it can show.
+      
+      **It must never show or do:**
+      - Never show working material or that a fence exists.
+      - Never compose a case score.
+      - Never drop qualifiers when compressing ('records suggest' never becomes 'the city did').
+    body now:
+      The public page: findings, strengths, timeline, people named, evidence; checkable without the team.
+      
+      **Acts:** Check the signature; Read the case; Show only findings this strong; Back to the whole case; Print the case; Details of this work.
+      
+      **It must show:**
+      - Each finding's frozen pair per axis and role (load-bearing or supporting); where cases disagree, each case's own pair.
+      - The exclusion statement, its writer, its acknowledgments (list / nobody but the author / document silent: three states).
+      - The bias manifest and authored acknowledgment.
+      - Each opinion marked as its author's, and never to be taken for what the evidence shows.
+      - The evidence left out that points the other way, named, or only that something was left out.
+      - With each outcome of a rule, the part of the rule it speaks of and what wasn't looked at.
+      - The reason, where no outcome is stated of a rule.
+      - Signer and deliverer; deliverer undetermined stated for older records.
+      - Edition and supersession, surfaced not followed.
+      - The team's identity: display name with short name; its web domain only while verified, with the date.
+      - Evidence package risk classification.
+      - Visuals that open layer by layer on screen, and a print version that carries the whole case.
+      - Each document's capture grade and whether it is co-attested, or 'self-attested only' with the acknowledgment and the capturing member's signed accounts, verifiable from the document alone.
+      - Each unresolved record contradiction, disclosed and attributed, reaching one level and saying so; one whose other side was not seen, highlighted without naming that record.
+      - For a finding against an office: Criteria, Condition, Cause or 'cause not established', Effect, Recommendation.
+      - The origin mark on work from other teams.
+      - A source only as the source consented or as already public; otherwise 'an unnamed source' with the receipt's fingerprint and the day it came in, never the time. A timestamp on their material is the one asked after that day had ended; the case says that an earlier one is held and left out because it would tell the hour, or that it has no timestamp it can show.
+      
+      **It must never show or do:**
+      - Never show working material or that a fence exists.
+      - Never compose a case score.
+      - Never drop qualifiers when compressing ('records suggest' never becomes 'the city did').
+  >> n3vtq83r4 intake/inbox [L73] CITED: packages/intake/inbox/contract.ts (KnockReceipt), packages/intake/inbox/contract.ts (ItemKnown), packages/intake/inbox/src/arriving.ts ((file))
+  >> nkk7fapq0 intake/sources [L73] CITED: packages/intake/sources/contract.ts (SourceTold), packages/intake/sources/src/attribution.ts ((file)), packages/intake/sources/test/workers/told.cases.ts (Cases.a knock's document stands on its sender, withheld with a fingerprint and a day until they may be named)
+
+######## c02xkd
+requirement  c02xkd  A member's own words never say whether an office or an official followed a rule  (open)
+  change cepypnhx7: Harvest map §6 item 1046 (27 December 2026, the discussion session, under Bob's delegation of technical questions, item 243; none of it his words): a counsel packet is held to the same rule on whether a rule was followed as a letter, a filing or a case, by his items 990 and 995. Asked for by Port B #8 for slice/counsel-packets.
+    body before:
+      In a conclusion, a letter, a filing or the text of a case, a member's own words say what happened and what shows it. Outside a quotation, a sentence saying that an office or an official violated, broke or failed to follow a rule, or that they followed one, is refused as the conclusion is made, the letter approved or the case signed. In a conclusion that holds for its claim, its reasons, what would overturn it and what is said beside it; its question may ask it. The refusal says how to go on: in a conclusion, say what happened and what shows it; in a letter, a filing or a case, do that or place Civicsmith's own statement. Such sentences are known by a list of words for each language, which misses some and now and then stops a harmless one. What a document says is quoted as that document's words: a quotation is let stand only where its words are found in something cited there, and never in a member's own account. Where that can't be told, it is refused.
+    body now:
+      In a conclusion, a letter, a filing, the text of a case or a packet for the team's lawyer, a member's own words say what happened and what shows it. Outside a quotation, a sentence saying that an office or an official violated, broke or failed to follow a rule, or that they followed one, is refused as the conclusion is made, the letter approved, the case signed or the packet assembled. In a conclusion that holds for its claim, its reasons, what would overturn it and what is said beside it; its question may ask it. In a packet, a theory says what the lawyer might weigh, such as whether the rule was followed, and never that it was or wasn't. The refusal says how to go on: in a conclusion, say what happened and what shows it; in a letter, a filing, a case or a packet, do that or place Civicsmith's own statement. Such sentences are known by a list of words for each language, which misses some and now and then stops a harmless one. What a document says is quoted as that document's words: a quotation is let stand only where its words are found in something cited there, and never in a member's own account. Where that can't be told, it is refused. A packet for the team's defense quotes each challenged statement as what was said then.
+  >> nkm6w4ypt found/jurisdictions [L75] CITED: packages/found/jurisdictions/contract.ts ((file)), packages/found/jurisdictions/src/languages/en-accusing.ts ((file)), packages/found/jurisdictions/src/languages/en-followed.ts ((file)), packages/found/jurisdictions/test/rule-lists.test.ts (the accusing words of English: each form of them, and not the plain words of what was done), packages/found/jurisdictions/test/rule-lists.test.ts (the words of English that a rule was followed: each form of them, and not what only came after or is owed)
+  >> np6g3f3mt found/rule-questions [L75] CITED: packages/found/rule-questions/contract.ts (ListFaultCode), packages/found/rule-questions/contract.ts ((file)), packages/found/rule-questions/contract.ts ((file)), packages/found/rule-questions/src/accuse.ts (accusingWords), packages/found/rule-questions/src/accuse.ts (accusingUnlessGiven), packages/found/rule-questions/src/list.ts (checkSentences)
+
+######## dsrz04
+requirement  dsrz04  A slow or unwelcome reply is not by itself an infraction; a missed date a rule sets may be determined noncompliant  (open)
+  change cae6n0rw4: Harvest map §6 item 995 (Bob, 27 December 2026, his own words in chat), with item 991: the evidence decides whether a rule was broken. Part 3: escalations, missed dates, and the entries of other subjects that still called a determination a member's.
+    body before:
+      A reply that is slow or unwelcome is not by itself an infraction. A missed date that a rule sets may be determined noncompliant.
+    body now:
+      A reply that is slow or unwelcome is not by itself an infraction. That a date which a rule sets was missed may be shown by a determination.
+  >> n75bnrh28 slice/action-keeping [L77] CITED: (nowhere in this package)
+  >> n8an23bxg slice/action [L77] CITED: packages/slice/action/contract.ts ((file)), packages/slice/action/src/letters.ts (recordNoResponseRun), packages/slice/action/test/workers/letters.cases.ts (Cases.a silence is recorded of a sending that is owed a reply and got none)
+
+######## e2accy
+requirement  e2accy  A determination is worked out anew when what it rests on changes, and reads "undetermined" while something it needs has fallen away  (open)
+  change ctz9ff2wy: Harvest map §6 item 995 (Bob, 27 December 2026, his own words in chat, on qw8pq8gcd), with items 990, 991 and 994: members don't decide whether a rule was broken, the evidence does. Part 1: what a determination is, and what it asks of a norm. The design is the session's.
+    title before:
+      A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed, or a norm it names didn't apply
+    title now:
+      A determination is worked out anew when what it rests on changes, and reads "undetermined" while something it needs has fallen away
+    body before:
+      A determination reads "undetermined" until a member re-evaluates it when the check behind its held findings is voided by a change to the evidence, when the source team withdraws or revises the accepted edition, when the team's own edition it rests on is withdrawn or deleted, or when a norm it names is found not to have been in force on the day of the act or, where the act was found noncompliant with it, not to bind the office. So it does where the norm was changed more than once since and reads as it did. Every action resting on it is marked meanwhile.
+    body now:
+      A determination is worked out anew when an answer it rests on changes, or when its norm's list is corrected. It reads "undetermined" while something it needs has fallen away: when the check behind its held findings is voided by a change to the evidence, when the source team withdraws or revises the accepted edition, when the team's own edition it rests on is withdrawn or deleted, or when it can no longer be told whether a norm it names was in force on the day of the act or bound the office. Where the record shows that a norm was not in force that day, or did not bind the office, the norm asked nothing of the act. The outcome it had, with its dates, stays in its history. Every action resting on it is marked meanwhile.
+  >> nbp9edph5 slice/action-keeping [C79] CITED: packages/slice/action-keeping/contract.ts (BasisShown), packages/slice/action-keeping/contract.ts (ActionBrief), packages/slice/action-keeping/contract.ts ((file)), packages/slice/action-keeping/src/shown.ts ((file)), packages/slice/action-keeping/test/workers/claims.cases.ts (Cases.a claim is carried by a live determination, and by none that fell)
+  >> nmtptsx1w slice/action [C79] CITED: packages/slice/action/contract.ts ((file)), packages/slice/action/src/items.ts ((file)), packages/slice/action/test/workers/carrying.cases.ts (Cases.a statement moves with the evidence and comes back with it, and is taken anew by a member alone), packages/slice/action/test/workers/told.cases.ts (Cases.whoever answers for an action under way is told while what it rests on doesn't stand)
+
+######## e75rf0
+requirement  e75rf0  An action that carries Civicsmith's statement that a rule was not followed is addressed to an office, and one about a person's statutory duty to the office that enforces it  (open)
+  change c81dtamw6: Harvest map §6 item 1015 (27 December 2026, the discussion session, under Bob's delegation of technical questions, item 243; none of it his words): the entry of the new package slice/filing-templates, and what a letter carries of Civicsmith's statement: in an escalation, to whom, to the public, and in recognition of an act undone.
+    title before:
+      An action asserting a breach is addressed to an office, and one about a person's statutory duty to the office that enforces it
+    title now:
+      An action that carries Civicsmith's statement that a rule was not followed is addressed to an office, and one about a person's statutory duty to the office that enforces it
+    body before:
+      An action asserting a breach is addressed to an office. An action about a person's statutory duty is addressed to the office that enforces it.
+    body now:
+      An action that carries Civicsmith's statement that a rule was not followed is addressed to an office. An action about a person's statutory duty is addressed to the office that enforces it.
+  >> nshzkb6ch slice/action-keeping [L81] CITED: packages/slice/action-keeping/src/bundle.ts ((file))
+  >> nvcc2y41q slice/action [L81] CITED: packages/slice/action/contract.ts (BreachNeedsOffice), packages/slice/action/src/basis.ts (claimRefused), packages/slice/action/test/workers/carrying.cases.ts (Cases.an action carries what the evidence shows now, of its own project's determination, to an office)
+
+######## e9s7mm
+requirement  e9s7mm  Each entry of a shipped layer shows how current it is, and Civicsmith promises only the date it read  (open)
+  change ctz9ff2wy: Harvest map §6 item 995 (Bob, 27 December 2026, his own words in chat, on qw8pq8gcd), with items 990, 991 and 994: members don't decide whether a rule was broken, the evidence does. Part 1: what a determination is, and what it asks of a norm. The design is the session's.
+    body before:
+      Every entry of a layer Civicsmith ships shows how current it is (where it was read from, on what date, and how far its calendars reach) behind an information mark beside the entry, with one for the page as a whole. A count past a calendar's reach is "not known", never guessed. Civicsmith promises the date it read, not that the law is unchanged, and says "not legal advice". Updates come with releases, and an administrator is told once which rules changed.
+    body now:
+      Every entry of a layer Civicsmith ships, a norm's list of questions among them, shows how current it is (where it was read from, on what date, and how far its calendars reach) behind an information mark beside the entry, with one for the page as a whole. A count past a calendar's reach is "not known", never guessed. Civicsmith promises the date it read, not that the law is unchanged, and says "not legal advice". Updates come with releases, and an administrator is told once which rules changed.
+  >> n0zaz6nzn kernel/instance [L83] CITED: packages/kernel/instance/contract.ts (TurnTo), packages/kernel/instance/contract.ts ((file)), packages/kernel/instance/contract.ts (DeadlineRule), packages/kernel/instance/contract.ts (ProceedingKind), packages/kernel/instance/contract.ts (ResponseStatus), packages/kernel/instance/contract.ts (RecordsHelp), packages/kernel/instance/test/workers/instance.cases.ts (Cases.whom the chosen places list to turn to is answered with what each rests on, and a team with no place is told apart), packages/kernel/instance/test/workers/instance.cases.ts (Cases.the deadline rules of the chosen places are listed for a member with what each rests on and what a profile leaves out, and a team with no place is told apart), packages/kernel/instance/test/workers/instance.cases.ts (Cases.the kinds of proceeding of the chosen places are listed for a member with what each rests on, and a team with no place is told apart)
+  >> n9yw8tdh0 slice/guides [L83] CITED: packages/slice/guides/contract.ts (ProfileGuide)
+
+######## eg4sh8
+requirement  eg4sh8  Where accepting would make a member vouch for a legal or authored statement, the member writes it in their own words  (open)
+  change c2dew6x5v: Harvest map §6 item 1125 (Bob, 28 December 2026, his own words in the viewer): an AI may propose that a rule was broken, as a proposed interpretation of the facts, with all the evidence for and against, and a member must explicitly agree. It governs as the later over items 990 to 995 where they conflict, and only there. How it is read is the session's. Whether an agreed proposal may leave the team is open (q0z6b04kq).
+    body before:
+      Where accepting would make a member vouch for a legal or authored statement, the member writes it in their own words. A team's procedure guide is such a statement, because it says what routes the law gives.
+    body now:
+      Where accepting would make a member vouch for a legal or authored statement, the member writes it in their own words. A team's procedure guide is such a statement, because it says what routes the law gives. An AI's proposal that a rule was broken or followed is the exception: a member agrees to it as it stands or turns it down, since a member's own words never say either.
+  >> nvxf2fsdx kernel/work [L85] CITED: packages/kernel/work/contract.ts (OwnWordsRequired), packages/kernel/work/contract.ts ((file)), packages/kernel/work/src/uptake.ts (judgeUptake), packages/kernel/work/test/uptake.test.ts (for a kind that vouches, only the member's own words pass; as proposed and edited are refused), packages/kernel/work/test/uptake.test.ts (an edited or own-words uptake without its content is a defect, whether or not the kind vouches)
+  >> n1t3dxztc slice/guides [L85] CITED: packages/slice/guides/contract.ts ((file)), packages/slice/guides/contract.ts ((file)), packages/slice/guides/contract.ts ((file)), packages/slice/guides/src/acts.ts (writeRefusals), packages/slice/guides/src/declare.ts ((file)), packages/slice/guides/src/judge.ts (addsNoWords), packages/slice/guides/src/proposals.ts (acceptRefusals), packages/slice/guides/test/workers/acts.cases.ts (Cases.a reading guide keeps the mark of the machine's draft it began as, and a procedure guide may carry none), packages/slice/guides/test/workers/proposals.cases.ts (Cases.a procedure guide is written in the member's own words, and no edit turns one kind of guide into the other)
+
+######## j4zh0b
+requirement  j4zh0b  A response that may itself be an infraction becomes a new suspected matter, linked both ways  (open)
+  change cae6n0rw4: Harvest map §6 item 995 (Bob, 27 December 2026, his own words in chat), with item 991: the evidence decides whether a rule was broken. Part 3: escalations, missed dates, and the entries of other subjects that still called a determination a member's.
+    body before:
+      A response that may itself be an infraction becomes a new matter, suspected until a member determines it against the norm that governs it. The member gives it the same project as its focus or a linked one, and the link is kept both ways.
+    body now:
+      A response that may itself be an infraction becomes a new matter, suspected until a determination states what the evidence shows, against the norm that governs it. The member gives it the same project as its focus or a linked one, and the link is kept both ways.
+  >> nhym62b31 slice/action-keeping [L87] CITED: packages/slice/action-keeping/contract.ts ((file)), packages/slice/action-keeping/test/workers/readers.cases.ts (Cases.the feeds tell every act, each reply that stands with the projects linked, and the marks as they are)
+  >> n2s5n1vt0 slice/action [L87] CITED: packages/slice/action/contract.ts (ArisenAsked), packages/slice/action/contract.ts ((file)), packages/slice/action/contract.ts ((file)), packages/slice/action/contract.ts ((file)), packages/slice/action/src/linking.ts (link), packages/slice/action/src/replies.ts (askFromActionRun), packages/slice/action/test/workers/above.cases.ts (Cases.a matter arises from a reply once, and from no letter of the team's), packages/slice/action/test/workers/replies.cases.ts (Cases.a project or a question that arose from a reply is linked by a member who takes part in both)
+
+######## kg2pxq
+requirement  kg2pxq  That a rule was broken is stated only in a determination, which belongs to Action  (open)
+  change c2dew6x5v: Harvest map §6 item 1125 (Bob, 28 December 2026, his own words in the viewer): an AI may propose that a rule was broken, as a proposed interpretation of the facts, with all the evidence for and against, and a member must explicitly agree. It governs as the later over items 990 to 995 where they conflict, and only there. How it is read is the session's. Whether an agreed proposal may leave the team is open (q0z6b04kq).
+    body before:
+      That a rule was broken is stated only in a determination, as what the evidence shows, and determinations belong to Action. A member's claim never says it.
+    body now:
+      That a rule was broken is stated only in a determination, as what the evidence shows, and determinations belong to Action. An AI may only propose it. A member's claim never says it.
+  >> n75agjk35 slice/citing [L89] CITED: packages/slice/citing/contract.ts (WordsAccuse)
+  >> naw2bmkx9 slice/inquiry [L89] CITED: (nowhere in this package)
+
+######## kxdy96
+requirement  kxdy96  A contract's signing is not an adopting act, and a contract's commitment to a standard never puts it in force for the body  (open)
+  change cae6n0rw4: Harvest map §6 item 995 (Bob, 27 December 2026, his own words in chat), with item 991: the evidence decides whether a rule was broken. Part 3: escalations, missed dates, and the entries of other subjects that still called a determination a member's.
+    body before:
+      A contract's signing is not an adopting act. A contract that commits a body to a standard binds its parties as a commitment under the contract; it does not put the standard in force for the body, so "nonconforming" is never said on that ground. A failure is a breach of the contract, a member's determination, and is never presented as unlawful unless a law adopted the standard.
+    body now:
+      A contract's signing is not an adopting act. A contract that commits a body to a standard binds its parties as a commitment under the contract; it does not put the standard in force for the body, so "nonconforming" is never said on that ground. A failure is a breach of the contract, stated only in a determination, and is never presented as unlawful unless a law adopted the standard.
+  >> n3gwarppk substrate/norm-binding [L91] CITED: packages/substrate/norm-binding/contract.ts (Commitment), packages/substrate/norm-binding/src/facts.ts (recordAdoptionRun)
+  >> n4223mhh0 substrate/standards [L91] CITED: packages/substrate/standards/contract.ts (SigningNotAdoption), packages/substrate/standards/src/detail.ts ((file)), packages/substrate/standards/src/detail.ts (judgeAdoption), packages/substrate/standards/test/detail.test.ts (an adoption is refused with the code naming its fault), packages/substrate/standards/test/workers/detail.cases.ts (Cases.an adoption is refused another edition, no edition, an unknown mode, an amendment not in the act, or a contract's signing)
+
+######## nh6ewp
+requirement  nh6ewp  The published form of an obligation-against-act finding  (open)
+  change c9gqbfer6: Harvest map §6 item 1087 (Bob, 28 December 2026, 00:40 UTC, on q9zqa6fwr, typed in chat): a published case consists of two separate and clearly declared types of content, what is based on facts, and opinion. Opinions make no claims and are never in a conclusion. On this point it takes back his item 990.
+    body before:
+      In the published form of a finding against an office, criteria and condition are filled as facts from the two sides: what the office had to do, and what it did. Civicsmith's statement of what the evidence shows stands with them whole, marked as Civicsmith's. Where the finding rests on the uneven use of a policy, the condition is how often it was followed and how often it wasn't, out of how many, and what the ones left out have in common. Where the finding is about a difference from a standard or policy that the office hasn't taken on, the criteria name it as what the office is compared with, never as what it had to do. Cause and effect are claims of their own, each published only with its evidence. Without evidence for the cause, the published form reads "cause not established". A recommendation is limited to a proposed action, never a policy position.
+    body now:
+      In the published form of a finding against an office, criteria and condition are filled as facts from the two sides: what the office had to do, and what it did. Civicsmith's statement of what the evidence shows stands with them whole, marked as Civicsmith's. Where the finding rests on the uneven use of a policy, the condition is how often it was followed and how often it wasn't, out of how many, and what the ones left out have in common. Where the finding is about a difference from a standard or policy that the office hasn't taken on, the criteria name it as what the office is compared with, never as what it had to do. Cause and effect are claims of their own, each published only with its evidence. Without evidence for the cause, the published form reads "cause not established". A recommendation is limited to a proposed action, never a policy position, and is marked as a suggestion, apart from what the evidence shows.
+  >> n92mvps51 slice/contradiction-acts [L93] CITED: packages/slice/contradiction-acts/contract.ts ((file))
+
+######## nh6ewp
+requirement  nh6ewp  The published form of an obligation-against-act finding  (open)
+  change cqtrxbx3z: Harvest map §6 item 957 (Bob, 27 December 2026, his own words in chat, on q5xdnrxsn, option 1): a policy holds for the whole of the body that issued it, an office that relied on one is held to it, and a finding may rest on uneven use alone.
+  change cqahcvrzk: Harvest map §6 item 959 (Bob, 27 December 2026, his own words in chat): that a body hasn't taken on a widely accepted standard or policy may itself be an issue, and Civicsmith recognizes the difference, at least when asked. The design is the session's reading.
+  change c7yg09qza: Harvest map §6 item 976 (Bob, 27 December 2026, "As recommended.", to qyfhfkyty): a finding against an office names what the office is measured against; without that, only the facts are published, against nobody.
+  change ck5as2mep: Harvest map §6 item 995 (Bob, 27 December 2026, his own words in chat), with item 990: a member never claims that anybody broke a rule. Part 2: conclusions, letters and the text of a case, and the grounds for asserting a breach early, which go. The design is the session's.
+  change c9gqbfer6: Harvest map §6 item 1087 (Bob, 28 December 2026, 00:40 UTC, on q9zqa6fwr, typed in chat): a published case consists of two separate and clearly declared types of content, what is based on facts, and opinion. Opinions make no claims and are never in a conclusion. On this point it takes back his item 990.
+    body before:
+      In the published form of a finding against an office, criteria and condition are filled as facts from the two sides: what the office had to do, and what it did. Where the finding cites no rule or duty, the criteria say so. Cause, effect and recommendation are written by a member. Cause is published only when evidenced; otherwise the published form reads "cause not established". A recommendation is limited to a proposed action, never a policy position.
+    body now:
+      In the published form of a finding against an office, criteria and condition are filled as facts from the two sides: what the office had to do, and what it did. Civicsmith's statement of what the evidence shows stands with them whole, marked as Civicsmith's. Where the finding rests on the uneven use of a policy, the condition is how often it was followed and how often it wasn't, out of how many, and what the ones left out have in common. Where the finding is about a difference from a standard or policy that the office hasn't taken on, the criteria name it as what the office is compared with, never as what it had to do. Cause and effect are claims of their own, each published only with its evidence. Without evidence for the cause, the published form reads "cause not established". A recommendation is limited to a proposed action, never a policy position, and is marked as a suggestion, apart from what the evidence shows.
+  >> nyxqakw56 slice/contradiction [L93] CITED: (nowhere in this package)
+
+######## pkg7an
+requirement  pkg7an  A case carries no recollection, context or human-interest account, however relevant  (open)
+  change c9gqbfer6: Harvest map §6 item 1087 (Bob, 28 December 2026, 00:40 UTC, on q9zqa6fwr, typed in chat): a published case consists of two separate and clearly declared types of content, what is based on facts, and opinion. Opinions make no claims and are never in a conclusion. On this point it takes back his item 990.
+    body before:
+      A case carries no narrative. Narrative is what someone recalls, believes or wishes to convey that the evidence does not itself establish: recollection, context and human-interest accounts, however relevant. The story a case tells is the one its evidence and reasoning establish, and nothing more.
+    body now:
+      A case carries no narrative. Narrative is what someone recalls, believes or wishes to convey that the evidence does not itself establish: recollection, context and human-interest accounts, however relevant. The story a case tells is the one its evidence and reasoning establish, and nothing more. An opinion marked as its author's may stand beside that story. It tells of nothing that happened, and makes no claim.
+  >> n49jh0sfb slice/project-journal [L95] CITED: packages/slice/project-journal/test/contract-types.ts (Published)
+  >> n92be1qgx slice/project-stances [L95] CITED: packages/slice/project-stances/CLAUDE.md (package), packages/slice/project-stances/contract.ts (ThinkingOpened)
+
+######## q97db6
+requirement  q97db6  Endings: harm addressed part by part, an outcome on the docket, and what the team would do differently  (open)
+  change crxxj14h8: Harvest map §6 item 1095 (Bob, 27 December 2026, on qfyvrj1mv, qvbxdr79y and q0yjp3ex9, typed in chat): some cases claim no broken rule; where a case cites a rule and can state no outcome, it gives the reason; the owner is warned first, and may take the rule out. With it, findings 7 and 8 of docs/engineering/slices/port/owed/duality-canon.md.
+    body before:
+      Harm is addressed by a member's statement for each part. A member's act puts a dated outcome entry on the published case's docket at once, and the determination goes with the case's next edition. Members may draw on a closed plan's summary for the case's next edition. At close, the plan asks what the team would do differently, and the planning run reads the answer when the team plans again.
+    body now:
+      Harm is addressed by a member's statement for each part. A member's act puts a dated outcome entry on the published case's docket at once, and the determination goes with the case's next edition if its owners put it there. Members may draw on a closed plan's summary for the case's next edition. At close, the plan asks what the team would do differently, and the planning run reads the answer when the team plans again.
+  >> n36cccca6 slice/docket [L97] CITED: packages/slice/docket/contract.ts (FilingKind), packages/slice/docket/contract.ts (FilingStated), packages/slice/docket/contract.ts ((file)), packages/slice/docket/contract.ts ((file))
+  >> ncg14d56v slice/public-docket [L97] CITED: packages/slice/public-docket/contract.ts (EntryBody)
+
+######## rk77wf
+requirement  rk77wf  Before a norm's list is published, every sentence of the norm is accounted for, and a second person reads it  (open)
+  change cx140x919: Harvest map §6 item 1114 (Bob, 28 December 2026, 01:31 UTC, in the canon viewer, on qgd915vf8, "As recommended."): an outcome names the part of the rule it speaks of, whichever way it comes out, and the part not looked at always stands beside it. What a list and an outcome are.
+    body before:
+      Before a list is published, every sentence of the norm, each "except" and "unless" among them, stands in a question or is marked as asking nothing. Examples end each way. A second person reads it, and a lawyer where the law is disputed. A corrected list marks every determination that rested on it, in every copy alike.
+    body now:
+      Before a list is published, every sentence of the norm, each "except" and "unless" among them, stands in a question, is marked as asking nothing, or is named as not looked at. Examples end each way, followed and not followed among them. A second person reads it, and a lawyer where the law is disputed. A corrected list marks every determination that rested on it, in every copy alike.
+  >> n5rzee3v9 slice/public-read [L99] CITED: packages/slice/public-read/contract.ts (ListCorrected), packages/slice/public-read/contract.ts (CasePage), packages/slice/public-read/src/shown.ts (listsCorrected), packages/slice/public-read/test/lists.test.ts (a corrected list is told once, by its newest version and each reason, and one still current or not known here isn't)
+  >> n9p8rrwcd slice/publication [L99] CITED: packages/slice/publication/contract.ts (RuleFilesOutdated), packages/slice/publication/test/workers/rules.cases.ts (Cases.a list or a profile that isn't shipped now as the case names it refuses it before a signature is read, and nothing is stored)
+
+######## slice/case-document.CaseDetermination, JudgedRef, CaseMalformed, Evidence, caseEvidence
+contract  slice/case-document.CaseDetermination, JudgedRef, CaseMalformed, Evidence, caseEvidence  (open)
+  from: report by ci 2026-12-27T09:04:56.599Z
+      In the contract of f2amss:
+      Its author says who must act, and how (merge 80a81b044a31): `slice/case-document` `CaseDetermination`, `JudgedRef`, `CaseMalformed`, `Evidence`, `caseEvidence` -> `slice/case-judging`, `tool/case-checker`: unit 4b. A determination may have `rules` in the place of `norms`, and a place counts in `rules` then; judge them (`StatedCheck`) by `askedAgain` and `civicsmithSays` of `slice/case-facts`, and never by words of their own. Refuse two things laid that are alike in everything but their id. Refuse a reason that tells of something unread or removed (`held_unread`, `evidence_removed`), and a cause or an effect beside rules none of which reads not followed: the form takes both, and beside `not_stated` either tells that an outcome was there.
+      
+      CaseDetermination, changed.
+      Before:
+      /** What a member of the team determined of one act of an office, as it stands when the case is prepared: the * determination's id; the act, in words, the office judged, when the act was, `null` where that is undetermined, and * those who decided, signed or carried it out, by name, beside the office and never in its place; the findings it * rests on; each norm; why the act fell short, or that the cause is not established, which is all that is stated where * it fell short of none, and the page then says nothing of a cause; and by whom, credited as they chose, and when. It * is a conclusion the team draws from its findings: it has no strength of its own, and no finding rests on it. One * that reads undetermined, or whose place another took, is not stated. */ export type CaseDetermination = { readonly determination: Id<"DETR">; readonly act: { readonly what: string; readonly office: string; readonly when: DateTime | null; readonly actedBy: readonly string[]; }; readonly rests: readonly DeterminedOn[]; readonly norms: readonly NormJudged[]; readonly cause: SaidAndShown | "not_established"; readonly by: Credit; readonly at: CaseMoment; };
+      After:
+      /** What the evidence shows of one act of an office, as it stands when the case is prepared: the determination's id; the * act, in words, the office, when the act was, `null` where that is undetermined, and those who decided, signed or * carried it out, by name, beside the office and never in its place; the findings it rests on; each rule set beside * the act, with what Civicsmith states of it; why the act fell short, or that the cause is not established, and what * came of it, `null` where that is not stated, both a member's words with what shows them and stated only where a rule * was not followed; and `by`, who set the act beside the rules, credited as they chose, and when, which is never whose * outcome it is. It has no strength of its own, and no finding's strength rests on it; a finding it rests on carries * what is stated here. One that reads undetermined because a finding fell, or whose place another took, is not stated. * `rules` is left out only of the earlier form, and `norms` is then its rules; with `rules`, `norms` is empty and * `effect` is there. */ export type CaseDetermination = { readonly determination: Id<"DETR">; readonly act: { readonly what: string; readonly office: string; readonly when: DateTime | null; readonly actedBy: readonly string[]; }; readonly rests: readonly DeterminedOn[]; readonly norms: readonly NormJudged[]; readonly rules?: readonly CaseRule[]; readonly cause: SaidAndShown | "not_established"; readonly effect?: SaidAndShown | null; readonly by: Credit; readonly at: CaseMoment; };
+      
+      caseEvidence, changed.
+      Before:
+      /** Takes a case document and returns what its sentences are checked against, read from the document alone, so that * whoever prepares a case and whoever checks it get one answer. Each cite holds: * * - a finding: its question and claim, its form where it is against an office, and its strength in the format's words; * - a leg: its passages' words, or all it states of what it rests on, and its role; and where that is a finding of the * case, that finding's claim; * - a material: its title, its named author and source, or why its source is withheld, how they know and what shows it * to be genuine, its addresses, its dates, and the words of every passage of it * that any leg of the case quotes; and for a register's rows, their cells, the register and its address, where their * file came from and when, and since when a row no longer stands. The rest of its text is not in the document, and a * sentence that leans on it needs a leg or a passage that quotes it; * - a calculation: its question, terms and period, what was chosen of its figures among them, the figures it was given * and what it came to, as printed, with how many figures counted, of what standing, and which days they reach, how * many were left out, how many rows were set aside, how many each step left out of the periods asked for and why, and * how many withdrawn money facts were left out, where any were, and that it was given transfers between funds where * it was; a workbook's results being the values of the cells it names; * - a timeline item, an outward act, a determination, an outcome, a level's answer, a search, an exclusion, a bias * statement, a contradiction or the edition before: all the document states of it. */ export const caseEvidence: (document: CaseDocument) => SentenceEvidence;
+      After:
+      /** Takes a case document and returns what its sentences are checked against, read from the document alone, so that * whoever prepares a case and whoever checks it get one answer. Each cite holds: * * - a finding: its question and claim, its form where it is against an office, and its strength in the format's words; * - a leg: its passages' words, or all it states of what it rests on, and its role; and where that is a finding of the * case, that finding's claim; * - a material: its title, its named author and source, or why its source is withheld, how they know and what shows it * to be genuine, its addresses, its dates, and the words of every passage of it * that any leg of the case quotes or that a rule is worked out from; and for a register's rows, their cells, the * register and its address, where their file came from and when, and since when a row no longer stands. The rest of * its text is not in the document, and a sentence that leans on it needs a leg or a passage that quotes it; * - a calculation: its question, terms and period, what was chosen of its figures among them, the figures it was given * and what it came to, as printed, with how many figures counted, of what standing, and which days they reach, how * many were left out, how many rows were set aside, how many each step left out of the periods asked for and why, * and how many withdrawn money facts were left out, where any were, and that it was given transfers between funds * where it was; a workbook's results being the values of the cells it names; * - a timeline item, an outward act, a determination, an outcome, a level's answer, a search, an exclusion, a bias * statement, a contradiction or the edition before: all the document states of it; of a rule its words, Civicsmith's * sentences, what an earlier edition is said to have read, what each question asks and quotes, and the words of every passage laid, those of a look and of a * keeper among them, but none that a machine read and nobody checked, which count for nothing in an outcome. */ export const caseEvidence: (document: CaseDocument) => SentenceEvidence;
+      
+      CaseMalformed, changed.
+      Before:
+      /** The facts beneath the page are not a case document; the detail is the path of the first field that is not, or `null` * where they are no facts at all. A field no such document has is one, and so is a key given to a second finding, * material, calculation or bias statement of one list, and the edition of another team's work where the leg that rests * on it names another. The path is the names from the document down, joined by * periods, a place in a list in brackets, from zero, as in `findings[0].claim`. */ export type CaseMalformed = "case_malformed";
+      After:
+      /** The facts beneath the page are not a case document; the detail is the path of the first field that is not, or `null` * where they are no facts at all. A field no such document has is one, and so is a key given to a second finding, * material, calculation or bias statement of one list, and the edition of another team's work where the leg that rests * on it names another. So is a determination with both `norms` and `rules`, or with `rules` and no `effect`, and * `rows` beside an outcome or `not_stated`, and `before` beside a rule without an outcome, with the outcome that the * rule has now, or of an edition that isn't before this one. The path is the names from the document down, joined by periods, a place * in a list in brackets, from zero, as in `findings[0].claim`. */ export type CaseMalformed = "case_malformed";
+      
+      Evidence, changed.
+      Before:
+      /** What a cite holds, as its reader may see it: its texts (a passage's quoted words, a finding's claim, a * calculation's figures as printed); for a finding, and for a leg that rests on one the case holds, the claim and * whether it is adopted; for a leg, its role; and for a determination alone, the outcome it found by each norm. A text * that is one number and nothing else is read as a value whose unit is not stated, so an edition's number is given as * `edition 2`. */ export type Evidence = { readonly texts: readonly string[]; readonly claim: { readonly text: string; readonly adopted: boolean } | null; readonly role: LegRole | null; // canon:x4f8n3 — A sentence the record contradicts is refused, and the refusal is final in any medium readonly determined?: readonly NormJudged["outcome"][]; };
+      After:
+      /** What a cite holds, as its reader may see it: its texts (a passage's quoted words, a finding's claim, a * calculation's figures as printed); for a finding, and for a leg that rests on one the case holds, the claim and * whether it is adopted; for a leg, its role; and for a determination alone, what it is called by each rule: * compliant, noncompliant or unclear, and nothing by one that reads otherwise or of which no outcome is stated. A text * that is one number and nothing else is read as a value whose unit is not stated, so an edition's number is given as * `edition 2`. */ export type Evidence = { readonly texts: readonly string[]; readonly claim: { readonly text: string; readonly adopted: boolean } | null; readonly role: LegRole | null; // canon:x4f8n3 — A sentence the record contradicts is refused, and the refusal is final in any medium readonly determined?: readonly NormJudged["outcome"][]; };
+      
+      JudgedRef, changed.
+      Before:
+      /** One norm of a determination this case states, each by its place from zero. */ export type JudgedRef = { readonly determination: number; readonly norm: number };
+      After:
+      /** One norm of a determination this case states, each by its place from zero, in `rules`, or in `norms` where it has * none. */ export type JudgedRef = { readonly determination: number; readonly norm: number };
+  >> nwtmbkjek slice/case-judging [L101] CITED: 
+  >> n9p9b0vf7 tool/case-checker [L101] CITED: 
+
+######## v0sc9r
+requirement  v0sc9r  The member resolves each sentence pointed out, and only one that says in their own words that a rule was broken is refused for its wording  (open)
+  change ck5as2mep: Harvest map §6 item 995 (Bob, 27 December 2026, his own words in chat), with item 990: a member never claims that anybody broke a rule. Part 2: conclusions, letters and the text of a case, and the grounds for asserting a breach early, which go. The design is the session's.
+    title before:
+      The member resolves each sentence pointed out, and nothing is refused for wording alone
+    title now:
+      The member resolves each sentence pointed out, and only one that says in their own words that a rule was broken is refused for its wording
+    body before:
+      The member resolves each sentence pointed out: they rewrite it, confirm in their own recorded words that the act only asks, or treat the act as a breach claim. Nothing is refused for wording alone.
+    body now:
+      The member resolves each sentence pointed out: they rewrite it, or confirm in their own recorded words that the act only asks. A sentence that says in a member's own words that an office or an official broke a rule is refused until it is rewritten. Nothing else is refused for wording alone.
+  >> n20mx3q9y slice/action-keeping [L103] CITED: (nowhere in this package)
+  >> n8g2fkke4 slice/action [L103] CITED: (nowhere in this package)
+
+######## vf1wqe
+requirement  vf1wqe  The machine looks, finds, proposes and prepares; a member declares, adopts, concludes, files and sends  (open)
+  change cae6n0rw4: Harvest map §6 item 995 (Bob, 27 December 2026, his own words in chat), with item 991: the evidence decides whether a rule was broken. Part 3: escalations, missed dates, and the entries of other subjects that still called a determination a member's.
+    title before:
+      The machine looks, finds, proposes and prepares; a member declares, adopts, determines, files and sends
+    title now:
+      The machine looks, finds, proposes and prepares; a member declares, adopts, concludes, files and sends
+    body before:
+      In every dimension the machine looks, finds, proposes and prepares. A member declares, adopts, determines, files and sends.
+    body now:
+      In every dimension the machine looks, finds, proposes and prepares. A member declares, adopts, concludes, files and sends. Whether a norm was followed is decided by neither: the evidence decides it.
+  >> n3w1zx00g kernel/dimension [L105] CITED: (nowhere in this package)
+  >> nevmkt6gj substrate/ties [L105] CITED: (nowhere in this package)
+
+######## 7z23py
+requirement  7z23py  Transcripts are internal notes, never in the record  (open)
+  change ct7qjdtjp: Harvest map §6 item 996 (Bob, 27 December 2026, in the canon viewer, on qjkha8p9e: "As recommended.", option 1): 30 days, or until the project publishes, whichever comes first.
+    body before:
+      Transcripts are internal notes: kept on the member's device, time-limited, deleted at publication, never in the record. The team's Civicsmith holds what a run needs only until the member's device has taken the answer, and never more than a day after the run ends, unless a litigation hold covers the run's project and no device has taken it. Deletion on devices stops while a hold covers the project, and a device that cannot check for one deletes nothing. When a member marks an answer right or wrong, the team's Civicsmith keeps only that verdict and the cause of the error, never the question or the answer.
+    body now:
+      Transcripts are internal notes: kept on the member's device for 30 days or until the project publishes, whichever comes first, never in the record. The team's Civicsmith holds what a run needs only until the member's device has taken the answer, and never more than a day after the run ends, unless a litigation hold covers the run's project and no device has taken it. Deletion on devices stops while a hold covers the project, and a device that cannot check for one deletes nothing. When a member marks an answer right or wrong, the team's Civicsmith keeps only that verdict and the cause of the error, never the question or the answer.
+  >> nnhtndhwb slice/standing [C135] CITED: packages/slice/standing/contract.ts (NewsRead), packages/slice/standing/src/reading.ts (settleNews), packages/slice/standing/test/contract-types.ts (Fences), packages/slice/standing/test/workers/reading.cases.ts (Cases.what is new is handed to the assistant alone, and its reading takes the list's place in the queue)
+
+######## ce2bdn
+requirement  ce2bdn  Where a new edition states another outcome of a norm than an earlier edition, Civicsmith says so beside it  (open)
+  change csebz535x: Harvest map §6 item 1102 (Bob, 27 December 2026, "As recommended." on qk0wcfwf2): where a new edition states another outcome than an earlier one, Civicsmith says so beside the rule.
+  change c22jzr636: Harvest map §6 item 1114 (Bob, 28 December 2026, 01:31 UTC, in the canon viewer, on qgd915vf8, "As recommended."): what a case, a letter, a count, a cure and recognition say of an outcome that speaks of a part of a rule. With it, a sentence of item 1095 that stood against his answer on qk0wcfwf2 goes.
+  new entry:
+    title:
+      Where a new edition states another outcome of a norm than an earlier edition, Civicsmith says so beside it
+    kind:
+      rule
+    standing:
+      settled
+    status:
+      current
+    why:
+      It is a change in Civicsmith's own statement, so it doesn't depend on what the team chooses to mention.
+    body:
+      Where an earlier edition and the new one both state an outcome of the same act, norm and part of it, and the two differ, the new edition says beside it what the earlier one read, such as "In edition 1 this read: not followed." The sentence is Civicsmith's, and the team can't leave it out. Where the new edition states no outcome, the page doesn't say that an earlier one did. The case's owner is told of either before signing.
+  >> nv9vr70bm slice/publication [C143] CITED: (nowhere in this package)
+  >> n41gwx3ab slice/public-docket [C145] CITED: (nowhere in this package)
+
+######## slice/case-judging.CaseFileEntry
+contract  slice/case-judging.CaseFileEntry  (open)
+  from: report by ci 2026-12-27T09:34:28.242Z
+      In the contract of 2cpmkk:
+      Its author says who must act, and how (merge 7c9130e943c5): `slice/case-judging` `CaseFileEntry` -> `slice/case-preparation`: unit 6a. Give those files' bytes, the canonical JSON of what `found/jurisdictions` ships.
+      
+      CaseFileEntry, changed.
+      Before:
+      /** One file of a case file, by what it is: the case document, its signature and the complete edition; the signed text * and the signature of a finding of the chain, whether the case's own or one it rests on; a document or observation * whole, its extracted text or a covered copy's, or the copy carried in its place; the signature of any document or * observation, however it travels; an attestation's own file, by its digest; a container that something carried whole was * taken from, by its digest; a calculation's input that is carried, or the readings of its identifiers; and a workbook's * cleaned copy. */ export type CaseFileEntry = | { readonly is: "case_document" | "case_signature" | "complete_edition" } | { readonly is: "finding" | "finding_signature"; readonly finding: string } | { readonly is: "original" | "extracted_text" | "copy" | "material_signature"; readonly material: Sha256Hex } | { readonly is: "attestation" | "container"; readonly material: Sha256Hex; readonly sha256: Sha256Hex } | { readonly is: "calculation_input" | "workbook"; readonly sha256: Sha256Hex };
+      After:
+      /** One file of a case file, by what it is: the case document, its signature and the complete edition; the signed text * and the signature of a finding of the chain, whether the case's own or one it rests on; a document or observation * whole, its extracted text or a covered copy's, or the copy carried in its place; the signature of any document or * observation, however it travels; an attestation's own file, by its digest; a container that something carried whole was * taken from, by its digest; a calculation's input that is carried, or the readings of its identifiers; a workbook's * cleaned copy; and a rule's list, or the profile of its place, by its digest, each the canonical JSON of what * Civicsmith shipped. */ export type CaseFileEntry = | { readonly is: "case_document" | "case_signature" | "complete_edition" } | { readonly is: "finding" | "finding_signature"; readonly finding: string } | { readonly is: "original" | "extracted_text" | "copy" | "material_signature"; readonly material: Sha256Hex } | { readonly is: "attestation" | "container"; readonly material: Sha256Hex; readonly sha256: Sha256Hex } | { readonly is: "calculation_input" | "workbook" | "rule_list" | "place_profile"; readonly sha256: Sha256Hex };
+  >> n7t0arnjp slice/case-preparation [C175] CITED: 

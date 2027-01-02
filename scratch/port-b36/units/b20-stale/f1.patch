@@ -1,0 +1,77 @@
+diff --git a/packages/substrate/analysis/src/judged.ts b/packages/substrate/analysis/src/judged.ts
+index 506381e8a5..c30c54a355 100644
+--- a/packages/substrate/analysis/src/judged.ts
++++ b/packages/substrate/analysis/src/judged.ts
+@@ -1,10 +1,11 @@
+ // The figures of a calculation judged together: which of its inputs' figures count, what is waited for, and what is kept
+ // of it, by which a later reading learns whether they would still be judged so, and by which the calculation is seen.
+-import { canonicalJson, type JsonValue, sha256 } from "@civicsmith/kernel-grammar";
++import { canonicalJson, type Id, type JsonValue, sha256 } from "@civicsmith/kernel-grammar";
+ import type { CallContext } from "@civicsmith/kernel-ops";
+ import type { Row } from "@civicsmith/kernel-store";
+ import type { Table, TableKey } from "@civicsmith/substrate-datasets";
+ import { documentUnder, factOf, type MoneyFact, type MoneyFactId } from "@civicsmith/substrate-money";
++import { eventAttestedOnce } from "@civicsmith/substrate-time";
+ import type { FiguresChosen } from "../contract.ts";
+ import { chosenHeld } from "./chosen.ts";
+ import { heldAs, heldOrNone } from "./held.ts";
+@@ -114,9 +115,28 @@ export const toldNow = (
+ ): FiguresJudged["told"] => judgedNow(state, ctx, inputs, chosen).kept.told;
+ 
+ /** That a call reads a held calculation's figures otherwise: the first input whose it does; and the documents by which it
+- *  does, that is those that its own judgment names and that the calculation's didn't, none where an act alone did it. */
++ *  does, that is those that its own judgment names and that the calculation's didn't. Where an act alone did it these are
++ *  those that show the call the events and lines that the facts concern, by which two payments are told apart. */
+ export type ReadOtherwise = { readonly input: string; readonly papers: () => readonly string[] };
+ 
++/** The papers by which an event or a line shows itself to the call, one attestation's of an event; none of what everybody
++ *  sees, as an event that somebody testified to, nor of anything else. */
++// canon:p80hn5 — A fact from a public document follows that document's visibility
++function shownBy(state: AnalysisState, ctx: CallContext, id: string): readonly string[] {
++  if (id.startsWith("EVT-")) {
++    const all = eventAttestedOnce(state.time, id as Id<string>);
++    if (all.some((on) => on.length === 0)) return [];
++    // It is hidden only once each of its attestations is, so more than one would drop a mark for no reason.
++    return all.find((on) => on.every((one) => state.sees(ctx, one))) ?? [];
++  }
++  const line = id.startsWith("LIN-") ? state.lineSeenBy(id as Id<string>) : null;
++  if (line === null) return [];
++  return [
++    ...line.documents.filter((one) => state.sees(ctx, one)),
++    ...line.events.flatMap((event) => shownBy(state, ctx, event)),
++  ];
++}
++
+ /** Whether the call would now read a figure of a held calculation as judged otherwise, `null` where none: another
+  *  counts, or is left out, or stands otherwise, or a choice is waited for; or a table that counts among states of the
+  *  same is superseded by one that isn't among them, which its member had nothing to choose of. Whatever a call doesn't
+@@ -143,19 +163,27 @@ export function judgedOtherwise(state: AnalysisState, ctx: CallContext, row: Row
+     const given = inputs.flatMap(({ ref }) => ("moneyFacts" in ref ? ref.moneyFacts : []));
+     const before = new Set<string>([...held.saidIn, ...under([...given, ...Object.values(held.beside).flat()])]);
+     const waiting = now.waits.flatMap(({ figures }) => figures.flatMap(({ fact }) => fact ?? []));
++    const beside = Object.values(now.kept.beside).flat();
++    const notBefore = (all: readonly string[]) => [...new Set(all)].filter((one) => !before.has(one)).sort();
+     const news = [
+       ...now.kept.saidIn,
+       ...waiting.flatMap((id) => {
+         const fact = factOf(state.money, ctx, id, "all");
+         return fact.ok ? saidIn(fact.value) : [];
+       }),
+-      ...under([...Object.values(now.kept.beside).flat(), ...waiting]),
++      ...under([...beside, ...waiting]),
+       ...inputs.flatMap((one) => {
+         const by = passedBy(one);
+         return by === null ? [] : (countedSeen(state, ctx, { table: by })?.document ?? []);
+       }),
+     ];
+-    return [...new Set(news)].filter((one) => !before.has(one)).sort();
++    const named = notBefore(news);
++    if (named.length > 0) return named;
++    const concerned = [...new Set([...given, ...beside, ...waiting])].flatMap((id) => {
++      const fact = factOf(state.money, ctx, id as MoneyFactId, "all");
++      return fact.ok ? fact.value.concerns : [];
++    });
++    return notBefore([...new Set(concerned)].flatMap((id) => shownBy(state, ctx, id)));
+   };
+   return { input, papers };
+ }

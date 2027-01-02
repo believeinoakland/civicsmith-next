@@ -1,0 +1,149 @@
+NEW
+## b386fv requirement One accepting act covers every kind of proposal, and the record keeps how it was taken up
+   ne6ss6vqt slice/steps 12-30T00:59 cqtys15jt 
+   nerwpjc07 slice/assistant 12-30T00:59 cqtys15jt 
+   nrvb88xtx slice/wizard-scripts 12-30T00:59 cqtys15jt 
+   nxbfvbzj3 slice/citing 12-30T00:59 cqtys15jt 
+   n1cwtcyab substrate/time 12-29T23:39 cnak6qeey cqtys15jt 
+   nwg2tthfy slice/understanding 12-30T00:59 cqtys15jt 
+   nmykp2nbr slice/docket-inbox 12-30T00:59 cqtys15jt 
+   nbprq6gzv intake/interpretation 12-29T23:39 cnak6qeey cqtys15jt 
+   nq7m184v6 substrate/organisations 12-29T23:39 cnak6qeey cqtys15jt 
+   n7hwc80p3 substrate/obligations 12-29T23:39 cnak6qeey cqtys15jt 
+   n62shgger slice/register-imports 12-30T00:59 cqtys15jt 
+   ngkeqte6m substrate/analysis-proposals 12-29T23:39 cnak6qeey cqtys15jt 
+   ntakwf81n slice/contradiction-acts 12-30T00:59 cqtys15jt 
+   nk6znk7x4 substrate/norm-binding 12-29T23:39 cnak6qeey cqtys15jt 
+   n20q5rgjq slice/bias 12-30T00:59 cqtys15jt 
+   nspnbhfmh slice/inquiry 12-29T21:48 c4prs44h1 c3yz25g2r cxs67jz0e cnak6qeey cqtys15jt 
+   nnedanx55 substrate/money 12-29T23:39 cnak6qeey cqtys15jt 
+   njsarbkdc slice/guides 12-30T00:59 cqtys15jt 
+   nqe95n0es slice/operations 12-30T00:59 cqtys15jt 
+   nfy12qveg slice/contradiction 12-30T00:59 cqtys15jt 
+   nndkjf7xx slice/question-keeping 12-30T00:59 cqtys15jt 
+   nwyf5szbv intake/review 12-29T23:39 cnak6qeey cqtys15jt 
+   ntr533k2x substrate/office-acts 12-29T23:39 cnak6qeey cqtys15jt 
+   nhdem60za substrate/ties 12-29T23:39 cnak6qeey cqtys15jt 
+   n5ja20228 slice/following 12-30T00:59 cqtys15jt 
+   ngk2j86wk slice/plan-replies 12-30T00:59 cqtys15jt 
+   n7aykk9h7 slice/sweeps 12-30T00:59 cqtys15jt 
+   n47ge3jpk slice/counsel-packets 12-30T00:59 cqtys15jt 
+## vkn739 requirement No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itse
+   n6cs732zj slice/renditions 12-29T22:28 cdkaqbdxk 
+   n2df1rt31 substrate/people 12-29T22:28 cdkaqbdxk 
+   ns8n3c7v1 substrate/organisation-forms 12-29T22:28 cdkaqbdxk 
+   nytjjhw24 found/readers-civic 12-29T22:28 cdkaqbdxk 
+   nvgj28215 found/register-files 12-29T22:28 cdkaqbdxk 
+   n7qtncqve intake/interpretation 12-29T22:28 cdkaqbdxk 
+   n4ne8bkat slice/find 12-29T22:28 cdkaqbdxk 
+   n2yqh5zzp substrate/organisations 12-29T22:28 cdkaqbdxk 
+   nqxcvq0st substrate/datasets 12-29T22:28 cdkaqbdxk 
+   nkzwh1nnq intake/withholding 12-29T22:28 cdkaqbdxk 
+   n1s6092hd substrate/dataset-forms 12-29T22:28 cdkaqbdxk 
+   ny9zs528m substrate/analysis-proposals 12-29T22:28 cdkaqbdxk 
+   nj5v3h6b2 found/recognisers 12-29T22:28 cdkaqbdxk 
+   nt4c1w30y slice/export 12-29T22:28 cdkaqbdxk 
+   n79p8hn5c substrate/money 12-29T22:28 cdkaqbdxk 
+   nxpm28jan intake/capture 12-29T22:28 cdkaqbdxk 
+   ngffq3m1p found/redaction 12-29T22:28 cdkaqbdxk 
+   n1ayj315z slice/answer-check 12-29T22:28 cdkaqbdxk 
+   n2yng1krb slice/register-list 12-29T22:28 cdkaqbdxk 
+   nm61khkxk substrate/analysis 12-29T22:28 cdkaqbdxk 
+   nqepvvgwv edge/words 12-29T22:28 cdkaqbdxk 
+   naqpyyfda substrate/entities 12-29T22:28 cdkaqbdxk 
+   ny2vj3sxg intake/gathering 12-29T22:28 cdkaqbdxk 
+   nr0zgymz6 slice/registers 12-29T22:28 cdkaqbdxk 
+   nqa2r5am4 app/plane 12-29T22:28 cdkaqbdxk 
+## 72p2gr requirement Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+   n0mfmt9rq slice/run-kinds 12-29T23:16 c05k27r28 
+   nemm0c9k9 ui/feed 12-29T23:16 c05k27r28 
+   nj5h55d7w slice/assistant 12-29T23:16 c05k27r28 
+   ngg4h0a16 ui/question 12-29T23:16 c05k27r28 
+   nfeb54ep1 ui/document 12-29T23:16 c05k27r28 
+   nwtzfnste ui/subjects 12-29T23:16 c05k27r28 
+   nar7ty2rq slice/citing 12-29T23:16 c05k27r28 
+   n7fe4xwpx intake/interpretation 12-29T23:16 c05k27r28 
+   nnnhmc15b substrate/analysis-proposals 12-29T23:16 c05k27r28 
+   np8wtrgc8 kernel/work 12-29T23:16 c05k27r28 
+   n9gkk62d0 app/plane 12-29T23:16 c05k27r28 
+   nqxfeat6y ui/shell 12-29T23:16 c05k27r28 
+## 4v8k5m requirement A held check is void as soon as anything it covered changes
+   n2v7y3qkg slice/question-reading 12-29T22:08 c50rj74wj c3vcdsj9q cchxwqe86 
+   nj4qqv2bc slice/renditions 12-29T22:08 c50rj74wj c3vcdsj9q cchxwqe86 
+   nttmem1pm slice/import 12-29T22:08 c50rj74wj c3vcdsj9q cchxwqe86 
+   nbeknk39w substrate/organisations 12-29T22:08 c50rj74wj c3vcdsj9q cchxwqe86 
+   n1ywrv3vq slice/import-keeping 12-29T22:08 c50rj74wj c3vcdsj9q cchxwqe86 
+   nnska65pq slice/bias 12-30T00:59 cchxwqe86 
+   n6x1n81cn substrate/analysis 12-29T22:08 c50rj74wj c3vcdsj9q cchxwqe86 
+   nfbhzvetx slice/registers 12-29T22:08 c50rj74wj c3vcdsj9q cchxwqe86 
+## g8fs3a requirement No member picks the acts by which the use of a policy is counted, and what a count leaves out is said with it
+   ncv9240en slice/question-reading 12-29T21:48 c0a1crxze 
+   nwmvpb3m4 slice/citing 12-29T21:48 c0a1crxze 
+   nd557aecj slice/use-counts 12-29T21:48 c0a1crxze 
+   nv8ch3fjn slice/inquiry 12-29T21:48 c0a1crxze 
+   nyg2bwxgm slice/question-keeping 12-29T21:48 c0a1crxze 
+## rjqgja requirement What a relied-on finding rests on travels whole in the case file, with its text and fingerprints
+   n387vsjyg substrate/norms 12-29T22:28 cdkaqbdxk 
+   nem8ahjpj slice/content 12-29T22:28 cdkaqbdxk 
+   nkznqnj1p slice/public-docket 12-29T22:28 cdkaqbdxk 
+## s4een1 requirement Wherever Civicsmith names a government act, it says exactly which one it is
+   nay69dags ui/subjects 12-29T22:02 c3xr1tdrv c0w3hy98k 
+   nfc21ypbf substrate/time 12-29T22:02 c3xr1tdrv c0w3hy98k 
+   nmrb6ts7a slice/import-keeping 12-29T22:02 c3xr1tdrv c0w3hy98k 
+## hy2tqr requirement Everything resting on accepted findings names them, with that team's identity and declared stake
+   nahk1mkh6 slice/import 12-29T22:02 c3xr1tdrv 
+   n5te98vsh slice/import-keeping 12-29T22:02 c3xr1tdrv 
+   na74y0rzj slice/public-read 12-29T22:02 c3xr1tdrv 
+## y3drm9 requirement `kernel/work`: how a package asks for work that returns a proposal
+   n537a8bm2 kernel/work 12-29T23:39 cnak6qeey 
+   ny7ng8p20 substrate/ties 12-29T23:39 cnak6qeey 
+   n5fnzfxms app/plane 12-29T23:39 cnak6qeey 
+## q0306b requirement Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with 
+   nkcsde8mj slice/assistant 12-30T00:12 c3vcdsj9q cchxwqe86 
+   nteqarrtt slice/citing 12-30T00:59 cchxwqe86 
+## bas156 requirement Published case
+   n8v3p12zf intake/inbox 12-29T21:48 c4prs44h1 c3yz25g2r 
+   nh54frg3p intake/sources 12-29T21:48 c4prs44h1 c3yz25g2r 
+## 43wr4h requirement How this date was worked out
+   nbn2x3cbf ui/subjects 12-29T23:17 cr2sexvpf c8vkdp15s cesmvyhwp 
+   n355kksr9 kernel/instance 12-29T23:17 cr2sexvpf c8vkdp15s cesmvyhwp 
+## e7r034 requirement Project
+   ntky5p503 ui/projects 12-29T21:48 c4prs44h1 cxs67jz0e 
+   ntc9hw5az slice/projects 12-29T21:48 c4prs44h1 cxs67jz0e 
+## c3k9hv requirement The ratio of what the machine proposed to what members cited is published, per run and per project
+   nd07pesn9 slice/assistant 12-29T21:48 c4prs44h1 
+## vcecev requirement Question
+   nycrmckbx slice/question-reading 12-29T23:46 c3vcdsj9q 
+## 6mfsp9 requirement A document that lists private persons by race, ethnicity, sex, age or the like is published with a case where it was pub
+   n5wkxck3h slice/renditions 12-29T22:28 cdkaqbdxk 
+## vdyj3p requirement The documents a case relies on travel whole and unredacted, but for a person's home address in one that wasn't public
+   ndvbph8bt slice/renditions 12-29T22:28 cdkaqbdxk 
+## x6e7zq requirement Calculation
+   nm7053877 ui/subjects 12-29T23:17 cr2sexvpf 
+## 71c24g requirement Power
+   nf9p9qqy6 ui/subjects 12-29T23:39 c8vkdp15s 
+## 27322k requirement Person
+   nxqgah406 ui/subjects 12-29T23:39 c8vkdp15s 
+## zsh6r9 requirement Every owner of the project agrees to what a case holds before one of them signs it
+   ndb06q97e slice/citing 12-30T00:59 cchxwqe86 
+## substrate/time: who must act is not stated contract 
+   n5zqv80w5 substrate/time 12-29T22:00 report by ci 2026-12-29T22:00:43.398Z 
+## s94rp3 requirement `substrate/like-cases`: the measures over what offices did, as recipes
+   nnav07jfz substrate/like-cases 12-29T23:16 c05k27r28 
+## rh116q requirement Outside the team, a group of fewer than ten people is given as "fewer than ten"
+   nqkhm0pj2 substrate/like-cases 12-29T23:16 c05k27r28 
+## 0ae5gx requirement Powers
+   nr4yzxyfd substrate/obligations 12-29T23:17 cr2sexvpf c8vkdp15s 
+## overdueNoticed flaw 
+   nsqbx2hye substrate/obligations 12-29T23:51 report by port-b-15 2026-12-29T23:51:19.852Z 
+## 12mkqr requirement Suggestions set aside in a project
+   n43c6npn9 ui/projects 12-29T21:59 cxs67jz0e cqtys15jt 
+## bcw5xd requirement Where another team's case judges the same act by the same norm, the two sets of answers stand side by side
+   n5wrcgrfs slice/import-keeping 12-29T22:02 c3xr1tdrv 
+## rowsMovedAfter flaw 
+   npp6kxhdv slice/registers 12-29T23:50 report by port-b15-aside-read 2026-12-29T23:50:44.351Z 
+## jehzrp requirement An action rests on the record, a breach action on a case, and evidence-seeking actions may be taken at any point
+   nxbtwdxns app/plane 12-29T22:02 c3xr1tdrv 
+## UNASKED flaw 
+   nn913fa1k app/plane 12-29T22:25 report by port-b-14 2026-12-29T22:25:37.570Z 
+REST

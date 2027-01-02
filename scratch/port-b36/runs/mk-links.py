@@ -1,0 +1,11 @@
+import json
+S='/tmp/claude-0/s/003111130468/scratchpad/p18/runs'
+s=open(f'{S}/small-cal.json').read().replace('small-cal','small-links').replace('flb2-cal','flb2-links').replace('sm-b3-cal','sm-b3-links').replace('ntx0e1d8n','naj94e2yr'); d=json.loads(s); u=d['chains'][0][0]
+u['base']='origin/main'; u['dir']='packages/slice/watches'; u['npm']='@civicsmith/slice-watches'; u['owed']='slice/watches`'
+u['name']='a watch taken off a closed plan is told as taken back, and not as withheld'
+u['title']='A watch taken off a closed plan no longer reads as something withheld'
+u['read']="the notice `naj94e2yr` whole (`canon notices slice/watches`); the entry `06k47v`; `planWatches`, `linkWatch`, `unlinkWatch` and who reads the links in slice/watches; the user it is for, read alone: `git fetch origin claude/six-plans`, then packages/slice/plans/src/stands.ts (`standsTold`) and `WhereItStands` in its contract, at FETCH_HEAD"
+i=u['notes'].index('**What this unit starts from:**'); u['notes']=u['notes'][:i]+'**What this unit starts from:** origin/main as it is; nothing is waited for. slice/plans is not on main: claude/six-plans is another session\'s branch, which takes the new item up itself after this unit has landed.'
+u['task']="""(Technical, decided by the session with Arch #16, items 208 and 243.) Mend `naj94e2yr` as it says, in slice/watches alone: one new item that takes the handle, the call's context and links, and answers those the call may see, taken back or not, in a call of any class and at once if the package's reads allow it. It goes by the one judge of sight that `planWatches` goes by, so that both say the same of one link; a link that the call may not see, one that never was, and one whose watch is gone from the record are told apart from nothing, as the package does elsewhere: the answer never says which. Say in the contract what it answers of a link whose watch was expunged or deleted. `planWatches` stays as it is.
+Tests: one case, in the suite that holds `planWatches`: a link standing, one taken back, one that the call may not see; no other. "Must act" on docs/engineering/slices/port/owed/flb2-links.md: slice/plans, with the exact item and the place it asks it."""
+json.dump(d,open(f'{S}/small-links.json','w'),indent=1)

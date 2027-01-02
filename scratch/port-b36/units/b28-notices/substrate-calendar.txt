@@ -1,0 +1,48 @@
+n4srdnq2k  requirement  gfac3f  A dated fact is one of a closed list of kinds  (open)
+  change cqmm2fvdb: Harvest map §6 item 1385 (1 January 2027, a session, under Bob's delegation of technical questions, items 208 and 243; none of it his words): the day a paper was filed is a kind of dated fact, which the walk found missing (njtpakgw0).
+    body before:
+      A dated fact is one of a closed list of kinds: meeting, adopted, effective, signed, entered, issued, published, received, hearing, period covered, edited.
+    body now:
+      A dated fact is one of a closed list of kinds: meeting, adopted, effective, signed, entered, issued, published, received, filed, hearing, period covered, edited.
+  cited at: (nowhere in this package)
+
+nb2r7sehn  flaw  placingsIn  (open)
+  from: report by vm:20373 2027-01-01T09:54:30.524Z
+      On substrate/calendar `placingsIn`, kind flaw. Weight 4. Read in the code of claude/sm-b27-twice, whose screen joins events; main has the same code, where no screen does. Nothing was run.
+      
+      Ann places an event B, which only a limited paper tells of, in a step of a case, with a reason written for whoever sees that paper. Later B is joined into A, which Bo sees too. From then on Bo is answered that placing: its reason, who placed it and when, and in `item` the id of B, though B is hidden from Bo. `placingsOf` of A answers the same, and "Steps" on the Timeline shows A in a step where nobody whom Bo could read had placed it.
+      
+      No screen asks `placingsIn` or `placingsOf`; the ops answer them. The step itself is shown.
+      
+      Cause: each read asks only whether the id that was placed answers to an event that the call sees now (`standsAs`, `seenAs` and `placedItem` by `eventListed`), and B's id answers as A.
+      
+      Should: a placing of an event joined since is told to whoever knew that event (`ownIds` of substrate/obligations has the test: `eventIdsSeen` answers the id with no `since`, or with one before every joining), or was placed after they were one; and it answers the id of the event that stands (8vc2p7). As a duty's match and a power's use are told.
+      
+      To mind: all that read `PLACEMENT` and `TAKEN_OUT` for a call change together, or a step is shown that nobody can take out: `readStages`, `placeInStage` (what is held already), `takeOutOfStage`, `placingsIn`, `placingsOf`, `neighbours`, `progressionsHolding`. Not read to the end: what the team as a whole is read as having (`settledStages`, `observe`, lateness.ts), which goes by what is open to all; a step that only such a placing fills may then be raised as overdue for nobody, though some read it as empty.
+      
+      To look at with it: substrate/norms shows a relation that takes effect by an event once the call sees what that event's id answers to (src/relations.ts, `seesEvent`), so one hidden until the joining may be told after it.
+
+n5c84dk95  requirement  qd3qzv  An event recorded by mistake is withdrawn by a member, with a reason, and can be brought back  (open)
+  change cq95y6jbp: Harvest map §6 item 1392: an event recorded by mistake is withdrawn and can be brought back, and what becomes of what goes by it, as built in the pull request of that item. Technical readings of sessions under Bob's delegation; none of it his words.
+  new entry:
+    title:
+      An event recorded by mistake is withdrawn by a member, with a reason, and can be brought back
+    kind:
+      rule
+    standing:
+      settled
+    status:
+      current
+    body:
+      Any member can withdraw an event that was recorded by mistake, whoever recorded it, with a reason. What is withdrawn is what they see of it: for whoever sees another paper that attests the event, it goes on standing by that paper. What was withdrawn stays, marked so, and counts for nothing. Whoever could see it reads who withdrew it, when and why, and any member among them can bring it back. No AI does either.
+      
+      What rests on the event stays, and reads its day as not known. No other day stands in for it. A finding, an outcome and a prepared case that rest on it are marked, or are judged again.
+      
+      Whoever sees no more of an event than what was withdrawn reads it as it stood then. They aren't told of anything recorded of it since, since that would tell them that somebody still sees it.
+      
+      Nor are they told how the rules that its act was set beside read, until the event is brought back; that reads the same whether or not a paper that they can't see still holds it. Whoever of them might be told of a harm or a cure until the withdrawal is told of it still, and that the event was withdrawn. The cure then counts for them as standing no more, and no total counts the harm. They may end that cure, say whether the harm was put right, and remove the words for good, but neither add to either nor revise it. A harm or a cure recorded since isn't told them. Of a breach whose own event was withdrawn they open, decline, reopen and end no escalation. An event so withdrawn no longer tells them whose a document is either.
+      
+      In a letter a day that goes by the event is undetermined to them, and isn't called withheld. A sentence on what the event set off for a duty is pointed out as shown by nothing. (Not built yet: whether an outcome can be carried into a case, and a determination of the act made since, can still tell them that a paper which they can't see holds the event.)
+      
+      An event that a public register's row attests isn't withdrawn. What became of it is said instead, as it is of one that was called off or moved.
+  cited at: (nowhere in this package)

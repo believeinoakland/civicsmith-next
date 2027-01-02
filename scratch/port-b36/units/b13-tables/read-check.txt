@@ -1,0 +1,12 @@
+(node:16680) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ check /home/user/sm-b13-tables
+> node --no-warnings tools/build-cache/src/cli.ts check packages/substrate/datasets
+
+Passed: 45 tasks in 1.3 minutes
+  43 had passed before (0 from the shared cache, 43 from this machine's)
+  2 ran, 0 failed
+  slowest: @civicsmith/substrate-datasets#test 76 s
+  2 new passes kept for everyone, by Cloudflare's API
+  the whole output: .turbo/check-1798577922557.log

@@ -1,0 +1,26 @@
+diff --git a/pnpm-lock.yaml b/pnpm-lock.yaml
+index 78a97272d..9aa743403 100644
+--- a/pnpm-lock.yaml
++++ b/pnpm-lock.yaml
+@@ -17041,6 +17041,9 @@ importers:
+       '@civicsmith/kernel-authority':
+         specifier: workspace:*
+         version: link:../../kernel/authority
++      '@civicsmith/kernel-members':
++        specifier: workspace:*
++        version: link:../../kernel/members
+       '@civicsmith/kernel-provenance':
+         specifier: workspace:*
+         version: link:../../kernel/provenance
+@@ -17781,6 +17784,9 @@ importers:
+       '@civicsmith/intake-review':
+         specifier: workspace:*
+         version: link:../../intake/review
++      '@civicsmith/intake-withholding':
++        specifier: workspace:*
++        version: link:../../intake/withholding
+       '@civicsmith/kernel-authority':
+         specifier: workspace:*
+         version: link:../../kernel/authority
+@@ -19813,99 +19819,9 @@ packages:
+     engines: {node: '>=14.21.3'}

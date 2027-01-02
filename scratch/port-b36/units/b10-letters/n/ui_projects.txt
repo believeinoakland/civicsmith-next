@@ -1,0 +1,25 @@
+n4kvgxfwk  requirement  9vk4q9  Expunging is a named member's act on one of four grounds  (open)
+  change czbhz82j6: Harvest map §6 item 1084 (Bob, 27 December 2026, 15:11:03 UTC, "option 3" on q3gmgt43r): nobody may remove, for good, the reasons given in a vote on a removal while that vote is open, for the owners of a project and the administrators of a team alike.
+    body before:
+      Expunging is the one sanctioned exception to the accretive store for material that may not be held. It is a named member's act, never a machine's, on one of four grounds: unlawful to hold; confidential; a recorded court order, which it names; or a lawful demand of a kind the jurisdiction profile lists, which it names. Any other ground is refused. Under a litigation hold the confidential ground waits for the hold's release.
+    body now:
+      Expunging is the one sanctioned exception to the accretive store for material that may not be held. It is a named member's act, never a machine's, on one of four grounds: unlawful to hold; confidential; a recorded court order, which it names; or a lawful demand of a kind the jurisdiction profile lists, which it names. Any other ground is refused. Under a litigation hold the confidential ground waits for the hold's release. On all four grounds, the reasons given in a vote to remove an owner or an administrator wait until that vote is over.
+  cited at: packages/ui/projects/src/project-removing.ts (grounds)
+
+nhjgm6qnj  requirement  qhktnd  While a vote to remove an owner is open, every owner sees who began it, the reason given and who has voted  (open)
+  change czbhz82j6: Harvest map §6 item 1084 (Bob, 27 December 2026, 15:11:03 UTC, "option 3" on q3gmgt43r): nobody may remove, for good, the reasons given in a vote on a removal while that vote is open, for the owners of a project and the administrators of a team alike.
+    body before:
+      While a vote to remove an owner is open, every owner sees that it is, who began it, the reason given and who has voted. The owner it is about sees the same as the others.
+    body now:
+      While a vote to remove an owner is open, every owner sees that it is, who began it, the reason given and who has voted. The owner it is about sees the same as the others.
+      
+      Nobody may remove for good a reason given in the vote while it is open, on any ground, neither the owner it is about nor another. Once the vote is over, the rules on expunging hold for it as for anything else.
+  cited at: packages/ui/projects/src/dashboard-steps.ts (wordsOf), packages/ui/projects/src/parts.ts ((file)), packages/ui/projects/src/project-people.ts (waiting), packages/ui/projects/src/project-removing.ts ((file)), packages/ui/projects/test/project-people.test.ts (an owner whose removal is voted on votes too, and sees the reason given, or that it was removed for good)
+
+nkbrcna63  requirement  zfxwwe  A member who is leaving hands off the confidential material they hold first, since otherwise nobody can open it  (open)
+  change cnq8gbqhy: Harvest map §6 item 1096 (Bob, 27 December 2026, typed in chat to Arch Q, to qkm4h3vs8 and q4m4fvvzx): whoever holds material limited to some projects is told of the discoverable projects whose question it bears on, and can share it with those they pick.
+    body before:
+      A member who has limited confidential material to named projects can hand it to another member of those projects, who then stands in their place: that member alone can open it to the team, or let it go to an outside security company. A member who is leaving the team, or a project the material is limited to, hands off what they hold before they go. If they leave without doing so, the members of the named projects still read the material, and nobody can open it any further. Whoever removes a member is first shown how many pieces of confidential material that member holds, as a count alone.
+    body now:
+      A member who has limited confidential material to named projects can hand it to another member of those projects, who then stands in their place: that member alone can share it with more projects, open it to the team, or let it go to an outside security company. A member who is leaving the team, or a project the material is limited to, hands off what they hold before they go. If they leave without doing so, the members of the named projects still read the material, and nobody can open it any further. Whoever removes a member is first shown how many pieces of confidential material that member holds, as a count alone.
+  cited at: packages/ui/projects/src/project-people.ts ((file)), packages/ui/projects/test/project-people.test.ts (before a member goes it is said what they hold in confidence, which stops nobody, read or not)

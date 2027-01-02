@@ -1,0 +1,11 @@
+# guides, first reading (head 570606e8dc; now ff551d94b2)
+SOUND. Nothing was run but digests.mjs, which is no test.
+
+1. **"Your ties", steps 1 and 3 named the same act of one form** (weight 4), against rule 1 of ui/wizards CLAUDE.md. Mended in 86af270298: step 1 names none; digest of `ties` with it.
+2. **Four buttons of ui/case also hide a step's act behind a `press`** (weight 3; pr.md said that they weren't looked at): notice ns5kmjtr4 raised on ui/case, which is Port's. nbmr4bwz5 is for ui/subjects alone.
+3. **Item 1354, letter by letter:** all six rows are as approved, the whys went with their steps, no other word of a wizard changes. `administrator-does` reads as approved.
+4. **Administrators alone:** not by the list, its page, the mark, `start` or a side trip. Nobody else is stopped from reading the steps. But the guide read the member as they were when its panel began: whoever was made an administrator while the page stood open had a "Start it" that did nothing, and whoever stepped down still had the mark (weight 3). Mended in ff551d94b2: `GuideDesk.me` answers the member as they stand now; walked by hand, a case added to offered.test.ts. A team's copy can be started by anybody (pr.md 4).
+5. **The ring:** the act first; its opener only while the act isn't on the page; a reason in its place is no act's button; the act in the panel doesn't count. The second drawing in `#madeRung` is safe: `#madeWhole` already draws several times and the acts are cleared each time.
+6. **leading.test.ts by hand, line by line:** passes. `plain` is given without `on`, so nothing is asked of needs; `capture_address` first sets the opener's flag, and `undoable` then needs no second drawing; the press remembers `open`, the act is drawn and rung; closing rings the opener again.
+7. **Home:** the focus first in the team's order, the five after it; a focus is unique (kernel/instance refuses one named twice), so no two choices share a key. Left, weight 5: what was typed in `project-name-0` stays by place, so if the team takes an earlier focus away while a member is writing, another focus can show the earlier name until it is changed; it is seen before it is sent.
+8. **data-leads in place of data-opens, the longer key of `door`, and the digests** (pr.md 2, 10): right; all digests agree with the texts.

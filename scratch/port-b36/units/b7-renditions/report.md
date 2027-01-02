@@ -1,0 +1,2 @@
+See pr.md. Not in it: `gathering` of CaseEvidenceStart is unused in src (it was before 1049 too); dropping it touches the root and four test worlds, so it stays. slice/operations' STILL_CHECKED lists the causes a look waits on: file safety's `wait` plus scanner_absent, by its own rule; left.
+Notices --below: all but nd0ykg5xg are the main chain's canon folds, 1014's (nzj77bag1, n7jbxzpjs), or nkfp3k8n8 (SoldTextSaid: who must act).

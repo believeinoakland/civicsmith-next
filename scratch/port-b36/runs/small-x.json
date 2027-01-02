@@ -1,0 +1,31 @@
+{
+ "plan": "the small units of the handoff's order of work: flaws found on main are mended at once, and nothing lands over a fault beneath it (rulings 481, 525, 531 and 533).",
+ "scratch": "/tmp/claude-0/s/149517234607/scratchpad/p19/small-x",
+ "trailer": "Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com> and, on the next line, Claude-Session: https://claude.ai/code/session_012hdw2UEJ4bUswfZ7GAjX6o (and name no model anywhere else)",
+ "session": "https://claude.ai/code/session_012hdw2UEJ4bUswfZ7GAjX6o",
+ "chains": [
+  [
+   {
+    "check": "blind",
+    "old": "none is needed; step 2 and the triage of old tests in step 4 don't apply",
+    "make": true,
+    "short": "flb2-x",
+    "wt": "/home/user/sm-b2-x",
+    "branch": "claude/sm-b2-x",
+    "dir": "packages/substrate/entities",
+    "npm": "@civicsmith/substrate-entities",
+    "owed": "substrate/entities`",
+    "workers": true,
+    "base": "fec2e19bd",
+    "name": "what a kept text resolved to is given to no assistant",
+    "mode": "a flaw mended in a finished package",
+    "title": "An assistant is given no reference out of a text kept inside the team",
+    "read": "the notice `nmsnp2n9k` (`canon notices substrate/entities`) whole; the entries `5cajqx`, `8ghvb1`, `8vc2p7`; `keptFrom` of intake/text, and how `findInThis` of slice/find and the readers of claude/sm-22-v ask it and say what they left out; how app/plane fills a slot of a package that stands below; `resolutionsFor`, `concerns`, `referencesIn` of substrate/entities",
+    "notes": "What holds for this unit: (1) No fault is written down and left (BUILDERS.md, rules 6 and 7): one you can mend at once in what this unit changes, you mend; any other gets a flaw notice at once, on the exact item. `nmsnp2n9k` is this unit's. (2) Add no test, check or report that this task doesn't name. (3) A changed contract item raises a notice for its users: change only the items this task names, and keep the words of the others. (4) A step that the permission check refuses is left alone and told of: not done in smaller steps, with another tool or by a script. (5) Push only your own branch, never force. Change no package that this task doesn't name, and run one `pnpm check` at a time. (6) A question that would be Bob's stops nothing: decide it by your recommendation, build it so, and give it in the account with its context, the options, their costs and the one chosen. Whoever lands the unit looks for his newest answers first (`canon questions answered`), and where none settles it raises it in the viewer, ending \"Do you agree, Bob?\". **What this unit starts from:** the branch claude/sm-b2-x, which is Port #22's claude/sm-22-j with main merged in, 888 (claude/sm-22-s, `keptFrom`) among it: compare with that starting point, fec2e19bd, and leave what those branches did as it is.",
+    "task": "(Technical, decided by the session, items 208 and 243.) Before any code, write the design in a few lines to design.md in your scratch folder, read against the contract (BUILDERS.md, rule 11).\n(1) Mend `nmsnp2n9k` as it says: a slot of substrate/entities that the composition root fills with `keptFrom`; a caller that is no member gets no reference, and none of its words, whose passage lies in a kept place, and is told that something was left out in the way the package tells it elsewhere, naming nothing. Judge `concerns` and every other read here that gives a `Reference` or a text that matched. A member, and the scheduler's own call, get what they get now. An unfilled slot answers as closed, never as open. `referencesIn` says in its comment that whoever answers by it asks `keptFrom`.\n(`n6zrg9fhd` is met by claude/sm-22-v, Port B #1's, not here: leave it.)\n(`n9451g4j7`, a proposed match that kept values, is mended on this branch already, by claude/sm-22-j: keep that as it is.)\nTests: one case, in the suite that holds its like; and those of the users of what changes. The packages: substrate/entities, app/plane, and edge/words if a word needs it. \"Must act\" by package on docs/engineering/slices/port/owed/flb2-x.md.",
+    "land": "This governs over every step above and below: this unit has NO pull request and turns no auto-merge on. The porting session beside takes the branch into one of its own. Merge nothing in. See that the checks of the packages it changed have passed on the branch as it stands, that `canon package-keys --check --since origin/main` holds for the packages this unit itself changed, commit, push claude/sm-b2-x, and write the text for that other pull request (what changed, tradeoffs, notice closed: `nmsnp2n9k`; Must act) to pr.md in your scratch folder. Then answer in one line that begins \"WAITS: the branch stands at <commit>, taken in by Port #22\".",
+    "probes": "an assistant, an outside client, a member signed in and away, and the scheduler's call, each on `resolutionsFor`, `concerns`, `referencesIn` and every read that gives a reference: a passage inside a kept place, over its edge, outside it, in another document of the same bytes; a document wholly kept; the strongest resolution hidden and a weaker one free; counts, order, marks for the next page and refusals that give away what was left out; the slot unfilled"
+   }
+  ]
+ ]
+}

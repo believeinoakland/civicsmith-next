@@ -1,0 +1,75 @@
+(node:25890) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ check /home/user/sm-b6-effects
+> node --no-warnings tools/build-cache/src/cli.ts check packages/edge/words packages/slice/success-records packages/slice/escalation
+
+--- @civicsmith/edge-words#test
+✖ failing tests:
+
+test at test/bound.test.ts:199:1
+✖ every type and every op's answer that writes codes has words for them, or is listed with why nobody meets it (38061.800004ms)
+  AssertionError [ERR_ASSERTION]: listed in test/read.ts or test/unmet-types.ts, and bound without it or gone
+  + actual - expected
+  
+  + [
+  +   'slice/determinations DeterminationInLine'
+  + ]
+  - []
+  
+      at TestContext.<anonymous> (file:///home/user/sm-b6-effects/packages/edge/words/test/bound.test.ts:213:10)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1047:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+      at Test.postRun (node:internal/test_runner/test:1173:19)
+      at Test.run (node:internal/test_runner/test:1101:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:744:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: [ 'slice/determinations DeterminationInLine' ],
+    expected: [],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at test/say.test.ts:233:1
+✖ every code of every vocabulary leads to a word, its own or the one the vocabulary says has it (6.053111ms)
+  Error: escalation has no words for addressed
+      at codeWord (file:///home/user/sm-b6-effects/packages/edge/words/src/keys.ts:54:29)
+      at TestContext.<anonymous> (file:///home/user/sm-b6-effects/packages/edge/words/test/say.test.ts:237:19)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1047:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+      at Test.postRun (node:internal/test_runner/test:1173:19)
+      at Test.run (node:internal/test_runner/test:1101:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+ ELIFECYCLE  Test failed. See above for more details.
+
+--- @civicsmith/slice-success-records#test
+✖ failing tests:
+
+test at ../../../tools/workers-test/suite.ts:124:17
+✖ a case is told of what is carried to it and taken back, and of how what it is given stands (59708.499115ms)
+  Error: Durable Object storage operation exceeded timeout which caused object to be reset.
+      at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+      at async TestContext.<anonymous> (file:///home/user/sm-b6-effects/tools/workers-test/suite.ts:126:13)
+      at async Test.run (node:internal/test_runner/test:1054:7)
+      at async TestContext.<anonymous> (file:///home/user/sm-b6-effects/tools/workers-test/suite.ts:124:9)
+      at async Test.run (node:internal/test_runner/test:1054:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3) {
+    overloaded: true,
+    durableObjectReset: true,
+    [cause]: undefined
+  }
+ ELIFECYCLE  Test failed. See above for more details.
+
+FAILED: 188 tasks in 6.7 minutes
+  171 had passed before (0 from the shared cache, 171 from this machine's)
+  17 ran, 2 failed
+  failed: @civicsmith/edge-words#test
+  failed: @civicsmith/slice-success-records#test
+  slowest: @civicsmith/slice-escalation#test 403 s, @civicsmith/slice-success-records#test 213 s, @civicsmith/edge-words#test 124 s, @civicsmith/edge-words#typecheck 11 s, @civicsmith/slice-success-records#typecheck 10 s
+  13 new passes kept for everyone, by Cloudflare's API
+  the whole output: .turbo/check-1798354681295.log
+ ELIFECYCLE  Command failed with exit code 1.
+exit 1

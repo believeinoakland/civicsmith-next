@@ -1,0 +1,303 @@
+NEW
+## b386fv requirement One accepting act covers every kind of proposal, and the record keeps how it was taken up
+   ne6ss6vqt slice/steps 12-30T00:59 cqtys15jt 
+   nerwpjc07 slice/assistant 12-30T00:59 cqtys15jt 
+   nrvb88xtx slice/wizard-scripts 12-30T00:59 cqtys15jt 
+   nxbfvbzj3 slice/citing 12-30T00:59 cqtys15jt 
+   n1cwtcyab substrate/time 12-29T23:39 cnak6qeey cqtys15jt 
+   nwg2tthfy slice/understanding 12-30T00:59 cqtys15jt 
+   nmykp2nbr slice/docket-inbox 12-30T00:59 cqtys15jt 
+   nbprq6gzv intake/interpretation 12-29T23:39 cnak6qeey cqtys15jt 
+   nq7m184v6 substrate/organisations 12-29T23:39 cnak6qeey cqtys15jt 
+   n7hwc80p3 substrate/obligations 12-29T23:39 cnak6qeey cqtys15jt 
+   n62shgger slice/register-imports 12-30T00:59 cqtys15jt 
+   ngkeqte6m substrate/analysis-proposals 12-29T23:39 cnak6qeey cqtys15jt 
+   ntakwf81n slice/contradiction-acts 12-30T00:59 cqtys15jt 
+   nk6znk7x4 substrate/norm-binding 12-29T23:39 cnak6qeey cqtys15jt 
+   n20q5rgjq slice/bias 12-30T00:59 cqtys15jt 
+   nspnbhfmh slice/inquiry 12-29T21:48 c4prs44h1 c3yz25g2r cxs67jz0e cnak6qeey cqtys15jt 
+   nnedanx55 substrate/money 12-29T23:39 cnak6qeey cqtys15jt 
+   njsarbkdc slice/guides 12-30T00:59 cqtys15jt 
+   nqe95n0es slice/operations 12-30T00:59 cqtys15jt 
+   nfy12qveg slice/contradiction 12-30T00:59 cqtys15jt 
+   nndkjf7xx slice/question-keeping 12-30T00:59 cqtys15jt 
+   nwyf5szbv intake/review 12-29T23:39 cnak6qeey cqtys15jt 
+   ntr533k2x substrate/office-acts 12-29T23:39 cnak6qeey cqtys15jt 
+   nhdem60za substrate/ties 12-29T23:39 cnak6qeey cqtys15jt 
+   n5ja20228 slice/following 12-30T00:59 cqtys15jt 
+   ngk2j86wk slice/plan-replies 12-30T00:59 cqtys15jt 
+   n7aykk9h7 slice/sweeps 12-30T00:59 cqtys15jt 
+   n47ge3jpk slice/counsel-packets 12-30T00:59 cqtys15jt 
+## vkn739 requirement No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itse
+   n6cs732zj slice/renditions 12-29T22:28 cdkaqbdxk 
+   n2df1rt31 substrate/people 12-29T22:28 cdkaqbdxk 
+   ns8n3c7v1 substrate/organisation-forms 12-29T22:28 cdkaqbdxk 
+   nytjjhw24 found/readers-civic 12-29T22:28 cdkaqbdxk 
+   nvgj28215 found/register-files 12-29T22:28 cdkaqbdxk 
+   n7qtncqve intake/interpretation 12-29T22:28 cdkaqbdxk 
+   n4ne8bkat slice/find 12-29T22:28 cdkaqbdxk 
+   n2yqh5zzp substrate/organisations 12-29T22:28 cdkaqbdxk 
+   nqxcvq0st substrate/datasets 12-29T22:28 cdkaqbdxk 
+   nkzwh1nnq intake/withholding 12-29T22:28 cdkaqbdxk 
+   n1s6092hd substrate/dataset-forms 12-29T22:28 cdkaqbdxk 
+   ny9zs528m substrate/analysis-proposals 12-29T22:28 cdkaqbdxk 
+   nj5v3h6b2 found/recognisers 12-29T22:28 cdkaqbdxk 
+   nt4c1w30y slice/export 12-29T22:28 cdkaqbdxk 
+   n79p8hn5c substrate/money 12-29T22:28 cdkaqbdxk 
+   nxpm28jan intake/capture 12-29T22:28 cdkaqbdxk 
+   ngffq3m1p found/redaction 12-29T22:28 cdkaqbdxk 
+   n1ayj315z slice/answer-check 12-29T22:28 cdkaqbdxk 
+   n2yng1krb slice/register-list 12-29T22:28 cdkaqbdxk 
+   nm61khkxk substrate/analysis 12-29T22:28 cdkaqbdxk 
+   nqepvvgwv edge/words 12-29T22:28 cdkaqbdxk 
+   naqpyyfda substrate/entities 12-29T22:28 cdkaqbdxk 
+   ny2vj3sxg intake/gathering 12-29T22:28 cdkaqbdxk 
+   nr0zgymz6 slice/registers 12-29T22:28 cdkaqbdxk 
+   nqa2r5am4 app/plane 12-29T22:28 cdkaqbdxk 
+## 72p2gr requirement Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+   n0mfmt9rq slice/run-kinds 12-29T23:16 c05k27r28 
+   nemm0c9k9 ui/feed 12-29T23:16 c05k27r28 
+   nj5h55d7w slice/assistant 12-29T23:16 c05k27r28 
+   ngg4h0a16 ui/question 12-29T23:16 c05k27r28 
+   nfeb54ep1 ui/document 12-29T23:16 c05k27r28 
+   nwtzfnste ui/subjects 12-29T23:16 c05k27r28 
+   nar7ty2rq slice/citing 12-29T23:16 c05k27r28 
+   n7fe4xwpx intake/interpretation 12-29T23:16 c05k27r28 
+   nnnhmc15b substrate/analysis-proposals 12-29T23:16 c05k27r28 
+   np8wtrgc8 kernel/work 12-29T23:16 c05k27r28 
+   n9gkk62d0 app/plane 12-29T23:16 c05k27r28 
+   nqxfeat6y ui/shell 12-29T23:16 c05k27r28 
+## 4v8k5m requirement A held check is void as soon as anything it covered changes
+   n2v7y3qkg slice/question-reading 12-29T22:08 c50rj74wj c3vcdsj9q cchxwqe86 
+   nj4qqv2bc slice/renditions 12-29T22:08 c50rj74wj c3vcdsj9q cchxwqe86 
+   nttmem1pm slice/import 12-29T22:08 c50rj74wj c3vcdsj9q cchxwqe86 
+   nbeknk39w substrate/organisations 12-29T22:08 c50rj74wj c3vcdsj9q cchxwqe86 
+   n1ywrv3vq slice/import-keeping 12-29T22:08 c50rj74wj c3vcdsj9q cchxwqe86 
+   nnska65pq slice/bias 12-30T00:59 cchxwqe86 
+   n6x1n81cn substrate/analysis 12-29T22:08 c50rj74wj c3vcdsj9q cchxwqe86 
+   nfbhzvetx slice/registers 12-29T22:08 c50rj74wj c3vcdsj9q cchxwqe86 
+## g8fs3a requirement No member picks the acts by which the use of a policy is counted, and what a count leaves out is said with it
+   ncv9240en slice/question-reading 12-29T21:48 c0a1crxze 
+   nwmvpb3m4 slice/citing 12-29T21:48 c0a1crxze 
+   nd557aecj slice/use-counts 12-29T21:48 c0a1crxze 
+   nv8ch3fjn slice/inquiry 12-29T21:48 c0a1crxze 
+   nyg2bwxgm slice/question-keeping 12-29T21:48 c0a1crxze 
+## rjqgja requirement What a relied-on finding rests on travels whole in the case file, with its text and fingerprints
+   n387vsjyg substrate/norms 12-29T22:28 cdkaqbdxk 
+   nem8ahjpj slice/content 12-29T22:28 cdkaqbdxk 
+   nkznqnj1p slice/public-docket 12-29T22:28 cdkaqbdxk 
+## s4een1 requirement Wherever Civicsmith names a government act, it says exactly which one it is
+   nay69dags ui/subjects 12-29T22:02 c3xr1tdrv c0w3hy98k 
+   nfc21ypbf substrate/time 12-29T22:02 c3xr1tdrv c0w3hy98k 
+   nmrb6ts7a slice/import-keeping 12-29T22:02 c3xr1tdrv c0w3hy98k 
+## hy2tqr requirement Everything resting on accepted findings names them, with that team's identity and declared stake
+   nahk1mkh6 slice/import 12-29T22:02 c3xr1tdrv 
+   n5te98vsh slice/import-keeping 12-29T22:02 c3xr1tdrv 
+   na74y0rzj slice/public-read 12-29T22:02 c3xr1tdrv 
+## y3drm9 requirement `kernel/work`: how a package asks for work that returns a proposal
+   n537a8bm2 kernel/work 12-29T23:39 cnak6qeey 
+   ny7ng8p20 substrate/ties 12-29T23:39 cnak6qeey 
+   n5fnzfxms app/plane 12-29T23:39 cnak6qeey 
+## q0306b requirement Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with 
+   nkcsde8mj slice/assistant 12-30T00:12 c3vcdsj9q cchxwqe86 
+   nteqarrtt slice/citing 12-30T00:59 cchxwqe86 
+## bas156 requirement Published case
+   n8v3p12zf intake/inbox 12-29T21:48 c4prs44h1 c3yz25g2r 
+   nh54frg3p intake/sources 12-29T21:48 c4prs44h1 c3yz25g2r 
+## 43wr4h requirement How this date was worked out
+   nbn2x3cbf ui/subjects 12-29T23:17 cr2sexvpf c8vkdp15s cesmvyhwp 
+   n355kksr9 kernel/instance 12-29T23:17 cr2sexvpf c8vkdp15s cesmvyhwp 
+## e7r034 requirement Project
+   ntky5p503 ui/projects 12-29T21:48 c4prs44h1 cxs67jz0e 
+   ntc9hw5az slice/projects 12-29T21:48 c4prs44h1 cxs67jz0e 
+## c3k9hv requirement The ratio of what the machine proposed to what members cited is published, per run and per project
+   nd07pesn9 slice/assistant 12-29T21:48 c4prs44h1 
+## vcecev requirement Question
+   nycrmckbx slice/question-reading 12-29T23:46 c3vcdsj9q 
+## 6mfsp9 requirement A document that lists private persons by race, ethnicity, sex, age or the like is published with a case where it was pub
+   n5wkxck3h slice/renditions 12-29T22:28 cdkaqbdxk 
+## vdyj3p requirement The documents a case relies on travel whole and unredacted, but for a person's home address in one that wasn't public
+   ndvbph8bt slice/renditions 12-29T22:28 cdkaqbdxk 
+## x6e7zq requirement Calculation
+   nm7053877 ui/subjects 12-29T23:17 cr2sexvpf 
+## 71c24g requirement Power
+   nf9p9qqy6 ui/subjects 12-29T23:39 c8vkdp15s 
+## 27322k requirement Person
+   nxqgah406 ui/subjects 12-29T23:39 c8vkdp15s 
+## zsh6r9 requirement Every owner of the project agrees to what a case holds before one of them signs it
+   ndb06q97e slice/citing 12-30T00:59 cchxwqe86 
+## substrate/time: who must act is not stated contract 
+   n5zqv80w5 substrate/time 12-29T22:00 report by ci 2026-12-29T22:00:43.398Z 
+## s94rp3 requirement `substrate/like-cases`: the measures over what offices did, as recipes
+   nnav07jfz substrate/like-cases 12-29T23:16 c05k27r28 
+## rh116q requirement Outside the team, a group of fewer than ten people is given as "fewer than ten"
+   nqkhm0pj2 substrate/like-cases 12-29T23:16 c05k27r28 
+## 0ae5gx requirement Powers
+   nr4yzxyfd substrate/obligations 12-29T23:17 cr2sexvpf c8vkdp15s 
+## overdueNoticed flaw 
+   nsqbx2hye substrate/obligations 12-29T23:51 report by port-b-15 2026-12-29T23:51:19.852Z 
+## 12mkqr requirement Suggestions set aside in a project
+   n43c6npn9 ui/projects 12-29T21:59 cxs67jz0e cqtys15jt 
+## bcw5xd requirement Where another team's case judges the same act by the same norm, the two sets of answers stand side by side
+   n5wrcgrfs slice/import-keeping 12-29T22:02 c3xr1tdrv 
+## rowsMovedAfter flaw 
+   npp6kxhdv slice/registers 12-29T23:50 report by port-b15-aside-read 2026-12-29T23:50:44.351Z 
+## jehzrp requirement An action rests on the record, a breach action on a case, and evidence-seeking actions may be taken at any point
+   nxbtwdxns app/plane 12-29T22:02 c3xr1tdrv 
+## UNASKED flaw 
+   nn913fa1k app/plane 12-29T22:25 report by port-b-14 2026-12-29T22:25:37.570Z 
+
+
+REST
+## a6fgd0 requirement A scanned page that seems to hold a table is read by the team's AIs too, unless an administrator turns that off
+   n2kq37rra fleet/ocr-worker 12-28T22:44 cb52cj6jg 
+   n45rm6ksy found/images 12-28T22:44 cb52cj6jg 
+   nh2b3mcp7 intake/text 12-28T22:44 cb52cj6jg 
+   n1xepga2c found/reading 12-28T22:44 cb52cj6jg 
+   ny64mq0yw intake/acquisition 12-28T22:44 cb52cj6jg 
+## y830vm requirement An administrator's powers beyond membership, and nothing else
+   nv50mgqc0 slice/ai-use 12-28T22:44 cb52cj6jg 
+   nkx9dahxw ui/settings 12-28T22:44 cb52cj6jg 
+   n74vj60fc slice/ai-accounts 12-28T22:44 cb52cj6jg 
+   nvda4j8r5 kernel/members 12-28T22:44 cb52cj6jg 
+   ng7pgkhhk slice/ai-catalog 12-28T22:44 cb52cj6jg 
+## fxg4qc requirement Every AI run starts at a member's act, with four exceptions
+   nj8veatz0 slice/assistant 12-28T22:44 cb52cj6jg c5dk4d3bb 
+   nrevdhwvp kernel/credentials 12-28T22:44 cb52cj6jg c5dk4d3bb 
+   n1k9c6zty slice/standing 12-28T22:44 cb52cj6jg c5dk4d3bb 
+   n4m3khrpp fleet/agent 12-28T22:44 cb52cj6jg c5dk4d3bb 
+## b386fv requirement One accepting act covers every kind of proposal, and the record keeps how it was taken up
+   natrngr7x slice/standing-acts 12-29T21:24 cdzb4n32s c4prs44h1 c3yz25g2r cxs67jz0e cnak6qeey cqtys15jt | OLD
+   n9405thrp ui/subjects 12-29T21:24 cdzb4n32s c4prs44h1 c3yz25g2r cxs67jz0e cnak6qeey cqtys15jt | OLD
+   narhywv4g slice/plans 12-29T21:24 cdzb4n32s c4prs44h1 c3yz25g2r cxs67jz0e cnak6qeey cqtys15jt | OLD
+   n2qxdsb3z kernel/work 12-29T21:24 cdzb4n32s c4prs44h1 c3yz25g2r cxs67jz0e cnak6qeey cqtys15jt | OLD
+## nyh9e4 requirement A part of the assistant reaches members once the chosen AI passes Civicsmith's own automatic test for that part
+   nbjmxdekh found/ai-gate 12-29T16:48 c7ytftmq8 
+   nh9mnrmjp fleet/ai-tester 12-29T16:48 c7ytftmq8 
+   n6xr883vv dist/ai-scorer 12-29T16:48 c7ytftmq8 
+   na7yv3akp dist/ai-list 12-29T16:48 c7ytftmq8 
+## 3va9ag requirement An office outside a body's policies, laws or adopted standards is recorded once, with the passage that shows it
+   n07cg2425 ui/subjects 12-29T21:04 cmbabbvx9 | OLD
+   nxsaqpwv1 substrate/policies 12-27T01:27 cqtrxbx3z cwj6cnsjf cs47naaqg cmbabbvx9 
+   ne9149c9h substrate/norm-binding 12-29T21:04 cmbabbvx9 | OLD
+## a77h97 requirement AI providers
+   nhe1768wy slice/ai-accounts 12-28T22:44 cb52cj6jg 
+   nem2b8k5v slice/ai-catalog 12-28T22:44 cb52cj6jg 
+   nbb07ee9z ui/ai 12-28T22:44 cb52cj6jg 
+## edrpre requirement Who does what in Action: the member, the assistant and the system
+   nyyzfcek9 slice/run-kinds 12-28T23:35 c2dew6x5v cehy99szx 
+   n2mq640tc slice/answer-check 12-28T23:35 c2dew6x5v cehy99szx 
+## jyarfw requirement The assistant panel
+   n42rvvxgr slice/assistant 12-28T23:35 c2dew6x5v ctsdcmajh 
+   nqn23z0zv ui/ai 12-28T23:35 c2dew6x5v ctsdcmajh 
+## k8jkfx requirement A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture w
+   ny974v6y9 slice/renditions 12-27T04:50 cdagt0xr0 cy7evfw0c c8b4hse5n c31stz66n ctrmgyjc0 
+   nj8cwc8dc ui/document 12-29T19:28 c31stz66n ctrmgyjc0 | OLD
+## AssistantStart contract 
+   n8aa83yzx slice/run-kinds 12-27T14:55 report by Port B #9 2026-12-27T14:55:03.175Z 
+## 581nzs requirement The assistant may draft the case's account and its drafting part's texts as labeled proposals, but never a member's reas
+   nxeszkz8f slice/assistant 12-28T01:17 cn3azs629 
+## 34rhd4 requirement To be offered for a kind of work, an AI may rarely mislead, and what it misses is counted and shown
+   nph9mm9rt slice/assistant 12-28T16:48 cae1n5zns c7ytftmq8 
+## v7pe58 requirement A case is published with no open doubt: code checks it, a second AI only raises doubts, and a person approves the whole
+   nyecdm7sc slice/assistant 12-28T16:48 cae1n5zns 
+## wybynn requirement One map shows which AI model is right for which of Civicsmith's jobs, and says where a model wasn't tested
+   n55th7vrx slice/assistant 12-28T22:03 cp5m67q4v c6hcexn38 
+## 7zhxq4 requirement Civicsmith learns by one process how to speak to an AI model it hasn't met, or finds that the model isn't capable
+   n9h90bf2f slice/assistant 12-28T22:03 cp5m67q4v c66jphz4v 
+## fzfabr requirement `slice/assistant`: the assistant's one seam, its runs, answers and drafts
+   ngr1h6fd5 slice/assistant 12-28T23:35 c2dew6x5v 
+## 4p2ssf requirement The assistant never concludes or attests, and may only propose that a rule was broken or followed
+   nnmkmg5db slice/assistant 12-28T23:35 c2dew6x5v 
+## mspk2c requirement A test answer that the program failed and a reader finds right counts as right, and how many are so is shown
+   nsd455c10 slice/assistant 12-29T19:51 c1zsjq979 | OLD
+## substrate/obligations.occurrenceAt, standsOn contract 
+   ny1hrh6fv slice/question-reading 12-29T20:53 report by ci 2026-12-29T20:53:29.139Z | OLD
+## rjqgja requirement What a relied-on finding rests on travels whole in the case file, with its text and fingerprints
+   n4xss56wq slice/renditions 12-27T04:50 cdagt0xr0 cy7evfw0c c8b4hse5n c31stz66n ctrmgyjc0 cdkaqbdxk 
+## PhotoMark flaw 
+   n0725y7e7 slice/renditions 12-29T15:25 report by br-people-1 2026-12-29T15:25:16.921Z 
+## wzpvt6 requirement Every photo in a case that wasn't public is checked by members before signing, and one whose format can't be covered sto
+   nhs8ajh2t slice/renditions 12-29T19:28 c31stz66n | OLD
+## jbyp51 requirement The ceremony's Photos step: marking who and what to obscure
+   nmdrtf0tg slice/renditions 12-29T19:28 c31stz66n | OLD
+## m2h4y2 requirement A norm binds a body on a date when the body, or the body it is part of, issued or adopted it, the body relied on it, a b
+   n9f3syks1 ui/subjects 12-27T01:27 cqtrxbx3z cwj6cnsjf 
+## vkn739 requirement No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itse
+   ng68fxx42 ui/subjects 12-29T19:29 ctrmgyjc0 cdkaqbdxk | OLD
+## 8g2s0y requirement Other numbers by race, ethnicity, sex, age or the like over the same acts are published only where they differ by ten pe
+   n7hjpqh4k slice/use-counts 12-29T20:57 csafdxazd | OLD
+## rh116q requirement Outside the team, a group of fewer than ten people is given as "fewer than ten"
+   nscbtw8kt slice/use-counts 12-29T20:57 csafdxazd cn3rfsxc0 c0a1crxze c05k27r28 | OLD
+## tool/case-checker.CaseCheck, Missing, Unconfirmed, Difference contract 
+   nswf8t7dg slice/import-keeping 12-27T09:34 report by ci 2026-12-27T09:34:29.123Z 
+## findingsInHand flaw 
+   ncnt17cz3 slice/import-keeping 12-29T13:55 report by Arch #29 2026-12-29T13:55:47.881Z 
+## ynygee requirement Where a policy says whom it covers, that governs
+   n9jd60bfe substrate/policies 12-27T01:27 cqtrxbx3z 
+## nyrt0k requirement A policy holds for the whole of the body that issued it, its departments included
+   nbgp3tyvg substrate/policies 12-27T01:27 cqtrxbx3z 
+## eznhp2 requirement An office that relied on a policy for one decision is held to it in its others
+   nrkfh862f substrate/policies 12-27T01:27 cqtrxbx3z cs47naaqg 
+## xp48ts requirement What an office decided in a case is never told as whether a rule was followed
+   n3ch9rk2d substrate/policies 12-27T12:26 c9zxcb76y 
+## 0qkhff requirement That an office stated no reason is a member's word on a document they read
+   nqj0twp8d substrate/policies 12-27T12:26 c9zxcb76y 
+## qnyhyj requirement Benchmarks, and whom a norm binds
+   n1j6g2fpr substrate/norm-binding 12-27T01:28 cqahcvrzk 
+## t76grp requirement A widely accepted standard or policy that a body hasn't taken on may be what a case is about
+   nkvjshza1 substrate/norm-binding 12-27T01:28 cqahcvrzk 
+## 3j42t4 requirement That a body should take on a standard is said only as an action a member proposes
+   nmts5e5jf substrate/norm-binding 12-27T01:28 cqahcvrzk 
+## dvv8xn requirement An accepted standard is shown with who issued it and who has taken it on, each cited
+   nvv9ygtc6 substrate/norm-binding 12-27T01:28 cqahcvrzk cs47naaqg 
+## kbbgga requirement A law that a body passed and a standard that it adopted hold for its departments too, on the same terms as its policies
+   nm7gpxe3x substrate/norm-binding 12-27T02:06 cwj6cnsjf 
+## hq0m7w requirement A page too poor for ordinary text recognition is read by AIs of two makers, and where they differ the member decides
+   nd8q50g4p kernel/work 12-28T21:05 ccc1b34m1 cb52cj6jg 
+## AskedBy flaw 
+   nnmmqe64a slice/ai-catalog 12-29T16:35 report by Arch #30 2026-12-29T16:35:40.854Z 
+## redactFile flaw 
+   nam833n7m found/redaction 12-29T19:21 report by vm:25755 2026-12-29T19:21:42.225Z report by vm:26698 2026-12-29T20:45:45.584Z 
+## slice/escalation.beforeAttaching, Attached, EdgeShown contract 
+   n5w88mr6x ui/action 12-27T06:00 report by ci 2026-12-27T06:00:53.372Z 
+## slice/action.suggestOffices contract 
+   nv120jh7x ui/action 12-27T06:00 report by ci 2026-12-27T06:00:53.533Z 
+## slice/action-keeping.Addressee, ActionHeld, ActionBrief, ActionOutline contract 
+   nkwt7qdap ui/action 12-27T06:00 report by ci 2026-12-27T06:00:53.772Z 
+## slice/action-dates.ClockShown, ClockHeld, ClockProposed, clocks, clockOf, beforeStarting contract 
+   nnz21vspy ui/action 12-27T06:00 report by ci 2026-12-27T06:00:54.005Z 
+## slice/action-keeping.KindShown, ActionBrief, ActionOutline contract 
+   n17t11jda ui/action 12-27T06:36 report by ci 2026-12-27T06:36:45.288Z 
+## slice/action-keeping.LawForOffice contract 
+   n66sn2186 ui/action 12-27T06:36 report by ci 2026-12-27T06:36:45.796Z 
+## instructionsFor flaw 
+   n7hc53vkf fleet/agent 12-29T16:35 report by Arch #30 2026-12-29T16:35:40.247Z 
+## 7xt021 requirement People of whom no group is stated are counted, as "not stated"
+   n3q4z3bj0 substrate/analysis 12-27T03:10 cb058fd1t csafdxazd 
+## 1q03pn requirement People may be compared by race, ethnicity, sex, age or the like, inside the team
+   n45a1t77w substrate/analysis 12-27T03:10 cb058fd1t 
+## 7cyfr6 requirement The group a person belongs to is taken from a cited document, never guessed
+   naqg4kn79 substrate/analysis 12-27T03:10 cb058fd1t 
+## 9pqt3j requirement What is measured over uses of powers: outcome shares, consistency, change after a norm changed, reasons missing or repea
+   n2d3z7jkp substrate/analysis 12-27T12:26 cg9byb8xh 
+## ksxyjt requirement A member draws the reading of a pattern of application, and may publish it with its denominators
+   n82xza9xd substrate/analysis 12-27T12:26 cg9byb8xh 
+## xw0xb7 requirement Groups in a measure of what offices did stand in no order of merit
+   n97e0pxcs substrate/analysis 12-27T12:26 cg9byb8xh 
+## 5bxtm2 requirement How often like cases ended alike is counted among the acts that have a like
+   nd2fd7a7a substrate/analysis 12-27T12:26 cg9byb8xh 
+## 75fk2q requirement A figure over how a duty's occurrences stand stays inside the team
+   nnbgwg4fx substrate/analysis 12-27T12:26 cg9byb8xh 
+## af60xm requirement A table of a duty's occurrences gives their states, and never says whether the duty was followed
+   np6r3439c substrate/analysis 12-27T12:26 cg9byb8xh 
+## 4xbafs requirement Patterns of application
+   nz3ez7gcq substrate/analysis 12-27T12:26 cg9byb8xh 
+## kss8r6 requirement A workbook in a case is disclosed as recomputed by the instance's engine, or as not recomputed here
+   ns4atxrpp substrate/analysis 12-28T01:15 cg13mdhbh 
+## CalculationKind flaw 
+   nk11dd1v5 substrate/analysis 12-29T20:49 report by vm:12116 2026-12-29T20:49:28.692Z | OLD
+## HandedOn flaw 
+   ns5wn875m slice/follow-readings 12-29T13:55 report by Arch #29 2026-12-29T13:55:49.085Z 
+## ScreenWordKey flaw 
+   nebxk0z4n edge/words 12-28T01:25 report by Arch Q 2026-12-28T01:25:20.060Z 

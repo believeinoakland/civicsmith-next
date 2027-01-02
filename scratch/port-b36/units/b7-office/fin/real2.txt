@@ -1,0 +1,59 @@
+cl-test.ods allow {"kind":"doc-part","ref":"Default footer","part":"styles.xml","element":"Default footer"} "Page" removal_unproven/copy_differs -> ok 
+cl-test.ods refuse {"kind":"doc-part","ref":"Report footer","part":"styles.xml","element":"Report footer"} "Page  /" removal_unproven/copy_differs -> removal_unproven/still_shown 
+cl-test.ods allow {"kind":"doc-part","ref":"Report footer","part":"styles.xml","element":"Report footer"} "Page  /" removal_unproven/copy_differs -> ok 
+lo-openpyxl.ods allow {"kind":"doc-part","ref":"Default footer","part":"styles.xml","element":"Default footer"} "Page" removal_unproven/copy_differs -> ok 
+lo-openpyxl.ods refuse {"kind":"doc-part","ref":"Report footer","part":"styles.xml","element":"Report footer"} "Page  /" removal_unproven/copy_differs -> removal_unproven/still_shown 
+lo-openpyxl.ods allow {"kind":"doc-part","ref":"Report footer","part":"styles.xml","element":"Report footer"} "Page  /" removal_unproven/copy_differs -> ok 
+lo-writer.ods allow {"kind":"sheet-cell","ref":"x","sheet":"Payments","cell":"E21"} "Ngoc Tran paid" removal_unproven/copy_differs -> ok 
+lo-writer.ods allow {"kind":"sheet-cell","ref":"x","sheet":"Payments","cell":"E23"} "City of Oakland paid" removal_unproven/copy_differs -> ok 
+lo-writer.ods refuse {"kind":"sheet-cell","ref":"x","sheet":"Payments","cell":"G3"} "Percy Bodine" removal_unproven/copy_differs -> removal_unproven/still_shown 
+lo-writer.ods refuse {"kind":"sheet-cell","ref":"x","sheet":"Payments","cell":"A26"} "Percy Bodine" removal_unproven/copy_differs -> removal_unproven/still_shown 
+lo-writer.ods allow {"kind":"doc-part","ref":"Default footer","part":"styles.xml","element":"Default footer"} "Page" removal_unproven/copy_differs -> ok 
+lo-writer.ods allow {"kind":"doc-part","ref":"Report footer","part":"styles.xml","element":"Report footer"} "Page  /" removal_unproven/copy_differs -> ok 
+{
+  'cl-test.ods same removal_unproven/still_shown': 3,
+  'cl-test.ods same ok': 6,
+  'cl-test.ods DIFF removal_unproven/copy_differs -> ok': 2,
+  'cl-test.ods DIFF removal_unproven/copy_differs -> removal_unproven/still_shown': 1,
+  'controls.docx same removal_unproven/still_shown': 1,
+  'controls.docx same ok': 1,
+  'corpus-city-workbook.xlsx same ok': 9,
+  'corpus-external-link.xlsx same ok': 8,
+  'corpus-external-link.xlsx same removal_unproven/still_shown': 1,
+  'corpus-hyperlink.xlsx same ok': 11,
+  'corpus-hyperlink.xlsx same removal_unproven/still_shown': 1,
+  'corpus-nofa-implicit-intersection.xlsx same ok': 8,
+  'corpus-nofa-implicit-intersection.xlsx same removal_unproven/still_shown': 2,
+  'corpus-nofa-implicit-intersection.xlsx same place_unknown/place_kind': 2,
+  'corpus-program-budget.xlsx same ok': 9,
+  'corpus-redistricting-evaluation.xlsx same ok': 9,
+  'corpus-site-list.xlsx same removal_unproven/still_shown': 4,
+  'corpus-site-list.xlsx same ok': 5,
+  'corpus-zoning-fees-iterating.xlsx same ok': 6,
+  'corpus-zoning-fees-iterating.xlsx same removal_unproven/still_shown': 3,
+  'idxexample.odt same ok': 2,
+  'lo-controls.docx same removal_unproven/still_shown': 1,
+  'lo-controls.docx same ok': 1,
+  'lo-controls.odt same removal_unproven/still_shown': 1,
+  'lo-controls.odt same ok': 1,
+  'lo-openpyxl.ods same removal_unproven/still_shown': 3,
+  'lo-openpyxl.ods same ok': 6,
+  'lo-openpyxl.ods DIFF removal_unproven/copy_differs -> ok': 2,
+  'lo-openpyxl.ods DIFF removal_unproven/copy_differs -> removal_unproven/still_shown': 1,
+  'lo-openpyxl.xlsx same removal_unproven/still_shown': 3,
+  'lo-openpyxl.xlsx same ok': 9,
+  'lo-writer.ods same removal_unproven/still_shown': 3,
+  'lo-writer.ods DIFF removal_unproven/copy_differs -> ok': 4,
+  'lo-writer.ods DIFF removal_unproven/copy_differs -> removal_unproven/still_shown': 2,
+  'lo-writer.ods same ok': 3,
+  'lo-writer.xlsx same removal_unproven/still_shown': 5,
+  'lo-writer.xlsx same ok': 6,
+  'lo-writer.xlsx same place_unknown/place_kind': 1,
+  'openpyxl.xlsx same removal_unproven/still_shown': 2,
+  'openpyxl.xlsx same ok': 10,
+  'plain.docx same removal_unproven/still_shown': 1,
+  'plain.docx same ok': 1,
+  'writer.xlsx same removal_unproven/still_shown': 5,
+  'writer.xlsx same ok': 6,
+  'writer.xlsx same place_unknown/place_kind': 1
+}

@@ -1,0 +1,71 @@
+(node:10320) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+found/redaction FoundPlace  changed, its comment alone  ← (no other package)
+found/redaction LeftOut  changed  ← edge/words (changed here)
+found/redaction Place  changed, its comment alone  ← slice/renditions (changed here)
+found/redaction RedactDetail  changed, its comment alone  ← edge/words (changed here)
+found/redaction Redacted  changed  ← intake/capture, intake/withholding
+found/redaction RedactOptions  changed  ← (no other package)
+slice/case-check-forms CaseFault  changed, its comment alone  ← slice/case-checks (changed here), slice/case-preparation, slice/case-signing, ui/case (changed here)
+slice/case-check-forms CaseNotice  changed  ← edge/words (changed here), slice/case-checks (changed here), slice/case-preparation, ui/case (changed here)
+slice/case-check-forms CHECKED  changed  ← slice/case-checks (changed here)
+slice/case-check-forms DocumentShown  changed  ← slice/case-checks (changed here), slice/case-preparation, ui/case (changed here)
+slice/case-check-forms Wanted  changed  ← slice/case-checks (changed here)
+slice/case-checks acknowledgeForCase  changed  ← edge/words (changed here), ui/case (changed here), slice/case-preparation, slice/case-signing, slice/success-records (changed here)
+slice/case-checks DeterminationsForCases  changed  ← edge/words (changed here), ui/case (changed here), slice/case-preparation, slice/case-signing, slice/success-records (changed here)
+slice/case-document CaseDocument  changed  ← edge/words (changed here), slice/case-checks (changed here), slice/case-drafts (changed here), slice/case-judging (changed here), slice/case-preparation, slice/case-signing, slice/docket-signing (changed here), slice/filings (changed here), slice/import-arrivals, slice/import-keeping, slice/import-lens, slice/import, slice/public-read, slice/publication (changed here), slice/review-copies (changed here), slice/success-records (changed here), tool/case-checker (changed here), ui/case (changed here), ui/published (changed here)
+slice/case-document CaseMalformed  changed, its comment alone  ← slice/case-signing, slice/publication (changed here), tool/case-checker (changed here)
+slice/case-document FixedLabel  changed  ← (no other package)
+slice/case-document FixedWordKey  changed  ← (no other package)
+slice/case-document NamedPerson  changed  ← edge/words (changed here), slice/case-drafts (changed here), slice/case-judging (changed here)
+slice/case-drafts DraftableByMachine  changed, its comment alone  ← edge/words (changed here), slice/review-copies (changed here), ui/case (changed here), ui/projects
+slice/case-drafts DraftPerson  changed  ← edge/words (changed here), slice/review-copies (changed here), ui/case (changed here), ui/projects
+slice/case-drafts DraftWords  changed  ← edge/words (changed here), slice/review-copies (changed here), ui/case (changed here), ui/projects
+slice/case-drafts DraftWordsAsked  changed  ← edge/words (changed here), slice/review-copies (changed here), ui/case (changed here), ui/projects
+slice/case-evidence CoversHere  changed, its comment alone  ← edge/words (changed here), ui/case (changed here)
+slice/case-evidence homeDetails  changed, its comment alone  ← edge/words (changed here), ui/case (changed here), slice/case-checks (changed here), slice/case-preparation, slice/case-signing, slice/success-records (changed here)
+slice/case-evidence WhereToGet  changed  ← edge/words (changed here), ui/case (changed here), slice/case-check-forms (changed here)
+slice/case-facts LeftOutOfCopy  changed  ← slice/case-document (changed here), slice/renditions (changed here)
+slice/case-facts Travels  changed  ← edge/words (changed here), slice/case-checks (changed here), slice/case-document (changed here), slice/case-judging (changed here), slice/public-docket (changed here)
+slice/case-judging DocumentCheck  changed  ← edge/words (changed here), slice/case-check-forms (changed here), slice/case-checks (changed here), slice/review-copies (changed here), tool/case-checker (changed here)
+slice/case-judging RecordCheck  changed  ← edge/words (changed here), slice/case-check-forms (changed here), slice/case-checks (changed here), slice/review-copies (changed here), tool/case-checker (changed here)
+slice/determinations NormShown  changed, its comment alone  ← edge/words (changed here), ui/ai, ui/case (changed here), ui/matter (changed here), ui/subjects (changed here), slice/action-keeping, slice/breach-effects, slice/escalation, slice/filings (changed here), slice/plans, slice/success-records (changed here)
+slice/docket HomeDetailsPrinted  changed, its comment alone  ← edge/words (changed here), ui/case (changed here), slice/docket-signing (changed here)
+slice/docket MayPublish  changed  ← edge/words (changed here), ui/case (changed here), slice/docket-signing (changed here)
+slice/docket PlacingBar  changed, its comment alone  ← edge/words (changed here), ui/case (changed here), slice/docket-signing (changed here)
+slice/docket-signing CarriedCopyTold  changed  ← edge/words (changed here), ui/case (changed here), ui/projects
+slice/norm-answers stoodFor  changed, its comment alone  ← edge/words (changed here), ui/matter (changed here), slice/success-records (changed here)
+slice/question-reading Earning  changed, its comment alone  ← edge/words (changed here), ui/ai, ui/case (changed here), ui/document (changed here), ui/find, ui/home, ui/intake, ui/matter (changed here), ui/projects, ui/question, ui/settings
+slice/question-reading LegCondition  changed, its comment alone  ← edge/words (changed here), ui/ai, ui/case (changed here), ui/document (changed here), ui/find, ui/home, ui/intake, ui/matter (changed here), ui/projects, ui/question, ui/settings, slice/reevaluation (changed here)
+slice/question-reading LegConditionCode  changed, its comment alone  ← edge/words (changed here), ui/ai, ui/case (changed here), ui/document (changed here), ui/find, ui/home, ui/intake, ui/matter (changed here), ui/projects, ui/question, ui/settings, slice/reevaluation (changed here), slice/success-records (changed here)
+slice/question-reading QuestionReadingStart  changed  ← edge/words (changed here), ui/ai, ui/case (changed here), ui/document (changed here), ui/find, ui/home, ui/intake, ui/matter (changed here), ui/projects, ui/question, ui/settings
+slice/renditions AreaShows  changed  ← edge/words (changed here), ui/case (changed here), ui/document (changed here)
+slice/renditions Carried  changed  ← edge/words (changed here), ui/case (changed here), ui/document (changed here), slice/case-evidence (changed here), slice/docket (changed here)
+slice/renditions CoveredCopy  changed  ← edge/words (changed here), ui/case (changed here), ui/document (changed here), slice/case-check-forms (changed here), slice/case-evidence (changed here)
+slice/renditions markPhoto  changed  ← edge/words (changed here), ui/case (changed here), ui/document (changed here), slice/case-checks (changed here), slice/docket (changed here)
+slice/renditions PhotoCopy  changed  ← edge/words (changed here), ui/case (changed here), ui/document (changed here)
+slice/renditions PhotoCopyStands  changed  ← edge/words (changed here), ui/case (changed here), ui/document (changed here)
+slice/renditions PhotoMark  changed  ← edge/words (changed here), ui/case (changed here), ui/document (changed here)
+slice/renditions PhotoShown  changed  ← edge/words (changed here), ui/case (changed here), ui/document (changed here)
+slice/review-copies CopyEvidence  changed  ← edge/words (changed here), ui/case (changed here), ui/home, ui/published (changed here), slice/case-checks (changed here)
+substrate/analysis AnalysisStart  changed  ← edge/words (changed here), ui/matter (changed here), ui/question, ui/subjects (changed here)
+substrate/analysis TargetReading  changed, its comment alone  ← edge/words (changed here), ui/matter (changed here), ui/question, ui/subjects (changed here)
+substrate/norm-binding Binding  changed, its comment alone  ← edge/words (changed here), ui/ai, ui/matter (changed here), ui/question, ui/subjects (changed here)
+substrate/norm-binding BindingBasis  changed  ← edge/words (changed here), ui/ai, ui/matter (changed here), ui/question, ui/subjects (changed here), slice/case-checks (changed here), slice/success-records (changed here), substrate/analysis (changed here)
+substrate/norm-binding BindingChanged  changed, its comment alone  ← edge/words (changed here), ui/ai, ui/matter (changed here), ui/question, ui/subjects (changed here), slice/determinations (changed here)
+substrate/norm-binding BindingRead  changed, its comment alone  ← edge/words (changed here), ui/ai, ui/matter (changed here), ui/question, ui/subjects (changed here), slice/case-checks (changed here), slice/norm-answers (changed here), substrate/obligations (changed here)
+substrate/norm-binding bindingTurnsOn  changed  ← edge/words (changed here), ui/ai, ui/matter (changed here), ui/question, ui/subjects (changed here), slice/case-checks (changed here), slice/determinations (changed here), slice/norm-answers (changed here), slice/success-records (changed here)
+substrate/norm-binding BindingTurnsOn  changed  ← edge/words (changed here), ui/ai, ui/matter (changed here), ui/question, ui/subjects (changed here), slice/case-checks (changed here), slice/determinations (changed here), slice/norm-answers (changed here)
+substrate/norm-binding BindingUndetermined  changed  ← edge/words (changed here), ui/ai, ui/matter (changed here), ui/question, ui/subjects (changed here), substrate/analysis (changed here)
+substrate/norm-binding binds  changed, its comment alone  ← edge/words (changed here), ui/ai, ui/matter (changed here), ui/question, ui/subjects (changed here), slice/case-checks (changed here), slice/norm-answers (changed here), substrate/analysis (changed here), substrate/judgments, substrate/obligations (changed here), substrate/policies, substrate/standards (changed here)
+substrate/norm-binding bindsWithout  changed, its comment alone  ← edge/words (changed here), ui/ai, ui/matter (changed here), ui/question, ui/subjects (changed here), slice/case-checks (changed here), slice/norm-answers (changed here)
+substrate/norm-binding bodiesAbove  changed  ← edge/words (changed here), ui/ai, ui/matter (changed here), ui/question, ui/subjects (changed here), app/plane (changed here)
+substrate/norm-binding bodiesBound  changed, its comment alone  ← edge/words (changed here), ui/ai, ui/matter (changed here), ui/question, ui/subjects (changed here), slice/case-checks (changed here), slice/determinations (changed here)
+substrate/norm-binding Outside  changed, its comment alone  ← edge/words (changed here), ui/ai, ui/matter (changed here), ui/question, ui/subjects (changed here)
+substrate/standards editionInForce  changed, its comment alone  ← edge/words (changed here), ui/subjects (changed here)
+substrate/standards EditionInForce  changed  ← edge/words (changed here), ui/subjects (changed here)
+tool/case-checker checkCaseFile  changed, its comment alone  ← slice/import-keeping
+tool/case-checker Unconfirmed  changed, its comment alone  ← edge/words (changed here), slice/import-keeping
+
+The merge would raise:
+contract notice on h0j44b ui/case: slice/renditions.CoveredCopy

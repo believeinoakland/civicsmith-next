@@ -1,0 +1,8 @@
+(node:19470) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> @civicsmith/ui-question@ typecheck /home/user/sm-b29-screens/packages/ui/question
+> tsc -b test
+
+(node:19501) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)

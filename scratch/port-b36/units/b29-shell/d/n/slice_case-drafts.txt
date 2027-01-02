@@ -1,0 +1,29 @@
+npf1etp4v  requirement  1g7jyk  A case may describe the words of a law that are left open, and what an office did under them  (open)
+  change c8bdnyzkh: Harvest map §6 item 1394: what the owners read of an outcome that a case leaves out, by which reading an undoing has its day, a copy that nobody vouched for, which word of a sentence is refused, the number of a thing that is no day, and what a document with no title is called, as built in the pull request of that item. Technical readings of sessions under Bob's delegation; none of it his words.
+    body before:
+      A case may describe that a law, or another norm, is left open to interpretation. It states as fact, each with its passage:
+      
+      - the norm's own words that are open, and in what ways they can be read, where somebody has said so;
+      - that the team's record holds no binding text or court decision that settles them, and never that none exists. This is the team's own word, with the day on which a member says it, since no program can work it out;
+      - what the office did under them, and what a document says of how the office reads them;
+      - who wrote the norm: an office mostly has no say in what the law is, and its murkiness burdens the office as it does the public. Where the body itself wrote the norm, that is said;
+      - who gained by what was done and who bore the cost, where evidence shows it.
+      
+      It claims no motive. What a document says of one is quoted as that document's words. Each such statement needs something in the case that shows it. All of it stands apart beside its rule, marked as the team's and not Civicsmith's, and changes no outcome. Where the case doesn't tell how the office reads the words, it says so.
+    body now:
+      A case may describe that a law, or another norm, is left open to interpretation. It states as fact, each with its passage:
+      
+      - the norm's own words that are open, and in what ways they can be read, where somebody has said so;
+      - that the team's record holds no binding text or court decision that settles them, and never that none exists. This is the team's own word, with the day on which a member says it, since no program can work it out;
+      - what the office did under them, and what a document says of how the office reads them;
+      - who wrote the norm: an office mostly has no say in what the law is, and its murkiness burdens the office as it does the public. Where the body itself wrote the norm, that is said;
+      - who gained by what was done and who bore the cost, where evidence shows it.
+      
+      It claims no motive. What a document says of one is quoted as that document's words. Each such statement needs something in the case that shows it. All of it stands apart beside its rule, marked as the team's and not Civicsmith's, and changes no outcome. Words said to be open that don't stand in the norm as the case gives it are refused as they are entered, and named. Where the draft doesn't give the norm's whole words yet, the checks tell it before anybody signs. Where the case doesn't tell how the office reads the words, it says so.
+  cited at: packages/slice/case-drafts/contract.ts (DraftOpen), packages/slice/case-drafts/src/judge.ts (openOf), packages/slice/case-drafts/test/workers/open-words.cases.ts (Cases.what is said of a rule's open words stays with the rule until it is changed or taken away), packages/slice/case-drafts/test/workers/open-words.cases.ts (Cases.what can't be held of it is refused with where and why)
+
+n1sxj0yc2  flaw  DraftEvent  (open)
+  from: report by vm:29163 2027-01-01T15:04:19.670Z
+      Weight 3, before any screen joins events (item 1400). Read in the code, not run. An event that a case's owners leave out, or order, is kept in the draft by the id they gave (src/judge.ts, `against.eyes.event`), while the case compares it with the id that stands (slice/case-checks src/timeline.ts, `out.has(event.id)`). Once that event was joined into another, what was left out is told in the case again, with no word of it.
+      
+      Should: the draft keeps the id by which the member knew the event (`eventKnownAs` of substrate/time), and the case compares by the id that stands.

@@ -1,0 +1,140 @@
+nmch2mazq  requirement  7tkt9r  That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to  (open)
+  change crxxj14h8: Harvest map §6 item 1095 (Bob, 27 December 2026, on qfyvrj1mv, qvbxdr79y and q0yjp3ex9, typed in chat): some cases claim no broken rule; where a case cites a rule and can state no outcome, it gives the reason; the owner is warned first, and may take the rule out. With it, findings 7 and 8 of docs/engineering/slices/port/owed/duality-canon.md.
+  change cs14rvw4q: Harvest map §6 item 1107 (Bob, 27 December 2026, "option 2" on qkq4hb6d3), folded as c80t6n0wa: in a letter or a filing Civicsmith's statement needs a case that states it. The entry on where the statement may stand says so in the same words. With item 1095, by which a case states it only if its owners choose.
+  change c22jzr636: Harvest map §6 item 1114 (Bob, 28 December 2026, 01:31 UTC, in the canon viewer, on qgd915vf8, "As recommended."): what a case, a letter, a count, a cure and recognition say of an outcome that speaks of a part of a rule. With it, a sentence of item 1095 that stood against his answer on qk0wcfwf2 goes.
+  change cehy99szx: Harvest map §6 item 1127 (Bob, 29 December 2026, his own words in the viewer, on q0z6b04kq): the evidence for and against a determination, proposed or agreed to by a member, is evidence of Civicsmith's record and of the project the case is published from; Civicsmith is whole without an Assistant, and an AI only helps. How it is read, that an agreed one may leave the team and that a member may draw one up by hand, is the session's, for him to overturn. An escalation isn't settled by it.
+  change c9vhetyp2: Harvest map §6 item 1318 (Bob, 31 December 2026, 16:51:35 UTC, in the canon viewer, on qv5na3bvp: "As recommended."): a letter says nothing of a record not shown that tells otherwise how a rule stood, and only the approving member who may see it is warned.
+    title before:
+      That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination
+    title now:
+      That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to
+    body before:
+      A letter, a filing, a case or a counsel packet says that a norm was not followed only in Civicsmith's own statement of what the evidence shows, taken whole from a live noncompliant determination and marked as Civicsmith's. Around it stand facts and what is asked for. It is so for an urgent letter too. A case may say it too in Civicsmith's own count of how often a policy was followed, made of the outcomes it states.
+    body now:
+      A letter, a filing, a case or a counsel packet says that a norm was not followed in one of two forms only:
+      
+      - **Civicsmith's own statement** of what the evidence shows, taken whole from a live noncompliant determination and marked as Civicsmith's. The part of the norm it speaks of, and what wasn't looked at, are in it and never cut from it.
+      - **A proposed determination that a member has agreed to,** where the fixed steps can't tell whether the norm was followed. It stands whole, with all the evidence for and against it, marked as a proposed reading that a member agreed to and never as Civicsmith's statement.
+      
+      Around either stand facts and what is asked for. In a letter or a filing either stands only where a case states it, of the same act, the same norm and the same part of it. An urgent letter waits for that too, and until then gives the facts and what is asked for. Whether a case says it at all is its owners' choice. A case may say it too in Civicsmith's own count of how often a policy was followed, made of the outcomes it states.
+      
+      Where a record that only some members may see tells otherwise how the rule stood, a letter or a filing doesn't say so. Before a member approves it, they are warned if they may see that record themselves, and they decide whether the statement stays. A member who may not see it isn't told that there is one.
+  cited at: packages/slice/determinations/contract.ts (Statement), packages/slice/determinations/contract.ts ((file)), packages/slice/determinations/src/saying.ts (saysOf), packages/slice/determinations/src/stating.ts ((file)), packages/slice/determinations/test/workers/evidence.cases.ts (Cases.determinations of one act read alike, and each is told once of what was laid)
+
+nbewb9am4  requirement  dwfzth  An AI's comparison of an act against a norm settles nothing: that the norm was broken or followed is only a proposal  (open)
+  change c2dew6x5v: Harvest map §6 item 1125 (Bob, 28 December 2026, his own words in the viewer): an AI may propose that a rule was broken, as a proposed interpretation of the facts, with all the evidence for and against, and a member must explicitly agree. It governs as the later over items 990 to 995 where they conflict, and only there. How it is read is the session's. Whether an agreed proposal may leave the team is open (q0z6b04kq).
+    title before:
+      An AI's comparison of an act against a norm never yields a breach, a verdict or a determination
+    title now:
+      An AI's comparison of an act against a norm settles nothing: that the norm was broken or followed is only a proposal
+    body before:
+      An AI's comparison of an act against a norm never yields "breach", "within powers", a verdict or a determination. A proposal cannot determine. What Civicsmith states in a determination is no such comparison: it follows by fixed steps from answers that rest on captured documents and that members have taken up.
+    body now:
+      An AI's comparison of an act against a norm settles nothing. That the act broke the norm, or followed it, an AI may say only as a proposed determination, with all the evidence for and against, and it counts for nothing until a member explicitly agrees. What Civicsmith states in a determination is no such proposal: it follows by fixed steps from answers that rest on captured documents and that members have taken up.
+  cited at: packages/slice/determinations/contract.ts (ComparisonProposal), packages/slice/determinations/contract.ts ((file)), packages/slice/determinations/src/comparing.ts ((file)), packages/slice/determinations/src/comparisons.ts (comparisonRead), packages/slice/determinations/test/workers/evidence.cases.ts (Cases.what a comparison found is told until it is laid, and decides nothing)
+
+nhgvqx727  flaw  proposeComparison  (open)
+  from: report by vm:27586 2026-12-31T21:34:33.011Z
+      **An act is missing: a rule set beside what the record shows, asked of an AI through `found/ai-exchange`, can't come to a member whole as a proposal.** `b7szx9` says that it comes as one, and item 1329 (2) that it is the proposal `proposeComparison` takes today. That act can't carry it.
+      
+      **What the job hands over** (`RuleBesideRecord`, the result of `ruleBesideRecord` in `packages/found/ai-jobs/contract.ts`; on branch `claude/sm-b21-jobs`, not on main yet). For each point asked about:
+      - how the two stand: `aligns`, `diverges` or `open`, or `null` where no usable answer came;
+      - **every** sentence that this rests on, of the rule (an exception too, where that decides) and of the record. Each is the document's own words with its place in the text. The design (`ai-exchange-design.md`, §20) has a member see them all;
+      - the days counted: from, to, how many, calendar or business;
+      - the faults that the program found in the answer, as codes, with the sentences that show each;
+      - what the AI says the documents leave open, in its own words.
+      
+      And for the whole, the documents that nobody read, since they have no words.
+      
+      **Where today's act falls short** (`contract.ts` of `slice/determinations`, lines as on main at e2fd948c21):
+      - `RowAsked` (606) and `RowCompared` (1000): `requires` is one piece and `did` is one piece or one calculation. A second sentence, such as the one that shows that an exception holds, has no place.
+      - `RowCompared` (1000): `reading` has no way to say that no usable answer came. There is no place for days counted, for faults or for what is left open. `note` is the only free text, and putting them there would make the program's own findings look like the AI's words.
+      - `ComparisonProposal` (1006): nothing names the point that a row answers. By item 1329 (3) the points are the norm's published questions, or those that the member named. Nor is there a place for unread documents; `unanswered` lists questions.
+      - `PieceAsked`: a piece is asked for by the address of a piece that is held. The job gives a sentence by its place in a document's text.
+      - `DeterminationAsked.comparison` and `setComparisonAside` (1098) take a comparison up or aside as one. By `b7szx9` a member takes, changes or leaves each point.
+      
+      **What the widened `proposeComparison`, or a new act beside it, must do:**
+      1. Take for each point the point itself, several sentences a side, the days counted, the fault codes with their sentences, and what is left open; and for the whole the unread documents. Each sentence is checked to stand in its document at that place.
+      2. Hold it as a proposal, labeled the machine's. `openComparisons` answers all of it, the faults and unread documents beside the points they weaken, so that nobody takes a point without seeing them.
+      3. Let a member take, change or leave each point by itself, and keep how it was done (`b386fv`). A point taken is a row for a determination and nothing more: what it shows still has to be laid by a member (`n6hchy`).
+      4. Hold what is left open as the AI's own words (`COMPARISON_FREE_WORDS`), judged by `slice/answer-check` before it is sent.
+      5. Go on taking the comparisons of today: those held, and those that members make by hand.
+      
+      **Who may see and take it:** as a comparison today. It is told only to somebody who may see everything it names, and the AI's own words only to somebody who may see all that its run had read. It is taken up by a member who may begin a determination in that project, never by the assistant.
+      
+      **What it says:** `aligns` and `diverges` compare, and carry no outcome (`bjt473`, `dwfzth`). Against a benchmark a point that diverges reads `below_benchmark`, as now.
+      
+      It is apart from `nbewb9am4` (`dwfzth`), which is about a proposed determination.
+      
+      **It states no breach.** Neither what the AI hands over nor the act says that a rule was broken, and the act has no place for such a statement.
+      
+      **When:** after the findings of the first internal walk are mended; nothing that is walked needs it. No team is offered the job before the conditions of `3axwg0` are met: the final rules approved, and an AI tested for the job under them. This act is to stand before that offer.
+
+nqefxvxcx  flaw  findingStands  (open)
+  from: report by vm:6312 2027-01-01T06:35:01.152Z; report by vm:21797 2027-01-01T08:01:23.979Z
+      On slice/determinations `findingStands` (rule: a finding pinned), kind flaw against pqeqn9 and t1ys5v. **1-10. Weight 2.**
+      
+      Preparing a case anew breaks every outcome that rests on its finding, and publishing doesn't mend it. An act read "Not followed". Its owner pressed "Prepare it again" for the case that holds the finding. At once the act read "Undetermined, because a finding this rests on no longer holds as it did, or can't be read now". Edition 1 was published three minutes later, and nothing changed: still "Undetermined", "The check of a finding it rests on no longer holds", and "checked, and not yet published" of a finding that is public, which is untrue from then on. Looked at over four minutes, the page opened anew each time.
+      
+      Neither way on the page helps: "Look at it again", "The same ones, as they stand today" is refused with "No case your project has prepared holds this finding, checked, as it now stands. Run the checks again.", though it is published and there is nothing to run; "Others, which I choose" says "Still loading" for good (ui/matter's, a notice on `matter`). What works is "Set it out anew" on the published edition, which makes another determination at another address.
+      
+      Should: "While the check is void the determination reads undetermined until the check is run again, and is then worked out anew. When the case is published, the determination re-pins to the published edition" (pqeqn9, t1ys5v). So once the same finding, at the same version, is held by a later preparation of that edition, or published, the outcome goes by that and is worked out anew by itself; and "The same ones" works.
+      
+      Cause: src/findings.ts, `current`, asks only after the very preparation that was pinned (`held.stands(project, preparation)`). A later preparation of the same edition voids that one and has an id of its own, so `published` is never seen of it, and `pinPublished` and `takeEditions` (src/feed.ts) never move the pin; `pinAnew` keeps the void one, which is the refusal. The pin holds which edition it was for (`as` of `HeldFinding` of slice/case-preparation), by which the later one can be found. What tells of it is `heldMovedAfter` there. A finding at another version isn't the same and stays for a member to look at.
+      
+      Found by walking on 1 January 2027, walk 1 of the case, on claude/walk-case b5c490602a; the cause was read there and stands so on origin/claude/sm-b25-withdraw 9bf9be138c too. Who mends it and when: item 1393, by Arch.
+      
+      On slice/determinations `findingStands`, kind flaw. **2-14. Weight 2. One fault with 1-10 above, by Arch: an outcome doesn't go on by the newest edition that holds the same finding.**
+      
+      Seen: an owner withdrew edition 1 alone, "since a newer edition names the rule". Editions 2 and 3, with the same finding, stood and said "not followed" all the while. At once the team's own act read "Undetermined ... A published edition it rests on was withdrawn." What the office undid then read: "This link no longer counts. The evidence doesn't show now that the rule wasn't followed by this act." The evidence is as it was; the finding was withdrawn.
+      
+      Should, by Arch: an outcome moves to the newest edition that holds the same finding, and isn't undone by the withdrawal of an older one. If the finding itself is withdrawn with every edition, it says that, and never that "the evidence doesn't show it".
+      
+      Cause: src/findings.ts, `fellBy`: `edition_withdrawn` goes by the pinned edition's own standing alone (`atEdition`), and nothing looks for another edition with the finding. The second sentence: slice/breach-effects src/cures.ts:66 gives `breach_reads_otherwise` for every way in which the breach reads otherwise, and its words (edge/words codes/slice-determinations.ts:111) speak of the evidence.
+      
+      A mend stands on claude/br-1392-b (6c5545771c), not read by a second reader nor tested when this was written. There the outcome moves by itself only once its own edition is withdrawn, and else at a member's next look; its writer says that this is against the letter of the ruling and why, which is for Arch to settle.
+      
+      Found by walking on 1 January 2027, walk 2 of the case (the case undone), on claude/walk-case b5c490602a; the cause was read there and in no test.
+
+njstsv6a8  flaw  DETERMINATIONS_ITEMS  (open)
+  from: report by vm:6410 2027-01-01T06:35:03.644Z
+      On slice/determinations `DETERMINATIONS_ITEMS`, kind flaw. **1-5. Weight 3.**
+      
+      Nobody is told that their agreement is wanted. A member says who gave the team a clerk's certificate; it counts only once a second member has looked at the paper and agrees. The other member's queue, ten items long, has nothing of it, and Matter offers the first one no way to ask them. They learn of it if they happen to open the act's page. Until then the outcome reads undetermined.
+      
+      Way: Matter, a handed-over certificate, say who gave it; then the queue of any other member of the project.
+      
+      Should: a To-do for whoever may agree, or honestly nobody's (0rc6yv), from the word given until it is agreed to, taken back or the paper's file is another; it leads to the paper on the act's page. Whoever may not see the paper is told nothing (8vc2p7). No canon entry names this item yet: it goes with g7b99s.
+      
+      Cause: the two kinds of item here are of an outcome that fell or moved; slice/norm-answers, which keeps the word (`sayHanded`), raises none.
+      
+      Beside it, on ui/projects `project`: the project's page has no link to its acts beside rules; the case's page has one.
+      
+      Found by walking on 1 January 2027, walk 1 of the case, on claude/walk-case b5c490602a; the cause was read there and stands so on origin/claude/sm-b25-withdraw 9bf9be138c too. Who mends it and when: item 1393, by Arch.
+
+ns8pmm8jj  flaw  determinationSight  (open)
+  from: report by Port B #26 2027-01-01T07:48:54.264Z
+      What a determination tells a member who withdrew its act's event, as recorded by mistake (`withdrawEvent` of `substrate/time`), turns in two places on whether a paper that they can't see still holds that event. Weight 2. Found by reading, on 4350535c37; not by a test.
+      
+      1. `mayTell` of `determinationSight` (src/beneath.ts). The member reads no norm of the act any more (`normsRead` refuses `event_unknown`), so it asks whether the whole record reads none either: where nothing else holds the event that is so, and it says yes; where a hidden paper does, it says no. Cures and harm beneath the determination then vanished for them by the hidden paper alone. `slice/breach-effects` no longer goes by that (`Eyes.isUndated`): it asks `eventWithdrawn` itself and shows both, read as not known. Once this answers alike, those lines there can go.
+      2. `keepsAnswers` (src/reading.ts) compares the same two reads, so `causesSaid` names the acts by which a cause was said where nothing else holds the event, and none where a hidden paper does.
+      
+      To settle with it: where nothing else holds the event, "what is gone for everybody is withheld from nobody" also tells a member that a norm read as broken of whom something of that norm was withheld before the event was withdrawn.
+      
+      To mend: where `eventWithdrawn` answers the call for the act's event, give one answer in both cases, in both places. Breaks: 8vc2p7.
+
+n2r9zd00w  flaw  DeterminationHeld  (open)
+  from: report by vm:7750 2027-01-01T08:34:12.239Z
+      A determination made AFTER the act's event was withdrawn names that event to whoever withdrew it, and so tells them that a paper which they can't see still holds it. Weight 3. Found by reading, on claude/sm-b26-cure; not by a test.
+      
+      Only who sees the event by another paper can still make, or put in an earlier one's place, a determination of that act. `actShown` (src/reading.ts) and the list (src/listing.ts) name its event by `eventTold` to everybody who could see what was withdrawn, whenever the determination was made; the list asked for that event holds it too; and an earlier determination of the line reads as superseded by it.
+      
+      To mend: to a call for which the event was withdrawn (`withdrawnAt`, src/spelling.ts), a determination made since is told as to one who never saw the event: no event, something withheld, and not found by it. What the line of an earlier one then says has to be settled with it. slice/breach-effects does the like for harm and cures recorded since (`tellsRecord`).
+
+n3c0gjmjc  flaw  Stirred  (open)
+  from: report by vm:15390 2027-01-01T08:39:37.336Z
+      Weight 3, a gap. Found by reading item 1392, 1 January 2027.
+      
+      Matter says that a case has a newer edition, and not whether that edition states the finding that the outcome rests on, states it otherwise, or leaves it out. A member learns it only by opening the edition.
+      
+      Should: `newer_edition` of `Stirred` in three, by `findingAt` at the newest edition that stands and its claim. The contract is within a few bytes of its limit, so it is shortened first.

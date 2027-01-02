@@ -1,0 +1,21 @@
+nw0abr6yk  flaw  HandedDayRefused  (open)
+  from: report by vm:6396 2027-01-01T06:35:03.305Z
+      On slice/norm-answers `HandedDayRefused`, kind flaw. **1-4. Weight 3.**
+      
+      A day of handing over that lies before the paper was written is taken without a word: "the Town Clerk's office, 20 August 2026" of a certificate dated 2 September 2026, and "3 September 2026" of one dated 14 December 2026, though the paper's own day had been pointed at in the same place. The second member could agree to it. A case would then say "given by “the Town Clerk's office” on 3 September 2026" of a paper written in December: untrue in public, by a slip of two members.
+      
+      Way: Matter, a clerk's certificate brought with its own day; say who gave it, with an earlier day.
+      
+      Should: refused, with both days named, where the paper's own day is known and is later; and where that day is pointed at, or changed, only afterward, the word given doesn't stand as if nothing were wrong.
+      
+      Cause: src/handed.ts:219 holds the day against the one on which the copy came in (`hadOn`), and not against the day that the document gives itself (`dated`).
+      
+      Found by walking on 1 January 2027, walk 1 of the case, on claude/walk-case b5c490602a; the cause was read there and stands so on origin/claude/sm-b25-withdraw 9bf9be138c too. Who mends it and when: item 1393, by Arch.
+
+n9hjqb81m  flaw  normsRead  (open)
+  from: report by Port B #26 2027-01-01T07:48:54.727Z
+      `eventNow` (src/spelling.ts) has no answer for an event that was withdrawn as recorded by mistake (`withdrawEvent` of `substrate/time`) after another had been joined into it. Weight 3. Found by reading, on 4350535c37; not by a test.
+      
+      Event X is joined into Z, then Z is withdrawn and nothing else holds it. `eventOf` refuses both, so X is read as X and Z as Z. What was laid, left out, asked or noted for the act under X is then not found under Z (`spellingsOf`, `pairsOfAct`), and the outcome is worked out without it, in `normsHeld` and as it is noted at a firing. Where a hidden paper still holds Z both are read as Z, and all of it counts. No member who saw the event reads the norm then (`event_unknown`, either way), so nothing was found that shows it to them; but what the packages above are answered for the project differs, `asked_nothing` against `undetermined` among them, since that outcome needs no day, and a change may be noted that nothing in the evidence made.
+      
+      To mend: where `eventOf` refuses, the id that `eventWithdrawn` gives for the whole record, as `eventNow` of `slice/determinations` (src/spelling.ts) does.

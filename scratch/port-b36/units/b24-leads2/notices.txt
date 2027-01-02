@@ -1,0 +1,32 @@
+## in ui-published
+nx139b0s0  flaw  publishedCase  (open)
+  from: report by vm:7293 2027-01-01T03:04:06.556Z
+      On ui/published `publishedCase`, kind flaw. Weight 3.
+      Cells of a table that was read from a CSV file are told with "csv" as the name of their sheet: "csv" is no sheet of the file but the name that `found/formats` gives its one table (src/rows/delimited.ts), and tells a reader nothing.
+      Where: ui/published src/rules.ts, `placeIn`, its cases `sheet-cell` and `sheet-range` (lines 120 to 126), and the `label: extent.ref` of `readAt`; ui/case src/case-home.ts `placedAt`, and src/review-file.ts `thingNamed`, which say the place's `ref` as it is.
+      Found by reading the code on 1 January 2027; nothing was run.
+      Should: where the extent's `sheet` is "csv", tell the cells alone ("Cells A1:C3", "Cell B2"). ui/question, ui/projects, ui/matter and ui/action do so since nefa6r4ma (`placeOf`), as ui/document, ui/find and ui/subjects did before.
+
+## in ui-case
+nk1exhe9k  requirement  0wgzgq  The frames differ at a glance by ground, masthead and band  (open)
+  change ckbh82yw9: Harvest map §6 items 1354 (Bob, 31 December 2026, 23:04 UTC, in the viewer, on q9dh6ccve: "As recommended.") and 1372 (1 January 2027, sessions, under Bob's delegation of technical questions, items 208 and 243; none of it his words): six steps of four guides, a date that passed with a reply recorded, and names in a table, as built in pull request 1418.
+    body before:
+      Each frame is different at a glance by its ground, masthead and band.
+      
+      - **Working:** the paper ground, the team's masthead, and a standing band saying who can see it ("Working · not public · seen by members of the project").
+      - **Shared for review:** still the working frame, its band saying who outside the team can read it and until when. Review copies stay in the working frame: they are still the team's work.
+      - **Another team's case:** the working frame, its band naming the other team and edition, "read-only", and how many findings were recreated, drawn with a double edge.
+      - **Published:** the clean sheet, the team's name large at its head, no band, and the signature and "Made with Civicsmith" at its foot.
+      
+      On a test Civicsmith a band runs across the whole frame, above the masthead, on every screen, saying it is a test Civicsmith, that parts of its assistant have not yet passed Civicsmith's tests, and that each answer those parts give says so.
+    body now:
+      Each frame is different at a glance by its ground, masthead and band.
+      
+      - **Working:** the paper ground, the team's masthead, and a standing band saying who can see it ("Working · not public · seen only inside your team").
+      - **Shared for review:** still the working frame, its band saying who outside the team can read it and until when. Review copies stay in the working frame: they are still the team's work.
+      - **Another team's case:** the working frame, its band naming the other team and edition, "read-only", and how many findings were recreated, drawn with a double edge.
+      - **Published:** the clean sheet, the team's name large at its head, no band, and the signature and "Made with Civicsmith" at its foot.
+      
+      On a test Civicsmith a band runs across the whole frame, above the masthead, on every screen, saying it is a test Civicsmith, that parts of its assistant have not yet passed Civicsmith's tests, and that each answer those parts give says so.
+  cited at: packages/ui/case/src/review.ts (reviewCopy.band)
+

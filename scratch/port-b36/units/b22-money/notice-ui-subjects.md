@@ -1,0 +1,3 @@
+On ui/subjects `moneyTrail`, kind flaw. Weight 3. What is left of part 2 of nsexq9g6s (first internal walk, F13), raised so that it can close for the rest.
+The canon gives this screen three acts (ctghwy) that stand nowhere on it: "Get the city's own copy", "Ask a member who knows budgets" and "Keep my reading as a hunch". Nothing untrue is said for want of them, but the screen's own entry promises them.
+To do: for each, look first for an act that exists elsewhere and can be led to with the figure or its document given (bringing in a document; asking a member; citing something in a question as a hunch). Build only what no act does. Where the canon should give up one of them, that is asked of Arch.

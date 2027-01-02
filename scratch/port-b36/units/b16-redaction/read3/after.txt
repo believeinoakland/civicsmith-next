@@ -1,0 +1,78 @@
+fields on other rows: DIFF told 1/1 1/1 [] The council met in May to hear the matter 9 Oak 7 Bay
+field far under: DIFF told 1/1 1/1 [] The council met in May to hear the matter The council met in May to hear the matter of the owner and of all those who live by the 
+relative moves: same told 0/1 0/1 [] The council met in May to hear the matter Seen at , Oakland, and the council went home
+relative moves, last line: same told 0/1 0/1 [] The council met in May to hear the matter Oakland the council went home at nine
+relative cm: same told 0/1 0/1 [] The council met in May to hear the matter , Oaklandthe council went home
+near table 2.5: DIFF told 1/1 1/1 [] The council met in May to hear the matter 9 Oak Rd 7 Bay Ln 700 500 300 1,200 900 1,100 50 20 40
+near table of like widths 2.5: DIFF told 1/1 1/1 [] The council met in May to hear the matter 4 Oat St 4 Ann St 700 500 300 1,200 900 1,100 50 20 40
+near table of two rows 2.5: DIFF told 1/1 1/1 [] The council met in May to hear the matter 4 Oat St 700 500 1,200 900 50 20
+near table blank row 2.5: DIFF told 1/1 1/1 1/1 [] The council met in May to hear the matter 4 Oat St 4 Ann St 700 300
+near table right-set 2.5: DIFF told 1/1 1/1 [] The council met in May to hear the matter 4 Oat St Al 700 300
+near table 2.78: DIFF told 1/1 1/1 [] The council met in May to hear the matter 9 Oak Rd 7 Bay Ln 700 500 300 1,200 900 1,100 50 20 40
+near table of like widths 2.78: DIFF told 1/1 1/1 [] The council met in May to hear the matter 4 Oat St 4 Ann St 700 500 300 1,200 900 1,100 50 20 40
+near table of two rows 2.78: DIFF told 1/1 1/1 [] The council met in May to hear the matter 4 Oat St 700 500 1,200 900 50 20
+near table blank row 2.78: DIFF told 1/1 1/1 1/1 [] The council met in May to hear the matter 4 Oat St 4 Ann St 700 300
+near table right-set 2.78: DIFF told 1/1 1/1 [] The council met in May to hear the matter 4 Oat St Al 700 300
+near table 3.2: DIFF told 1/1 1/1 [] The council met in May to hear the matter 9 Oak Rd 7 Bay Ln 700 500 300 1,200 900 1,100 50 20 40
+near table of like widths 3.2: DIFF told 1/1 1/1 [] The council met in May to hear the matter 4 Oat St 4 Ann St 700 500 300 1,200 900 1,100 50 20 40
+near table of two rows 3.2: DIFF told 1/1 1/1 [] The council met in May to hear the matter 4 Oat St 700 500 1,200 900 50 20
+near table blank row 3.2: DIFF told 1/1 1/1 1/1 [] The council met in May to hear the matter 4 Oat St 4 Ann St 700 300
+near table right-set 3.2: DIFF told 1/1 1/1 [] The council met in May to hear the matter 4 Oat St Al 700 300
+centred letterhead between rules, pad 20: DIFF told 1/1 1/1 [] Ann Lee The council met in May to hear the matter of the owner and of all those who live by the lake, and it The council met in Ma
+centred letterhead, rule under only, pad 20: DIFF told 1/1 1/1 [] Ann Lee May The council met in May to hear the matter of the owner and of all those who live by the lake, and it The council met i
+centred letterhead between rules, pad 45: DIFF told 1/1 1/1 [] Ann Lee The council met in May to hear the matter of the owner and of all those who live by the lake, and it The council met in Ma
+centred letterhead, rule under only, pad 45: DIFF told 1/1 1/1 [] Ann Lee May The council met in May to hear the matter of the owner and of all those who live by the lake, and it The council met i
+table with heads across: DIFF told 1/1 1/1 [] The council met in May to hear the matter Oak 700 The council met in May to hear the matter of the owner and of all those who live
+table with heads across, narrow gap: DIFF told 1/1 1/1 [] The council met in May to hear the matter Oak 700 The council met in May to hear the matter of the owner and of all those who live
+**SILENT** a paragraph: DIFF told 0/1 0/1 [] The council met in May to hear the matter of the owner, Ann Lee, who lives at , Oakland, and of all those who live by the lake, an
+   <</Filter /FlateDecode /Length 405>> <> <</Filter /FlateDecode /Length 395>>
+   0000000738 00000 n? <> 0000000728 00000 n?
+   0000001128 00000 n? <> 0000001118 00000 n?
+   1495 <> 1485
+   10 0 0 10 504.74 700 Tm <> ET
+two rows, near widths [ 0 ] 
+  was 60,700:4 Magnetic St 60,688:4 Magnolia St 124,700:700 124,688:500 143,700:1,200 143,688:900 170,700:50 170,688:20 
+  now 60,700:4 68,700:Magnetic 112,700:St 124,700:700 143,700:1,200 170,700:50 83,688:500 103,688:900 170,688:20
+two rows, other wider [ 0 ] 
+  was 60,700:4 Magnetics St 60,688:4 Magnolia St 129,700:700 129,688:500 148,700:1,200 148,688:900 175,700:50 175,688:20 
+  now 60,700:4 68,700:Magnetics 117,700:St 129,700:700 148,700:1,200 175,700:50 129,688:500 148,688:900 175,688:20
+three rows, near widths [ 0 ] 
+  was 60,700:4 Magnetic St 60,688:4 Magnolia St 60,676:4 Magnetics Dr 130,700:700 130,688:500 130,676:1 149,700:1,200 149,688:900 149,676:2 176,700:50 176,688:20 176,676:3 
+  now 60,700:4 68,700:Magnetic 112,700:St 130,700:700 149,700:1,200 176,700:50 130,688:500 149,688:900 176,688:20 60,676:4 68,676:Magnetics 117,676:Dr 130,676:1 149,676:2 176,676:3
+two rows, sums set right [ 0 ] 
+  was 60,700:4 Magnetic St 60,688:4 Magnolia St 124,700:1,700 132,688:500 151,700:1,200 160,688:900 179,700:50 179,688:20 
+  now 60,700:4 68,700:Magnetic 112,700:St 124,700:1,700 151,700:1,200 179,700:50 132,688:500 160,688:900 179,688:20
+many rows, sums set right [ 0 ] 
+  was 60,700:4 Magnetic St 60,688:4 Magnolia St 60,676:4 Magnolia Dr 125,700:1,700 133,688:500 139,676:85 152,700:1,200 161,688:900 166,676:77 180,700:50 180,688:20 185,676:9 
+  now 60,700:4 68,700:Magnetic 112,700:St 125,700:1,700 152,700:1,200 180,700:50 133,688:500 161,688:900 180,688:20 60,676:4 68,676:Magnolia 112,676:Dr 139,676:85 166,676:77 185,676:9
+two rows, gap 6 [ 0 ] 
+  was 60,700:4 Magnetic St 60,688:4 Magnolia St 127,700:700 127,688:500 150,700:1,200 150,688:900 181,700:50 181,688:20 
+  now 60,700:4 68,700:Magnetic 112,700:St 127,700:700 150,700:1,200 181,700:50 83,688:500 103,688:900 181,688:20
+two rows, gap 12 [ 0 ] 
+  was 60,700:4 Magnetic St 60,688:4 Magnolia St 133,700:700 133,688:500 162,700:1,200 162,688:900 199,700:50 199,688:20 
+  now 60,700:4 68,700:Magnetic 112,700:St 133,700:700 133,688:500 162,700:1,200 162,688:900 199,700:50 199,688:20
+two rows, blank first cells [ 0 ] 
+  was 60,700:Black 60,688:4 Magnolia St 124,688:500 143,700:1,200 143,688:900 170,700:50 170,688:20 
+  now 60,700:Black 83,688:500 143,700:1,200 170,700:50 143,688:900 170,688:20
+names behind [ 0 ] 
+  was 60,700:4 Magnetic St 60,688:4 Magnolia St 124,700:Ann Lee 124,688:Bob Ray 164,700:May 3 164,688:May 10 200,700:50 200,688:20 
+  now 60,700:4 68,700:Magnetic 112,700:St 124,700:Ann 144,700:Lee 164,700:May 186,700:3 200,700:50 83,688:Bob 104,688:Ray 164,688:May 186,688:10 200,688:20
+dots to a number, rows about: same told 1/1 1/1 1/1 [] The council met in May to hear the matter 9 Oak .......................................................... 3 ... 5 7 Bay Road ....
+dots, nearly filled: DIFF told 1/1 1/1 1/1 [] The council met in May to hear the matter 9 Oak ..................... 3 ... 5 7 Bay Road ............ 7
+**SILENT** dots alone, nearly filled: DIFF told 1/1 0/1 1/1 [] The council met in May to hear the matter ... 5
+underscores fill: same told 1/1 0/1 0/1 [] The council met in May to hear the matter Name: Ann Lee ____________________ Home: ___
+stars fill: same told 0/1 0/1 0/1 [] The council met in May to hear the matter Home: ***
+REFUSED typewriter columns place_unknown/no_places place_unknown/no_places
+a picture on the row over, behind the end: DIFF told 1/1 1/1 1/1 [] The council met in May to hear the matter Ann Lee
+a shading on the row over: DIFF told 1/1 1/1 1/1 [] The council met in May to hear the matter Ann Lee
+a shading fitted to a block of four lines: DIFF told 1/1 1/1 1/1 [] The council met in May to hear the matter Ann Lee Oakland May 3
+a pale ground of a block of four lines: DIFF told 1/1 1/1 1/1 [] The council met in May to hear the matter Ann Lee Oakland May 3
+a tab after it: same told 1/1 1/1 1/1 [] The council met in May to hear the matter Name: Ann Home: Phone: none
+page as wide as it: DIFF told 1/1 1/1 1/1 [] The council met in May to hear the matter Oakland
+link over its words and town: same told 0/1 0/1 0/1 [links] The council met in May to hear the matter , Oakland
+a quote's bar and indent: same told 1/1 1/1 1/1 [] The council met in May to hear the matter She said I live at , Oakland and went on to say that nobody had come
+set right, name over: same told 1/1 0/1 0/1 [] May 3 Ann Lee The council met in May to hear the matter of the owner and of all those who live by the lake, and it
+indented lines, both edges: same told 1/1 1/1 1/1 [] it was said and so on it was said and so on it was said and so on it was said and so on Ann said
+a table far wider than its words: DIFF told 1/1 1/1 1/1 [] The council met in May to hear the matter 9 Oak 700 The council met in May to hear the matter of the owner and of all those who li
+footer and header: same told 0/1 0/1 0/1 [] City of Oakland Page 3 The council met in May to hear the matter of the owner and of all those who live by the lake, and it who li
+REFUSED strings of a font of its own place_unknown/no_places place_unknown/no_places place_unknown/no_places

@@ -1,0 +1,12 @@
+(node:22565) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+8 open notices stand in the way of a merge:
+  gey2jj  found/recognisers, which the unit changes: nft64y7cd (Reading)
+  ecaq8q  intake/interpretation, which the unit changes: n990hegzh (vkn739), nk34awmqs (Named)
+  xcvweq  found/jurisdictions: nnnrew9xp (get)
+  6w1c8a  found/formats: nqh5zx0ct (Unit)
+  1cfzcf  intake/text: nzyzy66w2 (keptFrom)
+  gas6th  kernel/store: nfrv3a7h8 (5871np)
+  xbvcy6  found/readers-civic: nkjg7pywc (vkn739)
+Read each with `canon notices <package>`. Take those on a package the unit changes in the unit itself. Have the
+others settled first, and close each with `canon notices-done <id> --by <pr>`; then ask again.

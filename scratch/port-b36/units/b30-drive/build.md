@@ -1,0 +1,17 @@
+# Building the driver: 1407's second landing (written by Port B #30, 1 January 2027)
+Read first $S/p18/runs/worker.md and $S/p19/b18-1261/build.md (S=/tmp/claude-0/s/533151957361/scratchpad). What governs, in order: $S/p19/b29-drive/arch-answers.md (to its end: a paper's own day stands in substrate/time), paper-read.md there (§1 to §5, §6 "After both" and "Second landing", §7), paper.md. Then docs/engineering/slices/port/owed/ai-answering-faults.md and ai-answering.md. What was built since and goes before the papers where they differ: $S/p19/b30-job/pr.md and code-read.md (the job: `before` is the first round's whole result; the element's shape is `parts`; the driver keeps to 28 papers and 64,000 characters), $S/p19/b30-search/pr.md and code-read.md (the search, `EXCHANGE_BOUNDS`, `nextStep(..., "exchange")`, `exchangeTold()`), $S/p19/b29-told/pr-a.md (unit 9: `declined`, `mayStillHave`, `looked.of`, the closed rule).
+
+Commits, each whole, pushed:
+1. `slice/run-states`, the types of how a run stands, out of slice/assistant's contract; an alias stays for slice/case-signing (Port's). Entry in the canon: its text in pr.md for Arch.
+2. `searched` in slice/answer-check (contract, src/without.ts): paper-read.md finding 1 and 5; with Arch's answer 4: a sentence that the check would hold back is shown with the next one beside it, and says beneath why, where the program knows it: "This is a question in the paper.", "This is a row of a table. Look at it on its page." NOTHING that is held back because the member may not see it, or because its document is gone, is ever shown by this.
+3. The driver, one message: as/jobs.ts, record-looks.ts, exchange.ts, driverLooks, the gate, the column `work.job`, the words kind `exchange`. Findings 2, 3, 4, 6, 7.
+4. The second look: other words, one more message on new pages.
+5. The lines under the answer: edge/words, ui/ai conversation.ts (paper-read.md §6, "After both").
+6. (Out, by Arch #45, item 1412: papers' own days come after the trial; the driver gives `day: null`.)
+7. The proof: from `startRun` to `runProgress` and `answerTaken`, replies by hand: the cases of paper.md §9 and paper-read.md §6.
+`JOBS_OFFERED` stays empty: no team reaches the new way, and every run of today stays as it is to the letter. No AI is asked anything. Nobody opens claude/arch44-answering, tools/answering-trial, or the held-back questions.
+Full at 380,000 tokens: stop at a whole commit, left.md says what is next. Scratch folder: $S/p19/b30-drive (pr.md, ids.txt, left.md).
+
+**Item 1412 (Arch #45, 15:57 UTC; Bob agrees):** this lands for tests alone, and then Arch has the drawn questions asked through the product's own modules. So NOTHING is built beyond what that trial needs. Four gaps come after it, each said in pr.md as not built: requests that aren't questions, follow-ups, the line on another amount, papers' own days. pr.md also says, for Arch, which call the trial's sender has to make to put a question through the product's own modules (what it starts, with what, and where the answer and its `searched` come out), by the code as built; you don't open the trial's own tools, and ask no AI.
+
+**Port B #31, 1 January 2027, 16:45 UTC:** commits 1 to 3 stand (09f8864093) and are being read by somebody else in /home/user/sm-b31-read-drive (claude/sm-b31-read-drive); their mends come as commits there, and you merge that branch in when the coordinator says so. You build 4, 5 and 7 in /home/user/sm-b30-ai, by left.md.

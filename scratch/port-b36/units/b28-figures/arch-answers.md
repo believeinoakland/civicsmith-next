@@ -1,0 +1,4 @@
+# Settled by the coordinator, 1 January 2027, 11:33 UTC (governs over paper.md and paper-read.md)
+1. Question 1: yes, one sentence each in the ops' purposes. Arch #43 (11:21 UTC, on the ties): how a tool is worded to an AI is the session's (item 1315). Both sentences stand word for word in pr.md. Neither tells an AI why a day or a figure is missing.
+2. Question 2: the words alone, and that something is open is told before closing. The notice allows either.
+3. Section 3's last point: condition-read.ts, occurrences.ts (substrate/obligations) and slice/contradiction-acts consumer.ts settle something by `inText` alone, so a duty can be set running by a figure read from an unfound one. That is of a government: it is BUILT with this landing, by F1, once unit 3's builder has left substrate/obligations; not left as a notice. What is in Port's packages (ui/matter, slice/determinations) is a notice.

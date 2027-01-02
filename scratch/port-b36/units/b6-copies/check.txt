@@ -1,0 +1,69 @@
+(node:23300) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ check /home/user/sm-b6-copies
+> node --no-warnings tools/build-cache/src/cli.ts check packages/slice/review-copies packages/intake/inbox packages/ui/case packages/edge/words
+
+--- @civicsmith/edge-words#test
+✖ failing tests:
+
+test at test/bound.test.ts:199:1
+✖ every type and every op's answer that writes codes has words for them, or is listed with why nobody meets it (17630.846046ms)
+  AssertionError [ERR_ASSERTION]: write their words in src/words/codes and name the type in `Met`; or list the type in test/read.ts with whose words it has, or in test/unmet-types.ts with why nobody meets it
+  + actual - expected
+  
+  + [
+  +   'slice/review-copies ReadingWaiting: comment, acknowledgment'
+  + ]
+  - []
+  
+      at TestContext.<anonymous> (file:///home/user/sm-b6-copies/packages/edge/words/test/bound.test.ts:207:10)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1047:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+      at Test.postRun (node:internal/test_runner/test:1173:19)
+      at Test.run (node:internal/test_runner/test:1101:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:744:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: [ 'slice/review-copies ReadingWaiting: comment, acknowledgment' ],
+    expected: [],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+ ELIFECYCLE  Test failed. See above for more details.
+
+--- @civicsmith/slice-review-copies#test
+✖ failing tests:
+
+test at test/declared.test.ts:32:1
+✖ each act weighs what the contract says, and who has no account only opens a link and sends (4.863095ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  14 !== 13
+  
+      at TestContext.<anonymous> (file:///home/user/sm-b6-copies/packages/slice/review-copies/test/declared.test.ts:33:10)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1047:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+      at Test.postRun (node:internal/test_runner/test:1173:19)
+      at Test.run (node:internal/test_runner/test:1101:12)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 14,
+    expected: 13,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+ ELIFECYCLE  Test failed. See above for more details.
+
+FAILED: 195 tasks in 2.3 minutes
+  115 had passed before (3 from the shared cache, 112 from this machine's)
+  80 ran, 2 failed
+  failed: @civicsmith/edge-words#test
+  failed: @civicsmith/slice-review-copies#test
+  slowest: @civicsmith/slice-review-copies#test 71 s, @civicsmith/intake-inbox#test 63 s, @civicsmith/edge-words#test 47 s, @civicsmith/slice-review-copies#test:readers 47 s, @civicsmith/slice-review-copies#test:copies 44 s, @civicsmith/slice-review-copies#test:moving 22 s, @civicsmith/ui-case#test 15 s
+  76 new passes kept for everyone, by Cloudflare's API
+  the whole output: .turbo/check-1798348336360.log
+ ELIFECYCLE  Command failed with exit code 1.

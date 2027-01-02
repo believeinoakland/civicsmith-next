@@ -1,0 +1,48 @@
+n2nk6rpe5  flaw  wizards  (open)
+  from: report by vm:31318 2027-01-01T03:23:52.715Z; report by vm:2127 2027-01-01T05:10:22.811Z
+      On ui/wizards `wizards`, kind flaw. Weight 3. Second internal walk, stories 1 and 2 (1-1, 2-13), 1 January 2027, on main c8aa3b89c5; two walkers, and read in the code.
+      **1. By file.** A guide's step "capture the budget", "the claim", "a filing", followed on Add with "A file or photo" chosen: "Show me where" says "The button isn't on this page now. Something may have to be opened or chosen first, or this act isn't one you can do." while "Add this file" stands there. A paper on the member's own machine is the plain case. On "From an address" it rings "Capture", well.
+      Way: Pier 7 > Add a document > A file or photo > Show me how > Follow the money > Start it > Show me where.
+      Should: the act that brings it in is rung, whichever of the two (a0ngsg, 1sxerg; item 1354).
+      Cause: src/library.ts:152, 179, 236, 257 name `capture_address` alone: "Get a record", "Check a claim", "Follow a proceeding", "Follow the money". The file form's act is `finish_upload` (ui/intake src/bring.ts:186).
+      **2. "Follow a proceeding", step 2.** On the list of proceedings the same words; "Enter a proceeding" has to be pressed first, which neither the step nor the message names. Should: that button is rung while the form is shut. Cause: the step names `register_proceeding`, whose button stands only in the open form.
+      
+      On ui/wizards `wizards`, kind flaw. Second internal walk, story 5, 1 January 2027, on main c8aa3b89c5; held against claude/sm-b24-joint too.
+      
+      **F12. Weight 3.** "Invite a member" is offered to a member who is no administrator: "Start it" in the list, and as the guide of Members. Steps 2 and 4 ring nothing ("The button isn't on this page now ..."), since the page has neither form for them, and "Finish" counts it as done for the team.
+      Way: as a member without administering > Guides > Invite a member > Start it > Show me where.
+      Should: "An administrator does this", as "Say who your team is" has it (item 1354; 7f1x8h). Only an administrator's session may invite (kernel/members `inviteMember`).
+      Cause: src/library.ts:353, the guide `invite` lacks `administrators: true`. Look whether another guide that leads to an administrator's act alone lacks it too.
+
+nnsax4j96  flaw  guide  (open)
+  from: report by vm:2139 2027-01-01T05:10:23.293Z; report by vm:2151 2027-01-01T05:10:23.749Z; report by vm:2163 2027-01-01T05:10:24.220Z; report by vm:2175 2027-01-01T05:10:24.695Z
+      On ui/wizards `guide`, kind flaw. Second internal walk, story 5, 1 January 2027, on main c8aa3b89c5; held against claude/sm-b24-joint too.
+      
+      **F14. Weight 4.** "Your first question", step 6: "See the question's strength against the project's bar, and what would raise it." The question, just cited as the guide said, shows no strength ("Nobody has said yet how these belong together, so the grades aren't shown."), and a new project has no bar. Nothing in the guide leads to either. At step 4 nothing rings until words of the page are marked, and the guide doesn't say that it is the words.
+      Way: a new member's own project > the guide through all six steps.
+      Should: step 6 says what has to be said first for the strength to show, and that there may be no bar yet; step 4 says to mark the words first. The steps' words are canon entries, so the change is folded there too.
+      Cause: edge/words src/words/wizard-screens.ts:219 and the words of step 4.
+      
+      On ui/wizards `guide`, kind flaw. Second internal walk, story 5, 1 January 2027, on main c8aa3b89c5; held against claude/sm-b24-joint too.
+      
+      **F16. Weight 3.** After "Next" the guide's panel is drawn anew and the pointer then rests on "Show me where". Its explanation ("Brings you to the button of this step ...") opens over "Back" and "Next", whole, and the next press can't be made until the pointer is moved away.
+      Way: any guide, wide > press Next with the mouse and leave it there > wait half a second.
+      Should: an explanation never lies over the buttons beside what it explains, or "Next" stays where it was (az6zqv, 4kcqa8).
+      Cause: ui/shell src/tips.ts, `placed`, puts it beneath the button or above it and minds only the button itself; and the panel's rows move between steps, so another button comes to lie under the pointer.
+      To do: "Back" and "Next" keep one place in the panel; that is the smaller mend. Made twice.
+      
+      On ui/wizards `guide`, kind flaw. Second internal walk, story 5, 1 January 2027, on main c8aa3b89c5; held against claude/sm-b24-joint too.
+      
+      **F18. Weight 4.** Step 1 of "Comment for the team", "Demand a correction" and "Refer it to an oversight body" says "Choose ...". Once an option is picked, "Show me where" rings five buttons at once: "Choose", "Decline", "Mark as done", "Mark as blocked" and "Return to undecided".
+      Way: a plan with an option > one of these guides > Show me where.
+      Should: the one button that the step means (a0ngsg, item 1354).
+      Cause: all five are `decide_options` (ui/matter src/plan-options.ts:454), and the ring goes by the act's name alone (ui/shell src/start.ts, `#ringed`). src/library.ts:425 and the three others name the act.
+      To do: a step may name which of an act's buttons is meant, by the key that the screen gives it. Made three times.
+      
+      On ui/wizards `guide`, kind flaw. Second internal walk, story 5, 1 January 2027, on main c8aa3b89c5; held against claude/sm-b24-joint too.
+      
+      **F17. Weight 3.** "Demand a correction", step 2: "See what starting does: the window the law gives the body to correct its act, and anything that would stop it." The page where one starts it showed "What the rules of your team's places would give. Nothing is recorded yet" and no window, and no word that there is none. Step 3 says "The body's holder that day is shown, so you know who will read it."; the started action says "Who holds it today can't be told here." (that one is ngzzwgsts).
+      Way: a plan's option for a body > Demand a correction > steps 2 and 3.
+      Should: where the places' rules give no such window, the page says so, and the step says that there may be none.
+      Cause, in part: ui/action src/start-judged.ts:191 has the sentence for it ("The rules of your team's places give no date for this kind of action."), but draws nothing while nothing was judged yet; look first why it wasn't there. The made-up town's rules may give no window.
+      Seen once.

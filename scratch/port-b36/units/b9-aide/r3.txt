@@ -1,0 +1,19 @@
++ Does the lease require a bond?
++ Whether the lease requires a bond.
++ Must the council publish the lease?
++ Is the council required to publish the lease?
++ Check whether the lease requires a bond.
++ Ask the clerk whether the council must publish the lease.
++ Whether the council was required to publish the lease.
++ Does the charter require a vote?
+- Which law requires a bond?
+- Why must the council publish the lease?
+- Doesn't the law require a bond?
+- Did the council hold the meeting required by law?
+- Did the council hold the required meeting?
+- Whether the mayor signed the lease the charter requires.
+- Whether the mayor signed the lease, which must be published.
+- The lease requires a bond.
+- Ask the clerk why the lease requires a bond.
+- Did the council meet, and must the council publish the lease because the law says so?
+- The council must publish the lease, but does the lease require a bond?

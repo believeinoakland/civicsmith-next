@@ -1,0 +1,39 @@
+Ask the clerk for more information about the lease.
+Ask the clerk for the lease if the mayor took the money.
+Ask the clerk whether and how much the vendor was paid.
+Ask the clerk whether and when the lease was signed.
+Ask the clerk whether and why the mayor took the money.
+Ask the clerk whether nobody signed the lease.
+Ask the clerk whether that was right.
+Ask the clerk whether the Council failed to publish the lease.
+Ask the clerk whether the Council knew about the payments.
+Ask the clerk whether the delay was caused by the mayor.
+Ask the clerk whether the mayor already took the money.
+Ask the clerk whether the mayor caused the delay.
+Ask the parks department for any inspection reports on the pier.
+Call the clerk if there is no answer.
+Count payments to the mayor.
+Draft a letter to the clerk to ask for the lease.
+File a complaint about the mayor.
+Find an invoice that shows payments to the mayor.
+Find any invoice that names Acme Paving.
+Find out whether and how much the city paid Acme Paving.
+Follow the mayor.
+Get another copy of the invoice.
+List all payments to the mayor.
+List each payment to the mayor.
+Look for any old payments to the mayor.
+Look for payments to the mayor.
+Look into payments.
+Look into the mayor.
+Request any other records about the lease.
+Search the mayor's bank records.
+Set up the mayor.
+Talk to people who live near the pier.
+Talk to people who live with the mayor.
+Talk to people who work for the mayor's bank.
+Track the mayor.
+Wait for the mayor.
+Watch for the mayor.
+Watch out for the mayor.
+Watch the mayor.

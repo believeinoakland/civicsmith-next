@@ -1,0 +1,5 @@
+ns5wn875m  flaw  HandedOn  (open)
+  from: report by Arch #29 2026-12-29T13:55:49.085Z
+      A proceeding's entry is handed on with the key <proceeding>:<entry>, where the proceeding is this copy's own id. No other team has that id, so two teams that took one entry from one register can't tell that it is the same (zb3s07, bcw5xd).
+      
+      Harvest map item 1157 (Bob: a case speaks to exactly which award it refers to); the unit's page: docs/engineering/slices/port/owed/act-named.md. It is that unit's work, after part 3a of notices unit 10 and before a first case is published; 9b-3 doesn't wait for it.

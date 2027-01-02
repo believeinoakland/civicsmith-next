@@ -1,0 +1,95 @@
+focus after: <button type="button" class="cs-btn" data-tone="quiet" data-pressed="" aria-pressed="true" aria-describedby="civicsmith-tip">Look at it again</button>
+== question 
+Set aside: 1
+These count for nothing here.
+Machine work
+Bridge minutes INFO-3.pdf
+Set aside by ben, December 4, 2026 at 8:12 AM
+No reason is given here.
+Why it was suggested: It counts repairs.
+I'll take it from here
+== question 
+Set aside: 2
+These count for nothing here.
+Machine work
+Bridge minutes INFO-4.pdf
+Set aside by ben, December 4, 2026 at 8:12 AM
+“Not the bridge we meant.”
+The assistant judges that this cuts against the question's claim. That is a hint, and no finding. False alarms its AI was measured to raise: 1 of 9.
+How it was worked out: The minutes give a later day than the claim does.
+Your team holds a later state of this: Bridge minutes INFO-5.pdf
+To use it, cite it on this page.
+Machine work
+A standard
+Set aside by ben, December 4, 2026 at 8:12 AM
+“Not the bridge we meant.”
+The assistant judges that this cuts against the question's claim. That is a hint, and no finding. False alarms its AI was measured to raise: 1 of 9.
+How it was worked out: The minutes give a later day than the claim does.
+To use it, cite it on this page.
+== question 
+Set aside: 1
+These count for nothing here.
+Machine work
+Crews close reports early to meet the target.
+Set aside by ben, December 4, 2026 at 8:12 AM
+“Not the bridge we meant.”
+How it was worked out: Closing times gather at the end of each month.
+Decide on this
+== question 
+Set aside: 1
+These count for nothing here.
+Machine work
+The work orders
+Set aside by ben, December 4, 2026 at 8:12 AM
+“Not the bridge we meant.”
+Counts the work orders and not the audit.
+What it says: “Fewer than half were repaired in time.”
+Safe bridges · Doesn't speak against the claim of “Two counts” · ana, December 4, 2026 at 8:12 AM
+Look at it again
+It rests on this many things: 2
+Undetermined, because it could not be read, or you may not see it
+Supports · A passage or a picture
+Undetermined, because it could not be read, or you may not see it
+Cuts against · A passage or a picture
+Accept this reading
+Change its words before accepting
+An older count
+Set aside by ben, December 4, 2026 at 8:12 AM
+No reason is given here.
+Taken up since by rosa, December 9, 2026 at 1:00 AM
+suggested by dev
+Counts the work orders and not the audit.
+What it says: “Fewer than half were repaired in time.”
+It rests on this many things: 1
+== question 
+Set aside: 1
+These count for nothing here.
+Machine work
+Ask the crews how they close a report.
+Set aside by ben, December 4, 2026 at 8:12 AM
+“Not the bridge we meant.”
+Nobody has asked them.
+Take up this step
+Change its words before accepting
+question 1280 wide [ 1265, 1280 ] folds 5 threw 0 undefined undefined
+focus after: <button type="button" class="cs-btn" data-tone="quiet" data-pressed="" aria-pressed="true" aria-describedby="civicsmith-tip">Look at it again</button>
+question 390 wide [ 390, 390 ] folds 5 threw 0 undefined undefined
+1280 []
+== panel 1280 {"t":"NO FOLD Civicsmith\nHarbor Watch\nExplanations: prompt\nA\nWorking · not public · seen by your team's members\nWere the bridges repaired in time?\nWere the bridges repaired in time?\n\nOpened by dev, October 4, 2026 at 9:12 AM\n\nBring in a source\nMark what it says\nSay what you conclude\nCapture\nB\nConnection\nC\nEach project sets its own bar. Open the question from a project to see how it stands to that bar.\nStrength is two grades, never one score.\nCapture is B because of A passage or a picture, held there by how its text was read. A member who reads the passage against the document and vouches for its words would raise it.\nConnection is C because of A passage or a picture, held there by the connection itself. A link that the source makes itself would raise it, or a number that stands in both documents.\nShow what sets the capture grade\nShow what sets the connection grade\nWhat your team has not published is not public. A court order your team can't defeat can still require any of it to be shown: notes, sources, and projects that are hidden.\nHeld documents suggested for this question\nSet aside: 1\nWhat exploring found for this question\nSet aside: 2\nSUPPORTS\nReading shown\nA reading is one complete account of what supports this question. The page shows what is cited as the reading you choose counts it.\nThe question as it stands now\nThe audit alone · Suggested\nCapture\nB \nConnection\nC\nUndetermined, because it could not be read, or you may not see it\nA passage or a picture · cited by dev, October 4, 2026"}
+wide [ 1280, 1280 ] threw 0 undefined
+390 []
+== panel 390 {"t":"NO FOLD Civicsmith\nHarbor Watch\nExplanations\nA\nWorking · not public · seen by your team's members\nWere the bridges repaired in time?\nWere the bridges repaired in time?\n\nOpened by dev, October 4, 2026 at 9:12 AM\n\nBring in a source\nMark what it says\nSay what you conclude\nCapture\nB\nConnection\nC\nEach project sets its own bar. Open the question from a project to see how it stands to that bar.\nStrength is two grades, never one score.\nCapture is B because of A passage or a picture, held there by how its text was read. A member who reads the passage against the document and vouches for its words would raise it.\nConnection is C because of A passage or a picture, held there by the connection itself. A link that the source makes itself would raise it, or a number that stands in both documents.\nShow what sets the capture grade\nShow what sets the connection grade\nWhat your team has not published is not public. A court order your team can't defeat can still require any of it to be shown: notes, sources, and projects that are hidden.\nHeld documents suggested for this question\nSet aside: 1\nWhat exploring found for this question\nSet aside: 2\nSUPPORTS\nReading shown\nA reading is one complete account of what supports this question. The page shows what is cited as the reading you choose counts it.\nThe question as it stands now\nThe audit alone · Suggested\nCapture\nB \nConnection\nC\nUndetermined, because it could not be read, or you may not see it\nA passage or a picture · cited by dev, October 4, 2026 at 9:12"}
+wide [ 390, 390 ] threw 0 undefined
+unknown ops: [
+  'imported_cases',
+  'resting_on',
+  'notes',
+  'reevaluation_of',
+  'checks_of',
+  'asked_of_thing',
+  'statements_bearing',
+  'hunches_to_clear',
+  'read_norm',
+  'marks_on',
+  'read_content'
+]

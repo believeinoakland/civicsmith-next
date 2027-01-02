@@ -1,0 +1,5 @@
+nn53yvfg3  flaw  ActsOfTable  (open)
+  from: report by vm:8477 2027-01-01T14:50:54.094Z
+      Weight 2, before any screen joins events. The like in substrate/datasets, found by Arch #44's reader at the head of item 1395; read in the code, not run, and reached by no screen yet. A frozen table that gives what an office said of an act keeps only the document of what was said (src/acts-table.ts:233 and :251), and not by which id of a joined event it was said. So whoever sees the event that stands, and that document, and never knew the other event, may read it, though substrate/office-acts wouldn't tell them (src/reading.ts:121, `knownBy`).
+      
+      Should: what the table rests on names a way by which the event was known as that was said, as `waysKnown` of substrate/obligations does since item 1395. It is there before or with the screen that joins events, with the mend of `readEvent`.

@@ -1,0 +1,459 @@
+NOPLACE packages/app/plane/test/tools.test.ts:99 {"whole":"file"}
+DYN packages/app/plane/test/tools.test.ts:228 { kind: "pdf-page", ref }
+NOPLACE packages/app/plane/test/tools.test.ts:380 {"sheet":"Fees","range":"A1:B2"}
+NOPLACE packages/app/plane/test/tools.test.ts:381 {"whole":"file"}
+DYN packages/found/formats-container/test/container.test.ts:1380 { kind: "image", ref: `image ${part.slice(0, 12)}`, part, mime, name }
+NULLEXT packages/found/formats/test/delimited.test.ts:202
+NULLEXT packages/found/formats/test/delimited.test.ts:222
+NULLEXT packages/found/formats/test/delimited.test.ts:232
+NULLEXT packages/found/formats/test/delimited.test.ts:239
+DYN packages/found/formats/test/docx.test.ts:918 { kind: "envelope", ref, item, part, at, name: null, n: 0, }
+DYN packages/found/formats/test/docx.test.ts:927 { kind: "doc-para", ref: `\u00b6${para + 1}`, para, run }
+DYN packages/found/formats/test/docx.test.ts:1004 { kind: "image", ref: "image", part: sha }
+DYN packages/found/formats/test/html.test.ts:670 { kind: "doc-para", ref: `¶${n + 1}`, para: n }
+DYN packages/found/formats/test/odf-package.test.ts:158 { kind: "doc-para", ref: `¶${para + 1}`, para }
+REF packages/found/formats/test/odf-package.test.ts:188 {"kind":"doc-part","ref":"S (header)","part":"styles.xml","element":"S (header)"} => part
+DYN packages/found/formats/test/odf-package.test.ts:206 { kind: "doc-para", ref: `¶${n + 1}`, para: n }
+DYN packages/found/formats/test/odp.test.ts:9 { kind: "slide-shape", ref: `slide ${n}`, slide: n, ...(shape === undefined ? {} : { shape }), }
+DYN packages/found/formats/test/odp.test.ts:229 { kind: "doc-part", ref: comment, part: "content.xml", element: comment }
+REF packages/found/formats/test/odp.test.ts:254 {"kind":"doc-part","ref":"D (master)","part":"styles.xml","element":"D (master)"} => part
+DYN packages/found/formats/test/odp.test.ts:327 { kind: "doc-part", ref: master, part: "styles.xml", element: master }
+DYN packages/found/formats/test/odt.test.ts:9 { kind: "doc-para", ref: `¶${n + 1}`, para: n }
+DYN packages/found/formats/test/odt.test.ts:272 { kind: "envelope", ref: "envelope: comment at ¶2", item: "comment", part: "content.xml", at: para(1), name: null, n: 0, }
+DYN packages/found/formats/test/odt.test.ts:330 { kind: "doc-part", ref: name, part: "styles.xml", element: name }
+REF packages/found/formats/test/odt.test.ts:426 {"kind":"doc-part","ref":"S (header)","part":"styles.xml","element":"S (header)"} => part
+DYN packages/found/formats/test/odt.test.ts:498 { kind: "doc-part", ref: name, part: "styles.xml", element: name }
+DYN packages/found/formats/test/odt.test.ts:556 { kind: "doc-part", ref: name, part: "styles.xml", element: name }
+DYN packages/found/formats/test/pptx.test.ts:27 { kind: "slide-shape", ref: `slide ${n}`, slide: n, ...(at === undefined ? {} : { shape: at }), }
+DYN packages/found/formats/test/pptx.test.ts:33 { kind: "doc-part", ref, part: name, element }
+DYN packages/found/formats/test/pptx.test.ts:509 { kind: "envelope", ref, item: "comment", part: `ppt/comments/${p}`, at: slide(at), name: null, n, }
+DYN packages/found/formats/test/pptx.test.ts:894 { kind: "doc-part", ref: master, part: master, element: master }
+REF packages/found/formats/test/rows-ods.test.ts:122 {"kind":"envelope","ref":"comment on S!B1","item":"comment","part":"content.xml","at":null,"name":null,"n":0} => envelope: comment
+REF packages/found/formats/test/rows-xlsx.test.ts:287 {"kind":"doc-part","ref":"Sheet1!B2","part":"xl/comments1.xml","element":"Sheet1!B2"} => B2
+BAD packages/found/formats/test/rows-xlsx.test.ts:301 {"kind":"envelope","ref":"comment on Sheet1!B2","item":"comment","part":"xl/comments1.xml"} extent_field_invalid
+DYN packages/found/formats/test/support/rows.ts:94 { kind: "sheet-cell", ref: `${sheet}!${cell}`, sheet, cell }
+DYN packages/found/formats/test/support/rows.ts:96 { kind: "sheet-range", ref: `${sheet}!${range}`, sheet, range }
+NULLEXT packages/found/formats/test/xls.test.ts:210
+NULLEXT packages/found/formats/test/xlsx.test.ts:269
+BAD packages/found/html-capture/test/address.test.ts:233 {"addressNorm":"","ref":"","kind":"image","via":"","from":null,"depth":1,"region":"body","regionBasis":""} extent_ref_missing
+REF packages/found/images/test/pixels.test.ts:459 {"kind":"image","ref":"x","page":3,"rect":[110,70,10,20]} => image on page 4
+REF packages/found/images/test/pixels.test.ts:463 {"kind":"image","ref":"x","page":3,"rect":[200,200,300,300]} => image on page 4
+REF packages/found/images/test/pixels.test.ts:465 {"kind":"image","ref":"x","page":3,"rect":[10.0005,20,110,70]} => image on page 4
+REF packages/found/images/test/pixels.test.ts:468 {"kind":"image","ref":"x","part":"word/media/image1.png"} => image
+REF packages/found/images/test/pixels.test.ts:469 {"kind":"image","ref":"x","page":3} => image on page 4
+REF packages/found/images/test/pixels.test.ts:470 {"kind":"image","ref":"x","page":3,"rect":[10,20,110,70]} => image on page 4
+REF packages/found/images/test/pixels.test.ts:471 {"kind":"image","ref":"x","page":3,"rect":[0,0,1,1]} => image on page 4
+REF packages/found/images/test/pixels.test.ts:472 {"kind":"image","ref":"x","page":3,"rect":[10,20,110,70]} => image on page 4
+REF packages/found/images/test/pixels.test.ts:476 {"kind":"image","ref":"x","page":3,"rect":[10,20,110,70]} => image on page 4
+REF packages/found/images/test/pixels.test.ts:481 {"kind":"image","ref":"x","page":3,"rect":[10,20,110,70]} => image on page 4
+REF packages/found/images/test/pixels.test.ts:488 {"kind":"image","ref":"x","page":3,"rect":[10,20,110,70]} => image on page 4
+BAD packages/found/passages/test/bounds.test.ts:426 {"kind":"pdf-page","ref":"r"} extent_field_invalid
+BAD packages/found/passages/test/bounds.test.ts:434 {"kind":"document","ref":""} extent_ref_missing
+DYN packages/found/passages/test/bounds.test.ts:436 { kind: "pdf-page", ref: "p", page: -1 }
+DYN packages/found/passages/test/grammar.test.ts:35 { kind: "image", ref: "image", part: H, citedAs: "bytes" }
+DYN packages/found/passages/test/grammar.test.ts:94 { kind: "pdf-page", page: 0, ref }
+DYN packages/found/passages/test/grammar.test.ts:113 { kind: "pdf-page", ref: "r", page: 0, rect: [0, 0, 5, 5], space }
+REF packages/found/passages/test/grammar.test.ts:117 {"kind":"pdf-page","ref":"r","page":0,"rect":[0,0,5,5],"space":"user"} => page 1, region
+REF packages/found/passages/test/grammar.test.ts:119 {"kind":"image","ref":"r","page":0,"rect":[0,0,5,5],"space":null} => image on page 1
+BAD packages/found/passages/test/grammar.test.ts:127 {"kind":"pdf-page","ref":"r"} extent_field_invalid
+DYN packages/found/passages/test/grammar.test.ts:128 { kind: "pdf-page", ref: "r", page: -1 }
+BAD packages/found/passages/test/grammar.test.ts:129 {"kind":"pdf-page","ref":"r","page":1.5} extent_field_invalid
+BAD packages/found/passages/test/grammar.test.ts:130 {"kind":"pdf-page","ref":"r","page":"2"} extent_field_invalid
+DYN packages/found/passages/test/grammar.test.ts:131 { kind: "pdf-page", ref: "r", page: 0, run: -2 }
+BAD packages/found/passages/test/grammar.test.ts:132 {"kind":"pdf-page","ref":"r","page":0,"rect":[0,0,1]} extent_field_invalid
+DYN packages/found/passages/test/grammar.test.ts:133 { kind: "pdf-page", ref: "r", page: 0, rect: [0, 0, 1, Number.NaN] }
+BAD packages/found/passages/test/grammar.test.ts:134 {"kind":"pdf-page","ref":"r","page":0,"rect":[0,0,1,"4"]} extent_field_invalid
+BAD packages/found/passages/test/grammar.test.ts:135 {"kind":"pdf-page","ref":"r","page":0,"citedAs":"bytes"} extent_field_invalid
+BAD packages/found/passages/test/grammar.test.ts:136 {"kind":"pdf-page","ref":"r","page":0,"cited_as":"text"} extent_field_invalid
+BAD packages/found/passages/test/grammar.test.ts:137 {"kind":"document","ref":"r","page":3} extent_field_invalid
+BAD packages/found/passages/test/grammar.test.ts:138 {"kind":"sheet-cell","ref":"r","sheet":"S"} extent_field_invalid
+BAD packages/found/passages/test/grammar.test.ts:139 {"kind":"sheet-cell","ref":"r","cell":"A1"} extent_field_invalid
+BAD packages/found/passages/test/grammar.test.ts:140 {"kind":"sheet-cell","ref":"r","sheet":"  ","cell":"A1"} extent_field_invalid
+BAD packages/found/passages/test/grammar.test.ts:141 {"kind":"sheet-cell","ref":"r","sheet":3,"cell":"A1"} extent_field_invalid
+BAD packages/found/passages/test/grammar.test.ts:142 {"kind":"sheet-cell","ref":"r","sheet":"S","cell":"1A"} extent_field_invalid
+BAD packages/found/passages/test/grammar.test.ts:143 {"kind":"sheet-cell","ref":"r","sheet":"S","cell":5} extent_field_invalid
+BAD packages/found/passages/test/grammar.test.ts:144 {"kind":"sheet-range","ref":"r","sheet":"S","range":"A1:"} extent_field_invalid
+BAD packages/found/passages/test/grammar.test.ts:145 {"kind":"sheet-range","ref":"r","sheet":"S","range":"A:C"} extent_field_invalid
+BAD packages/found/passages/test/grammar.test.ts:146 {"kind":"sheet-range","ref":"r","sheet":"S"} extent_field_invalid
+BAD packages/found/passages/test/grammar.test.ts:147 {"kind":"slide-shape","ref":"r","slide":0} extent_field_invalid
+DYN packages/found/passages/test/grammar.test.ts:148 { kind: "slide-shape", ref: "r", slide: 1, shape: -1 }
+BAD packages/found/passages/test/grammar.test.ts:149 {"kind":"doc-para","ref":"r","para":1.5} extent_field_invalid
+DYN packages/found/passages/test/grammar.test.ts:150 { kind: "doc-table", ref: "r", table: -1 }
+BAD packages/found/passages/test/grammar.test.ts:151 {"kind":"doc-table","ref":"r","table":0,"cell":"B"} extent_field_invalid
+BAD packages/found/passages/test/grammar.test.ts:152 {"kind":"image","ref":"r"} extent_field_invalid
+DYN packages/found/passages/test/grammar.test.ts:153 { kind: "image", ref: "r", part: H, page: 0 }
+DYN packages/found/passages/test/grammar.test.ts:154 { kind: "image", ref: "r", part: H, rect: [0, 0, 1, 1] }
+BAD packages/found/passages/test/grammar.test.ts:155 {"kind":"image","ref":"r","part":"  "} extent_field_invalid
+DYN packages/found/passages/test/grammar.test.ts:156 { kind: "image", ref: "r", part: H, citedAs: "envelope" }
+BAD packages/found/passages/test/grammar.test.ts:157 {"kind":"doc-part","ref":"r","element":"fn1"} extent_field_invalid
+BAD packages/found/passages/test/grammar.test.ts:158 {"kind":"doc-part","ref":"r","part":"word/footnotes.xml","element":""} extent_field_invalid
+BAD packages/found/passages/test/grammar.test.ts:159 {"kind":"envelope","ref":"r","part":"p","n":0} extent_field_invalid
+BAD packages/found/passages/test/grammar.test.ts:160 {"kind":"envelope","ref":"r","item":"formula","part":"p","n":0} extent_field_invalid
+BAD packages/found/passages/test/grammar.test.ts:161 {"kind":"envelope","ref":"r","item":"comment","part":"","n":0} extent_field_invalid
+BAD packages/found/passages/test/grammar.test.ts:162 {"kind":"envelope","ref":"r","item":"comment","part":"p"} extent_field_invalid
+DYN packages/found/passages/test/grammar.test.ts:163 { kind: "envelope", ref: "r", item: "comment", part: "p", n: -1 }
+BAD packages/found/passages/test/grammar.test.ts:164 {"kind":"envelope","ref":"r","item":"core-property","part":"docProps/core.xml","n":0} extent_field_invalid
+BAD packages/found/passages/test/grammar.test.ts:166 {"kind":"envelope","ref":"r","item":"comment","part":"p","n":0,"at":{"kind":"sheet-cell","ref":"a","sheet":"S","cell":"A1"}} extent_field_invalid
+REF packages/found/passages/test/grammar.test.ts:172 {"kind":"sheet-cell","ref":"a","sheet":"S","cell":"A1"} => S!A1
+BAD packages/found/passages/test/grammar.test.ts:177 {"kind":"envelope","ref":"r","item":"comment","part":"p","n":0,"at":"¶1"} extent_field_invalid
+DYN packages/found/passages/test/grammar.test.ts:179 { kind: "envelope", ref: "r", item: "comment", part: "p", n: 0, at: { kind: "doc-para", ref: "a", para: -1 } }
+DYN packages/found/passages/test/grammar.test.ts:179 { kind: "doc-para", ref: "a", para: -1 }
+BAD packages/found/passages/test/grammar.test.ts:184 {"kind":"envelope","ref":"r","item":"comment","part":"p","n":0,"at":{"kind":"doc-para","para":1}} extent_field_invalid
+BAD packages/found/passages/test/grammar.test.ts:188 {"kind":"envelope","ref":"r","item":"comment","part":"p","n":0,"citedAs":"text"} extent_field_invalid
+DYN packages/found/passages/test/grammar.test.ts:196 { kind: "sheet-cell", ref: "r", sheet: "S", cell }
+DYN packages/found/passages/test/grammar.test.ts:198 { kind: "sheet-cell", ref: "r", sheet: "S", cell }
+DYN packages/found/passages/test/grammar.test.ts:200 { kind: "sheet-range", ref: "r", sheet: "S", range }
+DYN packages/found/passages/test/grammar.test.ts:202 { kind: "sheet-range", ref: "r", sheet: "S", range }
+REF packages/found/passages/test/grammar.test.ts:207 {"kind":"pdf-page","ref":"r","page":0,"rect":[10,20,1,2]} => page 1, region
+REF packages/found/passages/test/grammar.test.ts:224 {"kind":"pdf-page","ref":"a","page":2,"rect":[10,20,1,2]} => page 3, region
+REF packages/found/passages/test/grammar.test.ts:225 {"kind":"pdf-page","ref":"b","page":2,"rect":[1,2,10,20]} => page 3, region
+REF packages/found/passages/test/grammar.test.ts:228 {"kind":"pdf-page","ref":"a","page":0,"rect":[0,0,5,5],"space":"user"} => page 1, region
+REF packages/found/passages/test/grammar.test.ts:229 {"kind":"pdf-page","ref":"b","page":0,"rect":[0,0,5,5]} => page 1, region
+REF packages/found/passages/test/grammar.test.ts:232 {"kind":"sheet-cell","ref":"a","sheet":"S","cell":"$b$14"} => S!$b$14
+REF packages/found/passages/test/grammar.test.ts:233 {"kind":"sheet-cell","ref":"b","sheet":"S","cell":"B14"} => S!B14
+REF packages/found/passages/test/grammar.test.ts:236 {"kind":"sheet-range","ref":"a","sheet":"S","range":"$C$10:a1"} => S!$C$10:a1
+REF packages/found/passages/test/grammar.test.ts:237 {"kind":"sheet-range","ref":"b","sheet":"S","range":"A1:C10"} => S!A1:C10
+REF packages/found/passages/test/grammar.test.ts:240 {"kind":"sheet-range","ref":"a","sheet":"S","range":"B3"} => S!B3
+REF packages/found/passages/test/grammar.test.ts:241 {"kind":"sheet-range","ref":"b","sheet":"S","range":"B3:B3"} => S!B3:B3
+DYN packages/found/passages/test/grammar.test.ts:244 { kind: "image", ref: "a", part: H.toUpperCase() }
+DYN packages/found/passages/test/grammar.test.ts:245 { kind: "image", ref: "b", part: H, citedAs: "bytes" }
+REF packages/found/passages/test/grammar.test.ts:248 {"kind":"doc-table","ref":"a","table":1,"cell":"$a$2"} => table 2, $a$2
+REF packages/found/passages/test/grammar.test.ts:249 {"kind":"doc-table","ref":"b","table":1,"cell":"A2"} => table 2, A2
+REF packages/found/passages/test/grammar.test.ts:255 {"kind":"sheet-cell","ref":"a","sheet":"s","cell":"A1"} => s!A1
+REF packages/found/passages/test/grammar.test.ts:256 {"kind":"sheet-cell","ref":"a","sheet":"S","cell":"A1"} => S!A1
+REF packages/found/passages/test/grammar.test.ts:259 {"kind":"slide-shape","ref":"a","slide":2,"shape":1} => slide 2, shape 1
+REF packages/found/passages/test/grammar.test.ts:260 {"kind":"slide-shape","ref":"a","slide":2} => slide 2
+REF packages/found/passages/test/grammar.test.ts:263 {"kind":"pdf-page","ref":"a","page":2,"run":1} => page 3, part 2
+REF packages/found/passages/test/grammar.test.ts:264 {"kind":"pdf-page","ref":"a","page":2,"run":0} => page 3, part 1
+REF packages/found/passages/test/grammar.test.ts:267 {"kind":"pdf-page","ref":"a","page":2,"run":0} => page 3, part 1
+REF packages/found/passages/test/grammar.test.ts:268 {"kind":"pdf-page","ref":"a","page":2} => page 3
+REF packages/found/passages/test/grammar.test.ts:271 {"kind":"doc-part","ref":"a","part":"word/footnotes.xml","element":"fn1"} => part
+REF packages/found/passages/test/grammar.test.ts:272 {"kind":"doc-part","ref":"a","part":"word/footnotes.xml","element":"fn2"} => part
+REF packages/found/passages/test/grammar.test.ts:275 {"kind":"image","ref":"a","page":0,"citedAs":"text"} => image on page 1
+REF packages/found/passages/test/grammar.test.ts:276 {"kind":"image","ref":"a","page":0} => image on page 1
+REF packages/found/passages/test/grammar.test.ts:280 {"kind":"envelope","ref":"a","item":"comment","part":"word/comments.xml","at":{"kind":"doc-para","ref":"¶3","para":2},"n":0} => envelope: comment at ¶3
+DYN packages/found/passages/test/grammar.test.ts:295 { kind: "image", ref: "r", part: H }
+REF packages/found/passages/test/grammar.test.ts:296 {"kind":"image","ref":"r","page":0,"citedAs":"text"} => image on page 1
+REF packages/found/passages/test/grammar.test.ts:297 {"kind":"envelope","ref":"r","item":"comment","part":"p","n":0} => envelope: comment
+REF packages/found/passages/test/grammar.test.ts:299 {"kind":"document","ref":"r"} => document
+REF packages/found/passages/test/grammar.test.ts:300 {"kind":"pdf-page","ref":"r","page":0} => page 1
+REF packages/found/passages/test/grammar.test.ts:301 {"kind":"sheet-cell","ref":"r","sheet":"S","cell":"A1"} => S!A1
+REF packages/found/passages/test/grammar.test.ts:302 {"kind":"sheet-range","ref":"r","sheet":"S","range":"A1"} => S!A1
+REF packages/found/passages/test/grammar.test.ts:303 {"kind":"slide-shape","ref":"r","slide":1} => slide 1
+REF packages/found/passages/test/grammar.test.ts:304 {"kind":"doc-para","ref":"r","para":0} => ¶1
+REF packages/found/passages/test/grammar.test.ts:305 {"kind":"doc-table","ref":"r","table":0} => table 1
+REF packages/found/passages/test/grammar.test.ts:306 {"kind":"doc-part","ref":"r","part":"p","element":"e"} => part
+REF packages/found/passages/test/grammar.test.ts:313 {"kind":"document","ref":"whole"} => document
+REF packages/found/passages/test/grammar.test.ts:315 {"kind":"envelope","ref":"title","item":"core-property","part":"docProps/core.xml","at":null,"name":"title","n":0} => envelope: core property
+DYN packages/found/passages/test/grammar.test.ts:316 { kind: "image", ref: "image", part: H }
+BAD packages/found/passages/test/grammar.test.ts:326 {"kind":"envelope","ref":"title","item":"core-property","part":null,"at":null,"name":"title","n":0} extent_field_invalid
+BAD packages/found/passages/test/grammar.test.ts:328 {"kind":"envelope","ref":"title","item":"core-property","part":"docProps/core.xml","at":null,"name":"t","n":null} extent_field_invalid
+DYN packages/found/passages/test/grammar.test.ts:330 { kind: "image", ref: "image", part: H, page: 0 }
+BAD packages/found/passages/test/grammar.test.ts:332 {"kind":"image","ref":"image"} extent_field_invalid
+DYN packages/found/passages/test/grammar.test.ts:352 { kind: "envelope", ref: "r", item: "comment", part: "p", n: 0, at: hostile }
+DYN packages/found/passages/test/grammar.test.ts:353 { kind: "envelope", ref: "r", item: "comment", part: "p", n: 0, at: revoked }
+DYN packages/found/passages/test/grammar.test.ts:356 { kind: "pdf-page", ref: "r", page: 0, rect: [0, 0, 1, 1], space: hostile }
+DYN packages/found/passages/test/ref.test.ts:54 { kind: "slide-shape", ref: OWN, slide: 3 }
+REF packages/found/passages/test/relation.test.ts:33 {"kind":"pdf-page","ref":"another form","page":1} => page 2
+REF packages/found/passages/test/relation.test.ts:115 {"kind":"doc-para","ref":"x","para":0} => ¶1
+REF packages/found/passages/test/relation.test.ts:127 {"kind":"doc-para","ref":"x","para":0} => ¶1
+BAD packages/found/passages/test/relation.test.ts:144 {"kind":"pdf-page","ref":"r"} extent_field_invalid
+BAD packages/found/passages/test/relation.test.ts:145 {"kind":"pdf-page","ref":"r","page":0,"rect":[0,0,1,1],"space":"image-px"} extent_not_user_space
+BAD packages/found/passages/test/relation.test.ts:146 {"kind":"sheet-range","ref":"r","range":"A1:B2"} extent_field_invalid
+BAD packages/found/passages/test/relation.test.ts:147 {"kind":"sheet-cell","ref":"r","sheet":"S","cell":"1A"} extent_field_invalid
+BAD packages/found/passages/test/relation.test.ts:148 {"kind":"doc-table","ref":"r","cell":"A1"} extent_field_invalid
+DYN packages/found/readers-civic/test/budget-support.ts:111 { kind: "sheet-cell", ref: `csv!${cell}`, sheet: "csv", cell }
+DYN packages/found/readers-civic/test/budget.test.ts:295 { kind: "pdf-page", ref: "p17", page: 16, rect: [0, i * 20, 100, i * 20 + 18], space: "image-px" }
+BAD packages/found/readers-civic/test/court.test.ts:480 {"kind":"doc-para","ref":"¶1"} extent_field_invalid
+DYN packages/found/readers-civic/test/roster.test.ts:46 { kind: "doc-para", ref: `o${o}`, offset: o }
+DYN packages/found/readers-civic/test/roster.test.ts:180 { kind: "doc-para", ref: `o${offset}`, offset }
+BAD packages/found/readers-civic/test/roster.test.ts:473 {"kind":"doc-para","ref":"o0","offset":0} extent_field_invalid
+BAD packages/found/readers-civic/test/roster.test.ts:766 {"kind":"doc-para","ref":"o19","offset":19} extent_field_invalid
+DYN packages/found/readers-civic/test/support.ts:74 { kind: "pdf-page", ref: `p.${s.page + 1}`, page: s.page }
+DYN packages/found/reading/test/machine-document.test.ts:42 { kind: "doc-para", ref: `paragraph ${n + 1}`, para: n, ...(run === undefined ? {} : { run }), }
+DYN packages/found/reading/test/machine-document.test.ts:217 { kind: "doc-part", ref: element, part: "p.xml", element }
+DYN packages/found/reading/test/machine-document.test.ts:239 { kind: "sheet-range", ref: sheet, sheet, range: `A${seq + 1}:B${seq + 1}` }
+DYN packages/found/reading/test/machine-reread.test.ts:27 { kind: "pdf-page", ref: `page ${page + 1}`, page }
+NOPLACE packages/found/reading/test/rules-chain.test.ts:281 {"kind":"pages","pages":"all"}
+DYN packages/found/recognisers/test/bounded.test.ts:29 { kind: "pdf-page", ref: `p.${o}`, page: o, rect: null }
+BAD packages/found/recognisers/test/pipeline.test.ts:564 {"kind":"pdf-page","ref":null,"page":0,"rect":null} extent_ref_missing
+BAD packages/found/recognisers/test/pipeline.test.ts:624 {"kind":"doc-para","ref":null,"para":0,"run":null} extent_ref_missing
+BAD packages/found/recognisers/test/pipeline.test.ts:625 {"kind":"doc-para","ref":null,"para":1,"run":null} extent_ref_missing
+BAD packages/found/recognisers/test/pipeline.test.ts:641 {"kind":"pdf-page","ref":null,"page":0,"rect":null} extent_ref_missing
+BAD packages/found/recognisers/test/pipeline.test.ts:642 {"kind":"pdf-page","ref":null,"page":2,"rect":null} extent_ref_missing
+BAD packages/found/recognisers/test/pipeline.test.ts:656 {"kind":"doc-para","ref":null,"para":4,"run":null} extent_ref_missing
+DYN packages/found/recognisers/test/types.test.ts:271 { kind: "pdf-page", ref: null, page: off, rect: null }
+BAD packages/found/recognisers/test/types.test.ts:301 {"kind":"pdf-page","ref":null,"page":0,"rect":null} extent_ref_missing
+DYN packages/found/redaction/test/may-stand.test.ts:30 { kind: "sheet-cell", ref: `csv!${cell}`, sheet: "csv", cell }
+REF packages/found/redaction/test/office.test.ts:50 {"kind":"doc-table","ref":"table 1 B2","table":0,"cell":"B2"} => table 1, B2
+DYN packages/found/redaction/test/office.test.ts:209 { kind: "image", ref: "image", part: hash }
+REF packages/found/redaction/test/office.test.ts:341 {"kind":"doc-table","ref":"table 1 B2","table":0,"cell":"B2"} => table 1, B2
+DYN packages/found/redaction/test/office.test.ts:358 { kind: "image", ref: "image", part: createHash("sha256").update(bytes).digest("hex") }
+DYN packages/found/redaction/test/office.test.ts:638 { kind: "sheet-cell", ref: cell, sheet: "Payments", cell }
+REF packages/found/redaction/test/office.test.ts:1047 {"kind":"document","ref":"all"} => document
+DYN packages/found/redaction/test/office.test.ts:1048 { kind: "image", ref: "i", part: "0".repeat(64) }
+DYN packages/found/redaction/test/office.test.ts:1049 { kind: "doc-para", ref: "¶1", para: -1 }
+REF packages/found/redaction/test/office.test.ts:1228 {"kind":"doc-table","ref":"table 1 A1","table":0,"cell":"A1"} => table 1, A1
+REF packages/found/redaction/test/pdf.test.ts:148 {"kind":"pdf-page","ref":"p","page":0,"rect":[202,709,132.5,697]} => page 1, region
+REF packages/found/redaction/test/pdf.test.ts:155 {"kind":"pdf-page","ref":"p","page":0} => page 1
+DYN packages/found/redaction/test/pdf.test.ts:224 { kind: "image", ref: "i", page: 0, rect }
+REF packages/found/redaction/test/pdf.test.ts:1186 {"kind":"pdf-page","ref":"p","page":0,"run":1} => page 1, part 2
+DYN packages/found/redaction/test/support.ts:141 { kind: "doc-para", ref: `¶${n + 1}`, para: n }
+DYN packages/found/redaction/test/support.ts:146 { kind: "sheet-range", ref: `${sheet}!${range}`, sheet, range }
+DYN packages/found/redaction/test/support.ts:150 { kind: "doc-part", ref: element, part: name, element }
+DYN packages/found/redaction/test/support.ts:154 { kind: "slide-shape", ref: `slide ${n}`, slide: n }
+DYN packages/found/redaction/test/text.test.ts:250 { kind: "sheet-cell", ref: `${sheet}!${cell}`, sheet, cell }
+REF packages/found/redaction/test/text.test.ts:302 {"kind":"document","ref":"all"} => document
+NULLEXT packages/found/text-chain/test/cap.test.ts:170
+NOPLACE packages/found/text-chain/test/cap.test.ts:171 {"kind":"pages","pages":[1,3]}
+NOPLACE packages/found/text-chain/test/cap.test.ts:180 {"kind":"pages","pages":[0],"part":1}
+NOPLACE packages/found/text-chain/test/chain.test.ts:289 {"pages":[0,1],"kind":"pages"}
+NOPLACE packages/found/text-chain/test/chain.test.ts:430 {"kind":"document"}
+NOPLACE packages/found/text-chain/test/chain.test.ts:504 {"kind":"range"}
+DYN packages/found/text-chain/test/regions.test.ts:5 { kind: "pdf-page", ref: "p", page, rect, }
+REF packages/found/text-chain/test/regions.test.ts:116 {"kind":"pdf-page","page":0,"rect":[0,0,100,100],"space":"user","ref":"p"} => page 1, region
+DYN packages/found/text-chain/test/support.ts:45 { kind: "pdf-page", ref: `page ${n + 1}`, page: n }
+DYN packages/intake/acquisition/test/workers/asking.cases.ts:156 { kind: "pdf-page", ref: `p. ${n + 1}`, page: n }
+DYN packages/intake/acquisition/test/workers/asking.cases.ts:255 { kind: "image", page: -1, ref: "x" }
+DYN packages/intake/interpretation/test/places.test.ts:13 { kind: "doc-para", ref, para: 5 }
+DYN packages/intake/interpretation/test/workers/agenda.cases.ts:57 { kind: "pdf-page", ref: `p. ${pageOf + 1}`, page: pageOf, rect: [72, y - 2, 72 + words.length * 6, y + 10], }
+DYN packages/intake/interpretation/test/workers/cells.cases.ts:10 { kind: "sheet-range", ref: cells, sheet, range: cells }
+REF packages/intake/interpretation/test/workers/cells.cases.ts:32 {"kind":"document","ref":"all"} => document
+DYN packages/intake/interpretation/test/workers/content.cases.ts:91 { kind: "doc-para", ref: `¶${para + 1}`, para }
+DYN packages/intake/interpretation/test/workers/data.cases.ts:22 { kind: "doc-para", ref: `¶${n + 1}`, para: n }
+DYN packages/intake/interpretation/test/workers/parts.cases.ts:31 { kind: "doc-para", ref: `¶${n + 1}`, para: n }
+DYN packages/intake/interpretation/test/workers/parts.cases.ts:32 { kind: "pdf-page", ref: `p. ${n + 1}`, page: n }
+DYN packages/intake/interpretation/test/workers/pieces.ts:42 { kind: "image", ref: `picture on p. ${page + 1}`, page, rect: PICTURED, citedAs: "text", }
+DYN packages/intake/interpretation/test/workers/pieces.ts:58 { kind: "pdf-page", ref: `p. ${n + 1}`, page: n }
+DYN packages/intake/interpretation/test/workers/pieces.ts:60 { kind: "sheet-range", ref: `row ${n + 1}`, sheet: format === "xlsx" ? SHEET : "csv", range: `A${n + 1}:H${n + 1}`, }
+DYN packages/intake/interpretation/test/workers/pieces.ts:66 { kind: "doc-para", ref: `¶${n + 1}`, para: n }
+DYN packages/intake/interpretation/test/workers/places.cases.ts:18 { kind: "doc-para", ref, para: 1 }
+DYN packages/intake/interpretation/test/workers/proposals.cases.ts:39 { kind: "doc-para", ref: `¶${n + 1}`, para: n }
+DYN packages/intake/interpretation/test/workers/words.cases.ts:20 { kind: "doc-para", ref: `¶${n + 1}`, para: n }
+DYN packages/intake/text/test/workers/office.ts:10 { kind: "doc-para", ref: `¶${at + 1}`, para: at, ...(run === undefined ? {} : { run }), }
+DYN packages/intake/text/test/workers/office.ts:16 { kind: "doc-part", ref: element, part: name, element, }
+DYN packages/intake/text/test/workers/office.ts:22 { kind: "sheet-range", ref: range, sheet, range }
+DYN packages/intake/text/test/workers/office.ts:23 { kind: "sheet-cell", ref: at, sheet, cell: at }
+DYN packages/intake/text/test/workers/office.ts:24 { kind: "slide-shape", ref: `slide ${number}`, slide: number, ...(shape === undefined ? {} : { shape }), }
+DYN packages/intake/text/test/workers/passages.cases.ts:28 { kind: "pdf-page", ref: `p. ${at + 1}`, page: at, ...more }
+DYN packages/intake/text/test/workers/passages.cases.ts:272 { kind: "doc-table", ref: "table 1", table: 0, cell: at }
+DYN packages/intake/text/test/workers/passages.cases.ts:273 { kind: "envelope", ref: "a", item: "comment", part: "word/comments.xml", at: para(0), name: null, n: 0, }
+DYN packages/intake/text/test/workers/passages.cases.ts:404 { kind: "doc-table", ref: "table 1", table: 0, cell: at }
+DYN packages/intake/text/test/workers/passages.cases.ts:431 { kind: "envelope", ref: "a", item: "comment", part: "word/comments.xml", at: para(0), name: null, n: 0, }
+DYN packages/intake/text/test/workers/pictures.ts:22 { kind: "image", ref: "", page, rect, }
+DYN packages/intake/text/test/workers/pictures.ts:77 { kind: "doc-para", ref: `¶${para + 1}`, para }
+DYN packages/intake/text/test/workers/pictures.ts:82 { kind: "image", ref: "image", part: w.digestOf(part), mime, name: part }
+DYN packages/intake/text/test/workers/pictures.ts:83 { kind: "image", ref: "", part: w.digestOf(part) }
+DYN packages/intake/text/test/workers/pieces.ts:59 { kind: "pdf-page", ref: `p. ${page + 1}`, page, ...(words.length > 1 ? { run } : {}) }
+DYN packages/intake/text/test/workers/pieces.ts:216 { kind: "doc-para", ref: `¶${from + i + 1}`, para: from + i }
+DYN packages/intake/text/test/workers/reading.cases.ts:117 { kind: "pdf-page", ref: "x", page: number, ...more }
+DYN packages/intake/text/test/workers/reading.cases.ts:144 { kind: "image", ref: "image", part: w.digestOf("seal"), mime: "image/png", name: "seal.png" }
+DYN packages/intake/text/test/workers/reading.cases.ts:312 { kind: "pdf-page", ref: `p. ${n + 1}`, page: n }
+DYN packages/intake/text/test/workers/reading.cases.ts:487 { kind: "pdf-page", ref: `p. ${n + 1}`, page: n }
+DYN packages/intake/text/test/workers/reading.cases.ts:689 { kind: "envelope", ref: "comment", item: "comment", part: "word/comments.xml", at, name: null, n: 0, }
+DYN packages/intake/text/test/workers/reading.cases.ts:711 { kind: "image", ref: "image", part: digest, mime: "image/png", name: "seal.png" }
+DYN packages/intake/text/test/workers/reading.cases.ts:740 { kind: "image", ref: "image", part: digest }
+DYN packages/intake/text/test/workers/reading.cases.ts:796 { kind: "image", ref: `image on page ${page + 1}`, page, rect: [...rect], space: "user" }
+DYN packages/intake/text/test/workers/reading.cases.ts:838 { kind: "sheet-range", ref, sheet, range }
+DYN packages/intake/text/test/workers/states.cases.ts:29 { kind: "image", ref: "", page: 0, rect: PLACE }
+DYN packages/intake/text/test/workers/unread.cases.ts:251 { kind: "image", ref: "", page: 1, rect: [...PLACE] }
+NOPLACE packages/intake/withholding/test/places.test.ts:20 {"note":"Jane Doe lives at 12 Elm Street"}
+NOPLACE packages/intake/withholding/test/workers/confiding.cases.ts:397 {"part":"whole"}
+NOPLACE packages/intake/withholding/test/workers/cutting.cases.ts:101 {}
+REF packages/kernel/dimension/test/find.test.ts:41 {"kind":"pdf-page","page":13,"rect":[0,0,100,100],"ref":"page 14, a region"} => page 14, region
+NOPLACE packages/kernel/dimension/test/find.test.ts:283 {"kind":"page"}
+REF packages/kernel/dimension/test/search.test.ts:83 {"kind":"pdf-page","page":13,"rect":[0,0,100,100],"ref":"page 14, a region"} => page 14, region
+NOPLACE packages/kernel/passages/test/workers/newer.cases.ts:14 {"kind":"document"}
+NOPLACE packages/kernel/passages/test/workers/passages.cases.ts:63 {"kind":"document"}
+NULLEXT packages/kernel/passages/test/workers/passages.cases.ts:197
+NOPLACE packages/kernel/passages/test/workers/passages.cases.ts:202 {"kind":"document"}
+NOPLACE packages/kernel/passages/test/workers/passages.cases.ts:231 {"kind":"document"}
+NOPLACE packages/kernel/passages/test/workers/passages.cases.ts:303 {"kind":"document"}
+NOPLACE packages/kernel/passages/test/workers/passages.cases.ts:317 {"kind":"document"}
+NOPLACE packages/kernel/passages/test/workers/passages.cases.ts:323 {"kind":"document"}
+NOPLACE packages/kernel/passages/test/workers/passages.cases.ts:344 {"kind":"document"}
+NOPLACE packages/kernel/passages/test/workers/use.cases.ts:17 {"kind":"document"}
+NOPLACE packages/kernel/record/test/workers/files.cases.ts:77 {"kind":"document"}
+DYN packages/slice/action-dates/test/workers/places.cases.ts:29 { kind: "doc-para", ref, para: 0 }
+NOPLACE packages/slice/bias/test/workers/sets.cases.ts:89 {"kind":"nowhere"}
+DYN packages/slice/bias/test/workers/support.ts:563 { kind: "pdf-page", ref: `page ${page + 1}`, page }
+NOPLACE packages/slice/case-checks/test/cut-rules.test.ts:11 {}
+NOPLACE packages/slice/case-checks/test/workers/after.cases.ts:386 {"whole":"file"}
+DYN packages/slice/case-checks/test/workers/beneath.cases.ts:199 { kind: "sheet-range", ref: `csv!${range}`, sheet: "csv", range }
+NOPLACE packages/slice/case-checks/test/workers/support.ts:208 {"whole":"file"}
+DYN packages/slice/case-document/test/covered.test.ts:39 { kind: "doc-para", ref: `¶${para + 1}`, para }
+REF packages/slice/case-document/test/edition.test.ts:228 {"kind":"doc-para","ref":"x","para":4} => ¶5
+REF packages/slice/case-document/test/rules-support.ts:10 {"kind":"document","ref":"all of it"} => document
+DYN packages/slice/case-document/test/rules.test.ts:384 { kind: "sheet-cell", ref: forged, sheet: forged, cell: "B2" }
+DYN packages/slice/case-document/test/support.ts:482 { kind: "sheet-range", ref: `rows!${range}`, sheet: "rows", range }
+REF packages/slice/case-document/test/support.ts:715 {"kind":"image","ref":"the photo","part":"photo.jpg"} => image
+NOPLACE packages/slice/case-evidence/test/workers/material.cases.ts:334 {"whole":"file"}
+REF packages/slice/case-facts/test/rules-support.ts:137 {"kind":"document","ref":"all"} => document
+REF packages/slice/case-judging/test/checks.test.ts:499 {"kind":"image","ref":"the seal","part":"seal.png"} => image
+DYN packages/slice/case-judging/test/covered.test.ts:52 { kind: "doc-para", ref: `¶${para + 1}`, para }
+DYN packages/slice/case-judging/test/extracted-text.test.ts:9 { kind: "pdf-page", ref: `page ${place + 1}`, page: place, ...(rect === undefined ? {} : { rect, space: "user" }), }
+REF packages/slice/case-judging/test/extracted-text.test.ts:47 {"kind":"image","ref":"a photo","part":"a.jpg"} => image
+DYN packages/slice/case-judging/test/extracted-text.test.ts:102 { kind: "pdf-page", ref: "page 4", page: 3, run: n }
+DYN packages/slice/case-judging/test/rules-support.ts:48 { kind: "pdf-page", ref: `page ${page + 1}`, page }
+REF packages/slice/case-judging/test/rules.test.ts:270 {"kind":"document","ref":"-"} => document
+REF packages/slice/case-judging/test/rules.test.ts:462 {"kind":"document","ref":"-"} => document
+REF packages/slice/case-judging/test/rules.test.ts:477 {"kind":"doc-para","ref":"0","para":0} => ¶1
+REF packages/slice/case-judging/test/rules.test.ts:478 {"kind":"doc-para","ref":"1","para":1} => ¶2
+REF packages/slice/case-judging/test/rules.test.ts:480 {"kind":"doc-para","ref":"2","para":2} => ¶3
+DYN packages/slice/case-judging/test/support.ts:482 { kind: "sheet-range", ref: `rows!${range}`, sheet: "rows", range }
+REF packages/slice/case-judging/test/support.ts:715 {"kind":"image","ref":"the photo","part":"photo.jpg"} => image
+DYN packages/slice/citing/test/workers/places.cases.ts:21 { kind: "doc-para", ref: WORDS, para: 1 }
+DYN packages/slice/citing/test/workers/support.ts:22 { kind: "doc-para", ref: `¶${para + 1}`, para }
+DYN packages/slice/content/test/workers/attesting.cases.ts:29 { kind: "pdf-page", ref: `page ${page + 1}`, page }
+DYN packages/slice/content/test/workers/attesting.cases.ts:30 { kind: "doc-para", ref: `¶${para + 1}`, para }
+REF packages/slice/content/test/workers/attesting.cases.ts:198 {"kind":"document","ref":"x"} => document
+REF packages/slice/content/test/workers/attesting.cases.ts:231 {"kind":"image","ref":"the picture","page":0,"rect":[0,0,600,800]} => image on page 1
+REF packages/slice/content/test/workers/attesting.cases.ts:287 {"kind":"image","ref":"the picture","page":0,"rect":[0,0,600,800]} => image on page 1
+DYN packages/slice/content/test/workers/observing.cases.ts:49 { kind: "doc-para", ref: `¶${para + 1}`, para }
+REF packages/slice/content/test/workers/observing.cases.ts:204 {"kind":"document","ref":"all"} => document
+DYN packages/slice/content/test/workers/passages.cases.ts:31 { kind: "doc-para", ref: `¶${para + 1}`, para }
+DYN packages/slice/content/test/workers/passages.cases.ts:32 { kind: "pdf-page", ref: `page ${page + 1}`, page }
+REF packages/slice/content/test/workers/passages.cases.ts:177 {"kind":"image","ref":"the picture","page":0,"rect":[0,0,600,800]} => image on page 1
+DYN packages/slice/content/test/workers/passages.cases.ts:309 { kind: "pdf-page", ref: `p. ${at + 1}`, page: at, ...(rect === undefined ? {} : { rect }) }
+DYN packages/slice/content/test/workers/passages.cases.ts:338 { kind: "image", ref: "the sign", page: 0, rect: [...rect], citedAs: "text" }
+REF packages/slice/content/test/workers/passages.cases.ts:391 {"kind":"doc-table","ref":"x","table":0,"cell":"B1"} => table 1, B1
+DYN packages/slice/content/test/workers/passages.cases.ts:413 { kind: "sheet-cell", ref: "x", sheet, cell: name }
+REF packages/slice/content/test/workers/passages.cases.ts:455 {"kind":"doc-para","ref":"x","para":0,"run":0} => ¶1, part 1
+REF packages/slice/content/test/workers/passages.cases.ts:499 {"kind":"sheet-cell","ref":"x","sheet":"Fees","cell":"B1"} => Fees!B1
+REF packages/slice/content/test/workers/passages.cases.ts:500 {"kind":"sheet-range","ref":"x","sheet":"Fees","range":"A1:B2"} => Fees!A1:B2
+REF packages/slice/content/test/workers/passages.cases.ts:503 {"kind":"doc-table","ref":"x","table":0,"cell":"B2"} => table 1, B2
+DYN packages/slice/content/test/workers/passages.cases.ts:508 { kind: "doc-part", ref: "x", part: "word/document.xml", element: said }
+REF packages/slice/content/test/workers/passages.cases.ts:511 {"kind":"image","ref":"x","page":0,"rect":[100,100,500,500]} => image on page 1
+REF packages/slice/content/test/workers/passages.cases.ts:535 {"kind":"sheet-cell","ref":"x","sheet":"Fees","cell":"B1"} => Fees!B1
+DYN packages/slice/content/test/workers/searching.cases.ts:38 { kind: "doc-para", ref: `¶${para + 1}`, para }
+DYN packages/slice/content/test/workers/searching.cases.ts:39 { kind: "pdf-page", ref: `page ${page + 1}`, page }
+REF packages/slice/content/test/workers/searching.cases.ts:73 {"kind":"image","ref":"it","page":0,"rect":[0,0,600,800]} => image on page 1
+REF packages/slice/content/test/workers/searching.cases.ts:296 {"kind":"sheet-range","ref":"row 2","sheet":"csv","range":"A2:B3"} => csv!A2:B3
+REF packages/slice/content/test/workers/searching.cases.ts:305 {"kind":"doc-part","ref":"x","part":"a","element":"b"} => part
+REF packages/slice/content/test/workers/searching.cases.ts:306 {"kind":"image","ref":"x","part":"a.png"} => image
+REF packages/slice/content/test/workers/searching.cases.ts:325 {"kind":"sheet-cell","ref":"x","sheet":"csv","cell":"A2"} => csv!A2
+REF packages/slice/content/test/workers/searching.cases.ts:352 {"kind":"sheet-cell","ref":"x","sheet":"csv","cell":"A2"} => csv!A2
+REF packages/slice/content/test/workers/searching.cases.ts:390 {"kind":"document","ref":"x"} => document
+REF packages/slice/content/test/workers/searching.cases.ts:392 {"kind":"image","ref":"x","part":"a.png"} => image
+REF packages/slice/content/test/workers/searching.cases.ts:394 {"kind":"sheet-cell","ref":"x","sheet":"csv","cell":"Z9999"} => csv!Z9999
+DYN packages/slice/content/test/workers/surviving.cases.ts:21 { kind: "doc-para", ref: `¶${para + 1}`, para }
+DYN packages/slice/content/test/workers/surviving.cases.ts:22 { kind: "pdf-page", ref: `page ${page + 1}`, page }
+REF packages/slice/content/test/workers/surviving.cases.ts:94 {"kind":"image","ref":"it","page":0,"rect":[0,0,600,800]} => image on page 1
+DYN packages/slice/content/test/workers/surviving.cases.ts:211 { kind: "image", ref: "x", page: 0, rect: [...here], citedAs: "text" }
+DYN packages/slice/contradiction-acts/test/workers/support.ts:435 { kind: "doc-para" as const, ref: `¶${para + 1}`, para }
+DYN packages/slice/contradiction/test/workers/support.ts:570 { kind: "doc-para" as const, ref: `¶${para + 1}`, para }
+DYN packages/slice/export/test/workers/full.ts:420 { kind: "pdf-page", ref: `page ${page}`, page: page - 1 }
+REF packages/slice/find/test/workers/bounds.cases.ts:9 {"kind":"document","ref":"whole"} => document
+DYN packages/slice/find/test/workers/finding.cases.ts:13 { kind: "doc-para", para: n, ref: `paragraph ${n + 1}` }
+REF packages/slice/find/test/workers/finding.cases.ts:319 {"kind":"document","ref":"whole"} => document
+REF packages/slice/find/test/workers/lanes.cases.ts:12 {"kind":"document","ref":"whole"} => document
+DYN packages/slice/find/test/workers/lanes.cases.ts:13 { kind: "doc-para", para: n, ref: `paragraph ${n + 1}` }
+REF packages/slice/find/test/workers/scope.cases.ts:11 {"kind":"document","ref":"whole"} => document
+DYN packages/slice/find/test/workers/selections.cases.ts:132 { kind: "pdf-page", ref: `page ${page + 1}`, page }
+DYN packages/slice/find/test/workers/sight.cases.ts:28 { kind: "doc-para", para: n, ref: `paragraph ${n + 1}` }
+REF packages/slice/find/test/workers/sight.cases.ts:29 {"kind":"document","ref":"whole"} => document
+REF packages/slice/find/test/workers/sight.cases.ts:441 {"kind":"doc-para","para":0,"ref":"paragraph 1"} => ¶1
+REF packages/slice/following/test/workers/withdrawn-provision.cases.ts:18 {"kind":"document","ref":"whole"} => document
+REF packages/slice/following/test/workers/world.ts:462 {"kind":"document","ref":"whole"} => document
+DYN packages/slice/looks/test/workers/leads.cases.ts:221 { kind: "doc-part", ref: "part", part: "p".repeat(LOOK_PART_MAX), element: "footnote 1" }
+DYN packages/slice/looks/test/workers/record.cases.ts:157 { kind: "doc-part", ref: "part", part: long, element: "footnote 1" }
+DYN packages/slice/looks/test/workers/support.ts:461 { kind: "pdf-page", ref: `page ${n}`, page: n - 1 }
+DYN packages/slice/norm-answers/test/workers/scans.ts:63 { kind: "pdf-page", ref: `page ${page + 1}`, page }
+DYN packages/slice/plan-replies/test/workers/places.cases.ts:46 { kind: "doc-para", ref: WORDS, para: 0 }
+NOPLACE packages/slice/question-reading/test/workers/strength.cases.ts:383 {"whole":"file"}
+DYN packages/slice/question-reading/test/workers/support.ts:61 { kind: "doc-para", ref: `¶${n + 1}`, para: n }
+DYN packages/slice/reevaluation/test/workers/support.ts:76 { kind: "doc-para", ref: `¶${para + 1}`, para }
+DYN packages/slice/reevaluation/test/workers/using.ts:190 { kind: "doc-para", ref: `¶${given.para + 1}`, para: given.para }
+DYN packages/slice/register-imports/test/workers/places.cases.ts:19 { kind: "document", ref: WORDS }
+REF packages/slice/register-imports/test/workers/plans.cases.ts:270 {"kind":"document","ref":"The page"} => document
+DYN packages/slice/registers/test/workers/evidence.cases.ts:97 { kind: "sheet-range", ref: `csv!A${line}:C${line}`, sheet: "csv", range: `A${line}:C${line}` }
+REF packages/slice/registers/test/workers/evidence.cases.ts:123 {"kind":"document","ref":"all"} => document
+DYN packages/slice/registers/test/workers/evidence.cases.ts:323 { kind: "sheet-range", ref: `csv!${at}`, sheet: "csv", range: at }
+DYN packages/slice/registers/test/workers/files.cases.ts:263 { kind: "sheet-range", ref: "", sheet: "csv", range: `A${n}:C${n}` }
+DYN packages/slice/registers/test/workers/places.cases.ts:22 { kind: "document", ref: WORDS }
+DYN packages/slice/renditions/test/workers/covering.cases.ts:45 { kind: "sheet-cell", ref: `csv!${cell}`, sheet: "csv", cell }
+DYN packages/slice/renditions/test/workers/covering.cases.ts:312 { kind: "sheet-range", ref: range, sheet: "List", range }
+REF packages/slice/renditions/test/workers/covering.cases.ts:313 {"kind":"doc-table","ref":"a cell","table":0,"cell":"A2"} => table 1, A2
+DYN packages/slice/renditions/test/workers/picturing.cases.ts:23 { kind: "pdf-page", ref: `page ${page + 1}`, page }
+REF packages/slice/renditions/test/workers/picturing.cases.ts:26 {"kind":"image","ref":"the picture","page":0,"rect":[0,0,600,800]} => image on page 1
+REF packages/slice/renditions/test/workers/picturing.cases.ts:59 {"kind":"image","ref":"image1.png","part":"word/media/image1.png"} => image
+REF packages/slice/standing/test/workers/looking.cases.ts:463 {"kind":"doc-para","para":1,"ref":"paragraph 2"} => ¶2
+NOPLACE packages/substrate/analysis-proposals/test/workers/proposals.cases.ts:62 {"whole":"file"}
+NOPLACE packages/substrate/analysis-proposals/test/workers/proposals.cases.ts:81 {"whole":"file"}
+NOPLACE packages/substrate/analysis-proposals/test/workers/proposals.cases.ts:241 {"whole":"file"}
+NOPLACE packages/substrate/analysis-proposals/test/workers/proposals.cases.ts:252 {"sheet":"Lee 510-555-0123","range":null}
+NOPLACE packages/substrate/analysis-proposals/test/workers/proposals.cases.ts:555 {"whole":"file"}
+NOPLACE packages/substrate/analysis-proposals/test/workers/proposals.cases.ts:578 {"whole":"file"}
+NOPLACE packages/substrate/analysis-proposals/test/workers/resting.cases.ts:133 {"whole":"file"}
+NOPLACE packages/substrate/analysis/test/workers/citations.cases.ts:59 {"whole":"file"}
+DYN packages/substrate/analysis/test/workers/support.ts:1037 { kind: "pdf-page", ref: `page ${n + 1}`, page: n }
+NOPLACE packages/substrate/analysis/test/workers/support.ts:1105 {"whole":"file"}
+DYN packages/substrate/calendar/test/workers/support.ts:744 { kind: "pdf-page", ref: `page ${page}`, page: page - 1 }
+DYN packages/substrate/contracts/test/workers/support.ts:532 { kind: "pdf-page", ref: `page ${n + 1}`, page: n }
+DYN packages/substrate/contracts/test/workers/support.ts:538 { kind: "pdf-page", ref: `page ${n + 1}, region`, page: n, rect: [0, 600, 612, 792], space: "user" }
+NOPLACE packages/substrate/contracts/test/workers/terms.cases.ts:143 {"kind":"web-region","ref":"x"}
+NOPLACE packages/substrate/contracts/test/workers/terms.cases.ts:144 {"kind":"document","ref":" "}
+BAD packages/substrate/contracts/test/workers/terms.cases.ts:144 {"kind":"document","ref":" "} extent_ref_missing
+NOPLACE packages/substrate/datasets/test/workers/citations.cases.ts:9 {"whole":"file"}
+NOPLACE packages/substrate/datasets/test/workers/fence.cases.ts:136 {"whole":"file"}
+DYN packages/substrate/datasets/test/workers/support.ts:870 { kind: "pdf-page", ref: `page ${n + 1}`, page: n }
+NOPLACE packages/substrate/datasets/test/workers/support.ts:938 {"whole":"file"}
+NOPLACE packages/substrate/datasets/test/workers/tables.cases.ts:99 {"whole":"file"}
+NOPLACE packages/substrate/datasets/test/workers/tables.cases.ts:342 {"whole":"file"}
+NOPLACE packages/substrate/datasets/test/workers/tables.cases.ts:361 {"whole":"file"}
+NOPLACE packages/substrate/datasets/test/workers/tables.cases.ts:432 {"whole":"file"}
+NOPLACE packages/substrate/datasets/test/workers/tables.cases.ts:442 {"whole":"pdf"}
+NOPLACE packages/substrate/datasets/test/workers/tables.cases.ts:481 {"sheet":"Sheet1","range":null}
+NOPLACE packages/substrate/datasets/test/workers/tables.cases.ts:531 {"sheet":"Ledger","range":null}
+NOPLACE packages/substrate/datasets/test/workers/tables.cases.ts:564 {"whole":"export"}
+NOPLACE packages/substrate/datasets/test/workers/tables.cases.ts:913 {"whole":"file"}
+NOPLACE packages/substrate/datasets/test/workers/tables.cases.ts:998 {"sheet":"Ledger","range":null}
+BAD packages/substrate/entities/test/workers/citing.cases.ts:179 {"kind":"pdf-page","ref":"page 1"} extent_field_invalid
+DYN packages/substrate/entities/test/workers/citing.cases.ts:180 { kind: "pdf-page", ref: "page 1", page: -1 }
+BAD packages/substrate/entities/test/workers/citing.cases.ts:181 {"kind":"document","ref":" "} extent_ref_missing
+NOPLACE packages/substrate/entities/test/workers/relations.cases.ts:86 {"kind":"web-region","ref":"x"}
+DYN packages/substrate/entities/test/workers/support.ts:485 { kind: "pdf-page", ref: `page ${page + 1}`, page }
+DYN packages/substrate/interest-checks/test/workers/support.ts:557 { kind: "pdf-page", ref: `page ${page}`, page }
+DYN packages/substrate/judgments/test/workers/support.ts:621 { kind: "pdf-page", ref: `page ${n + 1}`, page: n }
+NOPLACE packages/substrate/law/test/workers/relate.cases.ts:125 {"kind":"nothing"}
+DYN packages/substrate/law/test/workers/support.ts:668 { kind: "pdf-page", ref: `page ${n + 1}`, page: n }
+NOPLACE packages/substrate/like-cases/test/workers/measures.cases.ts:76 {"whole":"file"}
+DYN packages/substrate/money-sums/test/workers/support.ts:674 { kind: "pdf-page", ref: `page ${page}`, page: page - 1 }
+DYN packages/substrate/money/test/workers/support.ts:766 { kind: "pdf-page", ref: `page ${page}`, page: page - 1 }
+DYN packages/substrate/norm-binding/test/workers/support.ts:956 { kind: "pdf-page", ref: `page ${n + 1}`, page: n }
+DYN packages/substrate/norms/test/workers/support.ts:920 { kind: "pdf-page", ref: `page ${n + 1}`, page: n }
+DYN packages/substrate/obligations/test/workers/support.ts:946 { kind: "pdf-page", ref: `page ${n + 1}`, page: n }
+DYN packages/substrate/office-acts/test/workers/support.ts:665 { kind: "pdf-page", ref: `page ${n + 1}`, page: n }
+REF packages/substrate/organisations/test/workers/find.cases.ts:219 {"kind":"document","ref":"all"} => document
+DYN packages/substrate/organisations/test/workers/support.ts:752 { kind: "pdf-page", ref: `page ${page}`, page: page - 1 }
+DYN packages/substrate/patterns/test/workers/support.ts:595 { kind: "pdf-page", ref: `page ${n + 1}`, page: n }
+REF packages/substrate/people/test/workers/find.cases.ts:198 {"kind":"document","ref":"all"} => document
+REF packages/substrate/people/test/workers/find.cases.ts:293 {"kind":"document","ref":"all"} => document
+DYN packages/substrate/people/test/workers/support.ts:725 { kind: "pdf-page", ref: `page ${page}`, page: page - 1 }
+DYN packages/substrate/policies/test/workers/support.ts:649 { kind: "pdf-page", ref: `page ${n + 1}`, page: n }
+DYN packages/substrate/standards/test/detail.test.ts:20 { kind: "pdf-page", ref: `page ${n + 1}`, page: n }
+DYN packages/substrate/standards/test/workers/support.ts:688 { kind: "pdf-page", ref: `page ${n + 1}`, page: n }
+NOPLACE packages/substrate/ties/test/workers/citing.cases.ts:447 {"kind":"pdf-page","ref":"page 1"}
+BAD packages/substrate/ties/test/workers/citing.cases.ts:447 {"kind":"pdf-page","ref":"page 1"} extent_field_invalid
+DYN packages/substrate/ties/test/workers/support.ts:774 { kind: "pdf-page", ref: `page ${page + 1}`, page }
+DYN packages/substrate/time/test/workers/support.ts:686 { kind: "pdf-page", ref: `page ${page}`, page: page - 1 }
+DYN packages/tool/case-checker/test/rules-support.ts:63 { kind: "pdf-page", ref: `page ${page + 1}`, page }
+REF packages/tool/case-checker/test/support.ts:728 {"kind":"image","ref":"the photo","part":"photo.jpg"} => image
+DYN packages/ui/document/test/document.test.ts:137 { kind: "pdf-page", ref: `page ${page + 1}`, page }
+BAD packages/ui/find/test/find.test.ts:712 {"kind":"sheet-range","ref":"A2"} extent_field_invalid
+NOPLACE packages/ui/matter/test/given.ts:275 {"kind":"pages","ref":"page 4"}
+NOPLACE packages/ui/matter/test/matter.test.ts:1269 {"state":"undetermined","why":{"act":"w","words":"No ledger","gone":null,"drafted":null}}
+NOPLACE packages/ui/matter/test/matter.test.ts:1300 {"state":"assessed","least":"0","most":"0","how":{"words":"Nobody paid more","drafted":null},"restsOn":[]}
+REF packages/ui/published/test/published.test.ts:161 {"kind":"document","ref":"all"} => document
+REF packages/ui/question/test/evidence.test.ts:10 {"kind":"doc-para","ref":"paragraph 4","para":3} => ¶4
+REF packages/ui/question/test/question.test.ts:191 {"kind":"pdf-page","ref":"p","page":1} => page 2
+DYN packages/ui/subjects/test/one-place.test.ts:8 { kind: "doc-part", ref, part, element: part }
+DYN packages/ui/subjects/test/provisions.test.ts:18 { kind: "pdf-page", page, ref: `page ${page + 1}` }
+NOPLACE packages/ui/subjects/test/subjects.test.ts:2769 {"whole":"file"}
+NULLEXT packages/ui/subjects/test/subjects.test.ts:2839
+NOPLACE packages/ui/subjects/test/subjects.test.ts:3011 {"whole":"file"}
+NOPLACE packages/ui/subjects/test/subjects.test.ts:3532 {"whole":"file"}
+NOPLACE packages/ui/subjects/test/subjects.test.ts:3682 {"whole":"file"}
+NULLEXT packages/ui/subjects/test/subjects.test.ts:4271
+NOPLACE packages/ui/subjects/test/subjects.test.ts:4571 {"whole":"file"}
+DYN packages/ui/subjects/test/withdrawn-provisions.test.ts:11 { kind: "pdf-page", page, ref: `page ${page + 1}` }

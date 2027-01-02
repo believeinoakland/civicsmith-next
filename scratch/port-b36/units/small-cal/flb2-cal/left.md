@@ -1,0 +1,4 @@
+Pull request 927 (claude/sm-b3-cal) is open, whole, checked, with main (923 in) merged. No auto-merge.
+It waits on one decision: an office known by its body alone ("Finance Department", "Office Of The City Auditor" of another city) is still taken for Oakland's, as the task and slice/action-keeping have it. The words joined the open notice ntx0e1d8n, so that one is not met whole.
+Either land as it is, with ntx0e1d8n left open, or mend: `entriesOf` in packages/substrate/calendar/src/due.ts (last step) and `levelOf` in packages/slice/action-keeping/src/for-office.ts together; the case "the receipt rule of the team's own city..." in due.cases.ts holds the body alone ("Town of Harbor"). Note that "Oakland City Council" has `within` too, so `within` alone doesn't tell whether a body's name says its place.
+n7sxsedpa (slice/action-keeping kindForOffice): a corrected office is read there by both offices.

@@ -1,0 +1,169 @@
+njqbhzm8w  requirement  m2h4y2  A norm binds a body on a date when the body, or the body it is part of, issued or adopted it, the body relied on it, a binding norm incorporates it, or a held law imposes it  (open)
+  change cqtrxbx3z: Harvest map §6 item 957 (Bob, 27 December 2026, his own words in chat, on q5xdnrxsn, option 1): a policy holds for the whole of the body that issued it, an office that relied on one is held to it, and a finding may rest on uneven use alone.
+  change cwj6cnsjf: Harvest map §6 item 961 (a session, 27 December 2026, under Bob's delegation, from his words in items 957 and 958): a standard that a body adopted and a law that it passed hold for its departments too, on the same terms as its policies.
+    title before:
+      A norm binds a body on a date when the body issued or adopted it, a binding norm incorporates it, or a held law imposes it
+    title now:
+      A norm binds a body on a date when the body, or the body it is part of, issued or adopted it, the body relied on it, a binding norm incorporates it, or a held law imposes it
+    body before:
+      A norm binds a body on a date when, on that date, one of these puts it in force for the body:
+      
+      - the body issued it;
+      - the body adopted it;
+      - a norm that binds the body incorporates it;
+      - a member has recorded that a held law imposes it on the body, citing the passage that says so.
+    body now:
+      A norm binds a body on a date when, on that date, one of these puts it in force for the body:
+      
+      - the body issued it;
+      - the body adopted it;
+      - the body is part of a body that issued it, where it is a policy or a law, or that adopted it, and isn't outside it;
+      - it is a policy, and a member has recorded that the body relied on it to justify one of its decisions, citing that decision;
+      - a norm that binds the body incorporates it;
+      - a member has recorded that a held law imposes it on the body, citing the passage that says so.
+  cited at: packages/substrate/analysis/src/stated.ts (bindingRests)
+
+n3q4z3bj0  requirement  7xt021  People of whom no group is stated are counted, as "not stated"  (open)
+  change cb058fd1t: Harvest map §6 item 973 (Bob, 27 December 2026, his own words in the viewer, on q5aw0bnq8): people may be compared by race, ethnicity, sex, age or the like inside the team, and outside it these facts are given only anonymized, aggregated as figures, or both.
+  new entry:
+    title:
+      People of whom no group is stated are counted, as "not stated"
+    kind:
+      rule
+    standing:
+      settled
+    status:
+      current
+    body:
+      In a comparison by race, ethnicity, sex, age or the like, those of whom no held document states it are counted and shown as "not stated".
+  cited at: (nowhere in this package)
+
+n45a1t77w  requirement  1q03pn  People may be compared by race, ethnicity, sex, age or the like, inside the team  (open)
+  change cb058fd1t: Harvest map §6 item 973 (Bob, 27 December 2026, his own words in the viewer, on q5aw0bnq8): people may be compared by race, ethnicity, sex, age or the like inside the team, and outside it these facts are given only anonymized, aggregated as figures, or both.
+  new entry:
+    title:
+      People may be compared by race, ethnicity, sex, age or the like, inside the team
+    kind:
+      rule
+    standing:
+      settled
+    status:
+      current
+    body:
+      The class by which a member compares the people that acts were done to may be their race, ethnicity, sex, age or the like. The record holds these facts of a person for that.
+  cited at: (nowhere in this package)
+
+naqg4kn79  requirement  7cyfr6  The group a person belongs to is taken from a cited document, never guessed  (open)
+  change cb058fd1t: Harvest map §6 item 973 (Bob, 27 December 2026, his own words in the viewer, on q5aw0bnq8): people may be compared by race, ethnicity, sex, age or the like inside the team, and outside it these facts are given only anonymized, aggregated as figures, or both.
+  new entry:
+    title:
+      The group a person belongs to is taken from a cited document, never guessed
+    kind:
+      rule
+    standing:
+      settled
+    status:
+      current
+    body:
+      A person's race, ethnicity, sex, age or the like is taken only from what a cited document states of that person. It is never inferred from a name, a face or a neighborhood, by a member's table or by a machine.
+  cited at: (nowhere in this package)
+
+n2d3z7jkp  requirement  9pqt3j  What is measured over uses of powers: outcome shares, consistency, change after a norm changed, reasons missing or repeated, waivers  (open)
+  change cg9byb8xh: Harvest map §6 item 1057 (27 December 2026, sessions, under Bob's delegation of technical questions, item 243; none of it his words): how like cases are measured, and which figures stay inside the team, for what Bob ruled in items 954, 990, 991 and 995. By Port B's contracts on paper, units 3 to 6.
+    body before:
+      What is measured over them: the share of each outcome by decider, subject, the subject's class, period, stated reason, or relationship; consistency among like cases; outcomes before and after a norm changed; reasons missing; reasons repeated word for word; waivers as a share of all acts.
+    body now:
+      What is measured over them: the share of each outcome by decider, subject, the subject's class, period, stated reason, or relationship; consistency among like cases; outcomes before and after a norm changed; reasons missing; reasons repeated word for word; waivers as a share of all acts. That a norm changed on the day by which acts are divided is said only by the norm's own days.
+  cited at: packages/substrate/analysis/contract.ts (CalculationKind), packages/substrate/analysis/src/declare.ts ((file))
+
+n82xza9xd  requirement  ksxyjt  A member draws the reading of a pattern of application, and may publish it with its denominators  (open)
+  change cg9byb8xh: Harvest map §6 item 1057 (27 December 2026, sessions, under Bob's delegation of technical questions, item 243; none of it his words): how like cases are measured, and which figures stay inside the team, for what Bob ruled in items 954, 990, 991 and 995. By Port B's contracts on paper, units 3 to 6.
+    body before:
+      A member draws the reading and may publish it with its denominators. A signal attaches to the pattern, never to a person.
+    body now:
+      A member draws the reading and may publish it with its denominators, but not one over how a duty's occurrences stand, which stays inside the team. A signal attaches to the pattern, never to a person.
+  cited at: (nowhere in this package)
+
+n97e0pxcs  requirement  xw0xb7  Groups in a measure of what offices did stand in no order of merit  (open)
+  change cg9byb8xh: Harvest map §6 item 1057 (27 December 2026, sessions, under Bob's delegation of technical questions, item 243; none of it his words): how like cases are measured, and which figures stay inside the team, for what Bob ruled in items 954, 990, 991 and 995. By Port B's contracts on paper, units 3 to 6.
+  new entry:
+    title:
+      Groups in a measure of what offices did stand in no order of merit
+    kind:
+      rule
+    standing:
+      settled
+    status:
+      current
+    why:
+      A list of officials by how often they deny is a ranking of people.
+    body:
+      Deciders, classes and other values are told in the order of their text, each with how many acts out of how many, and never ordered by a share. A member may still make a ranking of things other than people, by a stated formula.
+  cited at: (nowhere in this package)
+
+nd2fd7a7a  requirement  5bxtm2  How often like cases ended alike is counted among the acts that have a like  (open)
+  change cg9byb8xh: Harvest map §6 item 1057 (27 December 2026, sessions, under Bob's delegation of technical questions, item 243; none of it his words): how like cases are measured, and which figures stay inside the team, for what Bob ruled in items 954, 990, 991 and 995. By Port B's contracts on paper, units 3 to 6.
+  new entry:
+    title:
+      How often like cases ended alike is counted among the acts that have a like
+    kind:
+      rule
+    standing:
+      settled
+    status:
+      current
+    why:
+      A case with no like would count as consistent with itself, and two like cases that ended in two ways give one half.
+    body:
+      A member says what makes two cases alike. Of each group of two or more, the acts that ended in its commonest way are counted, out of all acts in such groups. An act with no like, and one of which something asked can't be told, are counted apart and shown before the result, and so is how many groups have no commonest way. The share is never told as how evenly or how fairly an office acts. That a way is the commonest doesn't make it the right one.
+  cited at: (nowhere in this package)
+
+nnbgwg4fx  requirement  75fk2q  A figure over how a duty's occurrences stand stays inside the team  (open)
+  change cg9byb8xh: Harvest map §6 item 1057 (27 December 2026, sessions, under Bob's delegation of technical questions, item 243; none of it his words): how like cases are measured, and which figures stay inside the team, for what Bob ruled in items 954, 990, 991 and 995. By Port B's contracts on paper, units 3 to 6.
+  new entry:
+    title:
+      A figure over how a duty's occurrences stand stays inside the team
+    kind:
+      rule
+    standing:
+      settled
+    status:
+      current
+    why:
+      Two counts of the same acts, by two rules, would let one case say two things, and two cases contradict each other.
+    body:
+      For how many acts a matching act is held rests on what members matched. It shows the team where to look, and no case, letter, filing or review copy gives it. How often a rule was followed is told outside only by what the evidence shows of each act.
+  cited at: (nowhere in this package)
+
+np6r3439c  requirement  af60xm  A table of a duty's occurrences gives their states, and never says whether the duty was followed  (open)
+  change cg9byb8xh: Harvest map §6 item 1057 (27 December 2026, sessions, under Bob's delegation of technical questions, item 243; none of it his words): how like cases are measured, and which figures stay inside the team, for what Bob ruled in items 954, 990, 991 and 995. By Port B's contracts on paper, units 3 to 6.
+  new entry:
+    title:
+      A table of a duty's occurrences gives their states, and never says whether the duty was followed
+    kind:
+      rule
+    standing:
+      settled
+    status:
+      current
+    why:
+      Else a member's word would pass for what the evidence shows.
+    body:
+      It says for how many acts a matching act is held, in time or late, and for how many none. A match is a member's act, and an overdue occurrence raises a question. How many acts followed a rule is counted only from acts of which Civicsmith has stated whether they did. An act on whose day the duty's source wasn't in force, or that lies outside its limits, is counted apart.
+  cited at: (nowhere in this package)
+
+nz3ez7gcq  requirement  4xbafs  Patterns of application  (open)
+  change cg9byb8xh: Harvest map §6 item 1057 (27 December 2026, sessions, under Bob's delegation of technical questions, item 243; none of it his words): how like cases are measured, and which figures stay inside the team, for what Bob ruled in items 954, 990, 991 and 995. By Port B's contracts on paper, units 3 to 6.
+    body before:
+      What a member may measure over the held uses of powers (acts of discretion, waivers, assessments) frozen into a table: shares of outcomes, consistency, change after a norm changed, reasons missing or repeated. Every measure carries its denominator, and the reading is the member's to draw.
+    body now:
+      What a member may measure over what offices did, frozen into a table: the held uses of powers (acts of discretion, waivers, assessments), or the acts that a duty covers. Shares of outcomes, consistency, change after a norm changed, reasons missing or repeated. Every measure carries its denominator, and the reading is the member's to draw.
+  cited at: packages/substrate/analysis/CLAUDE.md (package)
+
+ns4atxrpp  requirement  kss8r6  A workbook in a case is disclosed as recomputed by the instance's engine, or as not recomputed here  (open)
+  change cg13mdhbh: Harvest map §6 item 1086 (Bob, 27 December 2026, on qfahwq7eq): everything in a published case must be supported by the evidence. Two rules let something in that nothing supports: a number shown to be wrong, if disclosed, and a finding for which no evidence counts. Findings 4 and 5 of docs/engineering/slices/port/owed/duality-canon.md. The design is the session's.
+    body before:
+      A workbook in a case is disclosed as recomputed by the instance's engine, or as not recomputed here.
+    body now:
+      A workbook in a case is disclosed as recomputed by the instance's engine, or as not recomputed here, with the sources its numbers rest on.
+  cited at: packages/substrate/analysis/contract.ts (WorkbookForCase), packages/substrate/analysis/contract.ts (Recompute), packages/substrate/analysis/src/workbooks.ts (workbookForCase), packages/substrate/analysis/test/workers/for-case.cases.ts (Cases.a workbook is carried with what its cells are tied to, how many agree, and what its latest recompute found)

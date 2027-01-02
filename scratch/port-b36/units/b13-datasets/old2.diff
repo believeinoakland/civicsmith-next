@@ -1,0 +1,557 @@
+diff --git a/packages/substrate/datasets/contract.ts b/packages/substrate/datasets/contract.ts
+index 72a060ea2..095a08563 100644
+--- a/packages/substrate/datasets/contract.ts
++++ b/packages/substrate/datasets/contract.ts
+@@ -2,17 +2,18 @@
+ // held as canonical bytes and named by their fingerprint, with their rows and which version is valid on a date; the
+ // bindings of a table's columns to money that members adopted, and what was written by them, through money's own act
+ // and at a member's request alone; frozen sets of the record's ids; draws from a set or from a table's rows, members'
+-// visits to what was drawn, and the estimate over them; and frozen tables of the held uses of powers. What is computed
+-// over all this is `substrate/analysis`', which reads it through the promises under "for the package that computes";
+-// nothing here asks what a calculation says. It fills two slots below it: money's binding resolver and organisations'
+-// roster source. It reads file formats through `found/formats`; the captures reach it through a port the composition
+-// root binds. Team-wide, in the meaning scope, each record naming the project it was made in as its focus.
++// visits to what was drawn, and the estimate over them; and frozen tables of what offices did: the held uses of powers,
++// or the acts that one duty covers. What is computed over all this is `substrate/analysis`', which reads it through the
++// promises under "for the package that computes"; nothing here asks what a calculation says. It fills two slots below
++// it: money's binding resolver and organisations' roster source. It reads file formats through `found/formats`; the
++// captures reach it through a port. Team-wide, in the meaning scope, each record naming the project it was made in as
++// its focus.
+ //
+ // Rule: what the call may not see. One table's bytes may be declared more than once, and one set's ids frozen more than
+ // once, inside a hidden project and outside it. Whatever is told of a table or a set (its grade, its project, what
+ // superseded it, who declared it) is told by a declaration or a freezing the call sees, the first where one answers for
+ // it, and never by another. The call sees one whose project, if it names one, the fence holds open to the caller, and
+-// which rests on what the caller sees: a table's document, or what `TableUnknown` says of a frozen table of uses; every
++// which rests on what the caller sees: a table's document, or what `TableUnknown` says of a frozen table of acts; every
+ // id of a set. A draw is seen with what it was drawn from, by its own project, and with every visit's testimony and
+ // exhibits. What the call does not see so is answered as one not held, and is neither listed nor counted, nor told of
+ // by a position. The same holds for everybody of a declaration read in a document since deleted, or in a file of it that
+@@ -36,6 +37,35 @@
+ // by who sees the document of the passage that says it, and any other is told the last one they may see. What was said
+ // before is kept.
+ //
++// Rule: what a frozen table of acts tells. A member freezes one, of the uses of powers or of a duty's occurrences, one
++// row per act, and never both in one: what an office decided and how a duty stands never share a column. Its columns
++// are:
++//
++// | Column | Holds | Empty where |
++// |---|---|---|
++// | `event`, `act` | the event and its kind | never |
++// | `provision` | the source of each power used, or of the duty, at its version: its id, with the portion's path | never |
++// | `covered` | whether that source was in force on the act's day (`obligationOf` at that day), for a duty the day that sets it off (`Occurrence`), and the duty's condition takes the act in: `yes`, `no` or `not_told`. A source that is no norm or order has no days, and reads `yes`; of several powers, one `yes` is enough | never |
++// | `decider`, `subject` | the id of whoever the act states took part so; with no decider stated, the office of the power or the duty | none is stated |
++// | `subject_class` | the class picked (`ClassBy`), or `NOT_STATED` where nothing held states one | no class was picked, or what is held doesn't agree |
++// | `relationship` | the kinds of line held between a subject and a decider, or the office, that day, or `NONE_HELD` | it can't be told whether a line held that day, and no other did |
++// | `date`, `month`, `year` | the act's day, or a date less exact as the record states it, undetermined; the month and the year that lies whole in | not known |
++// | `reason_said` | of the office's reason: `stated`, `none_stated` or `not_looked_for` | of a duty's act, `covered` is `no` |
++// | `reason` | its words, each once, as `substrate/office-acts` has them | none is stated, or nobody looked |
++// | `decision`, of uses alone | what the office decided, by the codes of `substrate/office-acts` | nobody looked, none is stated, or two differ |
++// | `state`, of a duty's acts alone | the occurrence's own (`OccurrenceState`) | `covered` is `no` |
++//
++// Several values in one cell stand each once, in the order of their text, joined by `; `, and are one value: what two
++// decided together is not counted with what either decided alone. Neither `state` nor `covered` says whether a rule was
++// followed: a match is a member's, and the other is how the source stood. A duty's act whose `covered` is `no` set off no
++// occurrence, so it has no state and no reason. An act with no known day, and one canceled, is no row, and is told beside (`FrozenOf`). A member's declared tie is never told, nor who a source is. Nothing is
++// left out of these cells, whose words are quotations. What was frozen stays as it was, and `frozenStands` says whether
++// it would read otherwise now. No column has the name of an axis of money (`sumRule` of `found/calc`), so counts over
++// one can be added.
++// canon:xp48ts — What an office decided in a case is never told as whether a rule was followed
++// canon:af60xm — A table of a duty's occurrences gives their states, and never says whether the duty was followed
++// canon:mc3h9x — The evidence decides whether a norm was followed; Civicsmith states what it shows, and neither a member nor an AI decides it
++//
+ // Rule: what is left out of a table's cells. A telephone number and a street address are left out of a cell as the table
+ // is declared, before its canonical bytes and its key are made, so whoever holds its rows has the same key. In the place
+ // of each stands `PHONE_LEFT_OUT` or `ADDRESS_LEFT_OUT` of `found/jurisdictions`, and the words around it stay. Under a
+@@ -62,6 +92,7 @@
+ // Rule: what is kept inside the team. A table's cells and headings are its file's words. Where any place it was declared
+ // from lies in a text kept inside the team, or touches one, no word of it goes to a caller but a member, signed in or
+ // away, and the scheduler's own call: `keptFrom` of `intake/text`, which this package is given at its start, says which.
++// So is a frozen table of acts kept whole, where a reason or a class in it was read at such a place.
+ // The words by which another document says how settled its data is are judged by their own passage: where that is kept so,
+ // the standing is told, and the words and the passage are `null`.
+ // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+@@ -106,15 +137,18 @@ import type {
+   AsJson,
+   CitedPassage,
+   DocumentId,
++  Entities,
+   JurisdictionReader,
+   Page,
+   PositionMalformed,
+   Unchecked,
+ } from "@civicsmith/substrate-entities";
+ import type { BindingResolver, ContactInText, Money, RowWritten } from "@civicsmith/substrate-money";
+-import type { Obligations } from "@civicsmith/substrate-obligations";
+-import type { RosterSource } from "@civicsmith/substrate-organisations";
+-import type { Time } from "@civicsmith/substrate-time";
++import type { ObligationId, Obligations, ObligationUnknown } from "@civicsmith/substrate-obligations";
++import type { OfficeActs } from "@civicsmith/substrate-office-acts";
++import type { Organisations, RosterSource } from "@civicsmith/substrate-organisations";
++import type { People } from "@civicsmith/substrate-people";
++import type { EventId, Time } from "@civicsmith/substrate-time";
+ import {
+   adoptBinding as adoptBindingImpl,
+   COLUMN_ROLES as COLUMN_ROLESImpl,
+@@ -123,7 +157,6 @@ import {
+   drawsFrom as drawsFromImpl,
+   drawsHeld as drawsHeldImpl,
+   freezeSet as freezeSetImpl,
+-  freezeUses as freezeUsesImpl,
+   readDraw as readDrawImpl,
+   readMoneyIngest as readMoneyIngestImpl,
+   readTable as readTableImpl,
+@@ -244,11 +277,12 @@ export const DATASETS_READINGS: OwnerReadings = DATASETS_READINGSImpl;
+ export type Datasets = Branded<object, "Datasets">;
+ 
+ /** What this package is given at startup: its store handle; its holds on ops, the record and the scheduler; the handles
+- *  of money, whose facts written from a table go with its document, and of time and obligations, which hold the uses of
+- *  powers; the jurisdiction reader; the reader of a caller's position
+- *  in a project, which alone says who has joined one; the fence, which says whether what was made in a project may be
+- *  shown to a caller; the capture reader; the randomness that a secret is drawn from (`tableStandIn`, `ValidOn`); and the clock.
+- *  What names a project as its focus is answered, listed, counted and used only for a caller to whom the fence holds that project open; to any other it is absent. */
++ *  of money, whose facts written from a table go with its document, of time, obligations and office-acts, which hold
++ *  the acts of offices and what is stated of them, and of entities, organisations and people, by which a subject's
++ *  class and a relationship are told; the jurisdiction reader; the reader of a caller's position in a project, which
++ *  alone says who has joined one; the fence, which says whether what was made in a project may be shown to a caller;
++ *  the capture reader; the randomness that a secret is drawn from (`tableStandIn`, `ValidOn`); and the clock. What
++ *  names a project as its focus is there only for a caller to whom the fence holds that project open. */
+ // canon:j5jjrt — Calculations, tables, frozen sets, draws and workbooks are records of the team, with the project they were made in as focus
+ export type DatasetsStart = {
+   readonly store: PackageStore;
+@@ -258,6 +292,10 @@ export type DatasetsStart = {
+   readonly money: Money;
+   readonly time: Time;
+   readonly obligations: Obligations;
++  readonly officeActs: OfficeActs;
++  readonly entities: Entities;
++  readonly organisations: Organisations;
++  readonly people: People;
+   readonly jurisdiction: JurisdictionReader;
+   readonly position: PositionReader;
+   readonly fence: ProjectFence;
+@@ -273,7 +311,8 @@ export type RegistrationRefused = "registration_refused";
+ /** Takes what this package is given; registers two consumers with `kernel/scheduler`: `datasets-money-ingest`, which
+  *  writes the rows of members' requested ingests within its budget, each row once, and `datasets-expunged`, by which what
+  *  was read of a document goes once that is expunged, or in a file of it once that gave way, a table's rows and its key
+- *  with the last declaration of it that was read elsewhere, or in the copy; provides every op below; and returns the
++ *  with the last declaration of it that was read elsewhere, or in the copy, and a frozen table of acts with the first
++ *  document that alone stated something it tells; provides every op below; and returns the
+  *  handle, or refuses. Its records are rows, which never pass the record's gate, so the gate's rules are kept at its
+  *  own write sites: a table's raw file is never changed, and no set names a hypothesis. Called once, at startup, before
+  *  `substrate/analysis`' `startAnalysis`. */
+@@ -324,7 +363,7 @@ export const registerHypothesisTest: (datasets: Datasets, test: HypothesisTest)
+  *  payee or fund is read through a crosswalk's table it may not see, so a fact written through a crosswalk is seen only
+  *  with it. It names the passage the table was read from (the sheet's range, or the whole document, also where something
+  *  is left out of the sheet's name, since no passage could be found by what is left of it), of a declaration
+- *  the call sees, one whose document is in use where there is one; none for a frozen table of uses, which was read from
++ *  the call sees, one whose document is in use where there is one; none for a frozen table of acts, which was read from
+  *  no document. With the passage goes what is said of that declaration's data (rule: what is said of a table's data),
+  *  read afresh at each call: how settled its source calls the table as a whole, with the source's words and passage, or
+  *  that a member found that it says nothing; and the date that a member gave the source. Neither is told where nobody
+@@ -357,11 +396,11 @@ export const tableStandIn: (datasets: Datasets, table: TableKey) => TableKey | n
+ /** One declaration of a table, by where it was read from: the passage that `bindingResolver` names of it, and when it was
+  *  declared; with the table's stand-in (`tableStandIn`), by which whoever keeps something said of the table names it. */
+ export type TableSource = { readonly passage: CitedPassage; readonly at: Instant; readonly standIn: TableKey };
+-/** Takes a call's context, or `null` where no call asks, and a table's key, and answers where the table was read from, by
+- *  every declaration of it, in the order declared; nothing for a frozen table of uses, or for a table not held. A call is
+- *  told the declarations it sees and never that there are others (rule: what the call may not see). With `null` it is
+- *  internal and applies no sight: it takes the table's stand-in too, and tells every declaration, one whose document is no
+- *  longer held among them, and one read in a file of it that gave way, which `at` tells (`readBefore` of
++/** Takes a call's context, or `null` where no call asks, and a table's key, and answers where the table was read from,
++ *  by every declaration of it, in the order declared; nothing for a frozen table of acts, or for a table not held. A
++ *  call is told the declarations it sees and never that there are others (rule: what the call may not see). With `null`
++ *  it is internal and applies no sight: it takes the table's stand-in too, and tells every declaration, one whose
++ *  document is no longer held among them, and one read in a file of it that gave way, which `at` tells (`readBefore` of
+  *  `kernel/passages`), so that whoever keeps something said of the table can remove it with any document the table was
+  *  read from; whoever asks so shows none of it to anybody. */
+ // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+@@ -505,7 +544,8 @@ export type FigureLocale = "decimal_point" | "decimal_comma";
+  *  is a combined measure, and the locale its figures are written in (`null` for none stated, so a figure two locales
+  *  read differently is undetermined). `contacts` is there only where a member says that the telephone numbers and
+  *  addresses in the column and its heading are those of offices, organizations or places, and none a person's: they are then kept
+- *  (rule: what is left out of a table's cells). */
++ *  (rule: what is left out of a table's cells). `ofPeople` is there only in a frozen table of acts, on `subject_class`,
++ *  where that says of people their race, ethnicity, sex, age or the like. */
+ // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+ export type Column = {
+   readonly name: string;
+@@ -516,6 +556,7 @@ export type Column = {
+   readonly combinedMeasure: boolean;
+   readonly locale: FigureLocale | null;
+   readonly contacts?: "not_personal";
++  readonly ofPeople?: true;
+ };
+ 
+ /** The period for which this version of a dataset is the valid one: the vintage's key (shared by the versions of one
+@@ -525,11 +566,13 @@ export type Vintage = { readonly key: string; readonly valid: AsJson<Validity> }
+ 
+ /** Why a cell is undetermined, a closed list the interface words: it does not parse as its column's declared type, two
+  *  locales would read its figure differently and no locale is stated, `found/formats` could not read its text (an
+- *  undecodable byte, a shared string not held, a formula with no cached value), or, in a frozen table of uses alone,
+- *  nothing was looked up for it (`FrozenUses`). A cell that something was left out of has none of these (rule: what is
++ *  undecodable byte, a shared string not held, a formula with no cached value); or, in a frozen table of acts alone,
++ *  nobody looked for it, a member read that the document states none, what is held doesn't agree or can't tell it, or
++ *  the duty asked nothing, its source not having been in force (rule: what a frozen table of acts tells). A cell that something was left out of has none of these (rule: what is
+  *  left out of a table's cells). */
+ // canon:8ghvb1 — Undetermined is a first-class answer
+-export type CellWhy = "type_mismatch" | "locale_ambiguous" | "unreadable" | "not_looked_for";
++export type CellWhy =
++  "type_mismatch" | "locale_ambiguous" | "unreadable" | "not_looked_for" | "none_stated" | "not_settled" | "not_owed";
+ 
+ /** A cell left undetermined: its row (as its sheet numbered it), its column and why. */
+ // canon:s1s8ce — A value that does not parse as its column's declared type is undetermined, never coerced
+@@ -605,21 +648,22 @@ export type TableLeftOut = {
+   readonly streetsSought: boolean;
+ };
+ 
+-/** A table as held: its key; the capture and extent it was declared from, both `null` for a frozen table of uses, which
+- *  was read from no document, and for no other; its columns and declared header; its counts of rows and bytes; the cells
+- *  left undetermined (their count, and the first 200); what was left out of its cells, `null` for a frozen table of uses
+- *  and for one declared before this was told; its vintage; the table that superseded it, and in `unordered`
+- *  one with the same vintage key and period that neither supersedes it nor is superseded by it (each the latest of those
++/** A table as held: its key; the capture and extent it was declared from, both `null` for a frozen table of acts, which
++ *  was read from no document, and for no other; its columns and declared header; its counts of rows and bytes; the
++ *  cells left undetermined (their count, and the first 200); what was left out of its cells, `null` for a frozen table
++ *  of acts and for one declared before this was told; its vintage; the table that superseded it, and in `unordered` one
++ *  with the same vintage key and period that neither supersedes it nor is superseded by it (each the latest of those
+  *  the call may see, one that no other of them supersedes, or any one of those that supersede each other in a ring, as
+  *  documents that state different kinds of date can; `null` for none; rule: which of two tables is the later); how
+  *  settled its source calls its data, its natural resolution, and the date a member stated for its source (`null` for
+- *  none), a frozen table of uses having none of the three; the project it names as its focus; who declared it and
+- *  when. `standingRemoved` tells whoever may see a letter that something it said of how settled the data is went, a
+- *  passage of the letter having been removed, and the day (`removedNotes` of `kernel/passages`, which says who is told
+- *  where a document is itself gone), so that `standing` is what is left: till somebody says something later. It is empty
+- *  for anybody else, for a caller that any of the document's words are kept from, and wherever nothing went. `editionsRemoved` tells the same callers that a table
+- *  declared with the same vintage key went so, one that may have superseded this or stood beside it, for whichever
+- *  period it was: which is no more known. */
++ *  none), a frozen table of acts having none of the three; the project it names as its focus; who declared it and when;
++ *  and `frozen`, of a frozen table of acts what it was asked for, `null` for any other. `standingRemoved` tells whoever
++ *  may see a letter that something it said of how settled the data is went, a passage of the letter having been
++ *  removed, and the day (`removedNotes` of `kernel/passages`, which says who is told where a document is itself gone),
++ *  so that `standing` is what is left: till somebody says something later. It is empty for anybody else, for a caller
++ *  that any of the document's words are kept from, and wherever nothing went. `editionsRemoved` tells the same callers
++ *  that a table declared with the same vintage key went so, one that may have superseded this or stood beside it, for
++ *  whichever period it was: which is no more known. */
+ // canon:tnxf4b — The removal of cited material is never silent
+ // canon:0f45ks — Earlier and later states of the same figure are linked, in the order of their sources' dates, and never added together
+ // canon:kv0cy9 — Table, in analysis
+@@ -643,6 +687,7 @@ export type Table = {
+   readonly resolution: TableResolution;
+   readonly sourceDate: SourceDate | null;
+   readonly focus: Id<string> | null;
++  readonly frozen: FrozenOf | null;
+   readonly by: Actor;
+   readonly at: Instant;
+ };
+@@ -657,8 +702,13 @@ export type TableOver = "table_over";
+ export type SchemaRefused = "schema_refused";
+ /** No table of that key is held, or the call's sight may not see it, or it was made in a project fenced from them; or,
+  *  where the act names the capture and the project too, none that the call sees was declared from that capture there. A
+- *  frozen table of uses is seen only by who may see each act in it, each power it used, and a document that states each
+- *  thing its row tells: its kind, who decided, whom it concerned, its day and its grade. */
++ *  frozen table of acts is seen only by who may see each act in it, each power it used or its duty, and a document that
++ *  states each thing its rows tell: its kind, who decided, whom it concerned, its day and its grade; the reason or the
++ *  decision, or that a document states none; what says how the source stood that day; the amounts that put it within
++ *  the duty's condition; the match, the evidence and the due date by which it has its state; each line that makes a
++ *  relationship; and what states the class, a table it was read from among it. So it is with each act told beside the
++ *  rows, since its number would tell of it. That something isn't held or wasn't looked for rests on nothing: it is so
++ *  as whoever froze the table saw the record, on that day. */
+ // canon:p80hn5 — A fact from a public document follows that document's visibility
+ export type TableUnknown = "table_unknown";
+ 
+@@ -776,7 +826,7 @@ export const readTable: Op<
+   "look"
+ > = readTableImpl;
+ 
+-/** Takes a position and a limit (at most 100), and answers a page of the tables held, frozen tables of uses among them,
++/** Takes a position and a limit (at most 100), and answers a page of the tables held, frozen tables of acts among them,
+  *  the last declared first, each once and as `readTable` answers it, and only those the call may see (the head's rule).
+  *  One whose words are kept from the call is left out, and `membersOnly` says so; where that leaves none, it is refused as
+  *  `not_a_session` (rule: what is kept inside the team).
+@@ -791,7 +841,7 @@ export const tablesHeld: Op<
+ 
+ /** Takes a document, and answers what the call is told went from the tables read of it, for whatever shows them
+  *  (`removedNotes` of `kernel/passages`): that one was read in the letter that the document is, or, of a frozen table
+- *  of uses, was told by it, before a passage of the letter was removed; and the day, whatever is declared from its copy
++ *  of acts, was told by it, before a passage of the letter was removed; and the day, whatever is declared from its copy
+  *  since. It is empty where nothing went, and for a caller that any of the document's words are kept from. */
+ // canon:tnxf4b — The removal of cited material is never silent
+ export const tablesRemoved: Op<
+@@ -962,7 +1012,7 @@ export const freezeSet: Op<
+   "authored"
+ > = freezeSetImpl;
+ 
+-/** A recorded draw: its key; what it was drawn from (`set`: a frozen set, a frozen table of uses, or a declared table),
++/** A recorded draw: its key; what it was drawn from (`set`: a frozen set, a frozen table of acts, or a declared table),
+  *  with the fingerprint of all the names drawn from and how many; the seed the member gave; how many; the method; the
+  *  names drawn, in rank order: an id of the set; the event of a use; or, for a row of a declared table, the table's
+  *  key, a colon and the number its sheet gave the row (`<key>:17`), which is that row's name wherever it is spoken of;
+@@ -988,7 +1038,7 @@ export type RecordedDraw = {
+ /** The sample is larger than what it is drawn from, or the seed is empty; the detail carries `found/calc`'s code. */
+ export type DrawRefused = "draw_refused";
+ 
+-/** Takes a frozen set, a frozen table of uses or a declared table, whose every row can then be drawn, how many to draw,
++/** Takes a frozen set, a frozen table of acts or a declared table, whose every row can then be drawn, how many to draw,
+  *  the seed, the question each item is judged by (or `null`) and a project as focus (or `null`), and records the draw,
+  *  as the caller's act: `found/calc`'s draw, which ranks every key on the SHA-256 of the seed and the key and reads no
+  *  clock. The same draw again (of the same set or table, seed, size, method, question and project) answers the first
+@@ -1164,38 +1214,144 @@ export const spotCheck: Op<
+   "look"
+ > = spotCheckImpl;
+ 
+-/** A frozen table of the held uses of powers: the table it is held as (one row per act, with the decider, subject,
+- *  subject's class, date, stated reason, outcome and relationship, an empty relationship reading "none held", and no
+- *  date for an act put off whose new day is not known, or canceled), each row's grade (its act's governing
+- *  attestation's) and the table's (its weakest row's). The decider and the subject are whoever the act states took part
+- *  as such, several joined by `; `; with no decider stated, the office of the power, or of each it is a use of. A date
+- *  less exact than a day is kept as the record states it, and undetermined. Nothing answers an act's subject's class,
+- *  stated reason, outcome or relationship yet: each is undetermined in every row as `not_looked_for`, and is no finding
+- *  that none was stated or is held. */
+-// canon:8ghvb1 — Undetermined is a first-class answer
+-// canon:s1s8ce — A value that does not parse as its column's declared type is undetermined, never coerced
+-// canon:4x1he7 — Each row of a frozen table of acts takes its act's governing attestation's grade, and the table its weakest row's
++// ---- frozen tables of acts ----
++
++/** What a `subject_class` cell reads where nothing held states the class. */
++// canon:7xt021 — People of whom no group is stated are counted, as "not stated"
++export declare const NOT_STATED: "not stated";
++/** What a `relationship` cell reads where no line is held. */
+ // canon:b0fwqj — A relationship column that is empty reads "none held", never "none"
++export declare const NONE_HELD: "none held";
++
++/** By what the subjects of a table's acts are classed: by the kind of entity; by the sector an organization is held
++ *  under when it is frozen, which has no days; by the town, the postal code or the neighborhood that a person fact
++ *  states for that day; or by a column of a declared table that says it of each subject, whose rows name the subject in
++ *  a column that `Resolves`, never by name alone. Such a row says of no day. In `ofPeople` the member says whether that
++ *  column gives people's race, ethnicity, sex, age or the like, which is never read from a name, a face or where
++ *  somebody lives. A "no" isn't taken where a subject so classed is a person, since what leaves the team hangs on it. A
++ *  subject whom several of its rows class otherwise is undetermined. Where one act has several subjects, the cell has
++ *  the class of each. */
++// canon:1q03pn — People may be compared by race, ethnicity, sex, age or the like, inside the team
++// canon:7cyfr6 — The group a person belongs to is taken from a cited document, never guessed
++export type ClassBy =
++  | { readonly by: "kind" | "sector" | "locality" }
++  | { readonly by: "table"; readonly table: TableKey; readonly column: string; readonly ofPeople: boolean };
++
++/** What a frozen table of acts was asked for. Of uses: the powers (`null` for every one the member saw), the office and
++ *  the days. Of a duty: its id, the version read, the instant it was read as of, and the days. And apart from the rows,
++ *  how many acts have no known day, so that they may lie in the days asked or not (`undated`), or were canceled; of a
++ *  duty, how many lie outside its condition (`outside`); and of uses, how many acts of a kind that uses a power, of
++ *  these days and by the office asked for, or else by one whose powers these are, are linked to no power the member saw
++ *  (`unlinked`): who linked only denials would have a table of denials. */
++// canon:s0qr67 — Values that could not be counted are counted apart and stated, never counted as zero
++export type FrozenOf = {
++  readonly classBy: ClassBy | null;
++  readonly undated: number;
++  readonly canceled: number;
++} & (
++  | {
++      readonly of: "uses";
++      readonly powers: readonly ObligationId[] | null;
++      readonly office: Id<string> | null;
++      readonly from: string | null;
++      readonly to: string | null;
++      readonly unlinked: number;
++    }
++  | {
++      readonly of: "occurrences";
++      readonly obligation: ObligationId;
++      readonly version: number;
++      readonly asOf: Instant;
++      readonly from: string;
++      readonly to: string;
++      readonly outside: number;
++    }
++);
++
++/** A frozen table of acts, with each row's grade (its act's governing attestation's) and the table's (its weakest
++ *  row's), which a reason, a class or a relationship doesn't move. */
++// canon:4x1he7 — Each row of a frozen table of acts takes its act's governing attestation's grade, and the table its weakest row's
+ export type FrozenUses = { readonly table: Table; readonly grade: Grade; readonly rowGrades: readonly Grade[] };
+ 
+-/** Takes an office (or `null` for every one), the inclusive local days (each `null` for open) and a project as focus
+- *  (or `null`), and freezes the held uses of powers the caller may see into a table, read through
+- *  `substrate/obligations`' `heldUses`, as the caller's act; a machine never freezes one. More uses than one table
+- *  takes (5,000) are refused, never frozen short. It carries no rung, on the ground of an observation. */
+-// canon:2pb6vf — A member may freeze the held uses of powers they may see, or the acts that a duty covers, into a table, one row per act; a machine never does
++/** The class can't be read from that table: it is a frozen one, it has no such column, or no column of it, or more than
++ *  one, resolves an entity; the detail says which (`reason`). */
++export type ClassRefused = "class_refused";
++
++/** Takes the powers whose uses are asked for (or `null` for every one), an office (or `null` for every one), the
++ *  inclusive local days (each `null` for open), the class (or `null` for none) and a project as focus (or `null`), and
++ *  freezes the held uses the caller may see, as `heldUses` of `substrate/obligations` answers them, as the caller's
++ *  act; a machine never freezes one. The uses of one provision are those of the powers it gives. More than 5,000, those
++ *  told beside among them, are refused, never frozen short. It carries no rung, on the ground of an observation. */
++// canon:2pb6vf — A member may freeze the held uses of powers they may see, or the acts that a duty covers, into a table, one row per act; a machine never does
+ // canon:jxc94a — Policy against what an office does holds the provision at its version beside the measured rate, never storing practice as a norm
+ // canon:9rdt90 — A source that cannot be read to its end is refused, and a short table is never made
+-export const freezeUses: Op<
++export declare const freezeUses: Op<
+   {
++    readonly powers: readonly string[] | null;
+     readonly office: string | null;
+     readonly from: string | null;
+     readonly to: string | null;
++    readonly classBy: unknown;
++    readonly focus: string | null;
++  },
++  FrozenUses,
++  | ArgumentsMalformed
++  | NotAMember
++  | EntityUnknown
++  | DateMalformed
++  | FocusRefused
++  | TableUnknown
++  | ClassRefused
++  | TableOver,
++  "authored"
++>;
++
++/** The obligation is a power, or no event sets it running: that a yearly report never came is no act. */
++export type DutyWithoutActs = "duty_without_acts";
++/** What sets the duty running, or meets it, couldn't all be read. */
++export type OccurrencesUnread = "occurrences_unread";
++
++/** Takes a duty or a prohibition, the instant it is read as of, the first and the last day, inclusive, the class (or
++ *  `null`) and a project as focus (or `null`), and freezes the acts that set it running, as `occurrencesFor` of
++ *  `substrate/obligations` answers them to the caller, as the caller's act. Every dated event is a row, one too that gives
++ *  no occurrence for its day (`NotOwed`), but those told beside (`FrozenOf`): nobody picks the acts, which are those
++ *  that `slice/policy-use` counts. All the rest is read in the turn that writes. Over 5,000 acts, those told beside
++ *  among them, are refused. It carries no rung, on the ground of an observation. */
++// canon:af60xm — A table of a duty's occurrences gives their states, and never says whether the duty was followed
++// canon:2pb6vf — A member may freeze the held uses of powers they may see, or the acts that a duty covers, into a table, one row per act; a machine never does
++// canon:4ahvgz — Every read of occurrences names the date it is read as of
++export declare const freezeOccurrences: Op<
++  {
++    readonly obligation: string;
++    readonly asOf: string;
++    readonly from: string;
++    readonly to: string;
++    readonly classBy: unknown;
+     readonly focus: string | null;
+   },
+   FrozenUses,
+-  ArgumentsMalformed | NotAMember | EntityUnknown | DateMalformed | FocusRefused | TableOver,
++  | ArgumentsMalformed
++  | NotAMember
++  | ObligationUnknown
++  | DutyWithoutActs
++  | OccurrencesUnread
++  | DateMalformed
++  | FocusRefused
++  | TableUnknown
++  | ClassRefused
++  | TableOver,
+   "authored"
+-> = freezeUsesImpl;
++>;
++
++/** Takes a frozen table of acts, and answers whether the same asking would give this call the `same` cells now, or they
++ *  would `differ`, as where a reason was found or an act came in since; or that it can't be asked any more, as of a
++ *  duty withdrawn (`untold`). It writes nothing, and no calculation becomes stale by it: a member freezes anew. */
++export declare const frozenStands: Op<
++  { readonly table: string },
++  { readonly now: "same" | "differ" | "untold" },
++  ArgumentsMalformed | TableUnknown | NotASession,
++  "look"
++>;
+ 
+ // ---- for the package that computes ----
+ 
+@@ -1217,6 +1373,33 @@ export type TableWhole = {
+ export const tableWhole: (datasets: Datasets, ctx: CallContext, table: TableKey) => Outcome<TableWhole, TableUnknown> =
+   tableWholeImpl;
+ 
++/** What the rows of a frozen table of acts are of: which table it is; the powers used, or the one duty; the event of
++ *  each row, in the rows' order; and each column by which acts can be alike, but the reason, since its words are the
++ *  office's own: `act`, `provision`, `decider`, `subject`, `subject_class` where a class was picked, `relationship`,
++ *  `month` and `year`. `called` is the heading that a class read from a declared table has there, and `null` for every
++ *  other column, which is worded by its name. `ofPeople` is as in `Column`; `namesPersons` says that a cell of it, as
++ *  of `subject`, is a person of whom the call sees no office, seat or post held. The cells are `tableWhole`'s: an empty
++ *  one can't be told. */
++export type ActsOfTable = {
++  readonly of: FrozenOf["of"];
++  readonly obligations: readonly ObligationId[];
++  readonly acts: readonly EventId[];
++  readonly columns: readonly {
++    readonly column: string;
++    readonly called: string | null;
++    readonly ofPeople: boolean;
++    readonly namesPersons: boolean;
++  }[];
++};
++
++/** Takes the handle, the call's context and a table's key, and answers that, or refuses, one that is no such table too.
++ *  For `slice/policy-use`, which asks whether a table holds the very acts it counts, and `substrate/like-cases`. */
++export declare const actsOfTable: (
++  datasets: Datasets,
++  ctx: CallContext,
++  table: TableKey,
++) => Outcome<ActsOfTable, TableUnknown>;
++
+ /** Takes the handle, the call's context and a set's key, and answers the set with every id, as the call sees it; or
+  *  refuses. */
+ export const setWhole: (datasets: Datasets, ctx: CallContext, set: SetKey) => Outcome<FrozenSet, SetUnknown> =
+@@ -1244,7 +1427,7 @@ export const drawWhole: (datasets: Datasets, ctx: CallContext, draw: DrawKey) =>
+ export type CountedRef = { readonly table: TableKey } | { readonly set: SetKey } | { readonly draw: DrawKey };
+ 
+ /** Why what is counted has its grade: its capture's; capped at C, a table's cells being a single machine reading; or a
+- *  person's word: a visit's, or, for a frozen table of uses, its weakest act's; or `no_capture`, undetermined since
++ *  person's word: a visit's, or, for a frozen table of acts, its weakest act's; or `no_capture`, undetermined since
+  *  nothing captured and no visit stands behind it, as behind a set, and a draw with no question or no visit. */
+ // canon:8ghvb1 — Undetermined is a first-class answer
+ // canon:bqt7qs — Each input carries its capture grade, capped by derivation, and the calculation's grade is its weakest input's
+@@ -1254,7 +1437,7 @@ export type CountedGradeWhy = "capture" | "derivation_cap" | "testimony" | "no_c
+  *  for a draw that carries a question, the digest of how each thing drawn stands, which a visit can change. Its grade,
+  *  with why: a set's, and a draw's with no question or no visit, undetermined (`no_capture`); a visited draw's,
+  *  testimony's, naming whoever recorded its first visit. And the document a table was read from: `null` for a frozen
+- *  table of uses, a set and a draw, whatever rests on which is found through them. */
++ *  table of acts, a set and a draw, whatever rests on which is found through them. */
+ // canon:h3d8hy — Each input states the fingerprint of the bytes it was computed over
+ export type CountedFacts = {
+   readonly fingerprint: Sha256Hex;
+@@ -1297,9 +1480,9 @@ export const supersessionSeen: (datasets: Datasets, ctx: CallContext, supersessi
+ /** A proposal of a table being taken up. What it makes: a table from `declareTable`'s arguments; or, with other
+  *  columns, the held table the call sees, from its capture and extent, with its header, its vintage and the project it
+  *  names, what was said of its data, as whoever said it, and on the column of that name what a member said of its
+- *  telephone numbers and addresses (`Column.contacts`), whether the other columns give it or not; a frozen table of uses, which has neither, is refused
+- *  `capture_unknown`. `open`, which answers why the proposal can no longer be decided, or `null`. And `mark`, which marks
+- *  it as taken up, given the transaction and the table's key. */
++ *  telephone numbers and addresses (`Column.contacts`), whether the other columns give it or not; a frozen table of
++ *  acts, which has neither, is refused `capture_unknown`. `open`, which answers why the proposal can no longer be
++ *  decided, or `null`. And `mark`, which marks it as taken up, given the transaction and the table's key. */
+ export type TableTaking<C extends string> = {
+   readonly makes:
+     | { readonly table: unknown }
+@@ -1369,7 +1552,7 @@ export const takeUpTable: <C extends string>(
+  *  binding, which is its table's; the money facts written from a table, which `substrate/money` tells of; and what is
+  *  computed over any of these, which `analysesResting` of `substrate/analysis` tells of. It answers `null` where how
+  *  something it rests on stands can't be told. The composition root gives it `kernel/authority`'s `hiddenReader` and
+- *  `kernel/passages`' `standsOutside` over the packages whose rows a set or a table of uses may name, gives the reader
++ *  `kernel/passages`' `standsOutside` over the packages whose rows a set or a table of acts may name, gives the reader
+  *  to `intake/withholding`'s `registerRestingReader`, and names this package among `WithholdingStart.resting`. */
+ // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+ // canon:j5jjrt — Calculations, tables, frozen sets, draws and workbooks are records of the team, with the project they were made in as focus
+diff --git a/packages/substrate/people/contract.ts b/packages/substrate/people/contract.ts
+index 926773b8d..204713fc1 100644
+--- a/packages/substrate/people/contract.ts
++++ b/packages/substrate/people/contract.ts
+@@ -695,6 +695,16 @@ export const peopleResting: (people: People) => RestingReader = peopleRestingImp
+ // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+ export const peopleOutside: (people: People) => OutsideReader = peopleOutsideImpl;
+ 
++/** Takes the handle, the call's context and people, and returns of each, in their order, its standing localities that the
++ *  call may see: the town, the postal code or the neighborhood that a document states, with the days it holds for; none
++ *  for an id that is no person's. It answers at once. For `substrate/datasets`, which freezes a table of acts. */
++// canon:n9s455 — Person facts are dated names, birth, death, locality down to the neighborhood, and a contact other than a phone number
++export declare const localitiesFor: (
++  people: People,
++  ctx: CallContext,
++  of: readonly EntityId[],
++) => readonly (readonly PersonFact[])[];
++
+ /** Takes the handle, the call's context, the id to read after (or `null` for the start) and a limit (1 to 1,000), and
+  *  answers a page of the standing person facts the call may see, as `substrate/organisations`' `linesListed` does the
+  *  lines: never a contact, whoever calls. */

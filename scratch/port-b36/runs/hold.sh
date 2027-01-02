@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+# hold.sh <pr>: once auto-merge is on for it, turns it off again while another landing is on its way
+P=repos/believeinoakland/civicsmith-next/pulls; for i in $(seq 1 45); do s=$(gh api $P/$1 -q '[.state,(.auto_merge!=null)]|@tsv'); case "$s" in closed*) echo "$1 closed"; exit 0;; *true) o=$(gh api "$P?state=open" -q "[.[]|select(.auto_merge!=null and .number!=$1)|.number]|join(\",\")"); if [ -n "$o" ]; then gh api -X DELETE $P/$1/ccr/auto_merge >/dev/null; echo "$1 held; on its way: $o"; else echo "$1 goes in"; fi; exit 0;; esac; sleep 12; done; echo "$1: auto-merge not turned on in 9 min"

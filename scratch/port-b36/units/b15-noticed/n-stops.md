@@ -1,0 +1,9 @@
+Whoever stops seeing what a duty was matched to, or comes to the team after that, may read the same state twice in a row, and "Noticed" twice for one lapse. Read in the code of `claude/sm-b15-noticed` on 30 December 2026; nothing was run.
+
+What goes wrong: a change that taking a match back makes rests on no match, and is told to all who saw the match (`recordPart` of `src/transitions.ts`). Where the event was seen by all and its document is limited to a project afterwards (`limitDocuments` of `intake/capture`), or the one open document that told of it goes and a limited one stays, `metSeen` keeps "met" from everybody else and not the change after it. Whether a change differs from the one before is asked once, as it is recorded, and never of what the call that reads still sees.
+
+Example: a report is recorded pending, met by an open letter, and pending again as the match is taken back. The letter is then limited to Ann's project. Bo reads "pending", "pending": something that he can't see lay between. With "overdue", "met late", "overdue" `overdueNoticed` gives him two. Before the mend of `nsqbx2hye` the last of these was kept from him with the match; he was then told nothing at all of the duty.
+
+What it breaks: `8vc2p7`, `m3nb22`, `6t0dsw`. No state told is false, and nothing names what is hidden.
+
+What to do: ask at the read too. A change that says the state and the ground (`takenBack`) of the last one before it that the call sees is no change to that call, and is left out, by `transitionSight` alone, so that every read, the position of a page and `liveDeadlines` go by it. `changeLimits` must then say of such a change that only those see it who see one of those between, or nobody. Not by letting a change rest on the match that the one before it rested on: once a letter is expunged, that would take the change from everybody and tell the lapse anew.

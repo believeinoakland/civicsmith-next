@@ -1,0 +1,3 @@
+The contract stands as committed in a0ac960c53: `LeftWordsTaker = (hold, most) => number`, `registerLeftWords(hold, take)`, `leftWordsTakers(work)`. It hasn't changed since.
+How A's three takers go (guides `src/expunge.ts`, steps `src/free-words.ts`, action-dates `src/resting.ts`): read at most `most` rows; none → 0; one transaction as the package itself; per row the member from the last tombstone (`tombstonesFor(store, table, key, 0, 1000).tombstones.at(-1)?.by ?? ITSELF`); expunge as confidential by the answer given; return how many rows.
+packages/edge/words/test/unmet-types.ts has my line `LeftWordsRegistered` already.

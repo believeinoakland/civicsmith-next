@@ -1,0 +1,37 @@
+substrate/contracts MoneyWaitsOn  changed  ← edge/words, substrate/money-sums (changed here)
+substrate/money acceptMoneyProposal  changed, its comment alone  ← edge/words, substrate/analysis, ui/document, ui/find, ui/matter, ui/projects
+substrate/money AdoptedBinding  changed, its comment alone  ← edge/words, substrate/analysis, ui/document, ui/find, ui/matter, ui/projects, substrate/datasets
+substrate/money BoundRow  changed, its comment alone  ← edge/words, substrate/analysis, ui/document, ui/find, ui/matter, ui/projects, substrate/datasets
+substrate/money expungeTableFacts  changed, its comment alone  ← edge/words, substrate/analysis, ui/document, ui/find, ui/matter, ui/projects, substrate/datasets
+substrate/money FactLabel  changed, its comment alone  ← edge/words, substrate/analysis, ui/document, ui/find, ui/matter, ui/projects, ui/subjects
+substrate/money factLabelsOf  changed, its comment alone  ← edge/words, substrate/analysis, ui/document, ui/find, ui/matter, ui/projects
+substrate/money factOf  changed, its comment alone  ← edge/words, substrate/analysis, ui/document, ui/find, ui/matter, ui/projects, app/plane, slice/case-checks, slice/case-evidence, slice/contradiction-acts, slice/contradiction, slice/determinations, slice/projects, slice/question-reading, substrate/interest-checks, substrate/money-sums (changed here), substrate/obligations, substrate/organisations
+substrate/money factsChangedAfter  changed, its comment alone  ← edge/words, substrate/analysis, ui/document, ui/find, ui/matter, ui/projects, slice/contradiction-acts, slice/contradiction, slice/projects
+substrate/money factsConcerning  changed, its comment alone  ← edge/words, substrate/analysis, ui/document, ui/find, ui/matter, ui/projects, slice/projects, substrate/organisations
+substrate/money factsListed  changed, its comment alone  ← edge/words, substrate/analysis, ui/document, ui/find, ui/matter, ui/projects, slice/export, substrate/money-sums (changed here)
+substrate/money factsOutside  changed, its comment alone  ← edge/words, substrate/analysis, ui/document, ui/find, ui/matter, ui/projects, app/plane, slice/question-reading, slice/reevaluation, slice/understanding, substrate/datasets, substrate/obligations, substrate/organisations
+substrate/money factsResting  changed, its comment alone  ← edge/words, substrate/analysis, ui/document, ui/find, ui/matter, ui/projects, app/plane
+substrate/money FigureState  changed, its comment alone  ← edge/words, substrate/analysis, ui/document, ui/find, ui/matter, ui/projects, substrate/money-sums (changed here), substrate/obligations, ui/subjects
+substrate/money followFlow  changed, its comment alone  ← edge/words, substrate/analysis, ui/document, ui/find, ui/matter, ui/projects, app/plane
+substrate/money hypothesisNamed  changed, its comment alone  ← edge/words, substrate/analysis, ui/document, ui/find, ui/matter, ui/projects, substrate/money-sums (changed here)
+substrate/money MoneyFact  changed, its comment alone  ← edge/words, substrate/analysis, ui/document, ui/find, ui/matter, ui/projects, slice/case-checks, slice/contradiction-acts, slice/contradiction, slice/export, slice/projects, substrate/interest-checks, substrate/money-sums (changed here), substrate/obligations, ui/subjects
+substrate/money moneyLane  changed, its comment alone  ← edge/words, substrate/analysis, ui/document, ui/find, ui/matter, ui/projects, app/plane
+substrate/money moneyMoved  changed, its comment alone  ← edge/words, substrate/analysis, ui/document, ui/find, ui/matter, ui/projects, substrate/datasets, substrate/money-sums (changed here)
+substrate/money moneyOf  changed, its comment alone  ← edge/words, substrate/analysis, ui/document, ui/find, ui/matter, ui/projects, app/plane, slice/projects
+substrate/money NotOneFigure  changed, its comment alone  ← edge/words, substrate/analysis, ui/document, ui/find, ui/matter, ui/projects
+substrate/money openMoneyProposals  changed, its comment alone  ← edge/words, substrate/analysis, ui/document, ui/find, ui/matter, ui/projects, app/plane
+substrate/money recordFact  changed, its comment alone  ← edge/words, substrate/analysis, ui/document, ui/find, ui/matter, ui/projects, slice/breach-effects, slice/case-checks, slice/case-evidence, slice/contradiction-acts, slice/contradiction, slice/determinations, slice/export, slice/filing-facts, slice/filings, slice/plans, slice/projects, slice/question-reading, slice/reevaluation, slice/success-records, slice/understanding, substrate/datasets, substrate/money-sums (changed here), substrate/obligations, substrate/organisations
+substrate/money registerHypothesisTest  changed, its comment alone  ← edge/words, substrate/analysis, ui/document, ui/find, ui/matter, ui/projects, app/plane, slice/case-drafts, slice/citing, slice/contradiction-acts, slice/contradiction, slice/export, slice/question-reading, slice/reevaluation, slice/review-copies, slice/steps, slice/watches, substrate/datasets, substrate/interest-checks, substrate/judgments, substrate/money-sums (changed here), substrate/obligations, substrate/office-acts, substrate/organisations, substrate/patterns, substrate/people
+substrate/money registerMoneyExpunged  changed, its comment alone  ← edge/words, substrate/analysis, ui/document, ui/find, ui/matter, ui/projects, app/plane
+substrate/money sayWhetherSame  changed, its comment alone  ← edge/words, substrate/analysis, ui/document, ui/find, ui/matter, ui/projects, slice/breach-effects, slice/case-evidence, slice/contradiction-acts, substrate/money-sums (changed here)
+substrate/money setsIncluding  changed, its comment alone  ← edge/words, substrate/analysis, ui/document, ui/find, ui/matter, ui/projects, substrate/money-sums (changed here)
+substrate/money setsOf  changed, its comment alone  ← edge/words, substrate/analysis, ui/document, ui/find, ui/matter, ui/projects
+substrate/money standingsPlaced  changed, its comment alone  ← edge/words, substrate/analysis, ui/document, ui/find, ui/matter, ui/projects, slice/contradiction, slice/determinations
+substrate/money StatesAnswered  changed, its comment alone  ← edge/words, substrate/analysis, ui/document, ui/find, ui/matter, ui/projects, substrate/money-sums (changed here)
+substrate/money statesOf  changed, its comment alone  ← edge/words, substrate/analysis, ui/document, ui/find, ui/matter, ui/projects, slice/case-evidence, slice/contradiction-acts, slice/determinations, slice/question-reading, substrate/money-sums (changed here), substrate/obligations
+substrate/money-sums WaitsOn  changed, its comment alone  ← edge/words, ui/subjects
+
+The merge would raise:
+contract notice on k36rq5 substrate/contracts: substrate/contracts: who must act is not stated
+contract notice on bb0wwv substrate/money: substrate/money: who must act is not stated
+contract notice on h4cjzp substrate/money-sums: substrate/money-sums: who must act is not stated

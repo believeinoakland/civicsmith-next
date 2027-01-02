@@ -1,0 +1,19 @@
+nv4fx2nt0  flaw  EntryCapture  (open)
+  from: report by vm:9548 2027-01-01T07:11:35.475Z; report by vm:22011 2027-01-01T08:01:33.940Z
+      On slice/public-docket `EntryCapture`, kind flaw. **3-6. Weight 3: nobody outside can read what a response says without guessing what its file is.**
+      
+      The public entry of a response has a fingerprint, an origin and a grade. Its file comes down named by 64 characters, with no ending, and as unnamed bytes. Whoever wants to read the other side's answer, for which the docket is there, gets something that their computer won't open. Nor does anything in public say that the response contests the finding, which the member had to say as they filed it (`contests`); the case's own page says only "Entries on its docket: 1".
+      
+      Should: the reader learns what kind of file it is and gets it under a name that opens: the entry's number and the ending of its kind, and not the sender's own name of the file, which may name somebody. Whether the entry also says that it contests the finding is for Arch to settle: it would be the filing member's word, under the owner's signature.
+      
+      Cause: `EntryCapture` holds neither kind nor ending; `savedAs` of slice/public-read (src/files.ts:89) names every file but an archive by its digest, and `published` there serves it as bytes, on purpose where a kind is claimed by somebody: the kind is to be what Civicsmith itself read in the bytes. The form of the entry is signed and fixed: before a team signs its first, or else told beside it. The page's half is on ui/published `publicDocket`.
+      
+      Found by walking on 1 January 2027, walk 3 of the case (the docket), on claude/walk-case b5c490602a; the cause was read there and stands so on origin/claude/sm-b25-withdraw too.
+      
+      On slice/public-docket `EntryCapture`, kind flaw: the answer to what 3-6 above left open. **By Arch, 1 January 2027. It is a session's decision, and not Bob's word.**
+      
+      Whether an entry also says that the response contests the finding: yes, the public entry says it, since an office's answer that contests a case is what the docket is for. In plain words, as the filing member's word, and of the edition, as `contests` is: "The team filed this as contesting this edition." Where it isn't so filed, the entry says nothing of it, and never that it doesn't contest.
+      
+      With it goes the kind of file, as Civicsmith itself read it in the bytes, and a name made of the entry's number and that kind's ending, never the sender's own name of the file. Both belong to the signed entry, whose form is free until a team signs its first. That the bytes are served unnamed where a kind is only claimed stays.
+      
+      When: in the landing after item 1392, before the trial installation.

@@ -1,0 +1,174 @@
+diff --git a/packages/slice/case-checks/src/bound.ts b/packages/slice/case-checks/src/bound.ts
+index 97d6f99f4..fa31fb91b 100644
+--- a/packages/slice/case-checks/src/bound.ts
++++ b/packages/slice/case-checks/src/bound.ts
+@@ -5,15 +5,16 @@ import type { Id } from "@civicsmith/kernel-grammar";
+ import { openToAll, thingsSeen } from "@civicsmith/slice-project-stances";
+ import type { EntityId } from "@civicsmith/substrate-entities";
+ import {
+-  adoptionsOf,
+   type BindingBasis,
+   type BindingRead,
+   type BindingTurnsOn,
+   bindingTurnsOn,
+   bindsWithout,
++  bodiesAbove,
++  daysToAsk,
+ } from "@civicsmith/substrate-norm-binding";
+ import { type NormId, normDocuments } from "@civicsmith/substrate-norms";
+-import { officeReadAs } from "@civicsmith/substrate-organisations";
++import { lineSeenBy, officeReadAs } from "@civicsmith/substrate-organisations";
+ import { eventDocuments, limitedTo } from "@civicsmith/substrate-time";
+ import type { Making } from "./making.ts";
+ 
+@@ -43,22 +44,20 @@ function restingElse({ state: { given } }: Making, leads: readonly BindingTurnsO
+     const read = eventDocuments(given.time, whole, event as Id<string>);
+     return read.ok ? read.value : null;
+   };
++  const ofLine = (line: string) => {
++    const by = lineSeenBy(given.organisations, line as Id<string>);
++    if (by === null) return null;
++    const events = by.events.map(ofEvent);
++    return events.includes(null) ? null : [...by.documents, ...events.flatMap((one) => one ?? [])];
++  };
+   return new Set(
+-    leads.flatMap(({ norm, facts, laws, events }): string[] => {
+-      const adoptions = adoptionsOf(given.bindings, whole, norm);
+-      const cites = new Map(
+-        adoptions.ok ? adoptions.value.map(({ adoption }) => [String(adoption.id), adoption.cites.document]) : [],
+-      );
+-      return [
+-        ...facts.filter((fact) => {
+-          const document = cites.get(fact);
+-          return document !== undefined && isLost([document]);
+-        }),
+-        ...laws.filter((law) => isLost(ofNorm(law))),
+-        ...events.filter((event) => isLost(ofEvent(event))),
+-        ...(isLost(ofNorm(norm)) ? [norm] : []),
+-      ];
+-    }),
++    leads.flatMap(({ norm, facts, lines, laws, events }): string[] => [
++      ...facts.filter(({ document }) => isLost([document])).map(({ fact }) => fact),
++      ...lines.filter((line) => isLost(ofLine(line))),
++      ...laws.filter((law) => isLost(ofNorm(law))),
++      ...events.filter((event) => isLost(ofEvent(event))),
++      ...(isLost(ofNorm(norm)) ? [norm] : []),
++    ]),
+   );
+ }
+ 
+@@ -67,12 +66,57 @@ function restingElse({ state: { given } }: Making, leads: readonly BindingTurnsO
+ const isAnotherDays = (basis: BindingBasis): boolean =>
+   "incorporatedBy" in basis
+     ? basis.incorporatedBy.restsOn?.some(isAnotherDays) === true
+-    : !("benchmark" in basis || "kindDefault" in basis);
++    : !("benchmark" in basis || "outside" in basis || "kindDefault" in basis);
+ /** What a leg may say of a read. It is cited of an act whose day isn't told, so what binds the body on another day is no
+  *  benchmark. */
+ const answerOf = ({ answer, restsOn }: BindingRead): BindingRead["answer"] =>
+   answer === "benchmark" && restsOn.some(isAnotherDays) ? "undetermined" : answer;
+ 
++/** What it turns on whether a norm binds a body, whatever counts; `null` where it can't be read. */
++function turnsOn(
++  { state: { given } }: Making,
++  { norm, body }: { readonly norm: NormId; readonly body: EntityId },
++): readonly BindingTurnsOn[] | null {
++  const { bindings, organisations, whole } = given;
++  const above = bodiesAbove(bindings, whole(), { body, date: null });
++  if (!above.ok) return null;
++  const isBody = (one: EntityId) => officeReadAs(organisations, one) === body;
++  const leads = bindingTurnsOn(bindings, whole(), norm, isBody, above.value.above);
++  return leads.ok ? leads.value : null;
++}
++/** The same as `boundAs` over the days of an act: the one answer of every day on which it may turn (`daysToAsk`), with the
++ *  grounds that make it on any; else `undetermined`. */
++// canon:ajxk3v — The binding answer is undetermined where a date or an adoption needed to decide is undetermined
++export function boundOver(
++  making: Making,
++  ask: { readonly norm: NormId; readonly body: EntityId },
++  days: { readonly first: string; readonly last: string },
++): Pick<BindingRead, "answer" | "restsOn"> | null {
++  const leads = turnsOn(making, ask);
++  const read = leads === null ? [null] : daysToAsk(days, leads).map((date) => boundAs(making, { ...ask, date }));
++  const all = read.flatMap((one) => one ?? []);
++  const [first] = all;
++  if (first === undefined || all.length < read.length) return null;
++  const isAlike = all.every(({ answer }) => answer === first.answer);
++  return {
++    answer: isAlike ? first.answer : "undetermined",
++    restsOn: isAlike ? all.flatMap(({ answer, restsOn }) => groundsMaking(answer, restsOn)) : [],
++  };
++}
++/** Of the grounds that an answer of one day names, those that make it: where it binds the last alone, since those before
++ *  were looked at first and may not hold; and of a benchmark no ground that would make it bind. The body's own record of
++ *  being outside shows it by itself, and one on a way there may be of a body that it is only perhaps part of. */
++// canon:np67qm — The binding answer is binds, benchmark or undetermined, each naming what it rests on
++export function groundsMaking(
++  answer: BindingRead["answer"],
++  restsOn: readonly BindingBasis[],
++): readonly BindingBasis[] {
++  if (answer === "binds") return restsOn.slice(-1);
++  const isOwn = (one: BindingBasis): boolean => "outside" in one && one.outside.lines.length === 0;
++  const hasOwn = restsOn.some(isOwn);
++  return restsOn.filter((one) => "benchmark" in one || isOwn(one) || ("outside" in one && !hasOwn));
++}
++
+ /** How a norm binds a body on a day by what counts in the project and may go, with its grounds; `undetermined` also where
+  *  all that counts leads to anything else; and `null` where it can't be read. */
+ // canon:np67qm — The binding answer is binds, benchmark or undetermined, each naming what it rests on
+@@ -81,15 +125,12 @@ export function boundAs(
+   making: Making,
+   ask: { readonly norm: NormId; readonly body: EntityId; readonly date: string },
+ ): Pick<BindingRead, "answer" | "restsOn"> | null {
+-  const { bindings, organisations, whole } = making.state.given;
+-  const isBody = (one: EntityId) => officeReadAs(organisations, one) === ask.body;
+-  const leads = bindingTurnsOn(bindings, whole(), ask.norm, isBody);
+-  if (!leads.ok) return null;
++  const { bindings, whole } = making.state.given;
++  const leads = turnsOn(making, ask);
++  if (leads === null) return null;
+   const counts: Is = (document) => countsIn(making, document);
+   const goes: Is = (document) => counts(document) && making.mayGo(document);
+-  const [all, going] = [counts, goes].map((is) =>
+-    bindsWithout(bindings, whole(), ask, restingElse(making, leads.value, is)),
+-  );
++  const [all, going] = [counts, goes].map((is) => bindsWithout(bindings, whole(), ask, restingElse(making, leads, is)));
+   if (all?.ok !== true || going?.ok !== true) return null;
+   const answer = answerOf(going.value);
+   return { answer: answer === answerOf(all.value) ? answer : "undetermined", restsOn: going.value.restsOn };
+diff --git a/packages/slice/case-checks/src/cited.ts b/packages/slice/case-checks/src/cited.ts
+index c12386e21..0412293b1 100644
+--- a/packages/slice/case-checks/src/cited.ts
++++ b/packages/slice/case-checks/src/cited.ts
+@@ -25,7 +25,7 @@ import { type BindingBasis, binds, bodiesBound } from "@civicsmith/substrate-nor
+ import { NORM_ID, type Norm, type NormId, normDocuments, normOf, portionOf } from "@civicsmith/substrate-norms";
+ import { type Obligation, obligationOf, obligationRests, occurrenceAt } from "@civicsmith/substrate-obligations";
+ import { dateGiven, eventListed } from "@civicsmith/substrate-time";
+-import { boundAs } from "./bound.ts";
++import { boundAs, groundsMaking } from "./bound.ts";
+ import type { At } from "./legs.ts";
+ import type { Making, Stated } from "./making.ts";
+ import { addressGiven, asCarried } from "./quoted.ts";
+@@ -208,7 +208,7 @@ export function bindingStated(
+   if (answer === "undetermined")
+     return { answer: "undetermined", body: body.label, because: `as of ${date}, ${UNTOLD_HERE}` };
+   for (const basis of restsOn) if ("incorporatedBy" in basis) making.rests.norms.push(basis.incorporatedBy.norm);
+-  const because = [...new Set(restsOn.flatMap((basis) => basisWords(making, basis)))].join("; ");
++  const because = [...new Set(groundsMaking(answer, restsOn).flatMap((basis) => basisWords(making, basis)))].join("; ");
+   return { answer, body: body.label, because: `as of ${date}, ${because}` };
+ }
+ const BODIES: ReadonlySet<string> = new Set(["institution", "office", "body"]);
+diff --git a/packages/slice/case-checks/src/said.ts b/packages/slice/case-checks/src/said.ts
+index 5c1fccd38..6ace3498e 100644
+--- a/packages/slice/case-checks/src/said.ts
++++ b/packages/slice/case-checks/src/said.ts
+@@ -62,6 +62,9 @@ export const BINDING_NOW = {
+   adoption: "the record holds that it adopted this",
+   incorporatedBy: "another norm the record holds makes this part of itself",
+   imposition: "the record holds a law that imposes this on it",
++  reliance: "the record holds that it relied on this for a decision of its own",
++  partOf: "it is part of a body that issued or adopted this",
++  outside: "the record holds that it, or a body it is part of, is outside this",
+   benchmark: "a member of the team set this down as a benchmark for it",
+ } as const;
+ /** Of whatever isn't known of how a norm stands, whatever the reason: one wording, since another for what is held back

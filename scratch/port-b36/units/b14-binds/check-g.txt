@@ -1,0 +1,31 @@
+(node:19156) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ check /home/user/sm-b14-binds
+> node --no-warnings tools/build-cache/src/cli.ts check packages/edge/words
+
+--- @civicsmith/slice-case-checks#typecheck
+
+> @civicsmith/slice-case-checks@ typecheck /home/user/sm-b14-binds/packages/slice/case-checks
+> tsc -b test test/workers
+
+src/bound.ts(52,7): error TS2322: Type '(BindingFact | EventId | NormId)[]' is not assignable to type 'string[]'.
+  Type 'BindingFact | EventId | NormId' is not assignable to type 'string'.
+    Type 'BindingFact' is not assignable to type 'string'.
+src/bound.ts(54,38): error TS2345: Argument of type 'BindingFact' is not assignable to parameter of type 'string'.
+src/bound.ts(86,17): error TS2554: Expected 5 arguments, but got 4.
+ ELIFECYCLE  Command failed with exit code 2.
+
+FAILED: 197 tasks in 1.9 minutes
+  128 had passed before (0 from the shared cache, 128 from this machine's)
+  48 ran, 1 failed, 21 not reached or not finished
+  failed: @civicsmith/slice-case-checks#typecheck
+  slowest: @civicsmith/edge-words#test 65 s, @civicsmith/intake-source-parts#typecheck 28 s, @civicsmith/intake-safe-views#typecheck 28 s, @civicsmith/substrate-like-cases#typecheck 23 s, @civicsmith/slice-aspirations#typecheck 18 s, @civicsmith/slice-registers#typecheck 17 s, @civicsmith/slice-project-stances#typecheck 13 s, @civicsmith/slice-export#typecheck 13 s
+  47 new passes kept for everyone, by Cloudflare's API
+  the shared cache failed 1 times while the tests ran (The operation was aborted due to timeout); before that it had answered for all of them
+  the whole output: .turbo/check-1798592441280.log
+ ELIFECYCLE  Command failed with exit code 2.
+
+real	2m32.560s
+user	3m40.684s
+sys	0m13.489s

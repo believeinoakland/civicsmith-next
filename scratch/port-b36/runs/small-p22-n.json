@@ -1,0 +1,31 @@
+{
+ "plan": "the small units of the handoff's order of work: flaws found on main are mended at once, and nothing lands over a fault beneath it (rulings 481, 525, 531 and 533).",
+ "scratch": "/tmp/claude-0/s/149517234607/scratchpad/p19/small-p22-n",
+ "trailer": "Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com> and, on the next line, Claude-Session: https://claude.ai/code/session_012hdw2UEJ4bUswfZ7GAjX6o (and name no model anywhere else)",
+ "session": "https://claude.ai/code/session_012hdw2UEJ4bUswfZ7GAjX6o",
+ "chains": [
+  [
+   {
+    "check": "blind",
+    "old": "none is needed; step 2 and the triage of old tests in step 4 don't apply",
+    "make": true,
+    "short": "fl22-n",
+    "wt": "/home/user/sm-22-n",
+    "branch": "claude/sm-22-n",
+    "dir": "packages/slice/docket-signing",
+    "npm": "@civicsmith/slice-docket-signing",
+    "owed": "slice/(docket-signing|public-docket)`",
+    "workers": true,
+    "base": "origin/main",
+    "name": "a deletion tells which document a deleted copy was made from, in a copy of the team too",
+    "mode": "a flaw mended in two finished packages",
+    "title": "The public docket answers which document an entry brings, and the signing of the docket keeps no second record of it",
+    "read": "the notice `nqc19yxcy` whole (`canon notices slice/docket-signing`); docs/engineering/slices/port/owed/fl22-e.md; of slice/public-docket `EntryFacts`, `docketEntryAt`, `entriesStating` with src/documents.ts; of slice/docket-signing `DeletionTold`, `takenFrom` in src/removed.ts, `BROUGHT` in src/tables.ts and its writer in src/placing.ts",
+    "notes": "What holds for this unit: (1) No fault is written down and left (BUILDERS.md, rules 6 and 7): one you can mend at once in what this unit changes, you mend; any other gets a flaw notice at once, on the exact item. `nqc19yxcy` is this unit's. (2) Add no test, check or report that this task doesn't name. (3) A changed contract item raises a notice for its users: change only the items this task names, and keep the words of the others. (4) A step that the permission check refuses is left alone and told of: not done in smaller steps, with another tool or by a script. (5) Push only your own branch, never force. Change no package that this task doesn't name, and run one `pnpm check` at a time. (6) A question that would be Bob's stops nothing: decide it by your recommendation, build it so, and give it in the account with its context, the options, their costs and the one chosen. Whoever lands the unit looks for his newest answers first (`canon questions answered`), and where none settles it raises it in the viewer, ending \"Do you agree, Bob?\". **What this unit starts from:** origin/main with claude/sm-22-e in it. If `git show origin/main:docs/engineering/slices/port/owed/fl22-e.md` finds no file, change nothing and return \"WAITS: claude/sm-22-e\". ",
+    "task": "(Technical, decided by the session, items 208 and 243.) Before any code, write the design in a few lines to design.md in your scratch folder, read against the whole contract (BUILDERS.md, rule 11), and look for the like of the flaw in the same package (rule 10). Mend `nqc19yxcy` by its recommendation. slice/public-docket keeps `EntryFacts.brings` with each entry, in the entry's own commit: one internal item answers it for an entry (a document's id, or `null`), applying no sight and shown to no reader, or `docketEntryAt` gives it, if that needs fewer words and nothing of it can reach a reader. `takenFrom` asks that, and the table `brought` goes, with its writer and what the rebuild does for it, once its other reader in src/placing.ts is seen to need it no more. A table that goes ships with its step, if the store asks for one.\nOne case, the one that shows `DeletionTold.held` for a copy that an owner brought: it holds in a copy put back that lacks the tables of slice/docket-signing. Two packages change; slice/publication is looked at as a user and stays. \"Must act\" by package, on docs/engineering/slices/port/owed/fl22-n.md.",
+    "probes": "an entry that carries the file as it came, a copy cleaned of hidden details, a photo's copy, an archive's part, a fingerprint alone, nothing; one placed with a filing and without; a deletion of the copy before and after a copy of the team is put back; the document itself deleted, limited or purged since; whether the document's id can reach a reader of the published case, a member who may not see it, or an export; an entry under way as the copy is taken",
+    "land": "What holds this unit back (it governs over step b): nothing but an open pull request that changes the same FILES as this branch, and then only until it has merged; whoever merges second merges the other in. Documents alone hold nobody, and 407 and 410 are open on purpose. In place of step e, by item 533: run `canon notices --below` for the packages the branch changes, and read each notice it names. The branch may land past a notice on a flaw, or on a changed requirement, that it doesn't touch and that can't be met at once: the description names each by its id and says in a few words why. This pull request closes `nqc19yxcy` if it is met whole, and no other. Notices on packages that this branch doesn't change stay with their own jobs. Before the pull request is opened, and again after main is merged in, run `canon package-keys --check --since origin/main`, write each list it names with `canon package-keys <folder>`, and commit it: `ci` fails on one that is out of date. "
+   }
+  ]
+ ]
+}

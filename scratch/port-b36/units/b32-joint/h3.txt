@@ -1,0 +1,11 @@
+packages/slice/contradiction
+packages/slice/steps
+packages/slice/contradiction-acts
+packages/slice/review-copies
+packages/slice/watches
+packages/substrate/like-cases
+packages/slice/understanding
+packages/edge/words
+packages/ui/ai
+packages/ui/home
+packages/ui/intake

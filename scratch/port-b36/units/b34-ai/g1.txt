@@ -1,0 +1,10 @@
+packages/fleet/agent
+packages/found/ai-jobs
+packages/intake/interpretation
+packages/slice/answer-check
+packages/slice/assistant
+packages/edge/words
+packages/ui/ai
+packages/ui/find
+packages/ui/intake
+packages/ui/projects

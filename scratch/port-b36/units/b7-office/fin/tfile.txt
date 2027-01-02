@@ -1,0 +1,40 @@
+TAP version 13
+# Subtest: kinds of file no copy is made of are refused, whatever they are called
+ok 1 - kinds of file no copy is made of are refused, whatever they are called
+  ---
+  duration_ms: 6.724878
+  type: 'test'
+  ...
+# Subtest: no place, and a place of no known shape, are refused before the file is read
+ok 2 - no place, and a place of no known shape, are refused before the file is read
+  ---
+  duration_ms: 0.46867
+  type: 'test'
+  ...
+# Subtest: a file read by ranges gives the copy its bytes would; one over the limit is refused unread
+ok 3 - a file read by ranges gives the copy its bytes would; one over the limit is refused unread
+  ---
+  duration_ms: 27.671384
+  type: 'test'
+  ...
+# Subtest: a call that breaks the making of the copy is answered as a refusal, never thrown
+ok 4 - a call that breaks the making of the copy is answered as a refusal, never thrown
+  ---
+  duration_ms: 0.913892
+  type: 'test'
+  ...
+# Subtest: the same file and places give the same copy, and a pause that fails changes nothing
+ok 5 - the same file and places give the same copy, and a pause that fails changes nothing
+  ---
+  duration_ms: 168.711039
+  type: 'test'
+  ...
+1..5
+# tests 5
+# suites 0
+# pass 5
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 992.864977

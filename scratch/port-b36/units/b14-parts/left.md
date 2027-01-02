@@ -1,0 +1,5 @@
+- claude/br-act-named was not on main (29 December). When it is: merge main in. packages/substrate/time/contract.ts conflicts: keep theirs, but put this branch's comments of `datedFactOf`, `DocumentDated` and `statedOrder` in place of theirs, keep both imports (`eventDetails`, `eventsOfDays`, `ownDaysOf`) and add `ownDaysOf` after `statedOrder`; 99,995 bytes by the reader's count, below 100,000. src/handle.ts, compose.ts and unmet-types.ts touch other lines. Then typecheck and `pnpm check` of substrate/time, app/plane and edge/words, which that merge changes.
+- The other notices of norm-binding and time stay: they are 8b's or others'. n72a0thfv (`binds`) is 8b's.
+- pr.md: ITEM to be filled.
+- norm-binding-unit-8a.diff wasn't taken over: its text is the contract now. policy-use.diff came along, since held-to.md links to it.
+- Third caller of startNormBinding that the reader missed: tools/world-norms (given `partsOf`, optional, none by default).

@@ -1,0 +1,3 @@
+# closes with this branch: nrkkjfmbe, nwwkcj1y7, nqabjj78k, nt210x3x5 (the detector's flaw of raise-detector.md, as raised)
+# stay open: nvfsxd2z9 until B3 (ui/find names amount_unfound, period_unfound, beneath_unfound; its first report is met here whole), nkzcjq4c2 until B2
+nrkkjfmbe,nwwkcj1y7,nqabjj78k,nt210x3x5

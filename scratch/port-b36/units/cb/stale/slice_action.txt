@@ -1,0 +1,63 @@
+packages/slice/action/contract.ts:539 (OverrideGroundAsked)  canon:5b700g — Without a determination, an act asserting a breach proceeds only on one of two grounds, with the member's reason
+      now: Without a determination, an act asserting a breach proceeds only on one of two grounds, with the member's reason (retired)
+packages/slice/action/contract.ts:540 (OverrideGroundAsked)  canon:6k13t3 — An override without one of the two grounds is refused, naming the two grounds
+      now: An override without one of the two grounds is refused, naming the two grounds (retired)
+packages/slice/action/contract.ts:546 (OverrideAsked)  canon:5b700g — Without a determination, an act asserting a breach proceeds only on one of two grounds, with the member's reason
+      now: Without a determination, an act asserting a breach proceeds only on one of two grounds, with the member's reason (retired)
+packages/slice/action/contract.ts:551 (StatesAsked)  canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination
+      now: That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to
+packages/slice/action/contract.ts:569 (StatementRefused)  canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination
+      now: That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to
+packages/slice/action/contract.ts:576 (BreachUngrounded)  canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination
+      now: That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to
+packages/slice/action/contract.ts:577 (BreachUngrounded)  canon:5b700g — Without a determination, an act asserting a breach proceeds only on one of two grounds, with the member's reason
+      now: Without a determination, an act asserting a breach proceeds only on one of two grounds, with the member's reason (retired)
+packages/slice/action/contract.ts:578 (BreachUngrounded)  canon:6k13t3 — An override without one of the two grounds is refused, naming the two grounds
+      now: An override without one of the two grounds is refused, naming the two grounds (retired)
+packages/slice/action/contract.ts:603 (ActionAsked)  canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination
+      now: That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to
+packages/slice/action/contract.ts:665 ((file))  canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination
+      now: That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to
+packages/slice/action/contract.ts:1035 ((file))  canon:4vgeqc — A missed date is shown as a question with its derivation until a member determines noncompliance
+      now: A missed date is shown as a question with its derivation until a determination shows that the norm was not followed
+packages/slice/action/src/basis.ts:132 (statesOf)  canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination
+      now: That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to
+packages/slice/action/src/basis.ts:214 ((file))  canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination
+      now: That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to
+packages/slice/action/src/basis.ts:221 (claimRefused)  canon:6k13t3 — An override without one of the two grounds is refused, naming the two grounds
+      now: An override without one of the two grounds is refused, naming the two grounds (retired)
+packages/slice/action/src/basis.ts:251 (groundOf)  canon:5b700g — Without a determination, an act asserting a breach proceeds only on one of two grounds, with the member's reason
+      now: Without a determination, an act asserting a breach proceeds only on one of two grounds, with the member's reason (retired)
+packages/slice/action/src/changing.ts:84 (unclaimable)  canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination
+      now: That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to
+packages/slice/action/src/changing.ts:158 (statesChanged)  canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination
+      now: That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to
+packages/slice/action/src/changing.ts:266 (changed)  canon:mpqwbt — An action sent on the override grounds may join its escalation once a determination is made, the override staying in its history
+      now: An action sent on the override grounds may join its escalation once a determination is made, the override staying in its history (retired)
+packages/slice/action/src/changing.ts:395 (changedFor)  canon:5b700g — Without a determination, an act asserting a breach proceeds only on one of two grounds, with the member's reason
+      now: Without a determination, an act asserting a breach proceeds only on one of two grounds, with the member's reason (retired)
+packages/slice/action/src/replies.ts:143 (askFromActionRun)  canon:4vgeqc — A missed date is shown as a question with its derivation until a member determines noncompliance
+      now: A missed date is shown as a question with its derivation until a determination shows that the norm was not followed
+packages/slice/action/src/stated.ts:152 (wouldDisclose)  canon:mdja54 — The ground and the reason are disclosed on the action and on everything prepared from it
+      now: The ground and the reason are disclosed on the action and on everything prepared from it (retired)
+packages/slice/action/test/workers/carrying.cases.ts:62 (Cases.an action carries what the evidence shows now, of its own project's determination, to an office)  canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination
+      now: That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to
+packages/slice/action/test/workers/carrying.cases.ts:109 (Cases.no statement is put on an action that rests on what may not stand outside the team)  canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+      now: A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
+packages/slice/action/test/workers/claims.cases.ts:17 (Cases.a claim starts on a live determination alone, and asking needs none)  canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination
+      now: That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to
+packages/slice/action/test/workers/claims.cases.ts:18 (Cases.a claim starts on a live determination alone, and asking needs none)  canon:6k13t3 — An override without one of the two grounds is refused, naming the two grounds
+      now: An override without one of the two grounds is refused, naming the two grounds (retired)
+packages/slice/action/test/workers/claims.cases.ts:38 (Cases.a claim is made and kept by an act only while something carries it)  canon:5b700g — Without a determination, an act asserting a breach proceeds only on one of two grounds, with the member's reason
+      now: Without a determination, an act asserting a breach proceeds only on one of two grounds, with the member's reason (retired)
+packages/slice/action/test/workers/claims.cases.ts:39 (Cases.a claim is made and kept by an act only while something carries it)  canon:mpqwbt — An action sent on the override grounds may join its escalation once a determination is made, the override staying in its history
+      now: An action sent on the override grounds may join its escalation once a determination is made, the override staying in its history (retired)
+packages/slice/action/test/workers/claims.cases.ts:68 (Cases.a deadline that has passed grounds nothing)  canon:5b700g — Without a determination, an act asserting a breach proceeds only on one of two grounds, with the member's reason
+      now: Without a determination, an act asserting a breach proceeds only on one of two grounds, with the member's reason (retired)
+packages/slice/action/test/workers/replies.cases.ts:138 (Cases.a question is opened from an action or a reply of it, in its project, each asking its own)  canon:4vgeqc — A missed date is shown as a question with its derivation until a member determines noncompliance
+      now: A missed date is shown as a question with its derivation until a determination shows that the norm was not followed
+packages/slice/action/test/workers/stating.cases.ts:19 (Cases.what starting would come to is told whole, and is what starting then does)  canon:c1m51v — Where the law's window is short, the refusal shows the window and a quick route to a determination
+      now: Where the law's window is short, the refusal shows the window and a quick route to a determination (retired)
+packages/slice/action/test/workers/stating.cases.ts:20 (Cases.what starting would come to is told whole, and is what starting then does)  canon:mdja54 — The ground and the reason are disclosed on the action and on everything prepared from it
+      now: The ground and the reason are disclosed on the action and on everything prepared from it (retired)
+exit 0

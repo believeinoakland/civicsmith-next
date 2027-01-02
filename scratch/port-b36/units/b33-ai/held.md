@@ -1,0 +1,10 @@
+# Held: B3's AI part against landing.md. Head 116820915, pushed. SOUND as mended
+**Built:** (1) plain.md A: `takesBack` in slice/answer-check src/readings.ts, test/withdrawn-edition.test.ts (ran once, passed). (2) Calls: ask 27, check 58 (fleet/agent bounds.ts), the comment at LOOKS_OF counted anew. (3) edge/words `screen.ai.keep-shared`: a project's published cases follow the team's setting too; else its page would say less than item 1421.
+**Walked for A:** every contract with an object under `standing`; the edition of a published case alone has a field of an undoing name there. Left: `findings` of read_case (role, strength) stand beside the edition, not within it, and still pass (tradeoff of ruling 21).
+**Counts:** characters of the looks' texts since 412305f05, by git diff, no measurement run. ask +1,771 (30,970); check +2,330 (38,330: 77 at 60, 75.4 at 59, 74.1 at 58). Tests that rest on the figures: all go by the constants; none states 30 or 60.
+**For Arch:** explain_rule grew by some 2,860 of 37,500 and was "67 or less": 75 at most, so its bound may be met. 12 to 11 calls would give 69 at most. Not changed: not asked.
+**landing.md against the code:** rulings 1 to 20 hold. Mended: the list of work elsewhere doesn't say that the device can't be read, it leaves out what was asked; a currency without cents has digits below one unit; folds of c93069; rulings 21, 22; Not built (1421 open in part until B2).
+**Cites of the five folded entries:** the listed places looked through by search, the contracts and screens about keep-away, limits and paper days read; none untrue but the sentence mended in (3).
+**Seen and left (weight 1):** `screen.ai.limit-stops`, "When this is reached, the account stops paying for it", though it stops a little before.
+**To run:** g1.txt, now with slice/answer-check and fleet/agent (11 suites). Nothing was run beyond the one file; types of answer-check, app/plane and fleet/agent, and biome ci, pass. 1418's later commits aren't taken in.
+Needless runs: none.

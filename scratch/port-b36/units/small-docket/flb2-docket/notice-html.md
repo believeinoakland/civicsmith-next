@@ -1,0 +1,7 @@
+What goes wrong: a web page may hold a whole file in an address of its own (`data:application/pdf;base64,...`, in a link, a frame, an `object` or an `embed`), and an office document written as one XML file (OpenDocument's flat form, Word's and Excel's of 2003) has its objects within. Neither is told as an active part: of a web page the list `active` says that it was not looked for, and of XML nothing is.
+
+What it breaks: `pkj8qz` (embedded files are recorded by their hash) and, through `slice/case-checks`, `86xy7f` and `z2ae71`: where the team holds a standard that is sold, a member is asked to look at a file with others in it. A web page with such a file goes out in a case or on a docket with nobody asked. Asking for every web page, since none was looked through, would put a look at each of them on the members, so `slice/case-checks` goes by what is told. Every XML file it has a member look at, until this is told.
+
+What to do: tell each such file as an active part `embedded-file`, with where it stands, and say of `html` and `xml` that the list was looked for. `slice/case-checks` counts it for a web page as it comes; for XML it then drops its own line (`holdsFiles` in `src/unfree.ts`), and it may ask whether the list was looked for in a web page too.
+
+How sure: read in the comments of `openDocument` and `ActivePart`; that a web page's active parts are said not to be looked for was seen in a test of `slice/case-checks`, 26 December 2026.

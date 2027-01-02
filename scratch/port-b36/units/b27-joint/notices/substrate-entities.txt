@@ -1,0 +1,6 @@
+nwswq7q4f  flaw  createEntity  (open)
+  from: report by vm:31349 2027-01-01T03:23:53.862Z
+      On substrate/entities `createEntity`, kind flaw. Weight 4. Second internal walk, story 2 (2-17), 1 January 2027, on main c8aa3b89c5; seen once, and read in the contract.
+      Somebody or something entered by mistake can't be taken off: a third "Tobias Fenn", or a case "Orrin v. ...: Its court and number aren't entered yet", stays in every list to choose from. A name, a relation and an identifier can each be withdrawn; that there is such a thing can't.
+      Way: People > add a person, by mistake.
+      Should: withdrawn with a reason, and offered nowhere any more, where nothing rests on it. Near nk57g0z00 (a case registered twice), which claude/br-undo mends: see first whether its way serves for both.

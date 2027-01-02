@@ -1,0 +1,9 @@
+nrt61pq9r  requirement  hy2tqr  Everything resting on accepted findings names them, with that team's identity and declared stake  (open)
+  change c3xr1tdrv: Harvest map §6 item 1157, its half beneath the case as built in pull request 1264 (29 December 2026): when two acts are known to be the same, which edition of another team's case serves a letter, how people are told outside the team, and whom such a letter names. Decisions of the session that built it, none of them Bob's words, for him to overturn.
+    body before:
+      Everything resting on accepted findings names them: "rests on findings of <the other team>, edition of 3 Sep 2026, accepted by us on 20 Sep". It also shows that team's identity and declared stake.
+    body now:
+      Everything resting on accepted findings names them: "rests on findings of <the other team>, edition of 3 Sep 2026, accepted by us on 20 Sep". It also shows that team's identity and declared stake.
+      
+      The same goes for an action, a letter or a filing in which Civicsmith's statement that a norm was not followed stands by another team's case: it names that team, the case and its edition, and the stake that the team declares.
+  cited at: packages/ui/matter/src/standing.ts (acceptedSaid)

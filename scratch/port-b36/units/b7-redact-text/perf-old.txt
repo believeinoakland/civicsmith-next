@@ -1,0 +1,14 @@
+prose      ok  5488ms
+accents    ok  6997ms
+attrs      ok  5613ms
+scripts    ok  3788ms
+comments   ok  4085ms
+datas      ok  3093ms
+b64        ok  1721ms
+tok        ok  2017ms
+lts        ok  5914ms
+quotes     ok  6726ms
+text       file_unreadable/too_large 2911ms
+json       file_unreadable/too_large 569ms
+ent        ok  5561ms
+csv        ok  4745ms

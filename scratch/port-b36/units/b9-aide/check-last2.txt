@@ -1,0 +1,12 @@
+(node:1157) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ check /home/user/sm-b9-aide
+> node --no-warnings tools/build-cache/src/cli.ts check packages/slice/answer-check packages/slice/run-kinds packages/slice/assistant packages/app/plane packages/edge/words
+
+Passed: 200 tasks in 2.2 minutes
+  181 had passed before (0 from the shared cache, 181 from this machine's)
+  19 ran, 0 failed
+  slowest: @civicsmith/app-plane#test 132 s, @civicsmith/edge-words#test 36 s, @civicsmith/app-plane#test:names 16 s
+  18 new passes kept for everyone, by Cloudflare's API
+  the whole output: .turbo/check-1798384413441.log

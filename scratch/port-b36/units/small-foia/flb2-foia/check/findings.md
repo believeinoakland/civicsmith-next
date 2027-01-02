@@ -1,0 +1,27 @@
+# flb2-foia: findings of the blind check
+
+V1 defect. packages/found/jurisdictions/src/profiles/oakland-alameda.ts:1463 (with contract.ts:39-41; reader: packages/found/civil-time/src/rules.ts:214-330). `bodies` is stated and nobody reads it, so a request to the County or a state agency is still counted by the City portal's receipt rule. Probed: `records_response` received Saturday 2026-08-01 answers 2026-08-13, with trace.receipt citing the Oakland City Attorney's staff guide; without that rule the tenth day is 2026-08-11. The contract now says that of a body of another level the venue's receipt rule "tells nothing", and the task asked that receipt go by whose body is asked. No open notice on found/civil-time, substrate/calendar or slice/action* says so. Breaks 3c0nw4, 8ghvb1, 70tr0q.
+
+V2 defect. contract.ts:43-46. "A kind whose shape is records_request is a records request in all that the product does with one" is true of no user. The contracts of slice/action-keeping on main (`own: OwnActionKind`, `evidenceSeeking`) and the code on claude/six-filings (which holds w14-action, -keeping, -dates) go by the kind's word: action/src/letters.ts stageRefused refuses EVERY stage of federal_records_request (not only reconsideration, the fault of nep78n9wa); action-dates/src/proposed.ts lettersOf with isRecords false counts foia_appeal_response from the first request instead of the appeal, a wrong date; action-keeping/src/kinds.ts says evidenceSeeking false (v54d2e); `seeks` is refused not_for_this_kind; write.ts no longer asks for the law. So the noticed fault is not mended for a member but widened, until those users read `shape`. It is not the form that asks least of the users.
+
+V3 defect. src/combine.ts:724-725. `combine` unions a kind's laws with no check of whom they bind. Probed: Oakland with a second valid profile whose records_request names FOIA gives a view with laws [CPRA, Sunshine, FOIA] and conflicts []. The contract says without condition that a kind names no two records laws that bind no body in common; the wrong pairing can be said in the view, which is all that users read. 0qst79, 70tr0q.
+
+V4 gap. contract.ts:53-55; profile :1492; civil-time rules.ts:313,331. An undetermined receipt is ignored by the counter: foia_response received 2026-08-01 answers a determined 2026-08-28 with nothing in trace or notes that when the request counts as received can't be known. The contract says it is undetermined with its reason. 8ghvb1.
+
+V5 gap. src/validate.ts:1076-1081, 1261. The fault as it was on main still validates: foia_appeal_response with no `bodies`, applies_to records_request, passes; so does FOIA in records_request where its `binds` is absent, and immediate_disclosure with bodies [state, county], which the Sunshine Ordinance doesn't bind (the union of the kind's laws is taken, not the law whose `response` the rule is). The task asked for a form in which a wrong pairing can't be said.
+
+V6 standard. src/validate.ts:1119 against contract.ts:42. The contract says no two laws that bind no body in common (pairs); the code asks for one level common to all. Three laws binding {state,city}, {city,county}, {state,county} share a body in each pair and are refused laws_apart. The code's own comment (contract.ts:147) says the other thing.
+
+V7 gap. src/profiles/oakland-alameda.ts:3519-3532 (list "federal", used by both FOIA rules). The Act leaves out "legal public holidays"; 5 U.S.C. 6103(b) makes the Friday before a Saturday holiday one only "for the purpose of statutes relating to pay and leave of employees". The calendar counts observed days (2026-07-03, 2027-06-18, 2027-07-05, 2027-12-24, 2027-12-31) as closed without saying so of a FOIA count: received 2026-06-12 gives 2026-07-14, by the statute's list alone 2026-07-13. The 2026 list cites 6103(a) alone though it holds an observed day. It was there before this change.
+
+Checked and sound: the periods, tolling, extension, 90 days, consequences and citations of 5 U.S.C. 552(a)(3), (a)(4), (a)(6), (b), (f)(1), 551(1) against uscode.house.gov; whom the CPRA, the Brown Act, the claims law and the Sunshine Ordinance bind; no module state, clock or randomness.
+
+# From the account, read afterwards
+
+The account knows V1, V2 and V4 and leaves them to notices on the users that are not raised yet; they stay as written. V3, V5 and V6 are not in it, and "validate refuses wrong pairings" says more than the code does.
+
+A1 gap. docs/engineering/slices/port/owed/flb2-foia.md, Must act, slice/action-dates and found/civil-time. action-dates is told, where the profile gives an office no level, to "propose it as now": the Sunshine Ordinance's three days would be proposed for a body whose level nobody knows, the City's portal rule likewise. The contract says a fact for another level tells nothing; 8ghvb1 and 3c0nw4 want undetermined with its reason, never a default.
+
+A2 gap. Same page: slice/plan-replies isn't told of a venue with no `name` and `how`. Its contract on main (contract.ts:337-343, LegalBeside.venues) promises name, how and citation as strings for every kind's venue; for federal_records_request there is neither name nor how.
+
+A3 gap. src/profiles/oakland-alameda.ts:1140-1146. The account says that the Sunshine Ordinance was read in the City's 2020 copy and that later change was not checked; `binds` gives that reading as "2026-12-26" with the address alone, and says nothing of the copy's age, as the letters' notes do (ORDINANCE_NOTE). e9s7mm: each entry shows how current it is.

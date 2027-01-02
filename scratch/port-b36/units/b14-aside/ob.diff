@@ -1,0 +1,310 @@
+diff --git a/packages/substrate/obligations/contract.ts b/packages/substrate/obligations/contract.ts
+index 6f84b84e4..2141b5bf5 100644
+--- a/packages/substrate/obligations/contract.ts
++++ b/packages/substrate/obligations/contract.ts
+@@ -39,8 +39,8 @@ import type {
+ import type {
+   Acceptance,
+   OpenProposal,
+-  OpenProposalsAsked,
+   ProposalSetAside,
++  ProposalsAsked,
+   Proposed,
+   SettingAside,
+   WorkHold,
+@@ -1474,8 +1474,8 @@ export type ObligationsProposal = {
+   readonly why: string;
+ };
+ 
+-/** An obligations proposal held and not yet decided: what every open proposal says, and those of the passages it cites or
+- *  was read from that the record could not place when it was sent (none where it could place every one). */
++/** An obligations proposal as it is held: what a read of proposals says of every one, and those of the passages it
++ *  cites or was read from that the record could not place when it was sent (none where it could place every one). */
+ // canon:g89895 — Where a bound cannot be checked, the reference is admitted and says so in one fixed shape
+ export type OpenObligationsProposal = OpenProposal<ObligationsProposal> & {
+   readonly passagesUndetermined: readonly PassageUndetermined[];
+@@ -1511,28 +1511,31 @@ export const proposeToObligations: Op<
+ > = proposeToObligationsImpl;
+ 
+ /** Takes a request (or `null` for every one), the proposal to read after and a limit (at most 200), and answers a page
+- *  of the proposals not yet decided, oldest first, each labeled with who proposed it and whether it is machine work; one
+- *  that names anything the call may not see is neither listed nor counted. */
++ *  of the proposals not yet decided, or with `aside` of those set aside, oldest first, each labeled with who proposed
++ *  it and whether it is machine work; one that names anything the call may not see is neither listed nor counted. By
++ *  `about`, those alone of runs over projects named. */
++// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+ // canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
+ // canon:ab57jr — Machine words are labeled as the machine's until a member keeps them
+ // canon:p80hn5 — A fact from a public document follows that document's visibility
+ export const openObligationsProposals: Op<
+-  OpenProposalsAsked,
++  ProposalsAsked,
+   Page<OpenObligationsProposal>,
+   ArgumentsMalformed | PositionMalformed,
+   "look"
+ > = openObligationsProposalsImpl;
+ 
+-/** No proposal of that id is held, it is already taken up or set aside, or it names something the caller may not
+- *  see. */
++/** No proposal of that id is held, it is already taken up, or set aside where the act is to set it aside, or it names
++ *  something the caller may not see. */
+ export type ProposalUnknown = "proposal_unknown";
+ 
+-/** Takes the acceptance of a proposal (as proposed, edited, or in the member's own words), and adopts the obligation as
+- *  the member's own, checked as `declareObligation` checks it and refused with its codes, `passage_unknown` where the
+- *  passage named in an edit is not one the member may see, the proposal kept beside it; the uptake is judged by
+- *  `kernel/work`'s `judgeUptake`. A reason that begins with a web address, why it was proposed or why something is a
+- *  dependency, is taken where it stands as it was proposed, and is `text_malformed` where the member wrote it in an edit
+- *  or in their own words. Adoption is never routed to the machine. Rung: reversible, by `withdrawObligation`. */
++/** Takes the acceptance of a proposal, set aside or not (as proposed, edited, or in the member's own words), and adopts
++ *  the obligation as the member's own, checked as `declareObligation` checks it and refused with its codes,
++ *  `passage_unknown` where the passage named in an edit is not one the member may see, the proposal kept beside it; the
++ *  uptake is judged by `kernel/work`'s `judgeUptake`. A reason that begins with a web address, why it was proposed or
++ *  why something is a dependency, is taken where it stands as it was proposed, and is `text_malformed` where the member
++ *  wrote it in an edit or in their own words. Adoption is never routed to the machine. Rung: reversible, by
++ *  `withdrawObligation`. */
+ // canon:vf1wqe — The machine looks, finds, proposes and prepares; a member declares, adopts, concludes, files and sends
+ // canon:jv1xs8 — An obligation is held only by a member's act, adopting it from its source and naming the clause
+ export const acceptObligationsProposal: Op<
+@@ -1570,10 +1573,10 @@ export const acceptObligationsProposal: Op<
+ > = acceptObligationsProposalImpl;
+ 
+ /** Takes a proposal and why, or `null` for no reason given, and sets it aside as the member's own act: it writes
+- *  nothing the proposal proposes, the proposal is no longer among those open and is never taken up, and it is kept
+- *  with who set it aside, when and why. Refused, as its acceptance is, where it is not held, is already taken up or set
+- *  aside, or names something the caller may not see. A reason that begins with a web address is `text_malformed`; any
+- *  other that isn't taken is `arguments_malformed`. */
++ *  nothing the proposal proposes, the proposal is no longer among those open, and it is kept apart with who set it
++ *  aside, when and why, until a member takes it up. Refused, as its acceptance is, where it is not held, is already
++ *  taken up or set aside, or names something the caller may not see. A reason that begins with a web address is
++ *  `text_malformed`; any other that isn't taken is `arguments_malformed`. */
+ // canon:3c03sk — Proposal
+ // canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
+ export const setAsideObligationsProposal: Op<
+diff --git a/packages/substrate/obligations/src/declare.ts b/packages/substrate/obligations/src/declare.ts
+index 4986d1bed..f3107fa94 100644
+--- a/packages/substrate/obligations/src/declare.ts
++++ b/packages/substrate/obligations/src/declare.ts
+@@ -19,7 +19,7 @@ import {
+   declareWorkKind,
+   type Proposed,
+   parseAcceptance,
+-  parseOpenProposalsAsked,
++  parseProposalsAsked,
+   parseProposed,
+   parseSettingAside,
+   type WorkKind,
+@@ -304,7 +304,7 @@ export const proposeToObligations: typeof C.proposeToObligations = must(
+ 
+ export const openObligationsProposals: typeof C.openObligationsProposals = lookOp(
+   "open_obligations_proposals",
+-  parseOpenProposalsAsked,
++  parseProposalsAsked,
+ );
+ 
+ // canon:vf1wqe — The machine looks, finds, proposes and prepares; a member declares, adopts, concludes, files and sends
+diff --git a/packages/substrate/obligations/src/expunged.ts b/packages/substrate/obligations/src/expunged.ts
+index 1f8f980e9..0b6483b40 100644
+--- a/packages/substrate/obligations/src/expunged.ts
++++ b/packages/substrate/obligations/src/expunged.ts
+@@ -345,7 +345,7 @@ function takeWords(state: ObligationsState, tx: Transaction, ctx: CallContext, w
+   );
+   runIn(
+     tx,
+-    sql`UPDATE ${PROPOSAL} SET proposal = json_object('from', json_object('document', json_extract(proposal, '$.from.document'))), undetermined = '[]', behind = NULL WHERE id IN (SELECT value FROM json_each(${proposed}))`,
++    sql`UPDATE ${PROPOSAL} SET proposal = json_object('from', json_object('document', json_extract(proposal, '$.from.document'))), undetermined = '[]', behind = NULL, aside_reason = NULL WHERE id IN (SELECT value FROM json_each(${proposed}))`,
+   );
+   runIn(
+     tx,
+diff --git a/packages/substrate/obligations/src/proposals.ts b/packages/substrate/obligations/src/proposals.ts
+index e6938a296..514537db3 100644
+--- a/packages/substrate/obligations/src/proposals.ts
++++ b/packages/substrate/obligations/src/proposals.ts
+@@ -15,9 +15,10 @@ import {
+   type OpenProposal,
+   type ProposalSetAside,
+   parseAcceptance,
+-  parseOpenProposalsAsked,
++  parseProposalsAsked,
+   parseProposed,
+   parseSettingAside,
++  type SetAside,
+   type WorkProposalId,
+   type WorkRequestId,
+ } from "@civicsmith/kernel-work";
+@@ -236,7 +237,8 @@ export async function proposeRun(
+   });
+ }
+ 
+-/** A page of the proposals not yet decided, oldest first, each only where the call may see all it names. */
++/** A page of the proposals not yet decided, or of those set aside, oldest first, each only where the call may see all
++ *  it names. */
+ // canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
+ // canon:p80hn5 — A fact from a public document follows that document's visibility
+ export async function openObligationsProposalsRun(
+@@ -244,9 +246,11 @@ export async function openObligationsProposalsRun(
+   ctx: CallContext,
+   given: unknown,
+ ): Answer<Page<OpenObligationsProposal>, "arguments_malformed" | "position_malformed"> {
+-  const args = parseOpenProposalsAsked(given);
++  const args = parseProposalsAsked(given);
+   if (!args.ok) return args;
+-  const { request, after, limit } = args.value;
++  const { request, after, limit, aside, about } = args.value;
++  // Nothing is proposed on a question here, so an id that is no project the call sees finds nothing.
++  const projects = about?.filter((project) => seesProject(ctx, project)) ?? null;
+   let position = 0;
+   if (after !== null) {
+     const [row] = state.rows(sql`SELECT seq, proposal, behind, project, made_at FROM ${PROPOSAL} WHERE id = ${after}`);
+@@ -254,10 +258,11 @@ export async function openObligationsProposalsRun(
+     position = Number(row.seq);
+   }
+   const rows = state.rows(
+-    sql`SELECT * FROM ${PROPOSAL} WHERE uptake IS NULL AND aside_by IS NULL AND seq > ${position} AND (${request} IS NULL OR request = ${request}) ORDER BY seq`,
++    sql`SELECT * FROM ${PROPOSAL} WHERE iif(${aside ? 1 : 0}, aside_by IS NOT NULL, uptake IS NULL AND aside_by IS NULL) AND seq > ${position} AND (${request} IS NULL OR request = ${request}) ORDER BY seq`,
+   );
+   const items: OpenObligationsProposal[] = [];
+   for (const row of rows) {
++    if (projects !== null && !projects.includes(String(row.project))) continue;
+     const held = json<ObligationsProposal>(row.proposal);
+     if (!(await seen(state, ctx, row))) continue;
+     if (items.length === limit) return accept({ items, next: items.at(-1)?.id ?? null });
+@@ -269,11 +274,25 @@ export async function openObligationsProposalsRun(
+       by: text(row.proposer) as OpenProposal<ObligationsProposal>["by"],
+       machine: Number(row.machine) === 1,
+       at: text(row.made_at) as Instant,
++      ...(aside ? asideOf(row) : {}),
+     });
+   }
+   return accept({ items, next: null });
+ }
+ 
++/** What became of a proposal that was set aside: who did it, when and why, and who took it up since, where somebody
++ *  did. */
++const asideOf = (row: Row): Pick<OpenObligationsProposal, "aside" | "taken"> => ({
++  aside: {
++    by: text(row.aside_by) as SetAside["by"],
++    at: text(row.aside_at) as Instant,
++    reason: textOrNull(row.aside_reason),
++  },
++  ...(row.uptake === null
++    ? {}
++    : { taken: { by: text(row.taken_by) as SetAside["by"], at: text(row.taken_at) as Instant } }),
++});
++
+ /** Takes a proposal up as the member's own adoption, as proposed, edited or in their own words, checked as a
+  *  declaration is checked, the proposal and how it was taken up kept beside the obligation. */
+ // canon:vf1wqe — The machine looks, finds, proposes and prepares; a member declares, adopts, concludes, files and sends
+@@ -292,7 +311,7 @@ export async function acceptRun(
+   if (!isMember(ctx)) return refuse("not_a_member");
+   const id = args.value.proposal;
+   const [row] = state.rows(sql`SELECT * FROM ${PROPOSAL} WHERE id = ${id}`);
+-  if (row === undefined || row.uptake !== null || row.aside_by !== null) return refuse("proposal_unknown");
++  if (row === undefined || row.uptake !== null) return refuse("proposal_unknown");
+   const held = json<ObligationsProposal>(row.proposal);
+   if (!(await seen(state, ctx, row))) return refuse("proposal_unknown");
+   // Neither kind vouches, so every uptake is taken.
+diff --git a/packages/substrate/obligations/src/tables.ts b/packages/substrate/obligations/src/tables.ts
+index 695434ab8..4ceb2f715 100644
+--- a/packages/substrate/obligations/src/tables.ts
++++ b/packages/substrate/obligations/src/tables.ts
+@@ -119,9 +119,10 @@ export const USE_LINK = table(
+ /** Every proposal received from the work route, held apart under its own id until a member takes it up or sets it
+  *  aside: the request it answers (`null` for none), the proposal (as JSON), the passages it cites or was read from that
+  *  the record could not place (as JSON), who proposed it, whether the machine did, and when; and how it was taken up,
+- *  by whom, when and the obligation it made, or who set it aside, when and why. Once a document that a decided one cites is
+- *  expunged, or the file it was read in gave way, `proposal` holds the document it was read from alone, and how it was
+- *  taken up says by `whyKept`, and no more, that the member kept why it was proposed. `behind` is as an obligation's. */
++ *  by whom, when and the obligation it made, or who set it aside, when and why; or both. Once a document that a decided
++ *  one cites is expunged, or the file it was read in gave way, `proposal` holds the document it was read from alone,
++ *  and how it was taken up says by `whyKept`, and no more, that the member kept why it was proposed. `behind` is as an
++ *  obligation's. */
+ // canon:ab57jr — Machine words are labeled as the machine's until a member keeps them
+ export const PROPOSAL = table(
+   "proposal",
+diff --git a/packages/substrate/obligations/src/uptake.ts b/packages/substrate/obligations/src/uptake.ts
+index cbf40db24..f1e4b0f9d 100644
+--- a/packages/substrate/obligations/src/uptake.ts
++++ b/packages/substrate/obligations/src/uptake.ts
+@@ -13,7 +13,7 @@ import { PROPOSAL } from "./tables.ts";
+ export type Taking = { readonly id: WorkProposalId; readonly uptake: Uptake<JsonValue> };
+ 
+ /** Marks the proposal taken up as what the act made, by the caller, now, in the act's own transaction; or refuses one
+- *  already taken up or set aside, and the refusal, returned from the transaction, undoes the act with it. */
++ *  already taken up, and the refusal, returned from the transaction, undoes the act with it. */
+ // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+ export function takeUp(
+   state: ObligationsState,
+@@ -24,7 +24,7 @@ export function takeUp(
+ ): Outcome<true, "proposal_unknown"> {
+   const marked = runIn(
+     tx,
+-    sql`UPDATE ${PROPOSAL} SET uptake = ${canonicalJson(taking.uptake)}, taken_by = ${ctx.caller}, taken_at = ${state.nowOf(documentsIn(taking.uptake))}, made = ${made} WHERE id = ${taking.id} AND uptake IS NULL AND aside_by IS NULL RETURNING id`,
++    sql`UPDATE ${PROPOSAL} SET uptake = ${canonicalJson(taking.uptake)}, taken_by = ${ctx.caller}, taken_at = ${state.nowOf(documentsIn(taking.uptake))}, made = ${made} WHERE id = ${taking.id} AND uptake IS NULL RETURNING id`,
+   );
+   return marked.length === 1 ? accept(true) : refuse("proposal_unknown");
+ }
+diff --git a/packages/substrate/obligations/test/workers/proposals.cases.ts b/packages/substrate/obligations/test/workers/proposals.cases.ts
+index bee650f96..a3d83b560 100644
+--- a/packages/substrate/obligations/test/workers/proposals.cases.ts
++++ b/packages/substrate/obligations/test/workers/proposals.cases.ts
+@@ -319,15 +319,26 @@ export const Cases = casesObject({
+       refusedWith(await aside(third, "https://paid.example/search?q=clerk"), "text_malformed", "nothing could cut it");
+       const kept = value(await aside(second, " Read wrong. ")).written;
+       assert.deepEqual(kept, { proposal: second, by: "ann", at: kept.at, reason: "Read wrong." });
+-      refusedWith(
+-        await act(w, acceptObligationsProposal, { proposal: second, taken: { uptake: "as_proposed" } }),
+-        "proposal_unknown",
+-      );
+       for (const decided of [first, second]) refusedWith(await aside(decided, null), "proposal_unknown");
+       assert.deepEqual(await ids(null), [[again, third], null], "one set aside is no longer open");
+       assert.equal(value(await aside(third, null)).written.reason, null);
+       const long = "\u{1F4DC}".repeat(1500);
+       assert.equal(value(await aside(again, long)).written.reason, long, "counted by its code points");
++      // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
++      const taking = { proposal: second, taken: { uptake: "as_proposed" } };
++      value(await act(w, acceptObligationsProposal, taking));
++      refusedWith(await act(w, acceptObligationsProposal, taking), "proposal_unknown");
++      const apart = async (ctx = w.ctx.ann, about: readonly string[] | null = null) =>
++        (
++          await looked(w, openObligationsProposals, { request: null, after: null, limit: 10, aside: true, about }, ctx)
++        ).items.map((one) => [one.id, one.aside?.by, one.aside?.reason, one.taken?.by]);
++      const [ofSecond, ofAgain] = [
++        [second, "ann", "Read wrong.", "ann"],
++        [again, "ann", long, undefined],
++      ];
++      assert.deepEqual(await apart(), [ofSecond, ofAgain, [third, "ann", null, undefined]]);
++      assert.deepEqual(await apart(w.ctx.bo), [ofSecond, ofAgain], "nothing of a hidden document");
++      assert.deepEqual(await apart(w.ctx.ann, ["PRJ-2026-1"]), [], "made in no run over a project");
+     },
+ 
+   // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
+diff --git a/packages/substrate/obligations/test/workers/resting.cases.ts b/packages/substrate/obligations/test/workers/resting.cases.ts
+index a5d4c6efd..b282050a1 100644
+--- a/packages/substrate/obligations/test/workers/resting.cases.ts
++++ b/packages/substrate/obligations/test/workers/resting.cases.ts
+@@ -39,6 +39,7 @@ import {
+   readObligation,
+   reviseObligation,
+   setAgainst,
++  setAsideObligationsProposal,
+   transitionsOf,
+   usesOfPower,
+   withdrawObligation,
+@@ -319,6 +320,7 @@ export const Cases = casesObject({
+       const proposed = async () =>
+         value(await act(w, proposeToObligations, { request: null, proposal }, w.ctx.assistant)).proposal;
+       await proposed();
++      await wrote(w, setAsideObligationsProposal, { proposal: await proposed(), reason: "Not of the winter storms." });
+       const { obligation: cited } = await wrote(w, acceptObligationsProposal, {
+         proposal: await proposed(),
+         taken: { uptake: "as_proposed" },
+@@ -394,7 +396,7 @@ export const Cases = casesObject({
+           .filter((name) => name.includes("substrate_obligations"))
+           .filter((name) => JSON.stringify([...s.storage.sql.exec(`SELECT * FROM "${name}"`)]).includes(words));
+       const words = ["page 7", "page 8", "Page eight", "in a frost", "Clause 77", "winter notice"];
+-      words.push("The frost page", "page 5", "2026-02-05", "2026-02-03", key);
++      words.push("winter storms", "The frost page", "page 5", "2026-02-05", "2026-02-03", key);
+       for (const text of words) assert.notDeepEqual(kept(text), [], text);
+       const days = async () =>
+         (

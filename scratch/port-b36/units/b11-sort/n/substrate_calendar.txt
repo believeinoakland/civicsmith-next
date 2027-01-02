@@ -1,0 +1,11 @@
+n7bb45kqx  requirement  6kg9g3  Who does what in time and events: the member, the system and the assistant  (open)
+  change cn8p51n50: Harvest map §6 item 1128 (Bob, 29 December 2026, his own words in the viewer, on qfb5r32sj): an AI needn't sum days to know when a deadline is reached, since there are functions that can do that for it. The approved rule "Do no sums yourself" stays.
+    body before:
+      - **A member** types a date with its basis; adopts a computed deadline; confirms, corrects or disputes a local fact; holds each event, attestation and participant from a passage; declares a flow; chooses which body to follow.
+      - **The system** counts every period; derives due dates, sequence, "when" and a flow's missing and overdue stages on read; writes events from a followed body's own rows; raises "Noticed".
+      - **The assistant, where enabled,** proposes dated facts, events, participants, relations and deadline entries, labeled. It never invents a rule, never confirms a local fact, and runs on no schedule except a member's standing question and exploring that an account owner has enabled.
+    body now:
+      - **A member** types a date with its basis; adopts a computed deadline; confirms, corrects or disputes a local fact; holds each event, attestation and participant from a passage; declares a flow; chooses which body to follow.
+      - **The system** counts every period; derives due dates, sequence, "when" and a flow's missing and overdue stages on read; writes events from a followed body's own rows; raises "Noticed".
+      - **The assistant, where enabled,** proposes dated facts, events, participants, relations and deadline entries, labeled. It counts no days itself: it may ask the system for a due date, and whether a deadline is reached. It never invents a rule, never confirms a local fact, and runs on no schedule except a member's standing question and exploring that an account owner has enabled.
+  cited at: (nowhere in this package)

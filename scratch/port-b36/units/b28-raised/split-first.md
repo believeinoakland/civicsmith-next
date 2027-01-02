@@ -1,0 +1,1 @@
+Weight 2, of a government. Splitting off an event's first paper, with no joining before it, still loses a duty's match: the split off part gets a new id, and what had met a duty under the old one is read by nobody, so that the duty reads "Overdue". No screen splits an event today; the op answers it.

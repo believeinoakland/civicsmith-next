@@ -1,0 +1,22 @@
+(node:31894) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/sm-b17-obligations
+> node --no-warnings tools/build-cache/src/cli.ts once packages/substrate/obligations/test/ahead.test.ts
+
+▶ ahead.cases.ts
+  ✔ what a duty is matched to meets it from the day that it happens, and until then the duty stands as without it (1186.962976ms)
+  ✔ a calculation counts by the same, and one that meets the duty counts while what it was matched to is still to come (560.615536ms)
+  ✔ a payment met a duty only where each of its figures stands and says that the money went; else it isn't known, once it was due (652.938148ms)
+  ✔ one still to come that corrects an earlier match governs all the same, so the earlier doesn't come back (414.112849ms)
+  ✔ that something still to come was matched is told to nobody by a change, and what was told of the days before stays told (1179.321133ms)
+✔ ahead.cases.ts (5213.826181ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 5717.071263
+ran and passed: packages/substrate/obligations/test/ahead.test.ts

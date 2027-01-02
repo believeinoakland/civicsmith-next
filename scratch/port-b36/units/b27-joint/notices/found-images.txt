@@ -1,0 +1,64 @@
+n45rm6ksy  requirement  a6fgd0  A scanned page that seems to hold a table is read by the team's AIs too, unless an administrator turns that off  (open)
+  change cb52cj6jg: Harvest map §6 item 1122 (Bob, 28 December 2026, in the viewer, on qxf1any7b: "This should be a setting available for administrators to control. The default should be that pages with tables should be AI scanned as described above."): scanned pages that seem to hold a table are read by the team's AIs too, by default, and an administrator can turn that off.
+  new entry:
+    title:
+      A scanned page that seems to hold a table is read by the team's AIs too, unless an administrator turns that off
+    kind:
+      rule
+    standing:
+      settled
+    status:
+      current
+    why:
+      Text recognition loses figures in tables and gives no sign of it, so a page marked legible may lack the figure a member searches for.
+    body:
+      Civicsmith's own text recognition reads every scanned page. Where a page seems to hold a table, the team's AIs of two makers read that page as well, even where it was marked legible. The program compares all three figure by figure, each with the row and column it stands in, and marks every difference for the member, who settles it. That they agree is never shown as proof.
+      
+      An administrator can turn this off for the team, and on again. It is on unless one has turned it off. The setting states what it costs, about a tenth of a cent for each such page, and that the providers see the page. An account's limits hold for it, and nothing under a keep-away limit is sent.
+      
+      - **With the AI of one maker,** its reading is compared with Civicsmith's own, and the differences are marked.
+      - **With the setting off, or with no AI,** the member is warned on such a page that figures in a table may be missing.
+      - **A page too poor for ordinary text recognition** goes to the AIs whatever this setting says.
+      
+      This is not built. How the program tells that a page holds a table is still to be built and tried.
+  cited at: (nowhere in this package)
+
+n9kwmdb60  flaw  cleanDocument  (open)
+  from: report by vm:1087 2027-01-01T05:09:39.238Z; report by vm:23815 2027-01-01T05:31:13.253Z; report by vm:31386 2027-01-01T05:39:05.579Z
+      (flaw, found/images, item `cleanDocument`; found by reading alone on claude/br-cover, 1 January 2027; weight 2)
+      
+      A cleaned copy of a member's document still says some things that no page shows, and nobody is told. It goes out with a published case and on its docket (k8jkfx: "cleaned of its hidden details").
+      
+      - **PDF** (`src/clean/pdf.ts`): `/Info`, XMP and who wrote a comment go. Bookmarks' titles, descriptions for those who can't see the page (`ActualText`, `Alt`), the names and tooltips of form fields (`/T`, `/TU`), a comment's subject (`/Subj`), the names of layers and of places to go to stay.
+      - **Office** (`src/clean/package.ts`, `ownRules`): the writer, company and manager go. In docProps/core.xml the title, subject, description, keywords and category stay.
+      
+      A paper whose subject is "4 Mast Lane" is published with it, though no page prints it. Where something is covered in the document too, this is mended since br-cover: the covered copy is made first and holds none of it. It is open where nothing is covered.
+      
+      To mend: take the same out as `found/redaction` does (`src/pdf/kept.ts`, `src/office.ts` `removeProperties`), or look through those texts for addresses and telephone numbers. Bob may want a title kept in a published document; that is a question for him.
+      
+      (flaw, found/images, item `cleanDocument`; asked for by Arch on claude/br-clean, 1 January 2027; weight 3)
+      
+      A cleaned copy of a PDF keeps none of its descriptions for people who can't see the page (`Alt`, `ActualText`, `E`, a form field's `TU`), since any of them can name whoever gave the document. So a published PDF serves those people less well than the one that was supplied. The screen of the case's documents says that they are gone.
+      
+      To mend: show each description to the member who looks through the document, with the page and the picture, words or field it belongs to. Keep in the copy those that they let stand, each looked through first like the page's own words: for where a person lives, for telephone numbers, and for what is covered. One that nobody looked at goes, as now.
+      - `cleanDocument` is then given the descriptions that stand, and the copy is made from them too: what it is said to be made from (`CLEAN` in slice/renditions src/copies.ts) changes as they do, so that an older copy no longer stands.
+      - `found/redaction` (src/pdf/kept.ts) leaves out the same ones, and must keep the same ones.
+      - The sentence `screen.case.cleaned-without` then says which went.
+      
+      (flaw, found/images, item `cleanDocument`; asked for by Port #44 on claude/br-clean, 1 January 2027; weight 2: a member can publish what they never saw, and a case once published can't be taken back from those who have it)
+      
+      A cleaned copy goes out with what its file holds and no page shows, and the member who sends it isn't told. The sentence `screen.case.cleaned-without` says what a copy leaves out, and nothing says what it keeps.
+      
+      What goes out so:
+      - **Content that isn't shown.** PDF: layers that are off, text that is white, covered by a picture or outside the page. Excel and OpenDocument: hidden sheets, rows and columns, the rows stored with a pivot table (often the whole table, people's names among them), the values kept of another workbook. Word: hidden text and tracked deletions. PowerPoint: hidden slides and speaker's notes.
+      - **Names.** Of fonts, of Word's bookmarks, styles and content controls, of Excel's sheets, defined names, tables and connections, of PowerPoint's tags, of the kinds of a PDF's structure. Any can hold a person's name or an office's.
+      - **Web links that name somebody.** `mailto:`, a personal share (`.../personal/vera_colt_.../`), and the same address where a workbook is linked to one kept there.
+      - **Paths in formulas.** `HYPERLINK("C:\Users\...")` in a cell.
+      
+      None of it may simply be taken out: a hidden sheet is often what a shown figure is reckoned from, and a reader of the case may need it.
+      
+      To mend:
+      - `cleanDocument` answers, beside the copy, what the copy holds and doesn't show: each hidden sheet by its name, the count of hidden rows and columns, each layer that is off, each pivot table with stored rows, hidden slides and notes, hidden text, and each web link or name in which an address of a person stands.
+      - The case's documents and a docket entry before it is signed show that list, each item leading to where it stands, and the member says that it may go or leaves the document out.
+      - Hidden content is looked through like the rest, for where a person lives and for telephone numbers.
+      - Until then one sentence beside `screen.case.cleaned-without` would tell the member: "It may still hold what no page shows, such as a hidden sheet or layer."

@@ -1,0 +1,57 @@
+# An AI's own look through limited documents: when it looks, what is kept of it, and what its holder alone is told
+
+Item 1199, piece 3 of 4 (`look-kept`), for Bob's item 1161. No AI is asked: none was tested for this, and the program says so of every one. So with the real start nothing is asked, laid out or woken, and a case of `app/plane` shows it. Whoever turns that on needs both a test for the job and Bob's approval of the words that the AI is told (`mhtmea`). Read blind by somebody other than its writer, who mended two things (below).
+
+## What changed
+
+- **`slice/watches`**: once a day the consumer `limited-read` finds which limited documents an AI is to look through and beside which open questions of discoverable projects, and then asks, a few parts of a text at a time. What was judged is kept of the document alone. `limitedLook` answers a document's holder: when it was read, by which AI, whether whole, on which questions it bears with passage and reason, and on which it doesn't. `setLimitedLooks` is the holder's own switch, for all that they hold.
+- **The notice to the holder** (`LIMITED_BEARS`) goes by what an AI judged where it judged, and by the names where it didn't.
+- **`app/plane`** (`src/limited-looks.ts`): what a look reads and asks, by the slot `registerLimitedLooker`.
+- **`edge/words`**: three sentences of the notice, the switch's three states and its act.
+- **`slice/following`, `slice/sweeps`**: two comments and two titles of cases, which spoke of a list of work: a request goes to the member's route (`72p2gr`). No code.
+
+## Decisions
+
+Each is a session's reading of items 1161 and 1164, not Bob's words, for him to overturn. Arch agreed to the design they come from.
+
+1. **What was judged is kept of the document alone.** No row names who holds it, a project or who pays, no copy of the team takes one, and the passage is kept as a place, its words being read from the document as they are shown. *Tradeoff:* after a copy is put back all is read, and paid for, again.
+2. **Whether it stands is judged each time it is told:** the text and the question's words are as they were read, no project of the document says "no AI", the holder is in one of its projects and wants AI to look. Else it is silent at once and the names decide; but to a holder who is in none of its projects nothing is told at all. Its rows go at the next daily round. *Tradeoff:* a row may stay a day after its cause, told to nobody.
+3. **A reason goes with what it may quote:** with the document or a passage taken from it, in that same commit; with a question's words that were changed or expunged, at the next firing; with a question that was purged or that no discoverable project asks any more, at the daily round, since nothing tells of a purge sooner.
+4. **A leg decides first, then the AI, then the names.** "It bears" counts from any part. "It doesn't" counts only where the whole text was read: a page or picture that stands unread, a comment, or text kept inside the team that was left out makes the reading a part, and the names decide. A question that the AI left out was not judged. *Tradeoff:* on many documents, such as those with comments or an unread picture, a "no" never quiets a poor match by name.
+5. **A new or changed text is read at the next daily round; new or reworded questions wait until the document was last begun seven days before,** and go together. *Tradeoff:* what no name leads to may be told a week late.
+6. **Bounds:** 200 pages of a document, 300 questions beside one, 200 documents a day for the whole team, holders taking turns. The design had 200 for each payer, but who pays isn't known here. *Tradeoff:* a team with very many limited documents waits longer.
+7. **Before an answer is kept all is judged again,** and what changed meanwhile is thrown away, paid for all the same. A look cut short goes on from its last part; an asking whose answer was lost is asked, and paid for, twice.
+8. **The holder may turn it off for all that they hold;** it is on at first. Anybody may set it, so that having set it says nothing of who holds something. After a copy is put back it is off for everybody until they say otherwise, since no copy tells who had turned it off. *Tradeoff:* after that most won't know to turn it on, unless the page says so; it does.
+9. **Why nothing was read is told to nobody, the holder included,** since it could tell of a hidden project among those the document is limited to, or of somebody's limit.
+10. **What was judged for one holder stands for the next,** as a document is handed on: none of it rests on who held it. While the holder is in none of its projects it is kept and told to nobody. The design's 30 days for that weren't built: it goes at the daily round once no active member holds the document.
+
+## Mended by the reader
+
+- A document with a page or picture that nobody could read was taken for read whole: an AI's "no" would have quieted the names, and the holder would have been told that all of it was read.
+- What was judged beside a question purged since, its reason among it, stayed for as long as the holder was in none of the document's projects. Now the daily round takes it then too.
+
+## Contract changes, and who must act
+
+Nobody. The lines stand in `docs/engineering/slices/port/owed/bearing.md` and `b12-asked-again.md`. `canon merged --dry-run` would raise no contract notice.
+
+## For the canon
+
+- `htd9m6`, last paragraph: "Built, but for the list on the material's page. No AI has been tested for it, so none reads anything yet, and the names decide."
+- `htd9m6`, new line: "**When:** once a day; a new or changed text at the next round, and new questions once a week."
+- `htd9m6`, new line: "**The holder may turn it off** for all that they hold (`sywts2`). After a copy of the team is put back it is off until they turn it on."
+- `htd9m6`, to "Without an AI": "A 'no' counts only where the whole of the material was read; else the names decide."
+
+## Checked
+
+`pnpm check packages/slice/watches packages/edge/words` passed after main (57276b9c8) was merged in and the reader's mends; `pnpm once` passed for `program.test.ts` and `assistant.test.ts` of `app/plane`. Types, biome and `canon package-keys --check`: clean. The new cases are in `test/workers/judged.cases.ts` of `slice/watches`, with stand-ins for the AI. Not run by any test: what `src/limited-looks.ts` reads of a text, of the questions and of their changes, since with no AI tested nothing asks for it; it was read in the code. `slice/following` and `slice/sweeps` were not run here.
+
+## Notices closed
+
+- `n6t9q5qzj` (`173kb6`): a leg, else an AI, else the names, a government's name only where the question is about nothing narrower: `wayOf` and `tellingOf` of `src/bearing.ts`, with the first case of `judged.cases.ts`.
+- `n9m0sache` (`x39jdq`): the notice goes by the names or by what an AI read; the same.
+- `nhh7ff29p` (`AssistantStart` of `slice/assistant`): it also reads limited material by itself, for the holder alone: `limitedLooker` (pull request 1238), which `app/plane` now gives to `slice/watches`.
+- `n7qxb2j4h`, `nq3djhj9d` (`72p2gr`, `slice/following` and `slice/sweeps`): who sees a request is the route's, and the two contracts say so now in place of a list of all members' work. Neither package starts a run.
+
+🤖 Generated with [Claude Code](https://claude.com/claude-code)
+
+https://claude.ai/code/session_01RAN5em3xGtP8GABNjrkgm8

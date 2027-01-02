@@ -1,0 +1,3 @@
+/tmp/claude-0/s/149517234607/scratchpad/p19/b7-redact-pdf/pdfs/js/r/test/pdfs/issue12963.pdf
+/tmp/claude-0/s/149517234607/scratchpad/p19/b7-redact-pdf/pdfs/py/pypdf-3.pdf
+/tmp/claude-0/s/149517234607/scratchpad/p19/b7-redact-pdf/pdfs/py/pypdf-5.pdf

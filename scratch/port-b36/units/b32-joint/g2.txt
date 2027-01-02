@@ -1,0 +1,10 @@
+packages/substrate/norms
+packages/substrate/obligation-forms
+packages/slice/follow-readings
+packages/substrate/policies
+packages/substrate/standards
+packages/substrate/judgments
+packages/slice/inquiry
+packages/slice/content
+packages/slice/following
+packages/substrate/norm-binding

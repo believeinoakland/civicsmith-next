@@ -1,0 +1,3 @@
+Weight 3, of a government. Read in the code, not run. `isPutOff` (src/events.ts:680) takes an event that is marked postponed as put off for good, whatever day is held for it since. So what is timed from it stays undetermined, and a duty that is overdue by its new day is never told as that. The canon has it otherwise (0sqc31): "until its new date is held, whatever its status says".
+
+Should: once the record holds the new day itself, entered or found with its source, a postponed event dates again, as a rescheduled one does. An old day with a changed status is no new day. Decided by Arch #46, 1 January 2027; mended with landing B1 if it is as small as it looks.

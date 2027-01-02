@@ -1,0 +1,9 @@
+A figure is judged against a limit that another rule displaced on that day, and nothing says so. Read in the code on 30 December 2026; nothing was run.
+
+What goes wrong: `src/compute.ts:271` asks `inForce` of the portion that states the limit, and refuses only "not in force". An answer "overridden" passes, and so does "undetermined". `targetReading` then asks whether the limit's own norm binds the body, and answers "met" or "not met". Whether the overriding norm binds that body is asked by nobody. `targetRemoved` (`src/compute.ts:595`) asks `inForce` the same way, and so tells nothing of what went of the overriding norm's binding.
+
+Example: an order that binds the office sets another limit for a year. A figure of that year is told "not met" against the limit that didn't hold for it.
+
+What it breaks: `q8750j`, `m8xvcm`, `8ghvb1`. A duty measured by such a calculation reads "met" by it (`MeasuredEvidence.meets`).
+
+What to do: where the portion is overridden on the period's last day by a norm that binds the body measured, the reading doesn't say "met" or "not met" against it. Where the overriding norm is known not to bind the body, the limit counts. Where that, or whether the portion was in force, isn't known, the reading is undetermined and says why. The rule for which binding displaces is that of the notice on `occurrenceAt` of `substrate/obligations`, and is mended best after it.

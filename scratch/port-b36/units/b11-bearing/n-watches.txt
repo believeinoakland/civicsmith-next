@@ -1,0 +1,23 @@
+n6t9q5qzj  requirement  173kb6  Whoever holds material limited to some projects is told of each discoverable project whose question it bears on, and can share it with those they pick  (open)
+  change c5dk4d3bb: Harvest map §6 item 1161 (Bob, 29 December 2026, in chat, on qt7s6ad5c): an AI looks by itself through members' private documents for what bears on another project's question, as a fourth exception, and for everybody else it goes by names. Whose account pays, and what is read, are the session's readings, for him to overturn.
+    body before:
+      Where material that a member limited to named projects bears on a question that another discoverable project is asking, the member who holds it is told: the one who limited it, or the one they handed it to. The notice names the project and the question, and comes once for each question. It offers to share the material with just the projects that the holder picks. Nobody else is told, the other members who can read the material included. The holder isn't told that a hidden project could use it. Until they share it, the other project is told nothing, nor is it told that they declined.
+    body now:
+      Where material that a member limited to named projects bears on a question that another discoverable project is asking, the member who holds it is told: the one who limited it, or the one they handed it to. The notice names the project and the question, and comes once for each question. It offers to share the material with just the projects that the holder picks. Nobody else is told, the other members who can read the material included. The holder isn't told that a hidden project could use it. Until they share it, the other project is told nothing, nor is it told that they declined.
+      
+      Material bears on a question that already rests on it. Else an AI that may read both says whether it does. Where no AI may, it goes by names: material bears on a question where it names something that the question is about. The name of a company, a nonprofit or a court counts always, and that of the government itself, such as the city, only where the question is about nothing narrower.
+  cited at: packages/slice/watches/contract.ts (SubjectsReader), packages/slice/watches/contract.ts ((file)), packages/slice/watches/contract.ts ((file)), packages/slice/watches/contract.ts ((file)), packages/slice/watches/src/bearing.ts (tellingOf), packages/slice/watches/src/named.ts ((file)), packages/slice/watches/src/offers.ts ((file)), packages/slice/watches/test/workers/offers.cases.ts (Cases.whoever holds it is told alone, by a name or a leg, of the discoverable projects, and it leaves with the sharing), packages/slice/watches/test/workers/offers.cases.ts (Cases.a question is told once with every piece, it passes with the material, and nothing of its words is kept once it is opened or removed)
+
+n9m0sache  requirement  x39jdq  `slice/watches`: watching an item until a date, and the plans behind it  (open)
+  change c5dk4d3bb: Harvest map §6 item 1161 (Bob, 29 December 2026, in chat, on qt7s6ad5c): an AI looks by itself through members' private documents for what bears on another project's question, as a fourth exception, and for everybody else it goes by names. Whose account pays, and what is read, are the session's readings, for him to overturn.
+    body before:
+      Watches and the plans they are linked to, with their answers; a member's private marks; flags for a second look, with the act that takes a note out for good; whose meetings a document is about; and the notice that tells whoever holds material limited to some projects which discoverable projects' questions it may bear on. What members follow is `slice/following`'s.
+    body now:
+      Watches and the plans they are linked to, with their answers; a member's private marks; flags for a second look, with the act that takes a note out for good; whose meetings a document is about; and the notice that tells whoever holds material limited to some projects which discoverable projects' questions it may bear on, by the names in it or by what an AI read. What members follow is `slice/following`'s.
+  cited at: packages/slice/watches/CLAUDE.md (package)
+
+nxvyq8s4r  flaw  LIMITED_BEARS  (open)
+  from: report by Arch #29 2026-12-29T14:21:48.608Z
+      It leaves out every institution, a company or a nonprofit among them, where a question is about anything narrower. By 173kb6 only the government itself is left out there, and a company, a nonprofit or a court counts always. (src/bearing.ts, tellingOf.)
+      
+      Harvest map item 1161 (Bob, on qt7s6ad5c). The unit: docs/engineering/slices/port/owed/bearing.md, part 1, which Port B can take now.

@@ -1,0 +1,201 @@
+n8xmd1mgq  requirement  4v8k5m  A held check is void as soon as anything it covered changes  (done)
+  change cy6wyrq05: Harvest map §6 items 727, 731 and 734 (Bob, 25 December 2026, "There's no need for Civicsmith to support this situation."): the rules on carrying out a court order about something published go, with the code on main that carried them out (docs/engineering/slices/port/owed/court-orders.md). Material that is unlawful to possess keeps its rules, by Bob's answer to qr37stc50 (item 772). The words of slice/docket on orders go with fold-529-w10-docket-2-pieces, which is applied before this one.
+    body before:
+      A held check is void as soon as anything it covered changes: the prepared document is replaced, a finding it names moves to another version, what may be published of a source it states lapses, another team's work it accepted lapses, or the marks on a photo it carries lapse. So does anything else by which signing would now refuse it: a change to the project's bar, the declared bias in force, what the team has at stake, how a member is credited, a calculation, a standard, a register's row, the recorded basis of someone it names, a tie, or the standing of the owner who prepared it; a new conflict in the record; an outward act of the team's; a court order; or an edition published since. A change to the draft's words alone does not void it, and is shown. A void check stays void even when the change is undone; running the checks again makes a new check. Where the state cannot be read, it is undetermined, never held.
+    body now:
+      A held check is void as soon as anything it covered changes: the prepared document is replaced, a finding it names moves to another version, what may be published of a source it states lapses, another team's work it accepted lapses, or the marks on a photo it carries lapse. So it is by a change to anything that an outcome it states was worked out from, a release's correction of its list of questions or of its place's profile among them. So does anything else by which signing would now refuse it: a change to the project's bar, the declared bias in force, what the team has at stake, how a member is credited, a calculation, a standard, a register's row, the recorded basis of someone it names, a tie, or the standing of the owner who prepared it; a new conflict in the record; an outward act of the team's; or an edition published since. A change to the draft's words alone does not void it, and is shown. A void check stays void even when the change is undone; running the checks again makes a new check. Where the state cannot be read, it is undetermined, never held.
+  cited at: packages/slice/case-evidence/contract.ts (EvidencePins), packages/slice/case-evidence/contract.ts ((file)), packages/slice/case-evidence/contract.ts ((file)), packages/slice/case-evidence/src/pins.ts ((file)), packages/slice/case-evidence/src/still.ts (stillIn), packages/slice/case-evidence/test/workers/reach.cases.ts (Cases.a case with an archive stands no longer once somebody covers something in another file of it), packages/slice/case-evidence/test/workers/rule-evidence.cases.ts (Cases.one that a finding cites crosses as it did, and one limited once it is in a held case ends that case), packages/slice/case-evidence/test/workers/still.cases.ts (Cases.each thing decided anew lapses what was pinned before it, though it was only decided the same again), packages/slice/case-evidence/test/workers/still.cases.ts (Cases.in a team's copy put back a level chosen stands, nothing pinned before does, and the feed goes on past its end)
+
+nerpz22gw  requirement  7jqj2r  An expunging reaches live state and what comes after, not past editions  (done)
+  change cy6wyrq05: Harvest map §6 items 727, 731 and 734 (Bob, 25 December 2026, "There's no need for Civicsmith to support this situation."): the rules on carrying out a court order about something published go, with the code on main that carried them out (docs/engineering/slices/port/owed/court-orders.md). Material that is unlawful to possess keeps its rules, by Bob's answer to qr37stc50 (item 772). The words of slice/docket on orders go with fold-529-w10-docket-2-pieces, which is applied before this one.
+    body before:
+      An expunging reaches live state, future exports and future editions. "Past published editions stand and a later edition states the correction." There are two exceptions, each for cause. A document that a court orders destroyed, or that is unlawful to possess, is destroyed in the published edition, and the edition stays. An edition is deleted where a court order names the whole edition and requires that it be deleted.
+      
+      Once something that came from an entry of a public source was expunged, nothing more is written by itself from that entry, even when the source changes it. Other entries are read as before, what else came from that entry stays, and a member may still record it by hand.
+    body now:
+      An expunging reaches live state, future exports and future editions. "Past published editions stand and a later edition states the correction." There is one exception, for cause. A document that is unlawful to possess is destroyed in the published edition, and the edition stays.
+      
+      A later edition states an act, a cause, an outcome, a cure or a harm addressed only while something the record still holds, and that counts in the project, shows it. Where another held document still shows it, it is stated from that one. Else it is left out, and whoever prepares the case is told that what showed it was removed for good, and to bring in another that shows it. They are never told that another member might see more.
+      
+      Once something that came from an entry of a public source was expunged, nothing more is written by itself from that entry, even when the source changes it. Other entries are read as before, what else came from that entry stays, and a member may still record it by hand.
+  cited at: packages/slice/case-evidence/contract.ts ((file)), packages/slice/case-evidence/src/consumer.ts (remove), packages/slice/case-evidence/src/removing.ts (removeCredit)
+
+ny7kbwww3  requirement  0ww3af  Changing administrators, giving someone access, destroying something for good, releasing a policy and publishing ask for the member's password again  (done)
+  change cy6wyrq05: Harvest map §6 items 727, 731 and 734 (Bob, 25 December 2026, "There's no need for Civicsmith to support this situation."): the rules on carrying out a court order about something published go, with the code on main that carried them out (docs/engineering/slices/port/owed/court-orders.md). Material that is unlawful to possess keeps its rules, by Bob's answer to qr37stc50 (item 772). The words of slice/docket on orders go with fold-529-w10-docket-2-pieces, which is applied before this one.
+    body before:
+      These acts always ask for the member's password again:
+      
+      - changing the team's administrators;
+      - giving someone access: approving a signing key, one's own included, inviting a member, bringing back a removed member, setting what a member may do, and opening the join link or creating a website key;
+      - removing something for ever, as every expunging does;
+      - releasing a litigation hold, since what it alone kept may go at once;
+      - releasing a policy;
+      - publishing, and each act that changes a published case's public docket: placing an entry, withdrawing an edition, entering a court order, and deleting for cause.
+      
+      Any other act that can never be undone, such as opening a document to the whole team, shows that it can't be, and asks for no password.
+      
+      An act that gives someone access also tells all the team's administrators, by a Noticed item.
+    body now:
+      These acts always ask for the member's password again:
+      
+      - changing the team's administrators;
+      - giving someone access: approving a signing key, one's own included, inviting a member, bringing back a removed member, setting what a member may do, and opening the join link or creating a website key;
+      - removing something for ever, as every expunging does;
+      - releasing a litigation hold, since what it alone kept may go at once;
+      - releasing a policy;
+      - publishing, and each act that changes a published case's public docket: placing an entry, withdrawing an edition, and deleting for cause.
+      
+      Any other act that can never be undone, such as opening a document to the whole team, shows that it can't be, and asks for no password.
+      
+      An act that gives someone access also tells all the team's administrators, by a Noticed item.
+  cited at: packages/slice/case-evidence/contract.ts ((file)), packages/slice/case-evidence/contract.ts ((file)), packages/slice/case-evidence/test/workers/removing.cases.ts (Cases.an owner removes a credit's words by the contribution, and is not told that nobody chose)
+
+n8x5n1ce5  requirement  vkn739  No import bulk-copies home addresses or phone numbers, and none of a person's is ever published  (done)
+  change cwg6mxpvw: Harvest map §6 item 881 (Bob, 26 December 2026, "As recommended." on qa6bjj7rd): a telephone number that looks just like figures stays readable where nobody has said what it is.
+    body before:
+      No import bulk-copies home addresses or phone numbers. No phone number of a person is taken from a source into Civicsmith's own data: not into rows, extracted fields or notes about people. Of a person's home address only the town, the ZIP code and the neighborhood are taken, each cited to the document; the house number, unit and street are not, but for two places. The lists of what an agenda, minutes or a staff report names keep the streets those documents print, house numbers with them, since a document often doesn't say whether a street is a matter's place or somebody's home; no street there is marked as a home, the lists go with their streets into the exports a team makes, and a person's phone number is left out of them all the same. And the street address of an event at someone's home, such as an arrest or a search, may be kept as the document states it, as the place of the event and never as anyone's home. A number that a source gives as one, such as a sum in the cell of a budget, is kept as a number, though it has ten digits and could be somebody's telephone number. A member may keep a home address or phone number in their own private notes.
+      
+      While a packed register is being read, a piece of its text, 32 KB at most, is held as the source wrote it, whatever stands in it, so that the reading can go on from there. It is held in that reading's own working table, which nothing lists, searches or exports. Each piece replaces the one before, and the last is deleted when the reading ends, is stopped or is expunged.
+      
+      A person's home address and phone number are never published. Printed in a document that a published case or its docket carries, each is covered in the copy that is published, and no member leaves one visible. In what a reader outside the team sees of a draft, a phone number or a street address in the draft's words is covered unless a member has said that it is an office's, an organization's or a place's. A response to a published case that gives a person's home address or phone number, the sender's own too, is listed as received, and the sender is asked to send it again without it. A town or a neighborhood is not an address in this sense.
+      
+      The phone number and address of an office or an organization, and the address of a place that is nobody's home, are not personal: this rule does not reach them, and they may be published. A captured document is kept as it was received, and what it holds of these is not lifted out of it. Otherwise any personal fact a cited document states may be held.
+    body now:
+      No import bulk-copies home addresses or phone numbers. No phone number of a person is taken from a source into Civicsmith's own data: not into rows, extracted fields or notes about people. Of a person's home address only the town, the ZIP code and the neighborhood are taken, each cited to the document; the house number, unit and street are not, but for two places. The lists of what an agenda, minutes or a staff report names keep the streets those documents print, house numbers with them, since a document often doesn't say whether a street is a matter's place or somebody's home; no street there is marked as a home, the lists go with their streets into the exports a team makes, and a person's phone number is left out of them all the same. And the street address of an event at someone's home, such as an arrest or a search, may be kept as the document states it, as the place of the event and never as anyone's home. A number that a source gives as one, such as a sum in the cell of a budget, is kept as a number, though it has ten digits and could be somebody's telephone number. A member may keep a home address or phone number in their own private notes.
+      
+      While a packed register is being read, a piece of its text, 32 KB at most, is held as the source wrote it, whatever stands in it, so that the reading can go on from there. It is held in that reading's own working table, which nothing lists, searches or exports. Each piece replaces the one before, and the last is deleted when the reading ends, is stopped or is expunged.
+      
+      A person's home address and phone number are never published. Printed in a document that a published case or its docket carries, each is covered in the copy that is published, and no member leaves one visible. In what a reader outside the team sees of a draft, a phone number or a street address in the draft's words is covered unless a member has said that it is an office's, an organization's or a place's. A response to a published case that gives a person's home address or phone number, the sender's own too, is listed as received, and the sender is asked to send it again without it. A town or a neighborhood is not an address in this sense. A phone number that is written just as a figure is, with no country's code, no shape of a telephone's and no word beside it that says what it is, is not found by itself and stays readable until a member covers it.
+      
+      The phone number and address of an office or an organization, and the address of a place that is nobody's home, are not personal: this rule does not reach them, and they may be published. A captured document is kept as it was received, and what it holds of these is not lifted out of it. Otherwise any personal fact a cited document states may be held.
+  cited at: packages/slice/case-evidence/contract.ts (DetailStands), packages/slice/case-evidence/src/look.ts (coversOf)
+
+n6ks9bw8x  flaw  reachOf  (done)
+  from: report by vm:12680 2026-12-26T17:41:32.272Z
+      What goes wrong: a leg may rest on a connection derived by `substrate/obligations`: that an event met a duty (`met_by`) or used a power (`used_in`). `slice/question-reading` takes such a leg, since `rederive` of `kernel/dimension` derives it again. `reachOf` asks `connectionFrom` of `substrate/ties` alone (`src/reach.ts`, `ofConnection`), which knows only its own. So the documents behind the leg read as `unread: materials`, and `composeCase` of `slice/case-checks` (`src/cited.ts`, `connectionStated`) states no chain. The owner is told that the materials and the chain can't be read just now, at every look and for good, and is never told which leg it is.
+      
+      What it breaks: `sxt8qr` (a derived connection is one of the things a leg may rest on), `2ydqg7`, `fp4kz9`; and the promise here that everything reached is in the answer.
+      
+      A second hindrance on the same path: these connections are derived as of an instant, and a case takes an as-of date as a day alone (`2ydqg7`, `slice/case-document`).
+      
+      Not part of it: a connection of `slice/contradiction` (`in_tension_with`) is never a leg. It is a lead and is refused as one (`gy0ky6`, `leg_never` of `slice/question-reading`), so nothing of it can reach a case.
+      
+      How sure: read in the code on `main`; no run was made.
+      
+      Mend: this package takes the reader of the dimensions and answers, for any derived connection, its ends, who asserts it and the documents that hold it; `slice/case-checks` puts that into words. No change to `substrate/obligations` is needed.
+
+n81szma51  flaw  materialBehind  (done)
+  from: report by vm:23969 2026-12-26T22:24:04.540Z
+      What goes wrong: the comment of `materialBehind` in `packages/slice/case-evidence/contract.ts` ends "For `heldToPassages` of `slice/case-checks`, which is asked of a document in no case." Once claude/sm-b4-docket is merged there is no such item: what `slice/case-checks` answers of a document in no case goes through the slot of `slice/docket` (`registerSoldTexts`). Nothing in the code is wrong.
+      
+      What it breaks: `xh1y8s`, a comment that a user can rest on.
+      
+      What to do: end the comment with "For `slice/case-checks`, which answers `slice/docket` of a document in no case (`registerSoldTexts`)." With the package's next change.
+      
+      How sure: read in the code of claude/sm-b4-docket, 26 December 2026.
+
+n24gw70nc  contract  slice/case-evidence: who must act is not stated  (done)
+  from: report by ci 2026-12-26T23:19:29.543Z; report by ci 2026-12-27T04:03:01.584Z
+      In the contract of 54g6gd:
+      The change of this contract (merge e5f5428a83b9) doesn't say which packages must act on it.
+      
+      Not stated:
+      - materialBehind (changed), used by edge/words, slice/case-checks
+      
+      Decide who must act, raise it to them with `canon notice <package> <item> <file> --kind contract --packages <package>,...`, and close this one.
+      
+      In the contract of 54g6gd:
+      The change of this contract (merge 23dbbbe7b2a3) doesn't say which packages must act on it.
+      
+      Lines that can't be read:
+      - `substrate/money`, `substrate/money-sums`, `substrate/contracts`, `substrate/calendar`, `substrate/obligations`, `substrate/organisations` * -> none: comments.
+      
+      Decide who must act, raise it to them with `canon notice <package> <item> <file> --kind contract --packages <package>,...`, and close this one.
+
+nzq4ww22d  flaw  ConnectionBehind  (done)
+  from: report by vm:9497 2026-12-27T01:38:02.904Z
+      What goes wrong: once a passage was removed from a letter that the team sent, an older statement may count again, and pull request 935 has the answer say so in a note, "something read from this letter was removed". slice/case-evidence takes `connectionFrom`. It doesn't hand that note on.
+      
+      What a member would wrongly read: The machine's mention in place of the one a member chose, unsaid.
+      
+      What it breaks: `tnxf4b`, that what rested on something that went is told, and Arch's condition on items 930 and 931 that nobody builds on such an answer without having been told.
+      
+      What to do: `removed` on `ConnectionBehind`. A note is one call's: nothing kept, sealed, digested or compared may hold it.
+      
+      When it shows: not yet. It takes a passage removed from a letter that the team sent, and `removePassage` of intake/withholding refuses every document until app/plane calls `registerSentLetters`, which waits for this. To whom the note goes, and the limit for persons and organisations: items 930 and 931, and the answers of Arch in pull request 935's description.
+      
+      How sure: read in the code on claude/sm-23-g at cbaf43f00, 27 December 2026; nothing was run. Port B #4 mends it after pull request 935, on whose branch the note stands.
+
+n5dv1b45h  contract  substrate/ties.EndMentions  (done)
+  from: report by ci 2026-12-27T04:02:50.628Z
+      In the contract of gsxg34:
+      Its author says who must act, and how (merge 23dbbbe7b2a3): `substrate/ties` `EndMentions` -> `ui/document`, `slice/content`, `slice/case-evidence`: where a mention at an end is shown or is a premise, say by `removed` that the one a member chose went.
+      
+      EndMentions, changed.
+      Before:
+      /** The mentions at one end of a derived connection. `onPoint`: the one that counts there, at the grade the connection * shows for that end. `by`: whether a member chose it, or it is the machine's own selection among those the document * holds, which nobody chose. `machine`: the machine's, the strongest as last derived, kept beside a choice. `lapsed`: * the reference a member chose, where a later reading no longer gives it, so that the machine's counts again; else * `null`. `others`: every other mention of the entity that the document's readings give now, strongest first, at most * 100, with whether there are `more`; empty with no more where the document mentions the entity nowhere else. Who chose * is not told, as nobody is told who marked a passage. */ export type EndMentions = { readonly onPoint: Mention; readonly by: "member" | "machine"; readonly machine: Mention; readonly lapsed: Reference | null; readonly others: readonly Mention[]; readonly more: boolean; };
+      After:
+      /** The mentions at one end of a derived connection. `onPoint`: the one that counts there, at the grade the connection * shows for that end. `by`: whether a member chose it, or it is the machine's own selection among those the document * holds, which nobody chose. `machine`: the machine's, the strongest as last derived, kept beside a choice. `lapsed`: * the reference a member chose, where a later reading no longer gives it, so that the machine's counts again; else * `null`. `others`: every other mention of the entity that the document's readings give now, strongest first, at most * 100, with whether there are `more`; empty with no more where the document mentions the entity nowhere else. `removed`: * that the mention a member chose here went with a passage removed from the letter, till one is chosen again. Who chose * is not told, as nobody is told who marked a passage. */ export type EndMentions = { readonly onPoint: Mention; readonly by: "member" | "machine"; readonly machine: Mention; readonly lapsed: Reference | null; readonly others: readonly Mention[]; readonly more: boolean; } & Removed;
+
+nzj77bag1  flaw  ConfirmedHere  (done)
+  from: report by vm:31178 2026-12-27T04:57:52.486Z; report by vm:7913 2026-12-27T05:25:09.411Z
+      What goes wrong: a file cut from an archive is told as co-attested in a case though the archive it came in isn't. `confirmedHere` (`src/confirmed.ts`) goes by what is attested over the file itself and leaves out what `attestationsOf` answers as `carried`, its containers' attestations. An archive's copy is lacking only where `documentFacts` gives the file an address, and a file cut from an archive has none, though its archive came from one. So once the file has a timestamp of its own nothing is lacking, no acknowledgment is asked, and the case doesn't say that no public archive holds a copy.
+      
+      What it breaks: `5amcbs`, that such a file carries the archive's co-attestation unchanged, "never stronger, never weaker"; and with it `mxjzg3` and `jnt858`. The document's own grade note (`gradeOf` of `intake/capture`) goes by the archive and says the opposite. The other way round too: a file whose archive is co-attested reads as lacking a timestamp until one of its own comes.
+      
+      What to do: what an archive that a file was cut from lacks, or holds, counts for the file in `lacking` and in what is shown. `lackingVouchers` of `slice/case-facts` judges by `origin`, which is `null` for such a file, so `slice/case-facts`, `slice/case-judging`, `slice/case-document` and `slice/case-checks` change with it. That `readyEvidence` asks again for what the archive lacks is mended on claude/sm-25-g.
+      
+      How sure: read in the code on claude/sm-25-g, 27 December 2026; the statement of a case was not run.
+      
+      What goes wrong: a timestamp held over an archive alone is not shown in a case for a file cut from that archive. `confirmedHere` (`src/confirmed.ts`) shows only timestamps over the fingerprint the case states of the document (`stampsOf`), and leaves out those that `attestationsOf` answers under `carried`. The case then says that it can show no timestamp of the file, and marks it self-attested only, until one of its own comes. `readyEvidence` asks for that one.
+      
+      What it breaks: `5amcbs`, that such a file carries the archive's co-attestation unchanged, "never stronger, never weaker". The case says less than the rule gives the file, never more.
+      
+      What to do: show the archive's timestamp for the file, said to be over the archive. That changes what a token in a case is over: today always the fingerprint stated of the document. So the attestation must state the archive's fingerprint, and `slice/case-facts`, `slice/case-document`, `slice/case-checks`, `slice/case-judging`, `tool/case-checker` with its specification, and `ui/published` change with it. An archive may not travel with the case, so consider what a reader can then check, and what the archive's plain fingerprint tells of a file that travels sealed.
+      
+      Where it comes from: the half of `nzj77bag1` that pull request 1014 leaves. The other half, that a case claimed more than is so of a public archive's copy, is mended there.
+      
+      How sure: read in the code on claude/sm-25-g at c72e8a258, 27 December 2026; nothing was run.
+
+nx5scecqg  requirement  pqeqn9  A determination may rest on findings of a held case, and says so  (done)
+  change ctz9ff2wy: Harvest map §6 item 995 (Bob, 27 December 2026, his own words in chat, on qw8pq8gcd), with items 990, 991 and 994: members don't decide whether a rule was broken, the evidence does. Part 1: what a determination is, and what it asks of a norm. The design is the session's.
+    body before:
+      A determination may rest on findings of a held case. An action, and everything prepared from it, then says that it rests on findings checked for publication on that date and not yet published. While the check is void the determination reads undetermined until the check is run again and a member re-evaluates it. When the case is published, the determination re-pins to the published edition.
+    body now:
+      A determination may rest on findings of a held case. An action, and everything prepared from it, then says that it rests on findings checked for publication on that date and not yet published. While the check is void the determination reads undetermined until the check is run again, and is then worked out anew. When the case is published, the determination re-pins to the published edition.
+  cited at: (nowhere in this package)
+
+n0z06pv2h  requirement  vby91z  Other material crosses only as evidence a finding of a signed case rests on  (done)
+  change cs767dc29: Harvest map §6 item 1017 (27 December 2026, the discussion session, under Bob's delegation of technical questions, item 243; none of it his words): what a case carries for the outcomes it states of rules, what voids it while it is held, and what recognition may start from. Asked for by Port #27 from docs/engineering/slices/contracts/case-held-answers.md.
+  change crxxj14h8: Harvest map §6 item 1095 (Bob, 27 December 2026, on qfyvrj1mv, qvbxdr79y and q0yjp3ex9, typed in chat): some cases claim no broken rule; where a case cites a rule and can state no outcome, it gives the reason; the owner is warned first, and may take the rule out. With it, findings 7 and 8 of docs/engineering/slices/port/owed/duality-canon.md.
+  change cmv084jrj: Harvest map §6 item 1095: a sentence put into the entry on what crosses parted "So is" from what it spoke of.
+    body before:
+      Any other material (a document, an observation, a question cited as evidence) is never published by itself. It crosses only as evidence that a finding of a signed case rests on, signed and delivered as that finding is.
+    body now:
+      Any other material (a document, an observation, a question cited as evidence) is never published by itself. It crosses only as evidence that a finding of a signed case rests on, signed and delivered as that finding is. What an outcome stated on that finding was worked out from is such evidence too, whether or not the finding cites it. The owners are shown it before signing, and it stays out where they take the rule out. What shows a breach or a cure that the case names as an outcome is such evidence as well. Nothing of it that may not stand outside the team crosses, and the case states no outcome that needs it or that it would change.
+  cited at: packages/slice/case-evidence/contract.ts (RuleEvidence), packages/slice/case-evidence/contract.ts (CaseReach), packages/slice/case-evidence/contract.ts ((file)), packages/slice/case-evidence/src/reach.ts (broughtByRules), packages/slice/case-evidence/src/reach.ts (reachIn), packages/slice/case-evidence/test/workers/material.cases.ts (Cases.a case reaches the document that holds a law, a photo and an account, and of a question not concluded on nothing), packages/slice/case-evidence/test/workers/rule-evidence.cases.ts (Cases.minutes that no finding cites are looked through and credited, and nobody is asked of them while they can't go)
+
+n40hzk5s0  requirement  fp4kz9  What the case file holds  (done)
+  change cs767dc29: Harvest map §6 item 1017 (27 December 2026, the discussion session, under Bob's delegation of technical questions, item 243; none of it his words): what a case carries for the outcomes it states of rules, what voids it while it is held, and what recognition may start from. Asked for by Port #27 from docs/engineering/slices/contracts/case-held-answers.md.
+    body before:
+      The case file holds the complete edition; every document and observation a conclusion rests on; the findings' chains (questions, supports, passages); the attestations, and every signature, those over documents, observations and the chain's questions included; what each calculation needs to be made again (its inputs, its results, the settings it was computed under, and for a workbook its file and what its cells are tied to); and the versions of the grading method and the publication checks.
+    body now:
+      The case file holds the complete edition; every document and observation a conclusion rests on; the findings' chains (questions, supports, passages); the attestations, and every signature, those over documents, observations and the chain's questions included; what each calculation needs to be made again (its inputs, its results, the settings it was computed under, and for a workbook its file and what its cells are tied to); for each outcome that Civicsmith states of a rule, the published list of questions and the profile of its place, with its calendar and language, that the outcome was worked out by; and the versions of the grading method and the publication checks.
+  cited at: packages/slice/case-evidence/test/workers/material.cases.ts (Cases.how a calculation read the identifiers it joined on is given by its digest, as the table a stranger reads it from)
+
+nsfth4xxx  requirement  gf3b1j  No outcome is stated outside the team on a withheld source's document before the document is shown to be genuine  (done)
+  change ckw4f258k: Harvest map §6 item 1098 (Bob, 27 December 2026, "As recommended." on q37s8m4vz): no outcome goes out of the team on a withheld source's document that nothing shows to be genuine.
+  new entry:
+    title:
+      No outcome is stated outside the team on a withheld source's document before the document is shown to be genuine
+    kind:
+      rule
+    standing:
+      settled
+    status:
+      current
+    why:
+      A wrong public statement can't be called back, and a missing one can still come in a later edition.
+    body:
+      Where the outcome of a norm needs a document from a source whose identity is withheld, or would be changed by it, no case, letter or filing states that outcome before the document is shown independently to be genuine: the office that issued it confirms it, or a copy comes from a public source. That other evidence agrees with it isn't enough. Inside the team the outcome is shown. What the document says may still be published, by the rules on independent evidence.
+  cited at: (nowhere in this package)

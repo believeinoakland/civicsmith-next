@@ -1,0 +1,7 @@
+Weight 3. Asked for by Arch #48 on 2 January 2027, with item 1434; technical, none of it Bob's words. Read in the code, not run. To be met before a member's AI reads all that the member can (landing T), and not before: today nothing is told wrongly.
+
+The log of looks tells an address that a run of the assistant asked for to whoever may see the run, and so does the receipt of a paper that a run had fetched. Both ask `runSeen` (src/seen.ts:8), which asks `runFor`: whether the run is there for the call, by what it is over and whether its kind is shared. Neither asks what the run had read by then.
+
+That is right while a run reads no work of a hidden project but of the one it is over, since whoever sees such a run sees that project. Once a run over an open question may read a hidden project of its member, it may look for a name that it found there. That name would stand in the log of looks, and in the receipt of what was fetched, for every teammate who sees the run.
+
+Mend: where a look or a receipt names a run, tell what it asked for only to a call to which all that the run had read by that instant stands as seen (`seen` of `runReads`), as `intake/gathering` does of a run's request. To anybody else it is a look of the team's assistant with no address, or none, whichever the log's own rule for what is hidden says. That a fetch was done is an act and stays told. It also needs the instant of the look, which `ActReader` isn't given now. Where it bears: `registerAuthority` "run" of the log of looks, and the act that directed a fetch on a paper's receipt.

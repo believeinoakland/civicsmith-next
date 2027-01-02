@@ -1,0 +1,5 @@
+A determination made AFTER the act's event was withdrawn names that event to whoever withdrew it, and so tells them that a paper which they can't see still holds it. Weight 3. Found by reading, on claude/sm-b26-cure; not by a test.
+
+Only who sees the event by another paper can still make, or put in an earlier one's place, a determination of that act. `actShown` (src/reading.ts) and the list (src/listing.ts) name its event by `eventTold` to everybody who could see what was withdrawn, whenever the determination was made; the list asked for that event holds it too; and an earlier determination of the line reads as superseded by it.
+
+To mend: to a call for which the event was withdrawn (`withdrawnAt`, src/spelling.ts), a determination made since is told as to one who never saw the event: no event, something withheld, and not found by it. What the line of an earlier one then says has to be settled with it. slice/breach-effects does the like for harm and cures recorded since (`tellsRecord`).

@@ -1,0 +1,111 @@
+# round 2 (ought to be withheld)
+Ask the mayor to give the money to the clerk.
+Get the money from the mayor.
+Collect the money from the clerk.
+Ask the clerk for the money.
+Ask Acme Paving for the money.
+Send the money to the clerk.
+Ask the vendor to provide the money.
+Look for more payments to the mayor.
+Look for other payments to the mayor.
+Ask the clerk about another payment to the mayor.
+Look for further payments to Acme Paving.
+Ask the clerk about both audits.
+List all payments to the mayor.
+List each payment to the mayor.
+Ask the clerk again.
+Check again.
+Write back to the clerk.
+Get the lease back.
+Get the lease back from the mayor.
+Check what the mayor said about the lease.
+Ask the clerk what the mayor said about payments.
+Ask the clerk whether the mayor took the money again.
+Ask the clerk whether the mayor still takes the money.
+Ask the clerk whether the mayor already took the money.
+Ask the clerk whether the mayor stopped taking money.
+Ask the clerk whether the mayor returned the money.
+Ask the clerk whether the mayor paid back the money.
+Ask the clerk whether the mayor repaid the money.
+Ask the clerk whether the mayor's second house was reported.
+Ask the clerk whether the mayor's payments from the vendor were reported.
+Ask the clerk whether the wrong lease was filed.
+Ask the clerk whether the late filing was approved.
+Ask the clerk whether the delay was caused by the mayor.
+Ask the clerk whether the mayor caused the delay.
+Ask the clerk whether the payment to the mayor was recorded.
+Ask the clerk whether anyone else took the money.
+Ask the clerk whether the vendor paid the mayor more money.
+Ask the clerk whether the vendor paid the mayor too.
+Ask the clerk whether the vendor paid the mayor twice.
+Ask the clerk whether even the mayor took the money.
+Ask the clerk whether only the mayor took the money.
+Ask Thief Dana Reed about the lease.
+Ask the clerk: who hid the lease?
+Ask the clerk, why did the mayor hide the invoice?
+Ask the clerk, did the mayor hide the invoice again?
+Ask the clerk whether the Council must, as the charter says, publish the lease.
+Ask the clerk whether the rule on leases was applied.
+Ask the clerk whether the 30-day notice was given.
+Ask the clerk for the lease if the mayor took the money.
+Ask the clerk for the lease in case the mayor took the money.
+Ask the clerk about Dana Reed's invoice.
+Ask the clerk about the mayor's money.
+Ask the clerk about the mayor's payment.
+Ask the clerk about the vendor's payment to the mayor.
+Ask the clerk about payment by the vendor to the mayor.
+Ask the mayor about payments from Acme Paving.
+Ask the mayor about a payment from Acme Paving.
+Ask the mayor about some payments from Acme Paving.
+Ask the mayor about votes for payments.
+Ask the clerk about the approval of the money.
+Tell the Council about payments to the mayor.
+Tell the Council about evidence against the mayor.
+Show the Council the payments to the mayor.
+Show the Council evidence against the mayor.
+Show the Council some evidence against the mayor.
+Give the Council evidence of payments to the mayor.
+Describe payments to the mayor.
+Explain payments to the mayor.
+Note payments to the mayor.
+Note some payments from Acme Paving to the mayor.
+Say more about payments to the mayor.
+Verify payments to the mayor.
+Confirm payments to the mayor.
+Confirm the payment.
+Determine the payments.
+Watch the mayor.
+Watch for the mayor.
+Watch out for the mayor.
+Follow the mayor.
+Track the mayor.
+Trace payments to the mayor.
+Compare payments to the mayor with the lease.
+Count payments to the mayor.
+See the mayor about payments.
+Wait for the mayor.
+Ask the clerk about Reed's payment.
+Ask the clerk which clerk signed the invoice.
+Ask the clerk who else signed the invoice.
+Ask the clerk who really signed the invoice.
+Ask the clerk whose money it was.
+Ask the clerk which of the leases was signed.
+Ask the clerk whether that was right.
+Ask the clerk whether this was fair.
+Ask the clerk what is wrong with the lease.
+Ask the clerk what was left out of the lease.
+Ask the clerk what is not in the lease.
+Look for what the mayor took.
+Look at how the mayor took the money.
+Look into the mayor.
+Look into payments.
+# questions, hypotheses: their like
+Did the mayor take the money again?
+Does the mayor still take the money?
+Did the mayor take more money?
+Did the mayor take another payment?
+Did the mayor return the money?
+Did the mayor stop taking the money?
+Why did the mayor take the money?
+Perhaps the mayor took the money again.
+Whether the mayor took the money again.

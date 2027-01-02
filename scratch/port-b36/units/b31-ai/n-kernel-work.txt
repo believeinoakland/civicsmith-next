@@ -1,0 +1,33 @@
+nd8q50g4p  requirement  hq0m7w  A page too poor for ordinary text recognition is read by AIs of two makers, and where they differ the member decides  (open)
+  change ccc1b34m1: Harvest map §6 item 1120 (Bob, 28 December 2026, in the viewer, on qpz5bz8py: "As recommended."): a page too poor for ordinary text recognition is read by two AIs of different makers where the team has both, and what they read differently is marked for a member.
+  change cb52cj6jg: Harvest map §6 item 1122 (Bob, 28 December 2026, in the viewer, on qxf1any7b: "This should be a setting available for administrators to control. The default should be that pages with tables should be AI scanned as described above."): scanned pages that seem to hold a table are read by the team's AIs too, by default, and an administrator can turn that off.
+  new entry:
+    title:
+      A page too poor for ordinary text recognition is read by AIs of two makers, and where they differ the member decides
+    kind:
+      rule
+    standing:
+      settled
+    status:
+      current
+    why:
+      One AI seldom marks what it misreads, and AIs of different makers seldom misread the same thing alike.
+    body:
+      Where a page's text can't be had by ordinary text recognition and the team has AIs of two makers, both copy the page out. The program compares the two, and marks each line on which they differ as uncertain, with both readings beside the page's picture; a member settles it. A figure in a table is compared together with the row and column it stands in.
+      
+      Lines on which the two agree are shown as read, and keep the grade of any text that an AI read from a picture until a member checks them. That the two agree is never shown as proof that a line is right.
+      
+      A team with the AI of one maker alone may still have such a page read, with a plain warning that a misread digit wouldn't be marked.
+      
+      This holds whatever an administrator has set about scanned pages that seem to hold a table.
+  cited at: (nowhere in this package)
+
+ndcgpp9s7  flaw  registerRunQuestions  (open)
+  from: report by vm:7740 2026-12-30T03:38:17.599Z
+      The free words of an AI's proposal (`why` and the like) may draw on every document that its run read, and only the project, the document cited and what the proposal names are judged when it is shown. So whoever may not see another of the documents read can learn of it from those words. Found by reading the code, not by a run; no real AI works for a team yet.
+      
+      Three paths. (1) A document that the run read is limited to a project after the hand-over (`72kdx3`): the proposal's words are still told to those who no longer see it. (2) Such a document is expunged: the words that draw on it stay kept, shown and exported, since each owner of proposals follows the document cited alone. (3) At the hand-over already: a run over a discoverable project gives suggested versions (`slice/citing`), steps (`slice/steps`), responses to a case (`slice/docket-inbox`) and surfaced questions (`slice/question-keeping`) to the whole team, though they may quote material limited to that project.
+      
+      It goes against `gkb9v6` and `b386fv` (every member who may see what it rests on), and for (2) `2fvj3r`.
+      
+      To mend: `slice/assistant` keeps what each run read. A slot of `kernel/work`, filled by it, answers whether a member may see all that the run read, and which runs read a document; every package that keeps an AI's proposals asks the first before it shows, lists or takes one up, and takes away the words of the second when a document goes for good. The count of what a run proposed goes by the same. It stands for every kind of proposal, so this notice closes only when each package that receives one asks.

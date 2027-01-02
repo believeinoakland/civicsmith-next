@@ -1,0 +1,3 @@
+packages/slice/aspirations/test/workers/removal.cases.ts:113 (Cases.nobody who read words before they were expunged writes them back by the act that wrote them)  canon:343836 — When members change the same thing at once, both changes stand
+      now: A write over a stale base is never silently applied
+exit 0

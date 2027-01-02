@@ -1,0 +1,30 @@
+--- a/packages/substrate/contracts/contract.ts
++++ b/packages/substrate/contracts/contract.ts
+@@ -659,10 +659,16 @@
+   readonly why: StateLeftOutCode | LeftOutCode | "counted_once" | "adjusted_left_out" | "period_outside";
+ };
+ 
++/** Whether the words cited for a money fact have its amount, and its year or day, as the money reader tells it; `null`
++ *  where that can't be told. */
++// canon:s9p9w3 — Words or a day that a member enters from a passage are held against its text, and told as the document's own only where they were found there
++export type MoneyInText = { readonly amount: boolean | null; readonly period: boolean | null };
++
+ /** What a side waits for; more than one may stand in its way: that a member says whether the facts named are one payment
+  *  or two (`one_or_two_unsaid`); a choice among the states of one figure, or another choice, all of them shown with
+- *  what each says, in id order and none leading (`found/calc`'s `StatesWaitCode`); or that the period asked for can be
+- *  placed, since the jurisdiction doesn't say where it begins (`period_asked_unread`). */
++ *  what each says, in id order and none leading (`found/calc`'s `StatesWaitCode`), and whether the words cited have it
++ *  (`inText`; `beneath`, of one read from another figure, the same of that one), which bars none from being chosen; or
++ *  that the period asked for can be placed, since the jurisdiction doesn't say where it begins (`period_asked_unread`). */
+ // canon:dk2vmd — Where sources differ and the member hasn't chosen, a list leads with the latest, and a calculation shows them all and waits
+ // canon:2hwcny — Two amounts that two documents seem to state of one payment aren't added until a member says whether it is one or two
+ // canon:8ghvb1 — Undetermined is a first-class answer
+@@ -674,6 +680,8 @@
+         readonly fact: Id<string>;
+         readonly figure: AsJson<Figure>;
+         readonly standing: FigureStanding;
++        readonly inText?: MoneyInText;
++        readonly beneath?: MoneyInText;
+       }[];
+     }
+   | { readonly why: "period_asked_unread"; readonly over: PeriodOver };

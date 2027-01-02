@@ -1,0 +1,43 @@
+ntjfcy3ze  requirement  9vk4q9  Expunging is a named member's act on one of four grounds  (open)
+  change czbhz82j6: Harvest map §6 item 1084 (Bob, 27 December 2026, 15:11:03 UTC, "option 3" on q3gmgt43r): nobody may remove, for good, the reasons given in a vote on a removal while that vote is open, for the owners of a project and the administrators of a team alike.
+    body before:
+      Expunging is the one sanctioned exception to the accretive store for material that may not be held. It is a named member's act, never a machine's, on one of four grounds: unlawful to hold; confidential; a recorded court order, which it names; or a lawful demand of a kind the jurisdiction profile lists, which it names. Any other ground is refused. Under a litigation hold the confidential ground waits for the hold's release.
+    body now:
+      Expunging is the one sanctioned exception to the accretive store for material that may not be held. It is a named member's act, never a machine's, on one of four grounds: unlawful to hold; confidential; a recorded court order, which it names; or a lawful demand of a kind the jurisdiction profile lists, which it names. Any other ground is refused. Under a litigation hold the confidential ground waits for the hold's release. On all four grounds, the reasons given in a vote to remove an owner or an administrator wait until that vote is over.
+  cited at: packages/slice/inquiry/contract.ts (DemandKindReader)
+
+n2pjcwr8d  requirement  ghfdbc  A finding is against an office by what Civicsmith states in it from the evidence, and no member is asked  (open)
+  change crxxj14h8: Harvest map §6 item 1095 (Bob, 27 December 2026, on qfyvrj1mv, qvbxdr79y and q0yjp3ex9, typed in chat): some cases claim no broken rule; where a case cites a rule and can state no outcome, it gives the reason; the owner is warned first, and may take the rule out. With it, findings 7 and 8 of docs/engineering/slices/port/owed/duality-canon.md.
+    body before:
+      A finding is against an office where it carries one of these, stated by Civicsmith from the evidence:
+      
+      - that a norm was not followed;
+      - how often the office followed a policy and how often it didn't, where its use was uneven;
+      - how what the office does differs from a widely accepted standard or policy that it hasn't taken on, as a comparison.
+      
+      No member is asked for a yes or a no. What a member concludes says what happened and what shows it. A cause and an effect are claims of their own, each with its evidence, and what should be done is an action.
+    body now:
+      A finding is against an office where it carries one of these, stated by Civicsmith from the evidence:
+      
+      - that a norm was not followed;
+      - how often the office followed a policy and how often it didn't, where its use was uneven;
+      - how what the office does differs from a widely accepted standard or policy that it hasn't taken on, as a comparison.
+      
+      No member is asked for a yes or a no on what the evidence shows. Whether a case says it is its owners' choice, and a case may claim no broken rule. What a member concludes says what happened and what shows it. A cause and an effect are claims of their own, each with its evidence, and what should be done is an action.
+  cited at: (nowhere in this package)
+
+ngjpw8s98  requirement  g8fs3a  No member picks the acts by which the use of a policy is counted, and what a count leaves out is said with it  (open)
+  change c22jzr636: Harvest map §6 item 1114 (Bob, 28 December 2026, 01:31 UTC, in the canon viewer, on qgd915vf8, "As recommended."): what a case, a letter, a count, a cure and recognition say of an outcome that speaks of a part of a rule. With it, a sentence of item 1095 that stood against his answer on qk0wcfwf2 goes.
+    body before:
+      A count takes in every act of the kind that the policy covers, by the office itself, in the period, that counts for the project. Each counts by what the evidence shows of it. Those of which that can't be told are a number beside the others, and no share is given. The period lies within the days on which that version of the policy was in force. Said with the count are the kind of act, the limits the policy states, how many such acts are held of the other days of that version, how many have no known day or lie outside the limits, and that there may be others. A policy without a published list of questions gets no count.
+    body now:
+      A count takes in every act of the kind that the policy covers, by the office itself, in the period, that counts for the project. Each counts by what the evidence shows of it, and the count names the part of the policy it speaks of and what wasn't looked at. Those of which that can't be told are a number beside the others, and no share is given. The period lies within the days on which that version of the policy was in force. Said with the count are the kind of act, the limits the policy states, how many such acts are held of the other days of that version, how many have no known day or lie outside the limits, and that there may be others. A policy without a published list of questions gets no count.
+  cited at: (nowhere in this package)
+
+naw2bmkx9  requirement  kg2pxq  That a rule was broken is stated only in a determination, which belongs to Action  (open)
+  change c2dew6x5v: Harvest map §6 item 1125 (Bob, 28 December 2026, his own words in the viewer): an AI may propose that a rule was broken, as a proposed interpretation of the facts, with all the evidence for and against, and a member must explicitly agree. It governs as the later over items 990 to 995 where they conflict, and only there. How it is read is the session's. Whether an agreed proposal may leave the team is open (q0z6b04kq).
+    body before:
+      That a rule was broken is stated only in a determination, as what the evidence shows, and determinations belong to Action. A member's claim never says it.
+    body now:
+      That a rule was broken is stated only in a determination, as what the evidence shows, and determinations belong to Action. An AI may only propose it. A member's claim never says it.
+  cited at: (nowhere in this package)

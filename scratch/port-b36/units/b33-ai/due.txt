@@ -1,0 +1,12 @@
+packages/found/ai-jobs | own 16 | beneath 
+packages/intake/interpretation | own 5 | beneath 
+packages/edge/words | own 5 | beneath packages/intake/interpretation/contract.ts
+packages/ui/ai | own 16 | beneath 
+packages/ui/find | own 0 | beneath packages/intake/interpretation/contract.ts
+packages/ui/intake | own 0 | beneath packages/intake/interpretation/contract.ts
+packages/ui/projects | own 0 | beneath packages/intake/interpretation/contract.ts
+packages/app/plane | own 5 | beneath packages/intake/interpretation/contract.ts
+packages/ui/document | own 0 | beneath packages/intake/interpretation/contract.ts
+
+9 due, 9 of them here
+g1: packages/found/ai-jobs packages/intake/interpretation packages/edge/words packages/ui/ai packages/ui/find packages/ui/intake packages/ui/projects packages/app/plane packages/ui/document

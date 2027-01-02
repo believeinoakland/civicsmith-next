@@ -1,0 +1,7 @@
+nc9n1wz34 built (47f0054ba1)
+nefa6r4ma built, both parts (47f0054ba1, db24f1427f)
+n8dcah9sm built (db24f1427f)
+nhxerzkbg built (c84abd1e18, 5f15d265f0)
+ndv3ngsqk built (46dd5eaccc)
+raised: nx139b0s0, a flaw on ui/published publishedCase ("csv" in ui/published and ui/case, Port's packages)
+F20 of the second walk (ui/action, "How this was worked out") built (5f15d265f0); its notice stays open for F21 and is not listed here

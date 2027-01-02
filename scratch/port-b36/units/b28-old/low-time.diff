@@ -1,0 +1,790 @@
+diff --git a/packages/substrate/time/src/event-acts.ts b/packages/substrate/time/src/event-acts.ts
+index dee1961727..91a0ef77dc 100644
+--- a/packages/substrate/time/src/event-acts.ts
++++ b/packages/substrate/time/src/event-acts.ts
+@@ -19,5 +19,5 @@ import type {
+   Where,
+ } from "../contract.ts";
+-import { idsOfEvent, type Moved, NOTHING_MOVED, setOff } from "./cascade.ts";
++import { idsOfEvent, idsRead, type Moved, NOTHING_MOVED, setOff } from "./cascade.ts";
+ import { mayAttest } from "./citing.ts";
+ import { order } from "./dates.ts";
+@@ -74,8 +74,9 @@ import {
+   withinLoops,
+ } from "./events.ts";
++import { asTold } from "./ids-seen.ts";
+ import { dateHeld, movedEvent, movedSince, settleFirst, telling } from "./moved.ts";
+ import { readersOf } from "./moves-seen.ts";
+ import { accept, must, refuse } from "./outcome.ts";
+-import { keepPieces } from "./pieces.ts";
++import { joiningOf, keepPieces } from "./pieces.ts";
+ import { tellRelation } from "./relation-feed.ts";
+ import { relationOf } from "./relations.ts";
+@@ -130,5 +131,5 @@ export function readBack(state: TimeState, ctx: CallContext, id: EventId): Event
+   const view = eventView(state, ctx, id);
+   if (typeof view === "string") throw new TypeError(`time: an event just written reads ${view}`);
+-  return view;
++  return asTold(state, ctx, view);
+ }
+ 
+@@ -810,4 +811,19 @@ export async function mergeEventsRun(
+ }
+ 
++/** Whether these are all that the call sees of one of two events that were joined: as a new event they would leave behind
++ *  what was kept by the id of their own, which a parting gives back. Of a joining that the call isn't told of, nothing is
++ *  said: to it they are papers of one event. */
++// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
++function isParting(state: TimeState, ctx: CallContext, event: EventId, moving: readonly string[]): boolean {
++  const isWhole = (side: readonly string[]): boolean => {
++    const seen = side.filter((id) => attestationOfEventSeen(state, ctx, event, id));
++    return seen.length > 0 && seen.every((id) => moving.includes(id));
++  };
++  return idsRead(state, event).some((id) => {
++    const joining = id === event ? null : joiningOf(state, ctx, id);
++    return joining !== null && (isWhole(joining.own) || isWhole(joining.other));
++  });
++}
++
+ /** Splits an event: the attestations named, and the participants and choices resting on them, move to a new event of
+  *  the same kind, status, place and concerns, as whatever wasn't withdrawn states them; both whens are rebuilt; where the kept event's date moves, or somebody is read in it
+@@ -825,4 +841,5 @@ export async function splitEventRun(
+   | "part_unknown"
+   | "split_empty"
++  | "events_joined"
+   | "text_malformed"
+   | "when_stale"
+@@ -843,4 +860,5 @@ export async function splitEventRun(
+   if (held.filter((id) => attestationOfEventSeen(state, ctx, event, id)).length <= moving.length)
+     return refuse("split_empty");
++  if (isParting(state, ctx, event, moving)) return refuse("events_joined");
+   const reason = memberReason(args.value.reason);
+   if (reason === null) return refuse("text_malformed");
+diff --git a/packages/substrate/time/src/event-reads.ts b/packages/substrate/time/src/event-reads.ts
+index 0c11afcd7b..c98b22c203 100644
+--- a/packages/substrate/time/src/event-reads.ts
++++ b/packages/substrate/time/src/event-reads.ts
+@@ -32,4 +32,5 @@ import {
+ import {
+   attestationSeen,
++  concernsSeen,
+   entityHeld,
+   eventIdOf,
+@@ -47,4 +48,5 @@ import {
+   standing,
+ } from "./events.ts";
++import { asTold } from "./ids-seen.ts";
+ import { accept, refuse } from "./outcome.ts";
+ import { relationOf } from "./relations.ts";
+@@ -137,5 +139,7 @@ export async function readEventRun(
+ ): Answer<Event, "arguments_malformed" | "event_unknown" | "when_stale"> {
+   const args = parseEventArgs(given);
+-  return args.ok ? eventFor(state, ctx, args.value.event) : args;
++  if (!args.ok) return args;
++  const event = eventFor(state, ctx, args.value.event);
++  return event.ok ? accept(asTold(state, ctx, event.value)) : event;
+ }
+ 
+@@ -270,5 +274,5 @@ export async function eventsForRun(
+       ctx,
+       page.map((event) => event.id),
+-    ),
++    ).map((event) => asTold(state, ctx, event)),
+     next: items.length > page.length && last !== undefined ? last.key : null,
+     from: range.from,
+@@ -508,10 +512,13 @@ export function citesOf(state: TimeState, ctx: CallContext, event: Event): reado
+ 
+ /** The events a timeline over one id reads: an event, the events within it and those said to concern it, each link
+- *  by an attestation the call may see; an entity's events, linked to it by an attestation the call may see. */
++ *  by an attestation the call may see, and, where the call doesn't see that event, by the very id that the link names; an entity's events, linked to it by an attestation the call may see. */
+ // canon:p80hn5 — A fact from a public document follows that document's visibility
+ function eventsOver(state: TimeState, ctx: CallContext, id: string): readonly EventId[] {
+   const event = standing(state, id);
+   if (event !== null) {
+-    return [event, ...eventsWithin(state, ctx, event), ...linkedEvents(state, ctx, event, null, null)];
++    const linked = linkedEvents(state, ctx, event, null, null);
++    if (eventSeen(state, ctx, event)) return [event, ...eventsWithin(state, ctx, event), ...linked];
++    // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
++    return linked.filter((one) => concernsSeen(state, ctx, one).includes(id));
+   }
+   return entityHeld(state, ctx, id) === null ? [] : linkedEvents(state, ctx, id, null, null);
+diff --git a/packages/substrate/time/src/events.ts b/packages/substrate/time/src/events.ts
+index 1604545f79..a9806ddaca 100644
+--- a/packages/substrate/time/src/events.ts
++++ b/packages/substrate/time/src/events.ts
+@@ -63,4 +63,5 @@ import {
+   PARTICIPANT,
+   PASSAGE_ON,
++  PIECE,
+   RELATION,
+   STALE,
+@@ -744,8 +745,6 @@ export function outdatedBy(state: TimeState, row: Readonly<Record<string, unknow
+ // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+ export function attestationSeen(state: TimeState, ctx: Asker, row: Readonly<Record<string, unknown>>): boolean {
+-  if (row.withdrawn_at !== null) {
+-    if (!state.countsWithdrawn || typeof row.withdrawn_at !== "string") return false;
+-    if (state.stillWithdrawn.has(String(row.attestation ?? row.id))) return false;
+-  }
++  if (row.withdrawn_at !== null && (!state.countsWithdrawn || typeof row.withdrawn_at !== "string")) return false;
++  if (state.leftOut.has(String(row.attestation ?? row.id))) return false;
+   const named = documentsNamed(row);
+   if (named === null) return true;
+@@ -810,6 +809,36 @@ export function attestationIdSeen(state: TimeState, ctx: Asker, id: string, tx:
+ }
+ 
+-/** What an event concerns, as the call may see it: each target that an attestation it sees states, once, in target
+- *  order. */
++/** The ids by which a statement (`what`, kept by `by`) of a standing event names the thing it is of: as its row has it,
++ *  but for another event of which the call sees nothing that counts. That one keeps the id that it was stated by, since a
++ *  joining would else tell, by the change of it, that there is something more; and where two that were stated apart are one
++ *  now, each keeps its own. What a statement names is kept as events are joined (`PIECE`), and stays once they are parted,
++ *  so it is asked whether both its ends stand for the two still. */
++// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
++export function namedIn(
++  state: TimeState,
++  ctx: CallContext,
++  event: EventId,
++  to: string,
++  { what, by }: { readonly what: "concern" | "within" | "relation"; readonly by: string },
++): readonly string[] {
++  const named = eventIdOf(to);
++  if (named === null || attestationsSeen(state, ctx, named).some(({ withdrawn_at }) => withdrawn_at === null))
++    return [to];
++  if (what === "relation") {
++    // Each joining on the way to the one that stands keeps the link by the event that it was of then: the first stated it.
++    const ends = state.rows(
++      sql`SELECT event FROM ${PIECE} WHERE what = 'relation' AND other = 'to' AND id = ${by} ORDER BY seq`,
++    );
++    const first = ends.find((row) => standing(state, row.event) === to);
++    return [first === undefined ? to : text(first.event)];
++  }
++  const kept = state
++    .rows(sql`SELECT event, other FROM ${PIECE} WHERE what = ${what} AND id = ${by} ORDER BY seq`)
++    .filter((row) => standing(state, row.event) === event && standing(state, row.other) === to);
++  return kept.length === 0 ? [to] : [...new Set(kept.map(({ other }) => text(other)))];
++}
++
++/** What an event concerns, as the call may see it: each target that an attestation it sees states, once, in the order of
++ *  the ids answered (`namedIn`). */
+ // canon:p80hn5 — A fact from a public document follows that document's visibility
+ export function concernsSeen(state: TimeState, ctx: CallContext, id: EventId): readonly string[] {
+@@ -819,6 +848,6 @@ export function concernsSeen(state: TimeState, ctx: CallContext, id: EventId): r
+     )
+     .filter((row) => attestationSeen(state, ctx, row))
+-    .map((row) => text(row.target));
+-  return [...new Set(targets)];
++    .flatMap((row) => namedIn(state, ctx, id, text(row.target), { what: "concern", by: text(row.attestation) }));
++  return [...new Set(targets)].sort();
+ }
+ 
+@@ -844,8 +873,11 @@ export function detailsSeen(state: TimeState, ctx: CallContext, id: EventId): Ev
+     return attestation === undefined ? [] : [{ what: larger, attestation }];
+   });
+-  const stated = concerns.map((row) => ({
+-    what: text(row.what) as Id<string>,
+-    attestation: text(row.attestation) as AttestationId,
+-  }));
++  const stated = concerns
++    .flatMap((row) => {
++      const attestation = text(row.attestation) as AttestationId;
++      const ids = namedIn(state, ctx, id, text(row.what), { what: "concern", by: attestation });
++      return ids.map((one) => ({ what: one as Id<string>, attestation }));
++    })
++    .sort((a, b) => (a.what === b.what ? 0 : a.what < b.what ? -1 : 1));
+   return { concerns: byWhat(stated), within: byWhat(within) };
+ }
+@@ -953,14 +985,19 @@ export function linkedEvents(
+ }
+ 
+-/** A larger event an event is said to lie within: by a `within` relation or held with it, and the number of the
+- *  attestation saying so. */
+-type Larger = { readonly larger: EventId; readonly related: boolean; readonly by: number };
++/** A larger event an event is said to lie within: by a `within` relation or held with it; the number of the attestation
++ *  saying so; and what of it is kept as events are joined (`namedIn`). */
++type Larger = {
++  readonly larger: EventId;
++  readonly related: boolean;
++  readonly by: number;
++  readonly stated: Parameters<typeof namedIn>[4];
++};
+ /** Whether a `within` relation counts, by its `link`, the event it is of (`link_of`), its `link_made` and its `link_withdrawn`. */
+ export type LinkCounts = (row: Readonly<Record<string, unknown>>) => boolean;
+ const linkStands: LinkCounts = ({ link_withdrawn }) => link_withdrawn === null;
+ 
+-/** Every larger event an event is said to lie within by an attestation the call may see, in the order in which they are
+- *  read: those held with it, the first stated first, where the call sees that larger event too; then those of the
+- *  standing `within` relations, the latest first, but for an event that the call sees no more since it was withdrawn. */
++/** Every larger event an event is said to lie within by an attestation the call may see, and that the call
++ *  sees too, in the order in which they are read: those held with it, the first stated first; then those of the standing
++ *  `within` relations, the latest first. */
+ // canon:p80hn5 — A fact from a public document follows that document's visibility
+ function largerSeen(
+@@ -977,10 +1014,12 @@ function largerSeen(
+   )
+     .filter((row) => (Number(row.held) === 1 || counts(row)) && attestationSeen(state, ctx, row))
+-    .filter(
+-      ({ held, larger }) =>
+-        seenStanding(state, ctx, larger, tx) !== null ||
+-        (Number(held) === 0 && withdrawnSeen(state, ctx, text(larger) as EventId, tx).length === 0),
+-    )
+-    .map((row) => ({ larger: text(row.larger) as EventId, related: Number(row.held) === 0, by: Number(row.said) }));
++    .filter(({ larger }) => seenStanding(state, ctx, larger, tx) !== null)
++    .map((row) => ({
++      larger: text(row.larger) as EventId,
++      related: Number(row.held) === 0,
++      by: Number(row.said),
++      stated:
++        row.link === null ? { what: "within", by: text(row.attestation) } : { what: "relation", by: text(row.link) },
++    }));
+ }
+ 
+@@ -1038,8 +1077,10 @@ export function withinLoops(
+ 
+ /** The larger event an event is within, as the call may see it: the first of what it reads (`largerSeen`) that stands;
+- *  `null` where none does. Given which relations count, as it was by these. */
++ *  `null` where none does. Given which relations count, as it was by these; and then one of which everything that the call
++ *  saw was withdrawn has the id that it was stated by. */
+ // canon:p80hn5 — A fact from a public document follows that document's visibility
+ export function withinSeen(state: TimeState, ctx: CallContext, id: EventId, counts = linkStands): EventId | null {
+-  return upwardFrom(state, ctx, id, null, counts).get(id)?.[0]?.larger ?? null;
++  const first = upwardFrom(state, ctx, id, null, counts).get(id)?.[0];
++  return first === undefined ? null : (namedIn(state, ctx, id, first.larger, first.stated)[0] as EventId);
+ }
+ 
+diff --git a/packages/substrate/time/src/handle.ts b/packages/substrate/time/src/handle.ts
+index ab5a1e8e15..af2585d243 100644
+--- a/packages/substrate/time/src/handle.ts
++++ b/packages/substrate/time/src/handle.ts
+@@ -1,5 +1,5 @@
+ // The slots higher packages fill at startup, and the reads time offers through its handle to the packages above.
+ import type { Grade } from "@civicsmith/kernel-dimension";
+-import type { Id, Outcome } from "@civicsmith/kernel-grammar";
++import { type Id, type Instant, instantAt, type Outcome } from "@civicsmith/kernel-grammar";
+ import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
+ import type { NotedField, RemovedNote } from "@civicsmith/kernel-passages";
+@@ -11,4 +11,5 @@ import type {
+   DayReader,
+   Event,
++  EventBefore,
+   EventDetails,
+   EventId,
+@@ -56,9 +57,9 @@ import {
+   withdrawnSeen,
+ } from "./events.ts";
+-import { idsSeenBy } from "./ids-seen.ts";
++import { idsSeenBy, knownThrough, ownIdsOf } from "./ids-seen.ts";
+ import { movesGone, movesOn } from "./moves-seen.ts";
+ import { hopGrade } from "./neighbours.ts";
+ import { accept, refuse } from "./outcome.ts";
+-import { thenOf, withdrawalOf } from "./put-right.ts";
++import { beforeOfEntity, thenOf, withdrawalOf } from "./put-right.ts";
+ import { eventsRemoved as eventsRemovedOf } from "./removed.ts";
+ import { type KindNames, TimeState } from "./state.ts";
+@@ -140,7 +141,10 @@ export function eventWithdrawn(time: Time, ctx: CallContext, id: string, beside
+   if (marked.length === 0) return [];
+   const then = isSeen ? { id: event, rows: marked } : thenOf(state, event, asked, marked);
+-  return then.rows.map((row) => withdrawalOf(row, then.id));
++  return then.rows.map((row) => withdrawalOf(state, row, then.id));
+ }
+ 
++export const eventsBefore = (time: Time, ctx: CallContext, entity: Id<string>): readonly EventBefore[] =>
++  beforeOfEntity(TimeState.of(time).serve(), ctx, entity);
++
+ export const eventAttestedOnce = (time: Time, id: Id<string>): readonly (readonly DocumentId[])[] =>
+   attestedOnce(TimeState.of(time).serve(), id) as readonly (readonly DocumentId[])[];
+@@ -165,4 +169,36 @@ export const eventIdsSeen = (time: Time, ctx: CallContext, id: Id<string>) =>
+   idsSeenBy(TimeState.of(time).serve(), ctx, id);
+ 
++export const knownBy = (
++  time: Time,
++  ctx: CallContext,
++  id: Id<string>,
++  at: Instant | null,
++): readonly (readonly Id<string>[])[] => knownThrough(TimeState.of(time).serve(), ctx, id, at);
++
++/** The id by which the call knows an event. One of which it sees only what was withdrawn, and that it knew by none before
++ *  a joining, has the id that it had then, since only who still sees it can have joined it to another since. */
++// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
++export function eventKnownAs(time: Time, ctx: CallContext, id: Id<string>): EventId {
++  const state = TimeState.of(time).serve();
++  const own = ownIdsOf(state, ctx, id);
++  const known = own.find((one) => one === id) ?? own[0] ?? eventWithdrawn(time, ctx, id)[0]?.event;
++  return known ?? idsSeenBy(state, ctx, id)[0]?.id ?? (id as string as EventId);
++}
++
++/** When what the call keeps of these events is held as made, each by the id that it knows the event by: the instant given;
++ *  or, where the call is told of what is kept by that id only from a joining on, the first after that, to the second or
++ *  the millisecond as the one given. */
++// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
++export function keptAt(time: Time, ctx: CallContext, events: readonly Id<string>[], at: Instant): Instant {
++  const state = TimeState.of(time).serve();
++  const [unit, precision] = at.includes(".") ? ([1, "millisecond"] as const) : ([1000, "second"] as const);
++  const from = events.flatMap((event) => {
++    const id = eventKnownAs(time, ctx, event);
++    const since = idsSeenBy(state, ctx, id).find((one) => one.id === id)?.since ?? null;
++    return since === null ? [] : [(Math.floor(Date.parse(since) / unit) + 1) * unit];
++  });
++  return from.every((one) => one <= Date.parse(at)) ? at : instantAt(Math.max(...from), precision);
++}
++
+ export function datedFactOf(time: Time, ctx: CallContext, id: DatedFactId): DatedFact | null {
+   return datedFactOfRun(TimeState.of(time).serve(), ctx, id);
+diff --git a/packages/substrate/time/src/ids-seen.ts b/packages/substrate/time/src/ids-seen.ts
+index e9645672b8..fdaa4c1c06 100644
+--- a/packages/substrate/time/src/ids-seen.ts
++++ b/packages/substrate/time/src/ids-seen.ts
+@@ -5,7 +5,7 @@ import { canonicalJson, type Id, type Instant } from "@civicsmith/kernel-grammar
+ import type { CallContext } from "@civicsmith/kernel-ops";
+ import { sql } from "@civicsmith/kernel-store";
+-import type { EventId } from "../contract.ts";
++import type { Event, EventId } from "../contract.ts";
+ import { idsRead } from "./cascade.ts";
+-import { documentsOnce, seenOrGoneOf, standing } from "./events.ts";
++import { attestedOnce, documentsOnce, eventIdOf, seenOrGoneOf, standing } from "./events.ts";
+ import { text } from "./shapes.ts";
+ import type { TimeState } from "./state.ts";
+@@ -161,2 +161,40 @@ export function idsSeenBy(state: TimeState, ctx: CallContext, value: unknown): r
+   });
+ }
++
++/** Whether what the call saw of an event since an instant made it known by an id of it before that event was one with any
++ *  other: for always, or since before every joining of it. */
++const isBeforeAny = ({ joined }: IdSeen, since: Instant | null): boolean =>
++  since === null || Object.values(joined).every((at) => Date.parse(at) > Date.parse(since));
++
++/** By which documents the call knew an event by this id of it, before any joining or by an instant, for each attestation
++ *  by which it did: whoever it is none for is told nothing that was kept by that id then. */
++// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
++// canon:p80hn5 — A fact from a public document follows that document's visibility
++export function knownThrough(
++  state: TimeState,
++  ctx: CallContext,
++  id: string,
++  at: Instant | null,
++): readonly (readonly Id<string>[])[] {
++  const one = idsSeenBy(state, ctx, id).find((known) => known.id === id);
++  if (one === undefined) return [];
++  // Of an event of one attestation nothing is said by each, since whoever sees the event sees that one.
++  if (one.by.length === 0) return attestedOnce(state, id) as readonly (readonly Id<string>[])[];
++  const isBy = (since: Instant | null): boolean =>
++    isBeforeAny(one, since) || (at !== null && since !== null && Date.parse(at) > Date.parse(since));
++  return one.by.flatMap(({ since, documents }) => (isBy(since) ? [documents] : []));
++}
++
++/** The ids by which the call knew an event before that was one with any other, the one that stands first. */
++// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
++export const ownIdsOf = (state: TimeState, ctx: CallContext, id: string): readonly EventId[] =>
++  idsSeenBy(state, ctx, id).flatMap((one) => (isBeforeAny(one, one.since) ? [one.id] : []));
++
++/** An event as an op answers it: of the events joined into it, it names those alone that the call knew before any joining,
++ *  since any other id would tell that there was another. The packages above read them all (`eventOf`). */
++// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
++export function asTold<E extends Event>(state: TimeState, ctx: CallContext, event: E): E {
++  if (!event.aliases.some((one) => eventIdOf(one) !== null)) return event;
++  const known = new Set<string>(ownIdsOf(state, ctx, event.id));
++  return { ...event, aliases: event.aliases.filter((one) => eventIdOf(one) === null || known.has(one)) };
++}
+diff --git a/packages/substrate/time/src/neighbours.ts b/packages/substrate/time/src/neighbours.ts
+index 04a1b16dde..e27829e735 100644
+--- a/packages/substrate/time/src/neighbours.ts
++++ b/packages/substrate/time/src/neighbours.ts
+@@ -16,5 +16,5 @@ import { type Row, sql } from "@civicsmith/kernel-store";
+ import type { EventId, EventRelationKind, Role } from "../contract.ts";
+ import { PACKAGE_NAME, RELATION_KINDS, ROLES } from "./declare.ts";
+-import { attestationSeen, attestationsSeen } from "./events.ts";
++import { attestationSeen, attestationsSeen, namedIn, standing } from "./events.ts";
+ import { governingGrade } from "./relations.ts";
+ import { gradeRead, json, text } from "./shapes.ts";
+@@ -127,7 +127,9 @@ export function neighboursOf(
+   }
+   const stated = new Set<string>();
+-  if (wanted(names.concerns))
++  if (wanted(names.concerns)) {
++    // An event that the call doesn't see is named by the id it was stated by, and looked for by the one that has it now.
++    const stands = standing(state, node);
+     for (const row of state.rows(
+-      sql`SELECT c.event, c.target, a.form, a.passage, f.document AS fact_document, a.made_at, CASE WHEN a.event = c.event THEN a.withdrawn_at END AS withdrawn_at FROM ${CONCERN} c JOIN ${EVENT} e ON e.id = c.event JOIN ${ATTESTATION} a ON a.id = c.attestation LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact WHERE e.absorbed_into IS NULL AND (c.event = ${node} OR c.target = ${node})`,
++      sql`SELECT c.event, c.target, c.attestation, a.form, a.passage, f.document AS fact_document, a.made_at, CASE WHEN a.event = c.event THEN a.withdrawn_at END AS withdrawn_at FROM ${CONCERN} c JOIN ${EVENT} e ON e.id = c.event JOIN ${ATTESTATION} a ON a.id = c.attestation LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact WHERE e.absorbed_into IS NULL AND (c.event = ${node} OR c.target = ${node} OR c.target = ${stands})`,
+     )) {
+       const event = text(row.event);
+@@ -135,21 +137,15 @@ export function neighboursOf(
+       // canon:p80hn5 — A fact from a public document follows that document's visibility
+       if (!eventSeen(state, ctx, event) || citesOf(state, ctx, row) === null) continue;
+-      // Stated by several attestations, it is one relationship.
+-      const id = `${event}>${text(row.target)}`;
+-      if (stated.has(id)) continue;
+-      stated.add(id);
+-      add(
+-        names.concerns,
+-        relationship(
+-          id,
+-          event,
+-          text(row.target),
+-          names.concerns,
+-          governingGrade(state, ctx, event as EventId, null),
+-          [],
+-          at,
+-        ),
+-      );
++      const naming = { what: "concern", by: text(row.attestation) } as const;
++      for (const target of namedIn(state, ctx, event as EventId, text(row.target), naming)) {
++        // Stated by several attestations, it is one relationship.
++        const id = `${event}>${target}`;
++        if (stated.has(id) || (event !== node && target !== node)) continue;
++        stated.add(id);
++        const grade = governingGrade(state, ctx, event as EventId, null);
++        add(names.concerns, relationship(id, event, target, names.concerns, grade, [], at));
++      }
+     }
++  }
+   for (const row of state.rows(
+     sql`SELECT r.id, r.kind, r.from_event, r.to_event, a.form, a.grade, a.passage, f.document AS fact_document, a.made_at, a.withdrawn_at, i.in_text, f.author AS fact_author, f.method AS fact_method FROM ${RELATION} r JOIN ${ATTESTATION} a ON a.id = r.attestation LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact LEFT JOIN ${IN_TEXT} i ON i.fact = a.dated_fact WHERE r.withdrawn_at IS NULL AND (r.from_event = ${node} OR r.to_event = ${node})`,
+diff --git a/packages/substrate/time/src/open-to-team.ts b/packages/substrate/time/src/open-to-team.ts
+index 17cec65895..875fac4057 100644
+--- a/packages/substrate/time/src/open-to-team.ts
++++ b/packages/substrate/time/src/open-to-team.ts
+@@ -11,5 +11,5 @@ export class OpenToTeam extends TimeState {
+   readonly #open = new Map<string, boolean>();
+ 
+-  constructor(from: TimeState, countsWithdrawn = false, stillWithdrawn?: ReadonlySet<string>) {
++  constructor(from: TimeState, countsWithdrawn = false, leftOut?: ReadonlySet<string>) {
+     super(
+       {
+@@ -25,5 +25,5 @@ export class OpenToTeam extends TimeState {
+       },
+       countsWithdrawn,
+-      stillWithdrawn,
++      leftOut,
+     );
+   }
+diff --git a/packages/substrate/time/src/parting.ts b/packages/substrate/time/src/parting.ts
+index 9837c3e3b1..9cf43133f9 100644
+--- a/packages/substrate/time/src/parting.ts
++++ b/packages/substrate/time/src/parting.ts
+@@ -9,4 +9,5 @@ import { parsePart } from "./declare.ts";
+ import { inTransaction, logChange } from "./event-acts.ts";
+ import { documentsOnce, eventIdOf, eventView, isMember, putOffWithout, rebuildWhen } from "./events.ts";
++import { asTold } from "./ids-seen.ts";
+ import { partLinks } from "./links.ts";
+ import { dateHeld, movedEvent, movedSince, settleFirst } from "./moved.ts";
+@@ -66,5 +67,5 @@ export async function partEventsRun(
+ function viewOf(state: TimeState, ctx: CallContext, event: EventId): Event | null {
+   const view = eventView(state, ctx, event, true);
+-  return typeof view === "string" ? null : view;
++  return typeof view === "string" ? null : asTold(state, ctx, view);
+ }
+ 
+diff --git a/packages/substrate/time/src/pieces.ts b/packages/substrate/time/src/pieces.ts
+index 9576655abb..b9bc8b4ce9 100644
+--- a/packages/substrate/time/src/pieces.ts
++++ b/packages/substrate/time/src/pieces.ts
+@@ -60,6 +60,7 @@ export function notOwnOf(state: TimeState, tx: Transaction, event: EventId, by:
+ 
+ /** A joining that may be undone: the event absorbed, the one it was joined to (`into`), and the one that stands for it
+- *  now; what of the attestations there are its own and stayed (`own`); what was added since to what the two then were,
+- *  and by no other joining (`since`), the relations with the end that lies there; and who joined them, when and why. */
++ *  now; what of the attestations there are its own and stayed (`own`), and what was the other's then (`other`); what was
++ *  added since to what the two then were, and by no other joining (`since`), the relations with the end that lies there;
++ *  and who joined them, when and why. */
+ export type Joining = {
+   readonly absorbed: EventId;
+@@ -67,4 +68,5 @@ export type Joining = {
+   readonly stands: EventId;
+   readonly own: readonly string[];
++  readonly other: readonly string[];
+   readonly since: {
+     readonly attestations: readonly string[];
+@@ -136,4 +138,5 @@ export function joiningOf(state: TimeState, ctx: CallContext, absorbed: EventId)
+     stands,
+     own: of("own"),
++    other: of("other"),
+     since: { attestations: of("since"), relations },
+     log,
+diff --git a/packages/substrate/time/src/put-right.ts b/packages/substrate/time/src/put-right.ts
+index 4add873b46..875a941b16 100644
+--- a/packages/substrate/time/src/put-right.ts
++++ b/packages/substrate/time/src/put-right.ts
+@@ -1,8 +1,15 @@
+ // What members put right of an event, for the members who read it: who was corrected or withdrawn, which events joined
+ // into it may be parted again, and which were; and what was withdrawn of it, and by whom. It tells what the call sees, and never that something is hidden.
+-import { canonicalJson, type Instant, type Outcome } from "@civicsmith/kernel-grammar";
++import { canonicalJson, type Id, type Instant, type Outcome } from "@civicsmith/kernel-grammar";
+ import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
+ import { type Actor, sql } from "@civicsmith/kernel-store";
+-import type { AttestationId, EventId, EventPutRight, EventRelation, EventWithdrawal } from "../contract.ts";
++import type {
++  AttestationId,
++  EventBefore,
++  EventId,
++  EventPutRight,
++  EventRelation,
++  EventWithdrawal,
++} from "../contract.ts";
+ import { idsRead } from "./cascade.ts";
+ import { parsePutRight } from "./declare.ts";
+@@ -10,4 +17,5 @@ import {
+   attestationIdSeen,
+   attestationsSeen,
++  documentsOnce,
+   eventIdOf,
+   eventView,
+@@ -18,13 +26,14 @@ import {
+   withinSeen,
+ } from "./events.ts";
++import { asTold, idsSeenBy } from "./ids-seen.ts";
+ import { accept, refuse } from "./outcome.ts";
+ import { joiningOf, sinceSeen } from "./pieces.ts";
+ import { text, textOrNull } from "./shapes.ts";
+ import type { TimeState } from "./state.ts";
+-import { ALIAS, CHANGE, EVENT, PARTICIPANT, PIECE } from "./tables.ts";
++import { ALIAS, ATTESTATION, CHANGE, CONCERN, EVENT, PARTICIPANT, PIECE, RELATION, STATED, WITHIN } from "./tables.ts";
+ 
+ type Held = Readonly<Record<string, unknown>>;
+-/** Who withdrew an attestation as recorded by mistake, when and why. */
+-export const withdrawalOf = (row: Held, event: EventId): EventWithdrawal => ({
++/** Who withdrew an attestation as recorded by mistake, when and why, and what that rests on. */
++export const withdrawalOf = (state: TimeState, row: Held, event: EventId): EventWithdrawal => ({
+   event,
+   attestation: text(row.id) as AttestationId,
+@@ -32,20 +41,10 @@ export const withdrawalOf = (row: Held, event: EventId): EventWithdrawal => ({
+   at: text(row.withdrawn_at) as Instant,
+   reason: text(row.withdrawn_reason),
++  documents: documentsOnce(state, text(row.id)) as readonly Id<string>[],
+ });
+-/** An event of which the call sees only what was withdrawn, as it was when the last of that was: the id that it had, the
+- *  other ids and the old acts that it went by, which of the attestations given were its own, and which links it had. */
+-type Then = {
+-  readonly id: EventId;
+-  readonly aliases: readonly string[];
+-  readonly rows: readonly Held[];
+-  readonly counts: LinkCounts;
+-};
+-/** That, of an event asked for by one of its ids, with all of it that the call could see and that was withdrawn (`marked`,
+- *  one at least). Only who still saw it by something else can have joined it to another since, or given it an old act's
+- *  number, or linked it since or withdrawn a link of it, so any of these would tell of a paper that the call doesn't see. */
+-// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+-export function thenOf(state: TimeState, event: EventId, asked: EventId, marked: readonly Held[]): Then {
+-  const at = Math.max(...marked.map((row) => Date.parse(text(row.withdrawn_at))));
+-  const isBy = (row: Held): boolean => Date.parse(text(row.made_at)) <= at;
++const whoOf = ({ by, at, reason }: EventWithdrawal) => ({ by, at, reason });
++/** How the events that a standing one is made of stood to one another at an instant: for each id of it, the one that it
++ *  stood under then; and which of them had an attestation, an old act's number, or an end of a link. */
++function stoodAt(state: TimeState, event: EventId, at: number) {
+   const ids = idsRead(state, event);
+   const into = new Map<string, EventId>();
+@@ -53,33 +52,136 @@ export function thenOf(state: TimeState, event: EventId, asked: EventId, marked:
+     sql`SELECT e.id, e.absorbed_into, c.made_at FROM ${EVENT} e JOIN ${CHANGE} c ON c.seq = (SELECT max(seq) FROM ${CHANGE} WHERE event = e.id AND kind = 'merged_into') WHERE e.absorbed_into IS NOT NULL AND e.id IN (SELECT value FROM json_each(${canonicalJson(ids)}))`,
+   ))
+-    if (isBy(row)) into.set(text(row.id), text(row.absorbed_into) as EventId);
+-  const stoodFor = (one: EventId): EventId => {
++    if (Date.parse(text(row.made_at)) <= at) into.set(text(row.id), text(row.absorbed_into) as EventId);
++  const under = (one: EventId): EventId => {
+     let id = one;
+     for (let next = into.get(id); next !== undefined; next = into.get(id)) id = next;
+     return id;
+   };
+-  /** The event that had an attestation, an old act's number or a link from it then: the first that a later joining took
+-   *  it from. */
+-  const ownerOf = (what: "attestation" | "alias" | "relation", one: string): EventId =>
++  /** The first that a later joining took it from, else the one that stands. */
++  const ownerOf = (what: "attestation" | "alias" | "relation", one: string, end: "from" | "to" | null): EventId =>
+     state
+-      .rows(
+-        sql`SELECT event FROM ${PIECE} WHERE what = ${what} AND id = ${one} AND (what <> 'relation' OR other = 'from') ORDER BY seq`,
+-      )
++      .rows(sql`SELECT event FROM ${PIECE} WHERE what = ${what} AND id = ${one} AND other IS ${end} ORDER BY seq`)
+       .map((row) => text(row.event) as EventId)
+       .find((by) => by !== event && ids.includes(by) && !into.has(by)) ?? event;
+-  const id = stoodFor(asked);
++  return { ids, under, ownerOf };
++}
++/** An event of which the call sees only what was withdrawn, as it was when the last of that was (`at`): the id that it
++ *  had, the other ids and the old acts that it went by, which of the attestations given were its own, and which links it
++ *  had. */
++type Then = {
++  readonly at: number;
++  readonly id: EventId;
++  readonly aliases: readonly string[];
++  readonly rows: readonly Held[];
++  readonly counts: LinkCounts;
++};
++/** That, of an event asked for by one of its ids, with all of it that the call could see and that was withdrawn (`marked`,
++ *  one at least). Only who still saw it by something else can have joined it to another since, or given it an old act's
++ *  number, or linked it since or withdrawn a link of it, so any of these would tell of a paper that the call doesn't see. */
++// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
++export function thenOf(state: TimeState, event: EventId, asked: EventId, marked: readonly Held[]): Then {
++  const at = Math.max(...marked.map((row) => Date.parse(text(row.withdrawn_at))));
++  const { ids, under, ownerOf } = stoodAt(state, event, at);
++  const id = under(asked);
+   const acts = state
+     .rows(sql`SELECT act, made_at FROM ${ALIAS} WHERE event = ${event} ORDER BY act`)
+-    .filter((row) => isBy(row) && ownerOf("alias", text(row.act)) === id)
++    .filter((row) => Date.parse(text(row.made_at)) <= at && ownerOf("alias", text(row.act), null) === id)
+     .map((row) => text(row.act));
+-  const joined = ids.filter((one) => one !== id && stoodFor(one) === id).sort();
+-  const rows = marked.filter((row) => ownerOf("attestation", text(row.id)) === id);
++  const joined = ids.filter((one) => one !== id && under(one) === id).sort();
++  const rows = marked.filter((row) => ownerOf("attestation", text(row.id), null) === id);
+   const counts: LinkCounts = ({ link, link_of, link_made, link_withdrawn }) =>
+     Date.parse(text(link_made)) <= at &&
+     (link_withdrawn === null || Date.parse(text(link_withdrawn)) > at) &&
+-    (link_of !== event || ownerOf("relation", text(link)) === id);
+-  return { id, aliases: [...acts, ...joined], rows, counts };
++    (link_of !== event || ownerOf("relation", text(link), "from") === id);
++  return { at, id, aliases: [...acts, ...joined], rows, counts };
+ }
+-const whoOf = ({ by, at, reason }: EventWithdrawal) => ({ by, at, reason });
++/** The last withdrawal of what the call could see of a standing event, and the event as it would read it without any: of
++ *  all of it that was withdrawn and that the call would see (`marked`), or, where it sees nothing else of it, of what was
++ *  the event's that is told (`then`). What was attested after that withdrawal is no part of it, since whoever reads a
++ *  paper added later never saw the event so. */
++// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
++function beforeOf(
++  state: TimeState,
++  ctx: CallContext,
++  event: EventId,
++  marked: readonly Held[],
++  then: Then | null,
++): EventBefore | null {
++  const own = then?.rows ?? marked;
++  const last = own
++    .map((row) => withdrawalOf(state, row, event))
++    .reduce<EventWithdrawal | null>((a, b) => (a !== null && Date.parse(a.at) > Date.parse(b.at) ? a : b), null);
++  if (last === null) return null;
++  const others = marked.filter((row) => !own.includes(row));
++  const later = state
++    .rows(
++      sql`SELECT id, made_at FROM ${ATTESTATION} WHERE event = ${event} OR id IN (SELECT attestation FROM ${STATED} WHERE event = ${event} UNION SELECT attestation FROM ${CONCERN} WHERE event = ${event} UNION SELECT attestation FROM ${WITHIN} WHERE event = ${event} UNION SELECT attestation FROM ${RELATION} WHERE from_event = ${event})`,
++    )
++    .filter((row) => Date.parse(text(row.made_at)) > Date.parse(last.at));
++  const before = state.asBefore(new Set([...others, ...later].map(({ id }) => text(id))));
++  const was = eventView(before, ctx, event, true);
++  if (typeof was === "string") return null;
++  const byThen =
++    then === null ? {} : { id: then.id, aliases: then.aliases, within: withinSeen(before, ctx, event, then.counts) };
++  return { ...whoOf(last), was: asTold(state, ctx, { ...was, ...byThen }) };
++}
++/** The same of each event that a standing one was made of then, for a call that sees only what was withdrawn of it, so
++ *  that a joining since changes nothing; or of that one alone, where the call sees something of it still. */
++// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
++function eachBefore(
++  state: TimeState,
++  ctx: CallContext,
++  event: EventId,
++): readonly { readonly then: Then | null; readonly before: EventBefore }[] {
++  const marked = withdrawnSeen(state, ctx, event);
++  if (marked.length === 0) return [];
++  const then: readonly (Then | null)[] =
++    attestationsSeen(state, ctx, event).length > 0
++      ? [null]
++      : idsRead(state, event).map((id) => thenOf(state, event, id, marked));
++  const met = new Set<string>();
++  return then.flatMap((one) => {
++    if (one !== null && met.has(one.id)) return [];
++    if (one !== null) met.add(one.id);
++    const before = beforeOf(state, ctx, event, marked, one);
++    return before === null ? [] : [{ then: one, before }];
++  });
++}
++/** Each event that reversed or amended a standing one that the call sees, and of which it sees only what was withdrawn:
++ *  by a link that it saw as that was withdrawn, both of whose ends it saw then. A joining since may have brought this
++ *  event a link of another, which it never saw, so the one that the link was to then is asked for. */
++// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
++// canon:p80hn5 — A fact from a public document follows that document's visibility
++function undoneOf(state: TimeState, ctx: CallContext, event: EventId): readonly EventBefore[] {
++  const links = state
++    .rows(
++      sql`SELECT id AS link, from_event AS link_of, made_at AS link_made, withdrawn_at AS link_withdrawn, attestation FROM ${RELATION} WHERE to_event = ${event} AND kind IN ('reverses', 'amends') ORDER BY seq`,
++    )
++    .filter(({ attestation }) => attestationIdSeen(state, ctx, text(attestation)));
++  const wasSeen = (link: Held, at: number): boolean => {
++    const to = stoodAt(state, event, at).ownerOf("relation", text(link.link), "to");
++    const known = idsSeenBy(state, ctx, event).find(({ id }) => id === to);
++    return known !== undefined && (known.since === null || Date.parse(known.since) <= at);
++  };
++  return [...new Set(links.map(({ link_of }) => text(link_of) as EventId))].flatMap((other) =>
++    eachBefore(state, ctx, other).flatMap(({ then, before }) =>
++      then !== null && links.some((link) => link.link_of === other && then.counts(link) && wasSeen(link, then.at))
++        ? [before]
++        : [],
++    ),
++  );
++}
++/** Each event that concerned an entity, or that it took part in, before something that the call could see of the event was
++ *  withdrawn. Of most events nothing was, and those are passed over before anything is read of them. */
++// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
++// canon:rw0sg1 — Nothing in a dimension may slow members' everyday reads and acts
++export const beforeOfEntity = (state: TimeState, ctx: CallContext, entity: Id<string>): readonly EventBefore[] =>
++  state
++    .rows(
++      sql`SELECT l.event FROM (SELECT event FROM ${PARTICIPANT} WHERE entity = ${entity} AND replaced_by IS NULL UNION SELECT event FROM ${CONCERN} WHERE target = ${entity}) l WHERE EXISTS (SELECT 1 FROM ${ATTESTATION} a WHERE a.event = l.event AND a.withdrawn_at IS NOT NULL)`,
++    )
++    .flatMap((row) => eachBefore(state, ctx, text(row.event) as EventId).map(({ before }) => before))
++    .filter(({ was }) => was.concerns.includes(entity) || was.participants.some((one) => one.entity === entity))
++    .sort((a, b) => (a.was.id < b.was.id ? -1 : 1));
+ const madeBy = (row: Held) => ({ by: text(row.author) as Actor, at: text(row.made_at) as Instant });
+ 
+@@ -147,13 +249,4 @@ export async function eventPutRightRun(
+     )
+     .map((row) => ({ event: text(row.other) as EventId, ...madeBy(row), reason: text(row.reason) }));
+-  const last = marked
+-    .map((row) => withdrawalOf(row, event))
+-    .reduce<EventWithdrawal | null>((a, b) => (a !== null && Date.parse(a.at) > Date.parse(b.at) ? a : b), null);
+-  const own = new Set(marked.map(({ id }) => text(id)));
+-  const others = new Set(seenOnce.map(({ id }) => text(id)).filter((id) => !own.has(id)));
+-  const before = state.asBefore(others);
+-  const was = last === null ? null : eventView(before, ctx, event, true);
+-  const byThen =
+-    then === null ? {} : { id: then.id, aliases: then.aliases, within: withinSeen(before, ctx, event, then.counts) };
+   return accept({
+     participants,
+@@ -161,6 +254,6 @@ export async function eventPutRightRun(
+     parted,
+     recorded: attested.map(madeBy),
+-    withdrawn:
+-      last === null || was === null || typeof was === "string" ? null : { ...whoOf(last), was: { ...was, ...byThen } },
++    withdrawn: seenOnce.length === 0 ? null : beforeOf(state, ctx, event, seenOnce, then),
++    undone: then === null ? undoneOf(state, ctx, event) : [],
+   });
+ }
+diff --git a/packages/substrate/time/src/removed.ts b/packages/substrate/time/src/removed.ts
+index 02dac58e85..a46060c9a7 100644
+--- a/packages/substrate/time/src/removed.ts
++++ b/packages/substrate/time/src/removed.ts
+@@ -19,5 +19,6 @@ import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
+ import type { Event, EventId, EventKind, EventsAsked } from "../contract.ts";
+ import { ROLES } from "./declare.ts";
+-import { attestedOnce, isOpen, kindSeen, standing } from "./events.ts";
++import { attestedOnce, isOpen, kindSeen, namedIn, standing } from "./events.ts";
++import { idsSeenBy } from "./ids-seen.ts";
+ import { text, textOrNull } from "./shapes.ts";
+ import type { TimeState } from "./state.ts";
+@@ -41,15 +42,13 @@ const readBy = (row: Row): ReadThen => ({
+ 
+ /** What an attestation rests on that states something beside another event, which must be seen too: one that the call
+- *  doesn't see was read in the documents of any one attestation it had, so that whoever saw it once is told that it went.
+- *  The event that a relation says this one lies within is shown by that relation's attestation alone (`itself`). */
++ *  doesn't see was read in the documents of any one attestation it had, so that whoever saw it once is told that it went. */
+ // canon:p80hn5 — A fact from a public document follows that document's visibility
+ function readBeside(state: TimeState, ctx: CallContext, row: Row): readonly ReadThen[] {
+   const read = readBy(row);
+   if (row.beside === null || state.sees(ctx, text(row.beside))) return [read];
+-  const both = attestedOnce(state, row.beside).map((more) => ({
++  return attestedOnce(state, row.beside).map((more) => ({
+     ...read,
+     readIn: [...new Set([...read.readIn, ...(more as readonly Id<string>[])])],
+   }));
+-  return row.itself === 1 ? [read, ...both] : both;
+ }
+ 
+@@ -83,5 +82,5 @@ const eventRead = (state: TimeState, ctx: CallContext, event: EventId): readonly
+   state
+     .rows(
+-      sql`SELECT a.id, a.fact_from, json_extract(a.passage, '$.document') AS passage_of, a.made_at, a.form, o.beside, o.itself FROM (SELECT id AS attestation, NULL AS beside, 0 AS itself FROM ${ATTESTATION} WHERE event = ${event} UNION SELECT attestation, NULL, 0 FROM ${STATED} WHERE event = ${event} UNION SELECT attestation, NULL, 0 FROM ${CONCERN} WHERE event = ${event} UNION SELECT attestation, larger, 0 FROM ${WITHIN} WHERE event = ${event} UNION SELECT attestation, CASE from_event WHEN ${event} THEN to_event ELSE from_event END, from_event = ${event} AND kind = 'within' FROM ${RELATION} WHERE withdrawn_at IS NULL AND (from_event = ${event} OR to_event = ${event})) o JOIN ${ATTESTATION} a ON a.id = o.attestation WHERE a.form NOT IN ('testimony', 'source_row') OR o.beside IS NOT NULL`,
++      sql`SELECT a.id, a.fact_from, json_extract(a.passage, '$.document') AS passage_of, a.made_at, a.form, o.beside FROM (SELECT id AS attestation, NULL AS beside FROM ${ATTESTATION} WHERE event = ${event} UNION SELECT attestation, NULL FROM ${STATED} WHERE event = ${event} UNION SELECT attestation, NULL FROM ${CONCERN} WHERE event = ${event} UNION SELECT attestation, larger FROM ${WITHIN} WHERE event = ${event} UNION SELECT attestation, CASE from_event WHEN ${event} THEN to_event ELSE from_event END FROM ${RELATION} WHERE withdrawn_at IS NULL AND (from_event = ${event} OR to_event = ${event})) o JOIN ${ATTESTATION} a ON a.id = o.attestation WHERE a.form NOT IN ('testimony', 'source_row') OR o.beside IS NOT NULL`,
+     )
+     .flatMap((row) => readBeside(state, ctx, row))
+@@ -157,5 +156,5 @@ function askedRead(
+   return state
+     .rows(
+-      sql`SELECT a.id, a.fact_from, json_extract(a.passage, '$.document') AS passage_of, a.made_at, a.form, r.from_event AS beside, 0 AS itself FROM ${RELATION} r JOIN ${ATTESTATION} a ON a.id = r.attestation WHERE r.to_event = ${standing(state, asked.to)} AND r.kind = ${asked.relation} AND r.withdrawn_at IS NULL`,
++      sql`SELECT a.id, a.fact_from, json_extract(a.passage, '$.document') AS passage_of, a.made_at, a.form, r.from_event AS beside FROM ${RELATION} r JOIN ${ATTESTATION} a ON a.id = r.attestation WHERE r.to_ev

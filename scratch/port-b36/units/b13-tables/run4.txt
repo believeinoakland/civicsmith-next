@@ -1,0 +1,29 @@
+(node:10638) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/sm-b13-tables
+> node --no-warnings tools/build-cache/src/cli.ts once packages/slice/question-reading/test/strength.test.ts
+
+▶ strength.cases.ts
+  ✔ everybody is given the same letter, and the parts beside it come of the legs they may see (3020.861952ms)
+  ✔ other sets of reasons are tried once somebody has said how the legs belong together, and nothing is kept (2356.24236ms)
+  ✔ a leg on a question takes the strength its own conclusion stands on, and says which leg beneath sets it (2180.455135ms)
+  ✔ an account only suggested is read by whoever may see it and names it, and by nobody else (2060.839694ms)
+  ✔ sets of reasons that come from one thing are said to, by its kind, and never whose word they share (2463.821756ms)
+  ✔ laws share who issued them, never for certain where a line leads from one body to another, and a sum its papers (2688.075658ms)
+  ✔ a count shares no origin through a table it left out, another state of the same being counted (2055.370168ms)
+  ✔ a count is marked in a published case by a withheld source's paper beneath it, and claims no letter there where its papers can't all be told (2673.23147ms)
+  ✔ a figure read in a member's own account is marked in a published case only where the account relays somebody unnamed (1806.153918ms)
+  ✔ an account credited to the team counts only beside another person's, and a withheld source lowers a letter (2404.268688ms)
+  ✔ a question just written is read as it is given, and its conclusion says what became of its legs (2004.622694ms)
+  ✔ the projects that draw on a question are told to whoever may learn of them, and of the others nothing (2520.816533ms)
+✔ strength.cases.ts (30985.320886ms)
+ℹ tests 13
+ℹ suites 0
+ℹ pass 13
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 31509.718403
+ran and passed: packages/slice/question-reading/test/strength.test.ts

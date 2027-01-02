@@ -1,0 +1,15 @@
+nn913fa1k  flaw  UNASKED  (open)
+  from: report by port-b-14 2026-12-29T22:25:37.570Z
+      Nine kinds of work that the assistant can receive can't be asked for by anybody, so it can propose none of them. Read in the code of `main` on 29 December 2026; nothing was run.
+      
+      What goes wrong: what a document says of money, dates, rules, duties and powers, and the lines between offices and people is proposed only in answer to a request for it. That is on purpose (docs/engineering/slices/port/owed/six-assistant.md: "a member who wants a document's amounts asks for them"; `25zm7h`). But there is no act by which they ask.
+      
+      - `src/tools.ts:555-583` gives `proposeToMoney`, `proposeToNorms`, `proposeToObligations`, `proposeToOrganisations` and `proposeToTime` with `parts: []`: offered with their work alone, never to a run started otherwise (`src/tools.ts:35` of `slice/assistant`).
+      - Their work begins with `askForWork`, which none of `substrate/money`, `norm-binding`, `obligations`, `organisations` and `time` calls.
+      - `src/asked.ts:366` says of these kinds that "a run is started for directly". There is no such run. It is true of themes and guides alone, whose tools any run of their part has.
+      
+      Example: a member wants the dates in a long report read out as proposals. No button asks for it, and a run that they start in words may not propose one.
+      
+      What it breaks: `9bkqg6`, `25zm7h`, `843ch5`; and the acts "Look for dates in this project" (`e9kx2j`) and "Look for it in this project" (`ctghwy`).
+      
+      What to do: each of the five packages gets an act that asks, of what the member names, as `askForAnalysis` of `substrate/analysis-proposals` does; each kind goes from `UNASKED` to a row in `ASKED`; and the comment there says what is true. No AI model is asked for it (item 1135 holds the tests of models, not this). `substrate/office-acts` stands in the same list, known and drawn: unit 5e of docs/engineering/slices/port/owed/like-cases-screens.md.

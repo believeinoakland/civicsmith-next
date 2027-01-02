@@ -1,0 +1,77 @@
+n9s40my49  requirement  m2h4y2  A norm binds a body on a date when the body, or the body it is part of, issued or adopted it, the body relied on it, a binding norm incorporates it, or a held law imposes it  (open)
+  change cqtrxbx3z: Harvest map §6 item 957 (Bob, 27 December 2026, his own words in chat, on q5xdnrxsn, option 1): a policy holds for the whole of the body that issued it, an office that relied on one is held to it, and a finding may rest on uneven use alone.
+  change cwj6cnsjf: Harvest map §6 item 961 (a session, 27 December 2026, under Bob's delegation, from his words in items 957 and 958): a standard that a body adopted and a law that it passed hold for its departments too, on the same terms as its policies.
+    title before:
+      A norm binds a body on a date when the body issued or adopted it, a binding norm incorporates it, or a held law imposes it
+    title now:
+      A norm binds a body on a date when the body, or the body it is part of, issued or adopted it, the body relied on it, a binding norm incorporates it, or a held law imposes it
+    body before:
+      A norm binds a body on a date when, on that date, one of these puts it in force for the body:
+      
+      - the body issued it;
+      - the body adopted it;
+      - a norm that binds the body incorporates it;
+      - a member has recorded that a held law imposes it on the body, citing the passage that says so.
+    body now:
+      A norm binds a body on a date when, on that date, one of these puts it in force for the body:
+      
+      - the body issued it;
+      - the body adopted it;
+      - the body is part of a body that issued it, where it is a policy or a law, or that adopted it, and isn't outside it;
+      - it is a policy, and a member has recorded that the body relied on it to justify one of its decisions, citing that decision;
+      - a norm that binds the body incorporates it;
+      - a member has recorded that a held law imposes it on the body, citing the passage that says so.
+  cited at: packages/substrate/obligations/src/fields.ts (obligorBinding), packages/substrate/obligations/test/workers/acts.cases.ts (Cases.a person's binding is read on the read's date, and under a court's source as under a law)
+
+nyrzdebv5  flaw  occurrencesOf  (open)
+  from: report by vm:10903 2026-12-30T04:05:30.846Z
+      Two ways by which whether a duty was owed is judged wrongly over an act's or an occurrence's days. Found by reading the code, not by a run.
+      
+      (1) The force of the rule is asked at both ends (src/force.ts): a second version that covers some days in between isn't seen, and the duty reads as owed where that isn't known. To mend: it is asked on each day that `inForceTurns` of `substrate/norms` gives (with `n98e54kzd`).
+      
+      (2) An override by a policy that doesn't bind the office or body displaces the duty for it all the same, so nothing reads as owed. To mend: whether the overriding norm binds the one who owes is asked; where it doesn't, or that isn't known, the duty isn't dropped.
+
+nhsc7w00f  flaw  changeSeen  (open)
+  from: report by vm:26707 2026-12-30T04:41:04.004Z
+      A change of a duty is taken from everybody once a document that only some could see is expunged, where that document said whether the duty's law was in force. Read in the code on 30 December 2026; nothing was run. It is so on `main`, with and without harvest map item 1265.
+      
+      What goes wrong: a change that several readings come to alike is recorded once, with the answer of its source as those read it who see the most, and with the documents that this answer cites (`recordPart` of `src/transitions.ts`, `daysFrom` of `src/behind.ts`). Whoever can't see one of these documents is told their own answer in its place (`restsSeen` of `src/rests.ts`). Once that document is expunged, the change goes with it for them too, and the next pass records it anew.
+      
+      Example: a duty is overdue for all. A letter of Ann's project alone says until what day its law is in force, and is cited in the answer recorded. The letter is expunged. Bo's "Overdue" goes, and he is noticed of the same lapse a second time an hour later: from that he can tell that something he can't see went.
+      
+      What it breaks: `8vc2p7`, `m3nb22`, and `6t0dsw` (once).
+      
+      What to do: as is done for a contract's period since item 1265 (`Rests.own`): record the answer as whoever sees the least of those told reads it, with its documents alone, and tell each their own beside it.
+
+n3nmrzcw6  flaw  matchOccurrence  (open)
+  from: report by port-b16-duties-read 2026-12-30T04:55:27.758Z
+      A duty reads "met" by something that hasn't happened yet. Read in the code on 30 December 2026; nothing was run. It is so on `main`, with and without harvest map item 1265.
+      
+      What goes wrong: `metState` of src/occurrences.ts holds the day of what met a duty against its due date alone, never against the instant that the state is asked of. An event with a day still to come, matched by a direct call of `matchOccurrence`, or an accepted calculation whose terms say that it measures such a day (`measuresOn`), makes the duty "met" at once, on its page and in its recorded changes. The page that matches events offers none after today, and no page names a calculation as evidence yet, so only a direct call brings it about.
+      
+      Example: a report is due on 1 March. On 10 February a meeting set for the 20th is matched to it: "met", ten days before anything was done.
+      
+      What it breaks: `nee22w`, `kqg8pf`; and a member is told that a duty was kept which nobody has kept yet.
+      
+      What to do: where the first day of what met it lies after the instant, the duty stands as without it until that day has come, with the match kept and shown beside it.
+
+np6b94b4k  contract  substrate/norms.inForceTurns  (open)
+  from: report by ci 2026-12-30T05:52:51.706Z
+      In the contract of xcrk91:
+      Its author says who must act, and how (merge 4e4eacbbf33f): `substrate/norms` `inForceTurns` -> `substrate/obligations`: ask whether the source was in force on the first day, the last, and each of these between, in place of every day up to 366 and of the shortcut for a whole text.
+
+n6hv17szk  flaw  occurrenceAt  (open)
+  from: report by port-b17-obligations 2026-12-30T06:11:05.498Z
+      An override by a norm that doesn't bind whoever owes takes the duty away from them all the same. Read in the code on 30 December 2026; nothing was run. It was part (2) of the flaw notice on `occurrencesOf` (`nyrzdebv5`), whose part (1) is mended by claude/sm-b17-obligations; it holds of every read of an occurrence, of `powersOf` and of `bindingReader`, and stands on this item so that the other can close.
+      
+      What goes wrong: `inForceOn` (`src/held.ts`) hands on what `inForce` of `substrate/norms` answers of a portion, which applies every standing override to everybody. `holdsBy` (`src/force.ts`) makes "overridden" a no, and there is no occurrence. Nobody asks whether the overriding norm binds the body or office that owes.
+      
+      Example: a city policy is displaced by an order of the police department. The library's duty under that policy is gone too, though the order says nothing to the library.
+      
+      What it breaks: `q8750j` with `m2h4y2`, and `8ghvb1`.
+      
+      What to do, once `claude/ui-action` is on main (it brings the document of each fact of a binding, its days, and that a norm of a body binds its departments; without these the mend would tell some what others can't see, or bring back duties with a false doubt):
+      - An override displaces a duty only where its norm `binds` the obligor on the day. One whose norm is a `benchmark` by an `outside` record counts as none. A `benchmark` by a member's declaration alone, an undetermined answer and a refusal leave it not known: the duty stands with the doubt beside it. All overrides are asked, not the first.
+      - It is asked in `inForceOn` alone, with the obligor of the version that stood. "Without them" needs an optional `without` in `InForceAsk` of `substrate/norms`, in one change with `nh6e832yy`.
+      - `limitsBehind` and `forceBehind` name what the binding turned on, and over several days the days of the binding are asked too.
+      - `whyUntold` of `ui/subjects` names the other rule.

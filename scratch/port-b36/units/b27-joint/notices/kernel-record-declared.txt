@@ -1,0 +1,8 @@
+nr0fvfcn4  requirement  vydbpq  A participant resolved again to a different entity is corrected forward, and what depended on it is noticed  (open)
+  change ce43ptwtc: Harvest map §6 item 1387 (1 January 2027, sessions, under Bob's delegation of technical questions, items 208 and 243; none of it his words), as built on claude/br-undo: two events joined by mistake are parted again, somebody who took no part is withdrawn, and a proceeding entered twice is withdrawn for the one that stands.
+  change c0dhphv0n: Three entries made untrue, or too wide, by the same landing: two withdrawals that a screen now offers, and the rule on what an attestation of an event cites. Harvest map §6 item 1390 (1 January 2027, sessions, under Bob's delegation of technical questions, items 208 and 243; none of it his words), as built in pull request 1451.
+    body before:
+      A participant resolved again to a different entity is corrected forward, and what depended on it is noticed.
+    body now:
+      A participant resolved again to a different entity is corrected forward, and what depended on it is noticed. Somebody who took no part is withdrawn by a member, with a reason. They stay, marked so, and count for nothing, and what depended on it is noticed likewise. A source's next row doesn't bring them back, and a member takes the withdrawal back by adding them again.
+  cited at: packages/kernel/record-declared/contract.ts (ParticipantCorrected), packages/kernel/record-declared/contract.ts (CascadeEvent)

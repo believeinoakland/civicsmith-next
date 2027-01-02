@@ -1,0 +1,15 @@
+packages/fleet/agent | own 4 | beneath 
+packages/found/ai-jobs | own 29 | beneath 
+packages/fleet/ai-tester | own 0 | beneath packages/fleet/agent/contract.ts, whole
+packages/intake/interpretation | own 5 | beneath 
+packages/slice/answer-check | own 8 | beneath 
+packages/slice/assistant | own 17 | beneath packages/found/ai-jobs/contract.ts; packages/fleet/agent/contract.ts; packages/slice/answer-check/contract.ts
+packages/edge/words | own 5 | beneath packages/intake/interpretation/contract.ts; packages/slice/answer-check/contract.ts
+packages/ui/ai | own 19 | beneath packages/slice/answer-check/contract.ts
+packages/ui/find | own 0 | beneath packages/intake/interpretation/contract.ts
+packages/ui/intake | own 0 | beneath packages/intake/interpretation/contract.ts
+packages/ui/projects | own 0 | beneath packages/intake/interpretation/contract.ts; packages/slice/answer-check/contract.ts
+packages/ui/question | own 0 | beneath packages/slice/answer-check/contract.ts
+packages/app/plane | own 5 | beneath packages/intake/interpretation/contract.ts; packages/slice/answer-check/contract.ts
+packages/ui/document | own 0 | beneath packages/intake/interpretation/contract.ts
+packages/ui/case | own 0 | beneath packages/slice/answer-check/contract.ts

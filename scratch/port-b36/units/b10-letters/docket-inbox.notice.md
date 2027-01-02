@@ -1,0 +1,9 @@
+What goes wrong: once a passage is taken out of a letter that the team sent (`removePassage` of `intake/withholding`), what was suggested of that letter's old file stays here. The consumer `docket-expunged` goes by `documentsGone`, which tells of documents expunged whole and not of a letter that stays while its file gave way, and `suggestionsSeen` asks only whether the document is held. So the `why`, the `summary` and the name in `from` of a suggestion made while the old file stood, each written by an AI that had read it and each of which may hold the passage, are still answered by `openSuggestedResponses` and still filed by `takeUpResponse`; and of one that was decided they stay for good (`suggestion_words`), and travel in a team's copy.
+
+When: a suggestion may name any document that the team holds. `judgeOutline` of `slice/docket` doesn't refuse a letter that the team sent, so an assistant that looks for responses may suggest one, or a member may be shown one. It is rare, and it shows once `app/plane` calls `registerSentLetters` (pull request 1153).
+
+What would mend it: treat what was suggested of a letter up to the instant at which its file gave way as what was suggested of a document expunged: from that moment answered to nobody and taken up by nobody, then removed on the ground and by the member of the act that `originalsOf` of `kernel/record` tells, asking the hold as now; and leave what was suggested since. `readBefore` of `kernel/passages` tells the two apart by when a suggestion was made (`suggestion.at`), and `cascadesSetOff` of `kernel/record`, or `whenExpunged` of `kernel/passages` with `files: true`, tells that it happened. `slice/assistant` does it so since the same pull request (`src/forgetting.ts`, `src/read.ts`).
+
+Who must act: `slice/docket-inbox`, in its consumer and its reads. Nobody else.
+
+How sure: read in the code on 29 December 2026; nothing was run.

@@ -1,0 +1,8 @@
+slice/action-dates ClockShown  changed, its comment alone  ← edge/words (changed here), ui/action, ui/home, ui/matter, ui/projects, slice/plan-replies, slice/plans (changed here)
+slice/action-dates deadlinesFile  changed, its comment alone  ← edge/words (changed here), ui/action, ui/home, ui/matter, ui/projects
+slice/action-dates isDateUnfound  changed, its comment alone  ← edge/words (changed here), ui/action, ui/home, ui/matter, ui/projects, slice/plans (changed here)
+slice/plans OptionDate  changed, its comment alone  ← edge/words (changed here), ui/action, ui/matter, ui/projects
+
+The merge would raise:
+contract notice on 3gmqax slice/action-dates: slice/action-dates: who must act is not stated
+contract notice on sjx0qb slice/plans: slice/plans: who must act is not stated

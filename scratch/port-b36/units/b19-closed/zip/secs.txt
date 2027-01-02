@@ -1,0 +1,11 @@
+`10.` 2002-01-01 00:00:00 `Amended by Stats. 2001, Ch. 542, Sec. 1.   Effective January 1, 2002.` LAW_SECTION_TBL_4660.lob `Y`
+`12b.` NULL `Added by Stats. 1951, Ch. 655.` LAW_SECTION_TBL_4661.lob `Y`
+`6700.` 2027-01-01 00:00:00 `Amended by Stats. 2026, Ch. 708, Sec. 5.3.   (SB 1394)   Effective January 1, 2027.` LAW_SECTION_TBL_16579.lob `Y`
+`6704.` 2003-01-01 00:00:00 `Amended by Stats. 2002, Ch. 784, Sec. 127.   Effective January 1, 2003.` LAW_SECTION_TBL_16580.lob `Y`
+`12a.` 2008-01-01 00:00:00 `Amended by Stats. 2007, Ch. 263, Sec. 3.   Effective January 1, 2008.` LAW_SECTION_TBL_17125.lob `Y`
+`135.` 2027-01-01 00:00:00 `Amended by Stats. 2026, Ch. 596, Sec. 2.5.   (AB 2294)   Effective January 1, 2027.` LAW_SECTION_TBL_19884.lob `Y`
+`19853.` 2027-01-01 00:00:00 `Amended by Stats. 2026, Ch. 708, Sec. 9.3.   (SB 1394)   Effective January 1, 2027.` LAW_SECTION_TBL_46548.lob `Y`
+`6702.` NULL `Amended by Stats. 1970, Ch. 565.` LAW_SECTION_TBL_76040.lob `Y`
+`6703.` 2011-01-01 00:00:00 `Amended by Stats. 2010, Ch. 511, Sec. 1.   (SB 1057)   Effective January 1, 2011.` LAW_SECTION_TBL_79388.lob `Y`
+`6701.` 2027-01-01 00:00:00 `Amended by Stats. 2026, Ch. 708, Sec. 6.   (SB 1394)   Effective January 1, 2027.` LAW_SECTION_TBL_79389.lob `Y`
+`11020.` 2014-01-01 00:00:00 `Amended by Stats. 2013, Ch. 76, Sec. 81.   (AB 383)   Effective January 1, 2014.` LAW_SECTION_TBL_80548.lob `Y`

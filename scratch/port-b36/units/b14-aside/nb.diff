@@ -1,0 +1,383 @@
+diff --git a/packages/substrate/norm-binding/contract.ts b/packages/substrate/norm-binding/contract.ts
+index cac73ff94..b007c05b5 100644
+--- a/packages/substrate/norm-binding/contract.ts
++++ b/packages/substrate/norm-binding/contract.ts
+@@ -82,6 +82,7 @@ import type {
+   OwnWordsRequired,
+   ProposalSetAside,
+   Proposed,
++  SetAside,
+   SettingAside,
+   WorkHold,
+   WorkKind,
+@@ -873,8 +874,8 @@ export type NormsProposal =
+ 
+ /** A proposal as held: its id, the request it answers (`null` where it answers none), what it proposes, who proposed
+  *  it, whether it is machine work, when, its passages whose place could not be told, what it was adopted as (`null`
+- *  where it was not, or the viewer may not see what it made), and who set it aside, when and why (`null` where none
+- *  did). */
++ *  where it was not, or the viewer may not see what it made), and by whom and when, told by the same; and who set it
++ *  aside, when and why (`null` where none did), which stays beside its adoption. */
+ // canon:ab57jr — Machine words are labeled as the machine's until a member keeps them
+ export type HeldProposal = {
+   readonly id: ProposalId;
+@@ -885,6 +886,7 @@ export type HeldProposal = {
+   readonly at: Instant;
+   readonly placeUndetermined: PlaceUndetermined;
+   readonly adoptedAs: Id<string> | null;
++  readonly taken: Omit<SetAside, "reason"> | null;
+   readonly setAside: ProposalSetAside | null;
+ };
+ 
+@@ -925,7 +927,7 @@ export const proposeToNorms: Op<
+ // canon:dt3xpm — A proposal becomes a norm only by a member's adopting act, and at most once
+ export type ProposalAdopted = "proposal_adopted";
+ 
+-/** A member set the proposal aside, and one set aside is never taken up. */
++/** A member set the proposal aside already. It may still be taken up. */
+ // canon:3c03sk — Proposal
+ export type ProposalAside = "proposal_set_aside";
+ 
+@@ -933,13 +935,13 @@ export type ProposalAside = "proposal_set_aside";
+ // canon:z4fbdh — A proposal with no captured text is adopted as a measure only once a member names its text
+ export type TextUnnamed = "text_unnamed";
+ 
+-/** Takes the acceptance of a proposal (as proposed, edited, or in the member's own words; a norm's acceptance carries
++/** Takes the acceptance of a proposal, set aside or not (as proposed, edited, or in the member's own words; a norm's acceptance carries
+  *  the declaration's fields that the proposal leaves open, and always the member's own reason) and performs the act it
+  *  proposes, never another (an edit of one shape into another is `arguments_malformed`), as the member's own, at most
+  *  once, the uptake kept, after `kernel/work`'s `judgeUptake`: `declareNorm`, `recordForce` or `writeRelation` of
+  *  `substrate/norms`, the last with the claiming layer's validator, and `recordAdoption` or `recordImposition`, each
+- *  refusing as that act does, with all it tells of why. One that another member decided meanwhile is
+- *  refused as decided, before anything their act changed. A proposer's stated reason never serves as the member's.
++ *  refusing as that act does, with all it tells of why. One that another member adopted meanwhile is
++ *  refused as adopted, before anything their act changed. A proposer's stated reason never serves as the member's.
+  *
+  *  * What `declaration` carries, by what is proposed. A norm: the fields of `declareNorm` that the proposal leaves
+  *  open, among them `held` where it names no text, and `corrects`, which no proposal says. An adoption: `from`, when it began, always, and refused
+@@ -957,7 +959,6 @@ export const acceptNormsProposal: Op<
+   | NotAMember
+   | ProposalUnknown
+   | ProposalAdopted
+-  | ProposalAside
+   | TextUnnamed
+   | OwnWordsRequired
+   | KindUnregistered
+@@ -990,8 +991,8 @@ export const acceptNormsProposal: Op<
+ > = acceptNormsProposalImpl;
+ 
+ /** Takes a proposal and why, or `null` for no reason given, and sets it aside as the member's own act: it writes
+- *  nothing the proposal proposes, the proposal is no longer among those open and is never taken up, and it is kept
+- *  with who set it aside, when and why, which `readProposal` answers. Refused where the caller could not take the
++ *  nothing the proposal proposes, the proposal is no longer among those open, and it is kept with who set it aside,
++ *  when and why, which `readProposal` answers, until a member takes it up. Refused where the caller could not take the
+  *  proposal up, or it is already decided. A reason that begins with a web address is `text_malformed`; any other that
+  *  isn't taken is `arguments_malformed`. */
+ // canon:3c03sk — Proposal
+@@ -1018,14 +1019,22 @@ export const readProposal: Op<
+   "look"
+ > = readProposalImpl;
+ 
+-/** Takes a project or `null` (proposals made for none), a state (`open`, `adopted`, `set_aside` or `all`), a position
+- *  and a limit (at most 50 by default, 200 at most), and answers a page of proposals the viewer may see as
+- *  `readProposal` does; any other is neither listed nor counted. A position is the id of a proposal the viewer may
+- *  see; any other is `position_malformed`, a hidden proposal's as one never made. */
++/** Takes a project or `null` (proposals made for none), or 1 to 200 ids (`about`) in place of it, for those made for
++ *  any project among them, one the viewer may not see finding nothing and not being told; a state (`open`, `adopted`,
++ *  `set_aside`, one adopted since included, or `all`), a position and a limit (at most 50 by default, 200 at most), and
++ *  answers a page of proposals the viewer may see as `readProposal` does; any other is neither listed nor counted. A
++ *  position is the id of a proposal the viewer may see; any other is `position_malformed`, a hidden proposal's as one
++ *  never made. */
+ // canon:s291f9 — A proposal may name the project it is made for, and is listed only to a viewer who may fully see that project
+ // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+ export const proposals: Op<
+-  { readonly project: string | null; readonly state: string; readonly after: string | null; readonly limit: number },
++  {
++    readonly project: string | null;
++    readonly about?: readonly string[] | null;
++    readonly state: string;
++    readonly after: string | null;
++    readonly limit: number;
++  },
+   Page<HeldProposal>,
+   ArgumentsMalformed | PositionMalformed,
+   "look"
+diff --git a/packages/substrate/norm-binding/src/declare.ts b/packages/substrate/norm-binding/src/declare.ts
+index 184bb3927..aeb879c99 100644
+--- a/packages/substrate/norm-binding/src/declare.ts
++++ b/packages/substrate/norm-binding/src/declare.ts
+@@ -252,12 +252,25 @@ export const setAsideNormsProposal: typeof C.setAsideNormsProposal = authoredOp(
+ export const parseReadProposal = parser<Args<typeof C.readProposal>>({ proposal: "text" });
+ export const readProposal: typeof C.readProposal = lookOp("read_norm_proposal", parseReadProposal);
+ 
+-export const parseProposals = parser<Args<typeof C.proposals>>({
++const parseOfOne = parser<Omit<Args<typeof C.proposals>, "about">>({
+   project: "text?",
+   state: "text",
+   after: "text?",
+   limit: "whole",
+ });
++/** The most projects one page is asked of. */
++const ABOUT_MAX = 200;
++export function parseProposals(input: unknown): Outcome<Required<Args<typeof C.proposals>>, ArgumentsMalformed> {
++  if (!isObject(input)) return { ok: false, code: "arguments_malformed" };
++  const { about = null, ...rest } = input;
++  const read = parseOfOne(rest);
++  if (!read.ok) return read;
++  if (about === null) return { ok: true, value: { ...read.value, about } };
++  const isIds = Array.isArray(about) && about.length >= 1 && about.length <= ABOUT_MAX;
++  if (!isIds || !about.every((id) => typeof id === "string") || read.value.project !== null)
++    return { ok: false, code: "arguments_malformed" };
++  return { ok: true, value: { ...read.value, about } };
++}
+ export const proposals: typeof C.proposals = lookOp("norm_proposals", parseProposals);
+ 
+ /** The one kind of work this package asks for. Taking a proposal up never has a member vouch for words not their own: the
+diff --git a/packages/substrate/norm-binding/src/expunged.ts b/packages/substrate/norm-binding/src/expunged.ts
+index ea7de5545..487ae1352 100644
+--- a/packages/substrate/norm-binding/src/expunged.ts
++++ b/packages/substrate/norm-binding/src/expunged.ts
+@@ -140,7 +140,7 @@ function takeProposals(tx: Transaction, went: Went): void {
+   );
+   runIn(
+     tx,
+-    sql`UPDATE ${PROPOSAL} SET proposal = 'null', names = NULL WHERE id IN (SELECT value FROM json_each(${proposed}))`,
++    sql`UPDATE ${PROPOSAL} SET proposal = 'null', names = NULL, aside_reason = NULL WHERE id IN (SELECT value FROM json_each(${proposed}))`,
+   );
+   runIn(
+     tx,
+diff --git a/packages/substrate/norm-binding/src/proposals.ts b/packages/substrate/norm-binding/src/proposals.ts
+index 14f4d98de..4e98405ea 100644
+--- a/packages/substrate/norm-binding/src/proposals.ts
++++ b/packages/substrate/norm-binding/src/proposals.ts
+@@ -68,7 +68,15 @@ import {
+ import { type BindingState, fullySees, isMember, runIn } from "./state.ts";
+ import { PROPOSAL } from "./tables.ts";
+ import { holdUndetermined, undeterminedOf } from "./undetermined.ts";
+-import { decidedBy, decidedNow, type ProposalClosed, type ProposalDecided, type Taking, takeUp } from "./uptake.ts";
++import {
++  adopted,
++  decidedBy,
++  decidedNow,
++  type ProposalClosed,
++  type ProposalDecided,
++  type Taking,
++  takeUp,
++} from "./uptake.ts";
+ 
+ type Answer<T, Codes extends string> = Promise<Outcome<T, Codes, OffendingItems>>;
+ 
+@@ -247,6 +255,9 @@ function proposalFrom(state: BindingState, ctx: CallContext, row: Row): C.HeldPr
+     at: text(row.made_at) as C.HeldProposal["at"],
+     placeUndetermined: undeterminedOf(state, ctx, text(row.id)),
+     adoptedAs: madeSeen ? (made as Id<string>) : null,
++    taken: madeSeen
++      ? { by: text(row.taken_by) as ProposalSetAside["by"], at: text(row.taken_at) as ProposalSetAside["at"] }
++      : null,
+     setAside:
+       row.aside_by === null
+         ? null
+@@ -335,7 +346,7 @@ export async function acceptNormsProposalRun(
+   if (memberReason(args.value.reason) === null) return textRefused("reason", args.value.reason, REASON_MAX);
+   const row = proposalRow(state, ctx, args.value.proposal);
+   if (row === null) return refuse("proposal_unknown");
+-  const already = decidedBy(row);
++  const already = adopted(row);
+   if (already !== null) return refuse(already);
+   const uptake = judgeUptake(NORMS_WORK_KIND, args.value.taken);
+   if (!uptake.ok) return refuse(uptake.code);
+@@ -417,7 +428,7 @@ export async function acceptNormsProposalRun(
+   return recorded.ok ? accept({ made: recorded.value.id }) : recorded;
+ }
+ 
+-/** Sets a proposal aside as the member's own act, writing nothing it proposes. */
++/** Sets a proposal aside as the member's own act, writing nothing it proposes. A member may take it up later. */
+ // canon:3c03sk — Proposal
+ // canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
+ export async function setAsideNormsProposalRun(
+@@ -473,7 +484,7 @@ export async function proposalsRun(
+ > {
+   const args = parseProposals(given);
+   if (!args.ok) return args;
+-  const { project, after, limit } = args.value;
++  const { project, about, after, limit } = args.value;
+   const which = args.value.state;
+   if (!["open", "adopted", "set_aside", "all"].includes(which)) return refuse("arguments_malformed");
+   if (limit < 1 || limit > PROPOSALS_PAGE_MAX) return refuse("arguments_malformed");
+@@ -484,13 +495,20 @@ export async function proposalsRun(
+     position = Number(row.seq);
+   }
+   const rows = (
+-    project === null
+-      ? state.rows(sql`SELECT * FROM ${PROPOSAL} WHERE project IS NULL AND seq > ${position} ORDER BY seq`)
+-      : state.rows(sql`SELECT * FROM ${PROPOSAL} WHERE project = ${project} AND seq > ${position} ORDER BY seq`)
++    about !== null
++      ? state.rows(
++          sql`SELECT * FROM ${PROPOSAL} WHERE project IN (SELECT value FROM json_each(${canonical(about)})) AND seq > ${position} ORDER BY seq`,
++        )
++      : project === null
++        ? state.rows(sql`SELECT * FROM ${PROPOSAL} WHERE project IS NULL AND seq > ${position} ORDER BY seq`)
++        : state.rows(sql`SELECT * FROM ${PROPOSAL} WHERE project = ${project} AND seq > ${position} ORDER BY seq`)
+   ).filter((row) => {
+     if (!proposalSeen(state, ctx, row)) return false;
+     const { adoptedAs, setAside } = proposalFrom(state, ctx, row);
+-    return which === "all" || which === (setAside !== null ? "set_aside" : adoptedAs !== null ? "adopted" : "open");
++    // One set aside and adopted since is both, with both acts told.
++    if (which === "set_aside") return setAside !== null;
++    if (which === "adopted") return adoptedAs !== null;
++    return which === "all" || (setAside === null && adoptedAs === null);
+   });
+   const page = rows.slice(0, limit);
+   const items = page.map((row) => proposalFrom(state, ctx, row));
+diff --git a/packages/substrate/norm-binding/src/uptake.ts b/packages/substrate/norm-binding/src/uptake.ts
+index fcd397143..f450e8bb5 100644
+--- a/packages/substrate/norm-binding/src/uptake.ts
++++ b/packages/substrate/norm-binding/src/uptake.ts
+@@ -14,30 +14,33 @@ import { PROPOSAL } from "./tables.ts";
+ /** Why a proposal can no longer be decided: it is adopted, or a member set it aside. */
+ export type ProposalDecided = C.ProposalAdopted | C.ProposalAside;
+ 
+-/** Why a proposal being taken up can be no longer: it was decided, or what it was read from stands no more. */
+-export type ProposalClosed = ProposalDecided | C.ProposalUnknown;
++/** Why a proposal being taken up can be no longer: it was adopted, or what it was read from stands no more. */
++export type ProposalClosed = C.ProposalAdopted | C.ProposalUnknown;
+ 
+ /** How a proposal's row was decided already, or `null` while it is open. */
+ // canon:dt3xpm — A proposal becomes a norm only by a member's adopting act, and at most once
+ export const decidedBy = (row: Row): ProposalDecided | null =>
+-  row.adopted_as !== null ? "proposal_adopted" : row.aside_by !== null ? "proposal_set_aside" : null;
++  adopted(row) ?? (row.aside_by !== null ? "proposal_set_aside" : null);
++/** Why a proposal's row can't be taken up, or `null` where it can, set aside or not. */
++// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
++export const adopted = (row: Row): C.ProposalAdopted | null => (row.adopted_as === null ? null : "proposal_adopted");
+ 
+ /** A proposal being taken up: its id, and the uptake kept with it. */
+ export type Taking = { readonly id: ProposalId; readonly uptake: JsonValue };
+ 
+ const decision = (id: ProposalId) => sql`SELECT * FROM ${PROPOSAL} WHERE id = ${id}`;
+ 
+-/** Why the proposal being taken up can be no longer, or `null` while it is open. One read in a file that gave way in
++/** Why the proposal being taken up can be no longer, or `null` while it can. One read in a file that gave way in
+  *  the wait names places that may hold other words since, and one undecided goes with its document. */
+ // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+ export function decidedNow(state: BindingState, taking: Taking): ProposalClosed | null {
+   const [row] = state.rows(decision(taking.id));
+   if (row === undefined) return "proposal_unknown";
+-  return decidedBy(row) ?? (namedStanding(state, row) === null ? "proposal_unknown" : null);
++  return adopted(row) ?? (namedStanding(state, row) === null ? "proposal_unknown" : null);
+ }
+ 
+ /** Marks the proposal, where one is taken up, as what the act made, by the caller, now, last in the act's own
+- *  transaction; or refuses one already decided, which undoes the act with it. */
++ *  transaction; or refuses one already adopted, which undoes the act with it. */
+ // canon:dt3xpm — A proposal becomes a norm only by a member's adopting act, and at most once
+ // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
+ export function takeUp(
+@@ -46,11 +49,11 @@ export function takeUp(
+   ctx: CallContext,
+   taking: Taking | null,
+   made: string,
+-): Outcome<true, ProposalDecided> {
++): Outcome<true, C.ProposalAdopted> {
+   if (taking === null) return accept(true);
+   const [row] = runIn(tx, decision(taking.id));
+   if (row === undefined) throw new TypeError("norm-binding: a proposal not held was taken up");
+-  const already = decidedBy(row);
++  const already = adopted(row);
+   if (already !== null) return refuse(already);
+   runIn(
+     tx,
+@@ -59,8 +62,8 @@ export function takeUp(
+   return accept(true);
+ }
+ 
+-/** Runs an act that cites, by norms' `actCiting`. Of a proposal taken up, whether it is still open is asked before each
+- *  judging, so one another member decided in the wait is told as such, before what their act changed can refuse this
++/** Runs an act that cites, by norms' `actCiting`. Of a proposal taken up, whether it still can be is asked before each
++ *  judging, so one another member adopted in the wait is told as such, before what their act changed can refuse this
+  *  one. */
+ // canon:dt3xpm — A proposal becomes a norm only by a member's adopting act, and at most once
+ export function acted<T, K extends string>(
+diff --git a/packages/substrate/norm-binding/test/workers/proposals.cases.ts b/packages/substrate/norm-binding/test/workers/proposals.cases.ts
+index 2d0b79d60..fec563a09 100644
+--- a/packages/substrate/norm-binding/test/workers/proposals.cases.ts
++++ b/packages/substrate/norm-binding/test/workers/proposals.cases.ts
+@@ -19,6 +19,7 @@ import {
+   act,
+   captured,
+   entity,
++  expunged,
+   hiddenEvent,
+   inUse,
+   norm,
+@@ -115,7 +116,9 @@ export const Cases = casesObject({
+ 
+   // canon:3c03sk — Proposal
+   // canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
+-  "a proposal a member sets aside is kept with who, when and why, listed apart, and never taken up": async (s) => {
++  "a proposal a member sets aside is kept with who, when and why, listed apart, and may be taken up later": async (
++    s,
++  ) => {
+     const w = await world(s);
+     const doc = captured(w);
+     const { proposal: first } = value(await propose(w, 1, proposedNorm(doc)));
+@@ -135,7 +138,6 @@ export const Cases = casesObject({
+     assert.deepEqual(kept, { proposal: first, by: "bo", at: kept.at, reason: "Repealed." });
+     const read = value(await act(w, readProposal, { proposal: first }));
+     assert.deepEqual([read.setAside, read.adoptedAs], [kept, null]);
+-    refusedWith(await accept(w, { proposal: first }), "proposal_set_aside");
+     refusedWith(await aside(first, null), "proposal_set_aside");
+     value(await accept(w, { proposal: second }));
+     refusedWith(await aside(second, null), "proposal_adopted");
+@@ -147,6 +149,22 @@ export const Cases = casesObject({
+       [[third], [second], [first], [first, second, third]],
+     );
+     assert.equal(value(await aside(third, null)).written.reason, null);
++    // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
++    const { made } = value(await accept(w, { proposal: first })).written;
++    refusedWith(await accept(w, { proposal: first }), "proposal_adopted");
++    const both = value(await act(w, readProposal, { proposal: first }));
++    assert.deepEqual([both.setAside, both.adoptedAs, both.taken?.by], [kept, made, w.ctx.ann.caller]);
++    assert.deepEqual([await listed("open"), await listed("set_aside")], [[], [first, third]]);
++    // By projects, only what was made for one the viewer sees.
++    value(await aside(secret, "Not ours."));
++    const about = async (ctx: typeof w.ctx.ann) =>
++      value(
++        await act(w, proposals, { project: null, about: [PROJECT_A], state: "set_aside", after: null, limit: 10 }, ctx),
++      ).items.map((one) => one.id);
++    assert.deepEqual([await about(w.ctx.ann), await about(w.ctx.bo)], [[secret], []]);
++    await expunged(w, doc, { ground: "confidential" });
++    assert.deepEqual([await listed("set_aside"), await about(w.ctx.ann)], [[], []]);
++    refusedWith(await accept(w, { proposal: third }), "proposal_unknown");
+   },
+ 
+   // canon:8qs4rb — A proposed norm is stored apart, labeled with its proposer, and never read as a norm
+diff --git a/packages/substrate/norm-binding/test/workers/sight.cases.ts b/packages/substrate/norm-binding/test/workers/sight.cases.ts
+index 3db37e35d..66cf949bf 100644
+--- a/packages/substrate/norm-binding/test/workers/sight.cases.ts
++++ b/packages/substrate/norm-binding/test/workers/sight.cases.ts
+@@ -13,6 +13,7 @@ import {
+   readProposal,
+   recordAdoption,
+   recordImposition,
++  setAsideNormsProposal,
+   whomItBinds,
+   withdrawBinding,
+ } from "../../contract.ts";
+@@ -97,6 +98,7 @@ export const Cases = casesObject({
+       };
+       const open = await proposed(page(doc, 8), "Clause 88 says so.");
+       const taken = await proposed(page(doc, 8), "Clause 88 says so.");
++      value(await act(w, setAsideNormsProposal, { proposal: taken, reason: "It binds the harbor alone." }));
+       const accepting = { proposal: taken, taken: { uptake: "as_proposed" }, declaration: null, reason: "It is so." };
+       const { made } = value(await act(w, acceptNormsProposal, accepting)).written;
+ 
+@@ -105,7 +107,7 @@ export const Cases = casesObject({
+           .map(({ name }) => String(name))
+           .filter((name) => name.includes("substrate_norm_binding"))
+           .filter((name) => JSON.stringify([...s.storage.sql.exec(`SELECT * FROM "${name}"`)]).includes(words));
+-      const words = ["page 7", "page 8", "page 9", "2025-03-04", "1987", "Clause 88"];
++      const words = ["page 7", "page 8", "page 9", "2025-03-04", "1987", "Clause 88", "harbor alone"];
+       const reads = async () => ({
+         binds: value(binds(w.bindings, w.ctx.ann, { norm: code.id, body: board, date: "2026-06-01" })).answer,
+         whom: value(await act(w, whomItBinds, { norm: code.id })),

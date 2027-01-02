@@ -1,0 +1,46 @@
+## in slice-assistant
+nb130nq5g  flaw  seeing  (open)
+  from: report by port-b-22 2026-12-31T22:45:08.579Z
+      Found by reading the code, beside n7dwgtf13; not run. It was so before that mend, too. It reaches an AI, never another member.
+      
+      Way: a run over project A read a table that rests on a paper which was limited to A and B and has been expunged. Later B is kept from AI. In a follow-up turn over A the AI is still given the earlier answer, or what was read so far, though it rests on that paper. For a paper that is still held it would be refused (hjk254).
+      
+      Cause: `tellable`, `lostSome` and `readSoFar` (src/asking.ts, src/entering.ts, src/composed.ts) ask of the `documents` alone what an AI may still be given. A paper gone before it was read stands among the `things`.
+      
+      To do: ask the same of a document that stands among the `things`, by the limits it had as it went (`wholeRestriction`): where one of its projects is kept from this AI, what rests on it isn't given again.
+
+## in slice-assistant
+nbbywq8as  flaw  assistantDesk  (open)
+  from: report by vm:12574 2026-12-31T18:09:34.968Z
+      An id that an AI itself names in what it proposes can be taken for a telephone number, and the proposal is then sent back with `contact_given` though nothing in it is wrong.
+      
+      Where: `wrongIn` (`src/composed.ts`) gives every text of a proposal to `checkProposed` of `slice/answer-check`, which asks the finder of telephone numbers (`contactFinder`, `found/jurisdictions`). Ten digits in a row of the right shape count as a number though letters stand right before and after them, and a text of one word isn't exempted from that code.
+      
+      How often, by that one pattern over drawn ids: a file's digest (64 hexadecimal characters) about 5 in 100, which an AI names in `proposal.structure.capture` of one tool (`file` in `app/plane` `src/tools.ts`); an id of `kernel/work` (`work-`, `proposal-` or `draft-` and 32 hexadecimal characters) about 2 in 100; an id of the store such as `INFO-2026-...`, whose sixteen characters are each one of 36, about 5 in a million.
+      
+      What it costs: the AI is asked to mend what it can't, since the id is right, so that thing is never proposed.
+      
+      The request's own id, which code writes into a proposal, is mended in the pull request of claude/br-joint-40. This one waits for the design of the exchange with an AI (harvest map §6 item 1313).
+
+
+## in fleet-agent
+n0tbg9zbq  flaw  7zhxq4  (open)
+  from: report by vm:25236 2026-12-30T02:42:28.982Z
+      Two ways in which a run with `claude-sonnet-5-6` may be refused, inferred by reading from Anthropic's migration guide (30 December 2026) and not tried, since no AI may be asked (item 1135). By that guide the model answers 400 where anything before a returned thinking block has changed.
+      1. `src/adapters/messages.ts:205` drops empty text blocks, which could stand before a second thinking block.
+      2. `src/adapters/messages.ts:94,108`, from `slice/assistant` `desk.ts:349`: the provider's search gets `max_uses` by what is left, so the tools change between the turns of one run.
+      To do: read the guide again, and settle each before members can use this model. The first walk doesn't need it: a stand-in answers for the AI there.
+
+
+## in kernel-work
+ndcgpp9s7  flaw  registerRunQuestions  (open)
+  from: report by vm:7740 2026-12-30T03:38:17.599Z
+      The free words of an AI's proposal (`why` and the like) may draw on every document that its run read, and only the project, the document cited and what the proposal names are judged when it is shown. So whoever may not see another of the documents read can learn of it from those words. Found by reading the code, not by a run; no real AI works for a team yet.
+      
+      Three paths. (1) A document that the run read is limited to a project after the hand-over (`72kdx3`): the proposal's words are still told to those who no longer see it. (2) Such a document is expunged: the words that draw on it stay kept, shown and exported, since each owner of proposals follows the document cited alone. (3) At the hand-over already: a run over a discoverable project gives suggested versions (`slice/citing`), steps (`slice/steps`), responses to a case (`slice/docket-inbox`) and surfaced questions (`slice/question-keeping`) to the whole team, though they may quote material limited to that project.
+      
+      It goes against `gkb9v6` and `b386fv` (every member who may see what it rests on), and for (2) `2fvj3r`.
+      
+      To mend: `slice/assistant` keeps what each run read. A slot of `kernel/work`, filled by it, answers whether a member may see all that the run read, and which runs read a document; every package that keeps an AI's proposals asks the first before it shows, lists or takes one up, and takes away the words of the second when a document goes for good. The count of what a run proposed goes by the same. It stands for every kind of proposal, so this notice closes only when each package that receives one asks.
+
+

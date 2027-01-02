@@ -1,0 +1,53 @@
+n8aa83yzx  contract  AssistantStart  (open)
+  from: report by Port B #9 2026-12-27T14:55:03.175Z
+      In the contract of fzfabr:
+      The requirement `4fw5gj`, raised anew from `n5wy82mdp` (on `slice/assistant`), for unit 12 of `docs/engineering/slices/port/owed/held-to.md`. Item 959: asked in an investigation, the assistant finds standards and policies on the same subject that others issued or took on, and says where they differ from what the body does or from its policy, and why that may matter, labeled as the machine's. One that the team doesn't hold is a lead until it is captured.
+      
+      What there is: a run that investigates can read norms, policies and standards (`readNorm`, `normsIn`, `readPolicy`, `readStandard`), search the web, have a page captured and raise a question.
+      
+      What is missing, all of it here and in `slice/norm-comparisons`: a form that sets a standard beside a policy and says why the difference may matter. The check withholds a sentence that calls a thing significant (`8xbhx6`), and telling the AI of this may need a rule that Bob approves (`mhtmea`). `slice/assistant` itself needs no change.
+
+n3xe3fecd  requirement  n6hchy  Reaching a determination: the evidence answers the norm's questions, and the outcome follows, norm by norm  (open)
+  change cx140x919: Harvest map §6 item 1114 (Bob, 28 December 2026, 01:31 UTC, in the canon viewer, on qgd915vf8, "As recommended."): an outcome names the part of the rule it speaks of, whichever way it comes out, and the part not looked at always stands beside it. What a list and an outcome are.
+    body before:
+      A member names the government act and the norms to set beside it, and brings in the documents. The norm's published list asks what decides whether it was followed, every exception included. Each question is answered yes, no or not known, from captured documents. An AI may find the passage that answers a question, or name what is missing; that counts for nothing until a member has taken it up. An amount or a date is then read from the passage itself.
+      
+      The outcome follows from the answers by fixed steps. So the evidence decides, and Civicsmith states what the evidence shows. A member who disagrees corrects an answer, by the document that shows it, or reports a fault in the list, and never changes the outcome itself.
+      
+      - **Followed:** documented with the same care. It starts no escalation. It may start a plan, and recognition may rest on it.
+      - **Not followed:** its consequences may be assessed. It may be pursued by an escalation if the team chooses to pursue it.
+      - **It asked nothing of this act:** nothing follows from it.
+      - **Undetermined:** names what is missing and sends each open question back to an inquiry. This may lead to records requests or further research.
+      - **No measure:** the norm's words and what was done, side by side.
+      
+      Whether an act that didn't follow a norm warrants action is the member's judgment, made with the consequences in front of them.
+    body now:
+      A member names the government act and the norms to set beside it, and brings in the documents. The norm's published list asks what decides whether it, or the part of it that the list names, was followed, every exception that bears on it included. Each question is answered yes, no or not known, from captured documents. An AI may find the passage that answers a question, or name what is missing; that counts for nothing until a member has taken it up. An amount or a date is then read from the passage itself.
+      
+      The outcome follows from the answers by fixed steps, and names the part of the norm it speaks of and what wasn't looked at. So the evidence decides, and Civicsmith states what the evidence shows. A member who disagrees corrects an answer, by the document that shows it, or reports a fault in the list, and never changes the outcome itself.
+      
+      - **Followed:** documented with the same care. It starts no escalation. It may start a plan, and recognition may rest on it.
+      - **Not followed:** its consequences may be assessed. It may be pursued by an escalation if the team chooses to pursue it.
+      - **It asked nothing of this act:** nothing follows from it.
+      - **Undetermined:** names what is missing and sends each open question back to an inquiry. This may lead to records requests or further research.
+      - **No measure:** the norm's words and what was done, side by side.
+      
+      Whether an act that didn't follow a norm warrants action is the member's judgment, made with the consequences in front of them.
+  cited at: packages/slice/run-kinds/src/kinds.ts (PART_USES.check)
+
+nyyzfcek9  requirement  edrpre  Who does what in Action: the member, the assistant and the system  (open)
+  change c2dew6x5v: Harvest map §6 item 1125 (Bob, 28 December 2026, his own words in the viewer): an AI may propose that a rule was broken, as a proposed interpretation of the facts, with all the evidence for and against, and a member must explicitly agree. It governs as the later over items 990 to 995 where they conflict, and only there. How it is read is the session's. Whether an agreed proposal may leave the team is open (q0z6b04kq).
+  change cehy99szx: Harvest map §6 item 1127 (Bob, 29 December 2026, his own words in the viewer, on q0z6b04kq): the evidence for and against a determination, proposed or agreed to by a member, is evidence of Civicsmith's record and of the project the case is published from; Civicsmith is whole without an Assistant, and an AI only helps. How it is read, that an agreed one may leave the team and that a member may draw one up by hand, is the session's, for him to overturn. An escalation isn't settled by it.
+    body before:
+      **A member** declares a norm; names the act and the norms of a determination, and says which passage answers each question; assesses consequences and success; chooses and declines options; judges checkpoints; states clock entries; asks for reminders; resolves each sentence pointed out; approves; sends and records the sending; opens an escalation or declines to escalate; attaches a breach action; evaluates a response; advances, declines, suspends, resumes, stops, reopens or ends an escalation; links a cure; places and releases a hold; resolves an action; closes a plan.
+      
+      **The assistant, where enabled,** prepares the comparison; proposes options, clock entries, governing laws, a risk tier, template wording and a reply's layout; drafts filings, communications and the account of an infraction. Every one is a labeled proposal.
+      
+      **The system** states what the evidence shows of an act, norm by norm; computes dates and consequences from the record; points out assertion and policy sentences; checks every sentence against the record; proposes the next stage when a trigger is met; marks overdue entries and changed options; re-examines the plan on a response; assembles "where it stands" and the closing summary; refuses a member's own words that a rule was broken; holds back a statement of fact the record contradicts.
+    body now:
+      **A member** declares a norm; names the act and the norms of a determination, and says which passage answers each question; may draw up by hand a proposal that a rule was broken or followed; agrees to such a proposal, an AI's or a member's, or turns it down; assesses consequences and success; chooses and declines options; judges checkpoints; states clock entries; asks for reminders; resolves each sentence pointed out; approves; sends and records the sending; opens an escalation or declines to escalate; attaches a breach action; evaluates a response; advances, declines, suspends, resumes, stops, reopens or ends an escalation; links a cure; places and releases a hold; resolves an action; closes a plan.
+      
+      **The assistant, where enabled,** prepares the comparison; proposes that an act broke or followed a rule, with all the evidence for and against; proposes options, clock entries, governing laws, a risk tier, template wording and a reply's layout; drafts filings, communications and the account of an infraction. Every one is a labeled proposal.
+      
+      **The system** states what the evidence shows of an act, norm by norm; computes dates and consequences from the record; points out assertion and policy sentences; checks every sentence against the record; proposes the next stage when a trigger is met; marks overdue entries and changed options; re-examines the plan on a response; assembles "where it stands" and the closing summary; refuses a member's own words that a rule was broken; holds back a statement of fact the record contradicts.
+  cited at: packages/slice/run-kinds/src/kinds.ts (PART_USES.check)

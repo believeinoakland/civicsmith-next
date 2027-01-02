@@ -1,0 +1,11 @@
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ check /home/user/sm-b17-why-rest
+> node --no-warnings tools/build-cache/src/cli.ts check substrate/ties
+
+Passed: 25 tasks in 0.4 minutes
+  19 had passed before (0 from the shared cache, 19 from this machine's)
+  6 ran, 0 failed
+  slowest: @civicsmith/substrate-ties#test 23 s
+  11 new passes kept for everyone, by Cloudflare's API
+  the whole output: .turbo/check-1798610044145.log

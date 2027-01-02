@@ -1,0 +1,6 @@
+# Reading a 1261 paper blind, before its code
+
+You haven't seen how it was drawn. Read /tmp/claude-0/s/988891995808/scratchpad/p18/runs/worker.md, then /tmp/claude-0/s/988891995808/scratchpad/p19/b18-1261/brief.md (its last part and the files that it names too), the package's code and contract, the notices, and ONLY THEN paper.md. Before you open the paper, make your own list from the code: every field in which a machine may send text, every place that tells of a proposal or its words, every act on one, everything that is kept. Then compare.
+Look for: a place or field the paper lacks; a way to learn that words stand or stood (refusal, history, count, position, touched, an id, a timing of an expunging); words that become a member's without being told; a member's own work or reason lost; what is kept and what later makes it untrue; a row from before the change; a race or a stop midway; a contract line left untrue; and more than was asked, which goes out.
+Run no test, change no code. Write paper-read.md beside the paper: each finding with file and line, what must change, and whether it weighs; then the paper's own decisions, each agreed or overruled with the reason. What you write there governs over the paper, so word it so that the builder can follow it alone.
+Last message at most 10 lines: READY TO BUILD or not, and the findings that weigh, a line each.

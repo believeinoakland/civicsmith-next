@@ -1,0 +1,51 @@
+## in substrate-obligations
+nzdvr4ere  flaw  Arising  (open)
+  from: report by vm:4995 2027-01-01T01:42:42.428Z
+      On substrate/obligations `Arising`, kind flaw. Weight 3. What the marks of ui/subjects couldn't draw on the page of a proceeding.
+      Each occurrence there has its due date and its state, and neither `dueInText` of the duty nor the `reason` of its state. So under "What its orders and reports require" a day whose passage can't be told to give it stands with no mark ("March 1, 2026 · Overdue"), and a day that wasn't found in its passage stands beside "Undetermined" with no why. Each leads to the due date's own page, which says both.
+      Should: `Arising` answers the occurrence's `reason`, and the `dueInText` of the duty's last version where there is one; ui/subjects src/proceeding.ts (the list `due` in `ordersOn`) then says them by `dayDoubt` and `codeWord("obligations", reason)`, as src/due-date.ts does.
+
+## in substrate-calendar
+n57dgy578  flaw  workOutDeadline  (open)
+  from: report by vm:15860 2026-12-31T23:44:12.059Z
+      `workOutDeadline` counts a deadline from an event whose cited passage was found not to give its day (`isDayUnfound` of `substrate/time`), and answers `due` and `stands: "after"` as if the day stood in the paper. So the assistant is told that a deadline is over by a day that no paper gives. Every other consumer of such a day in the program answers "undetermined" since the joint of the walk's mends.
+      
+      It waits for the design of the exchange with an AI (item 1313). A mend is written and was taken back for that reason only: commit cc0e989457 on `claude/br-walk-joint` (`src/told.ts`, one line of the contract, two assertions in `test/workers/day-unfound.cases.ts`): no day, `undetermined`, `anchor_undated`.
+
+
+## in substrate-money
+ntv65v538  flaw  followFlow  (open)
+  from: report by vm:5000 2027-01-01T01:42:42.490Z
+      On substrate/money `followFlow`, kind flaw. Untrue of a government once an AI is asked, weight 2; nothing reaches anybody now (item 1337).
+      `src/model-uses.ts`, `follow_flow`: "Follow money from one entity to others, payment by payment, each hop cited", and "since a payment may be missing". A hop is a figure of any stage or phase, and since the mend of n5mvxefq5 also one whose period lies before the moment asked, marked undetermined. An AI told so would retell a price that was only committed or adopted as a payment. `at` is told as "A moment in the accounting period followed", which it need no longer be.
+      Should: say that a hop is a figure of money that may only be planned or committed, that its stage and period are read by `read_money_fact`, and that `undetermined` stands on one whose period lies before the moment. Held until the design of what an AI is told is built.
+
+
+## in substrate-money
+n0f30yf8q  requirement  hqqbnv  A fiscal year is read as its source prints it, and a label that names no year there is refused  (open)
+  change cagz2r0kb: Harvest map §6 item 1379 (1 January 2027, sessions, under Bob's delegation of technical questions, items 208 and 243; none of it his words): what a figure of money, a calculation, a rule's page, an office's holder and a declared step tell a member, as built in pull request 1430.
+  new entry:
+    title:
+      A fiscal year is read as its source prints it, and a label that names no year there is refused
+    kind:
+      rule
+    standing:
+      settled
+    status:
+      current
+    why:
+      One year alone could else be either of two.
+    body:
+      A figure's fiscal year is kept as its source prints it, and names the year that the body calls so. Two years written one after the other, such as "2026/27", name the one that begins in the first and ends in the second. One year alone names a year only where the body names its years by one. Around the years stands nothing, or what the body's own name for a year has, or the whole is a form that the place's profile holds.
+      
+      Where the body's fiscal year is known, any other label is refused, with the names that the years near it go by. In a table, digits that may as well be a month, such as "2011/12", name a year only where the body calls it so.
+  cited at: (nowhere in this package)
+
+nvjre4zx7  flaw  s9p9w3  (open)
+  from: report by vm:12575 2027-01-01T02:45:45.181Z
+      Weight 1: untrue of an office. Found by reading pull request 1437 (item 1386), ruling 1 of "unfound"; nothing was run.
+      
+      A date of an action, or of a plan's option, whose day isn't in the words cited reads "Undetermined" once it passes, and nobody is told that it passed. That is asked anew at each read. Once the cited paper is expunged nothing can be found of it, so the date reads "overdue" again, and everybody on the action is told.
+      
+      So a team that removes a paper makes its own pages say that an office is late, by a day that nobody can look up any more and that was already in doubt.
+      

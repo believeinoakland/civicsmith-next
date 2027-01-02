@@ -1,0 +1,31 @@
+tree-HEAD 150 48.6s {"odt":{"removal_unproven/failed":2,"copied":28,"LEAK":22,"removal_unproven/picture_unread":2},"docx":{"copied":16,"LEAK":13,"removal_unproven/picture_unread":1},"pptx":{"copied":24,"LEAK":21,"removal_unproven/picture_unread":2},"xlsx":{"copied":24,"LEAK":21,"removal_unproven/picture_unread":1},"ods":{"copied":21,"LEAK":17,"removal_unproven/part_unread":1},"odp":{"copied":21,"LEAK":17,"removal_unproven/picture_unread":1,"removal_unproven/part_unread":3,"removal_unproven/failed":3}}
+refused with nothing inline: [
+  [ 'odp removal_unproven/picture_unread repl group rel', 1 ],
+  [ 'odp removal_unproven/part_unread repl object thumb', 1 ],
+  [ 'odp removal_unproven/part_unread frame repl', 1 ],
+  [ 'odp removal_unproven/part_unread repl', 1 ],
+  [ 'ods removal_unproven/part_unread repl', 1 ],
+  [
+    'xlsx removal_unproven/picture_unread n:relid in n:fill either',
+    1
+  ],
+  [ 'odp removal_unproven/failed objthumb repl', 1 ],
+  [ 'odt removal_unproven/failed repl framein object rel', 1 ],
+  [
+    'docx removal_unproven/picture_unread n:fill sat s:chart around n:blip thumb',
+    1
+  ],
+  [ 'odt removal_unproven/picture_unread frame object repl', 1 ]
+]
+docx seed=842729491 forms=1,2 n:prefix sat s:chart case inline
+pptx seed=-964606037 forms=1,2 n:bare sat s:control n:fill beside n:image
+xlsx seed=-1636152619 forms=1,2,3 n:image around case sat s:diagram n:prefix gfx
+odt seed=1384822919 forms=2,3 frame framein
+pptx seed=332045246 forms=1 n:bare dgm n:blip
+pptx seed=924170004 forms=1 n:blip inline
+ods seed=351115322 forms=2 thumb style
+docx seed=-731052845 forms=1 n:fill loose s:diagram:loose
+docx seed=-232259778 forms=1,2,3 n:bare sat s:control n:ent around n:image orphan
+odt seed=-810474669 forms=1 objthumb
+odt seed=1202594317 forms=1,2,3 framein group
+docx seed=-1025683214 forms=1 n:prefix inline in n:blip

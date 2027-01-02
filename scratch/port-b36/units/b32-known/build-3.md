@@ -1,0 +1,8 @@
+# substrate/time, part 3 of item 1418 (1400's first half and B1). The builder
+Read first /tmp/claude-0/s/988891995808/scratchpad/p18/runs/worker.md, /tmp/claude-0/s/988891995808/scratchpad/p19/b18-1261/brief.md (stage 2), then in /tmp/claude-0/s/988891995808/scratchpad/p19/b32-known/: build-2.md (its settled points, limits and account hold for you), time-paper-read.md over time-paper.md, and pr-2.md and left.md of the builder before you, on whose work you stand.
+Branch claude/sm-b32-known, tree /home/user/sm-b32-known, yours alone now.
+**Yours, commit by commit, each pushed:**
+1. **nmmpxp948** (Port's; its text by runs/canon.sh notices substrate/time): for each attestation that `knownBy` lists, the instant at which it was withdrawn, or that it wasn't; not by whom, nor why. `eventWithdrawn`'s answer stays as it is. Smallest shape proposed: a field `withdrawn` in `by` of `eventIdsSeen`. First who may learn of what: told to exactly the calls for which `knownBy` lists it; does an instant of a withdrawal tell anybody more than they were told while the paper stood? Would an optional field spare the made-up answers in the tests of every user? Count them before you choose.
+2. **nw5v4k0g4** (`sequence`, with `relateEventsNow`).
+3. **nc33tqa2x** (a postponed event dates again once its new day is held), as build-2.md has it, with its walk by hand first and its limit of 150 lines.
+**At the end** in /tmp/claude-0/s/988891995808/scratchpad/p19/b32-known/: pr-3.md, ids-3.txt, left.md. Under 400,000 tokens. Last message at most 12 lines: BUILT, head, sizes, needless runs, what the reader should weigh.

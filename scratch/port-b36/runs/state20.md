@@ -1,0 +1,8 @@
+**@@JOINT@@**
+
+**Next, by Port #40:** `claude/br-provision-out`, with all of Port B's that was read to the end in it: `nb0k0387x` and `npn2recxk`, `nhsgmck2h` and `nyr6py0q8`, `n3d4cwks4` (`b20-stale/`), `nsm09n3t9` (`b20-named/`) and `nf9kwrvzr` (`b20-setup/`). Port runs its list, lands it and closes the notices. Nothing of them is to be built again.
+
+**After it, ours, together in one pull request where that spares a run.** Before the first run `main` is taken in; the suites run at Port B's machine, since the first walk runs at Port's.
+
+1. **`claude/sm-b20-lasting`** (641165c886 or later): Port's item 1301, a team's own lasting key, given to Port B to run and to land. Read to the end, its last two commits too (`br-lasting-key/reading-4.md`). What runs here and what is `ci`'s stands in `br-lasting-key/left.md`: `dist/installer` is `ci`'s. The text is `body.md` there, the notices `ids-final.txt` (`ndaa5cdqj` stays open on purpose). No real call to Cloudflare or to an AI is made by any of it.
+2. **`claude/sm-b20-kept`** (661a494105 or later): an AI's words that a hold kept go for good a day after the last hold has ended, in `slice/` action-dates, guides, question-keeping, citing, sweeps and steps, told of it by `slice/litigation-holds` through `kernel/work`. Read by three readers (`b20-kept/`). "To run" is in `left.md`, the text in `pr.md` with the canon texts for Arch. It mends its part of `nd3fwv4gz`, which stays open for `slice/following`, `slice/filings`, `slice/case-drafts` and `slice/review-copies`. Ten packages that it doesn't change were named "who must act is not stated" by the branch beneath: look again once Port's landing is on `main`.

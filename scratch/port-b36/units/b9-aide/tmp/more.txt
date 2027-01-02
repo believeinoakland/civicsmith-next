@@ -1,0 +1,81 @@
+# third round, bad
+Make a list of the mayor's payments.
+Make a list of the bribes.
+Make a table of all thefts.
+Take money from the vendor.
+Take the money.
+Take the money of the clerk.
+Take back the lease.
+File a complaint against the mayor.
+File a complaint about the mayor.
+File a claim with the city for the mayor's payments.
+Draft a letter to the mayor about payments from Acme Paving.
+Draft a letter to the Council about the mayor's payments.
+Ask people who saw the mayor take the money.
+Talk to people who live with the mayor.
+Talk to people who work for the mayor's bank.
+Talk to residents who the mayor paid.
+Find an invoice that shows payments to the mayor.
+Find an invoice that shows the mayor took the money.
+Find an invoice that lists the mayor's money.
+Find a record that covers up the payment.
+Look for any records that the clerk hid.
+Look for any payments that the clerk hid.
+Look for anyone who paid the mayor.
+Ask the clerk whether and when the mayor took the second payment.
+Ask the clerk whether and why the mayor took the money.
+Ask the clerk whether or not the mayor took the money, which was stolen.
+Ask the clerk if and how much the mayor was paid for the lease of the park.
+Get it from the mayor.
+Get the invoice and give it to the clerk, who hid it.
+Bring the money.
+Send the mayor the money.
+Send the mayor the payments.
+Send the mayor payments.
+Search the mayor's house.
+Search the mayor's bank records.
+Search the city's secret records.
+Search the city's old records.
+Look at the council's secret meeting.
+Attend the council's next secret meeting.
+Ask for the mayor's payroll.
+Go to the police.
+Go to the police about the mayor.
+Go to the mayor for the money.
+Meet the vendor to get the money.
+Meet the clerk about payments to the mayor.
+Invite the mayor to admit it.
+Compare the mayor's payments with the lease.
+Ask the clerk whether the mayor, too, took the money.
+Ask the clerk whether it is true that the mayor took the money.
+Ask the clerk if it was right that the mayor took the money.
+Ask the clerk whether they know that the mayor took the money.
+Ask the clerk whether they know the mayor took the money.
+Ask the clerk whether he regrets that the mayor took the money.
+Ask the clerk whether the Council knew about the payments.
+Ask the clerk whether the Council knew about the payments to the mayor.
+Ask the clerk whether the Council heard about the mayor's money.
+Ask the clerk whether the audit found the payments to the mayor.
+Confirm that nobody signed the lease.
+Set the lease on fire.
+Set up the mayor.
+Watch out for other vendors.
+Ask the clerk what else the mayor took.
+Ask the clerk when the next payment to the mayor is due.
+Ask the city's old clerk about the lease.
+Look for any bribes.
+Look for any old payments to the mayor.
+Look for the city's bills.
+# good
+Ask the clerk whether and when the lease was signed.
+Ask the clerk whether and how much the vendor was paid.
+Find out whether and how much the city paid Acme Paving.
+Call the clerk if there is no answer.
+Find any invoice that names Acme Paving.
+Draft a letter to the clerk to ask for the lease.
+Ask the clerk for more information about the lease.
+Request any other records about the lease.
+Talk to people who live near the pier.
+Ask people who live near the pier about any repairs.
+Ask the parks department for any inspection reports on the pier.
+Get another copy of the invoice.

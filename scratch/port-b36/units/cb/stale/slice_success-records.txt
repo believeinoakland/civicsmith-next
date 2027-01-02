@@ -1,0 +1,13 @@
+packages/slice/success-records/contract.ts:419 (NothingToCarry)  canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed, or a norm it names didn't apply
+      now: A determination is worked out anew when what it rests on changes, and reads "undetermined" while something it needs has fallen away
+packages/slice/success-records/src/outcomes.ts:126 (outcomeRefused)  canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed, or a norm it names didn't apply
+      now: A determination is worked out anew when what it rests on changes, and reads "undetermined" while something it needs has fallen away
+packages/slice/success-records/src/stating.ts:199 (isReadWhole)  canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+      now: A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
+packages/slice/success-records/test/workers/for-cases.cases.ts:138 (Cases.a case is given each determination on its findings, whatever it found, and its own checks find no fault in it)  canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed, or a norm it names didn't apply
+      now: A determination is worked out anew when what it rests on changes, and reads "undetermined" while something it needs has fallen away
+packages/slice/success-records/test/workers/for-cases.cases.ts:377 (Cases.what says when a norm was in force is among what a determination rests on, and is told to nobody who may not see it)  canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+      now: A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
+packages/slice/success-records/test/workers/outcomes.cases.ts:116 (Cases.a harm put right holds on the statement it was carried on, and with a cure only while the breach is found)  canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed, or a norm it names didn't apply
+      now: A determination is worked out anew when what it rests on changes, and reads "undetermined" while something it needs has fallen away
+exit 0

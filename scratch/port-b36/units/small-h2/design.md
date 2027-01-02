@@ -1,0 +1,19 @@
+# small-h2: who hands on that something read in a letter's old file went: law, analysis, calendar, standards, interest-checks
+
+Rule for all: the note is `RemovedNote` as the package beneath answered it to this very call, joined to one a letter with the last day. It is asked at the read, beside the answer, and never kept, sealed, digested or compared. This work judges nobody: who is told (`about`, the ground) was judged beneath.
+
+| Package | Place | What it hands on | To whom | Who keeps, digests or compares the whole answer |
+|---|---|---|---|---|
+| law | `ProvisionReading.relatedRemoved` | `inForce(...).removed` of the provision of every exception and definition asked, those left out as not in force too. The provision's own stands in `inForce` already | who sees the letter ("other") | nobody reads it but the op's caller. Told to the assistant |
+| standards | `EditionRead = EditionInForce & { removed }`, of `editionAt` and `editionInForce` | `binds(...).removed` of every edition the call sees, for the body, on the day | who sees the letter and could see what was removed (asked of a body: "party", beneath) | nobody outside; `edge/words` reads the codes of `EditionInForce`, which stays as it is. Told to the assistant |
+| calendar | `InForce.removed` (slot) | what `inForceResolver` of norms gives | | the scan reads `undetermined` alone |
+| calendar | `StageReading.removed` | `Event.removed` of the events that stand in the stage and of those it is timed from; and the norm's, where its force was asked | event and norm: "other" | `slice/projects` hands readings on by the caller's sight and digests the stage's key alone (`keyOf`); `money-sums` reads `placed` |
+| calendar | `OverdueRaised.removed`, beside `derivation` | the same of the event timed from and of the norm that the basis names now | the reader of the feed | not on `OverdueDerivation`, which the scan keeps |
+| calendar | `proposeDeadline` answers `DueProposed = DueDate & { removed }` | `Event.removed` of the event counted from | the member who may adopt it | `dueDate` stays as it is: `obligations` and `slice/action-dates` compare and keep its answer; whoever counts by it asks the event |
+| analysis | `Calculation.targetRemoved`, `Trial.targetRemoved` (there already) | `inForce(...).removed` of a threshold that is a norm, at the period's last day, beside what `binds` gives | who sees the letter; of `binds`, "party" beneath | `calculationForCase` takes it out |
+| analysis | `Calculation.figuresRemoved`, `Trial.figuresRemoved` | of the money facts named: `StatesHeld.removed` and each state's `standingRemoved`; of a table, `standingRemoved`; of a calculation taken as an input, its own | as money and datasets judge | `calculationForCase` takes it out; `told`, the fingerprints and the digests don't have it |
+| interest-checks | `readBefore` by the act's own time, in `sectorHolds` and `actsSince` | nothing: an act read in the old file counts no more, at once | | the act's time stands in what is kept already (`act`), so nothing kept changes |
+| interest-checks | `CheckNoticed.removed` | `sectorRemovedFor` of each organisation whose sector was read; `linesConcerning(...).removed` of whom the lines told join; `Event.removed` of the events it was matched by | lines and sectors "party", events "other", judged beneath | the results' table keeps none; keys and positions are made of the derivation. `slice/understanding` takes derivation and `found` alone |
+| time | the purposes of `read_event`, `events_for`, `statements_of`, `timeline`: whichever answers events whole | a sentence to the assistant | | |
+
+Not told, on purpose: how often a stage was late (`lateStageMeasure`) and `expectedMeetings`' day of a meeting: the first is counted in the whole team's sight, where no note is given, the second names each meeting, whose own note tells it.

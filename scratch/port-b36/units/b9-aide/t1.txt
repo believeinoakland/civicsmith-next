@@ -1,0 +1,131 @@
+TAP version 13
+# Subtest: pairing.cases.ts
+    # Subtest: the claims of two questions about one office are a pair, and each reader gets the same
+    ok 1 - the claims of two questions about one office are a pair, and each reader gets the same
+      ---
+      duration_ms: 2365.441871
+      type: 'test'
+      ...
+    # Subtest: a version not accepted is in no pair, and one rejected leaves it
+    ok 2 - a version not accepted is in no pair, and one rejected leaves it
+      ---
+      duration_ms: 2172.382422
+      type: 'test'
+      ...
+    # Subtest: two sources that one question rests on in opposite roles are a pair, a rule among them, and a hunch is none
+    ok 3 - two sources that one question rests on in opposite roles are a pair, a rule among them, and a hunch is none
+      ---
+      duration_ms: 1863.692109
+      type: 'test'
+      ...
+    # Subtest: a source read in part says so to whoever judges it, and one nobody read is judged by nobody
+    ok 4 - a source read in part says so to whoever judges it, and one nobody read is judged by nobody
+      ---
+      duration_ms: 1936.071132
+      type: 'test'
+      ...
+    # Subtest: a judgment that nothing conflicts, given on text read in part, says so and leaves the pair to be judged
+    ok 5 - a judgment that nothing conflicts, given on text read in part, says so and leaves the pair to be judged
+      ---
+      duration_ms: 1787.562811
+      type: 'test'
+      ...
+    # Subtest: a rule too long to be given and a passage two claims rest on say too that they were read in part
+    ok 6 - a rule too long to be given and a passage two claims rest on say too that they were read in part
+      ---
+      duration_ms: 3155.754149
+      type: 'test'
+      ...
+    # Subtest: two claims that rest on one passage are a pair
+    ok 7 - two claims that rest on one passage are a pair
+      ---
+      duration_ms: 1724.922055
+      type: 'test'
+      ...
+    # Subtest: two documents about one body are paired once they state different dates, and counted while they do not
+    ok 8 - two documents about one body are paired once they state different dates, and counted while they do not
+      ---
+      duration_ms: 1875.999561
+      type: 'test'
+      ...
+    # Subtest: two documents that only a text kept inside the team joins are a pair for a member, and for the assistant as if it named nobody
+    ok 9 - two documents that only a text kept inside the team joins are a pair for a member, and for the assistant as if it named nobody
+      ---
+      duration_ms: 1915.788086
+      type: 'test'
+      ...
+    # Subtest: what is to be judged concerns the project in whose sight alone it is there, and is handed to no run elsewhere
+    ok 10 - what is to be judged concerns the project in whose sight alone it is there, and is handed to no run elsewhere
+      ---
+      duration_ms: 2507.250777
+      type: 'test'
+      ...
+    # Subtest: a pair that something open joins, over a text kept inside the team, is told to the assistant as if nobody had judged it
+    ok 11 - a pair that something open joins, over a text kept inside the team, is told to the assistant as if nobody had judged it
+      ---
+      duration_ms: 2928.097622
+      type: 'test'
+      ...
+    # Subtest: two documents about one body that state different kinds are paired without a date, and two of one kind are not
+    ok 12 - two documents about one body that state different kinds are paired without a date, and two of one kind are not
+      ---
+      duration_ms: 2142.613737
+      type: 'test'
+      ...
+    # Subtest: two dates whose spans overlap are in no order that can be told, which is counted by itself
+    ok 13 - two dates whose spans overlap are in no order that can be told, which is counted by itself
+      ---
+      duration_ms: 1869.451005
+      type: 'test'
+      ...
+    # Subtest: two projects' conclusions, and two amounts for one payment, are counted and shown to nobody; a member may flag them
+    ok 14 - two projects' conclusions, and two amounts for one payment, are counted and shown to nobody; a member may flag them
+      ---
+      duration_ms: 2060.542991
+      type: 'test'
+      ...
+    # Subtest: two amounts for one payment are a pair but where their standings or a member's word tell them apart, and those are counted
+    ok 15 - two amounts for one payment are a pair but where their standings or a member's word tell them apart, and those are counted
+      ---
+      duration_ms: 3556.306923
+      type: 'test'
+      ...
+    # Subtest: two amounts that a letter told apart are a pair once its file gave way, and the count of it says so
+    ok 16 - two amounts that a letter told apart are a pair once its file gave way, and the count of it says so
+      ---
+      duration_ms: 2466.652569
+      type: 'test'
+      ...
+    # Subtest: what pairs are formed from keeps nothing read in a letter's old file, nor in a document expunged
+    ok 17 - what pairs are formed from keeps nothing read in a letter's old file, nor in a document expunged
+      ---
+      duration_ms: 3162.930089
+      type: 'test'
+      ...
+    # Subtest: a claim kept to a private matter changes no answer of anybody who may not see it
+    ok 18 - a claim kept to a private matter changes no answer of anybody who may not see it
+      ---
+      duration_ms: 2413.074268
+      type: 'test'
+      ...
+    # Subtest: one rule answers fifty pairs at most and says that there are more
+    ok 19 - one rule answers fifty pairs at most and says that there are more
+      ---
+      duration_ms: 4774.453265
+      type: 'test'
+      ...
+    1..19
+ok 1 - pairing.cases.ts
+  ---
+  duration_ms: 48612.943572
+  type: 'test'
+  ...
+1..1
+# tests 20
+# suites 0
+# pass 20
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 49025.52262

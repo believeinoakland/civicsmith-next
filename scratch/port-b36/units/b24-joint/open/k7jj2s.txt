@@ -1,0 +1,66 @@
+nj1rr41cy  flaw  standsOn  (open)
+  from: report by vm:22148 2026-12-31T18:17:38.815Z
+      What must be seen to be told how a duty stood is a list kept by hand (`forceBehind`, `src/force.ts`, and `standsOn`), and three things are left out or named too widely. Read in the code of `main` on 31 December 2026; nothing was run. Item 1297's design is to mend all three. `nrjqw7mwz` was mended by 79cf56e8e8 (joint 39); this is what is left beside it.
+      
+      **A. The one that weighs: something limited is told as firmly in force. To be mended before any real team's papers come in; not before the first internal walk.** A policy V2 with the source's own key is limited to project A, and so is letter L, which alone dates its start. Whoever sees neither reads "in force" as the rest do, so both are left unnamed on purpose. Later an owner releases V2 to the team and L stays limited. Bo now sees V2 without its day and reads "undetermined", but an older table of the duty's acts, or an older recorded change, still tells him firmly "in force"; so he learns that some paper settles it. The same holds for a revision of a policy that displaces the source.
+      
+      **B. Kept back for nothing, no leak.** An amendment that is itself limited to A, dated by another letter of A: whoever sees neither reads "in force" as Ann does, yet the letter is named, so a table that tells it is kept from them.
+      
+      **C. `standsOn` doesn't name a calculation left out as stale.** Whoever doesn't see what makes it stale reads "met", and is still given a table that says "overdue".
+      
+      No duty and no notice of a duty is silenced by any of these.
+      
+      The ways for A, and what each costs (by judgment, not measured):
+      1. Name L for everybody: closes A at no more than a few lines, but keeps every such table from whoever sees neither paper, though they read the same. It undoes 79cf56e8e8.
+      2. For recorded changes alone: `forceBehind` answers what `takeBeside` leaves out in a list apart, and `src/transitions.ts` adds that to `rests.force.by` only, so that whoever can't see all is given their own reading. About 25 lines and 60 of cases; tables stay as they are.
+      3. "Whoever sees V2 must see L", as a mark on what is named: item 1297's design, for tables and changes both.
+      4. For tables, to say "undetermined" in place of the firm word where what was left out can be seen and its day can't: whether that can be told cheaply isn't settled; it needs what was left out to be kept beside the table, as in 2.
+      
+      What it breaks: `p80hn5`, `8vc2p7`.
+
+nzdvr4ere  flaw  Arising  (open)
+  from: report by vm:4995 2027-01-01T01:42:42.428Z; report by vm:8378 2027-01-01T02:47:34.595Z
+      On substrate/obligations `Arising`, kind flaw. Weight 3. What the marks of ui/subjects couldn't draw on the page of a proceeding.
+      Each occurrence there has its due date and its state, and neither `dueInText` of the duty nor the `reason` of its state. So under "What its orders and reports require" a day whose passage can't be told to give it stands with no mark ("March 1, 2026 · Overdue"), and a day that wasn't found in its passage stands beside "Undetermined" with no why. Each leads to the due date's own page, which says both.
+      Should: `Arising` answers the occurrence's `reason`, and the `dueInText` of the duty's last version where there is one; ui/subjects src/proceeding.ts (the list `due` in `ordersOn`) then says them by `dayDoubt` and `codeWord("obligations", reason)`, as src/due-date.ts does.
+      
+      On substrate/obligations `Arising`, kind flaw. Weight 3, of a government.
+      On the page of a proceeding, under "Orders, held as obligations", a duty past its day stands as "Overdue", with the mark of something to look into, also where it isn't known whether the order or law behind it was in force on the day that counts: its start or its end isn't stated, another rule may have taken its place, or the decision that enacted it may have been reversed. Nothing on the line says so.
+      The way to it: hold a duty from an order whose start or end nobody has stated, let its day pass, and open the proceeding.
+      The contract of `Occurrence` (substrate/obligation-forms) asks for more: where that isn't known, the derivation's `sourceInForce` says it with why, and "whoever shows such a state shows that with it". The due date's own page does (ui/subjects src/due-date.ts, `doubtBeside`).
+      Cause: `Arising` picks out of each occurrence its state and, of its derivation, `sourceEnded` alone (src/occurrence-reads.ts, `readArising`), so the page can't tell.
+      Should: `Arising` answers each occurrence's `sourceInForce`, by the sight of whoever asks; ui/subjects src/proceeding.ts (`ordersOn`) then says beside "Overdue" and "Met late" what the due date's page says: "It isn't known whether what this rests on was in force on the day that counts," with why; and tells what was removed of that answer with the rest.
+
+np05e9esh  flaw  Occurrence  (open)
+  from: report by vm:20506 2027-01-01T03:25:10.550Z
+      On substrate/obligations `Occurrence`, kind flaw. Weight 2, of a government. Nobody meets it until a screen offers the joining of two events.
+      A duty that an event set running, and that a member matched as met, reads as overdue once that event is joined into another (`mergeEvents` of substrate/time).
+      Cause: an occurrence's key is made of the event's id. The joined event is answered under the id of the one that stands, so the occurrence has another key, and the matches made under the old one aren't read (`matchRows`, src/occurrences.ts:576, asked at :589 and :801, in src/overdue-now.ts:155, src/rests.ts:344, src/stands-on.ts:132 and src/matching.ts:85). An occurrence named by the old key, as a question's or a case's citation names it, is `occurrence_unknown` (`triggerNamed`, src/named.ts). No cascade tells of it where no day moved. After `partEvents` all of it is right again.
+      Should: what was matched to, or taken back of, the occurrence of a joined event counts for the one that stands, the latest governing; and the old key leads to that occurrence.
+      To mind: whoever sees nothing of the joined event must not learn from a match, or its reason, that there was one; and whoever sees only the joined event keeps their own match. `Event.aliases` names every joined event to whoever sees the one that stands, so it can't tell the two apart. The contracts of substrate/time and substrate/obligations have under 500 and 100 bytes left.
+      Found by reading the code; nothing was run.
+
+nzt0a6de7  flaw  Match  (open)
+  from: report by vm:3884 2027-01-01T03:49:10.722Z; report by vm:12535 2027-01-01T04:10:10.609Z
+      On substrate/obligations `Match`, kind flaw. Weight 3. Read in the code on main 735553c0ac (src/occurrences.ts:565-592); nobody reported it.
+      Where an event is known by a limited paper alone, and a member who sees it matched it to a duty or excused the duty by an exception, the match and its reason are read by everybody as soon as the event gets an open paper. Somebody attests it by a newspaper, or by their own word, and adds who took part; whoever sees only that reads the match made before, with the words of somebody who wrote for those who could see the limited paper.
+      Cause: a match is asked only whether what it names is seen (`matchSeen`); one to an exception names nothing. Whether its reader could have seen the event as it was made isn't asked.
+      Should: what was written of a hidden thing isn't opened by a later paper without anybody saying so (p80hn5, 8vc2p7).
+      To settle first, since it isn't plain: to leave such a match out has the duty read "Overdue" to whoever sees only the open paper, though others see it met (6t0dsw allows that). The other way is that the one who adds the paper is told that what was matched will be read by more people. The joining of two events (np05e9esh) takes the first way.
+      Found by reading the code; nothing was run.
+      
+      On substrate/obligations `Match`, kind flaw. Weight 3. Read in the code of claude/sm-b24-joined (src/occurrences.ts, `matchSeen`; src/matches.ts, `matchOf`); main has the same. Nobody meets it until a screen offers the joining of two events.
+      A duty is matched as met by an event (a letter, say) that only a limited paper tells of. That event is then joined with another that everybody sees. From then on everybody reads the match: its reason, written for those who could see the limited paper, and in `event` the id of the joined event, which isn't the id of the one they see. So they learn that there was another.
+      Cause: `matchSeen` asks only whether `eventOf` answers the id that the match names, and that answers for the event that stands. np05e9esh mended this for the event that sets a duty running, and not for the one that met it.
+      Should: a match that names an event joined since is read by whoever `eventIdsSeen` of substrate/time answers that id with no `since`, or with one before the match; and the match answers the id of the event that stands.
+      To mind: `limitsOfMatches`, `metSeen` and the readings of the recording pass ask by the same function, and `Rests.match` keeps no time of the match, so a recorded change can't ask it yet. All of them change together, or "overdue" and "met" are recorded for the wrong readers. Payments dated by a joined event are to be looked at too.
+      Found by reading the code; nothing was run.
+
+n2b587d4h  flaw  neighbours  (open)
+  from: report by vm:12823 2027-01-01T04:10:11.001Z
+      On substrate/obligations `neighbours` ("met by"), kind flaw. Weight 2. Read in the code (src/neighbours.ts, `metBy`; src/removed.ts, `relationshipsRemoved`); main has the same.
+      1. Matches are gone through by the key that each was kept under, and asked only whether what they name is seen. So whoever sees a duty and a letter, but not the event that set the duty running, reads in Explore that the letter met the duty, and so learns that there was such a time. This needs no joining.
+      2. Once two events were joined, a match corrected under the other's key still gives its line, beside the one that corrected it.
+      Should: the lines go by what governs each occurrence as the call reads it, and none by one that it can't see.
+      To mind: a key is a digest, so the event is found by the keys of the events that the trigger gives.
+      Found by reading the code; nothing was run.

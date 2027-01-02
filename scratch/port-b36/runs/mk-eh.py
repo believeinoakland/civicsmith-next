@@ -1,0 +1,32 @@
+import json
+S='/tmp/claude-0/s/003111130468/scratchpad/p18/runs'
+def new(x):
+  s=open(f'{S}/small-y1.json').read().replace('small-y1"',f'small-{x}"').replace('small-y1/',f'small-{x}/').replace('flb2-y1',f'flb2-{x}').replace('sm-b2-y1',f'sm-b2-{x}'); d=json.loads(s); return d,d['chains'][0][0]
+def fin(x,d): json.dump(d,open(f'{S}/small-{x}.json','w'),indent=1)
+own="No notice is this unit's to close: `nn1h913mj` is closed by the unit after it"
+d,u=new('e5')
+u['dir']='packages/intake/text'; u['npm']='@civicsmith/intake-text'; u['owed']='intake/text`'
+u['name']='another copy of a kept standard stays kept once the first is expunged'
+u['title']="Another copy of a paywalled standard's file stays inside the team once the copy it was entered from is expunged"
+u['read']="/tmp/claude-0/s/003111130468/scratchpad/p19/design/ntcysax42.md whole: it is this unit's design, made by reading; the notice `ntcysax42` whole (`canon notices intake/text`); the entries `5cajqx`, `2tmbhk`, `aj7pvs`, `d5kpaf`; `keptFrom`, `ofSameBytes`, `keptFor` and the forgetter of intake/text; `keptTexts` of substrate/norms, and src/kept.ts of it on claude/sm-b2-c2 (item 882, pull request 913, on its way in)"
+u['notes']=u['notes'].replace(own,"`ntcysax42` is this unit's")
+u['task']="""(Technical, decided by the session with Arch #15, items 208 and 243.) The design was made by reading; check it against the code first, and write what you build in a few lines to design.md in your scratch folder, read against the whole contract (BUILDERS.md, rule 11).
+Build it: as a document is expunged, intake/text writes down, at the start of its own forgetter and in the expunging's one transaction, which other held copies of the same file hold a text kept inside the team, each by its own id with the expunged document's id beside it; no digest, no word and no place of the expunged document is kept beyond what the design names. `keptFrom` reads the marks. A correction (item 882) that opens the place opens it in the copy too; a marked copy that is itself expunged passes its marks on; a copy captured later is known by the bytes of a marked one that is still held. In a team's copy put back the marked copy stays closed. Where no copy is left and the same file comes again later, it isn't known: the contract says so in a sentence, with the reason (`d5kpaf`).
+Nothing opens where anything is unknown. No new export. One case, that walks: two copies, the first expunged, the second closed to an assistant and open to a member; a later copy; a correction that opens; the second expunged with a third held.
+Only intake/text changes (app/plane only if a start needs it). "Must act" by package on docs/engineering/slices/port/owed/flb2-e5.md."""
+u['land']=u['land'].replace("closes no notice","closes `ntcysax42` if it is met whole, and no other")
+u['probes']="two, three and forty copies; the kept standard declared from the first, from the second, from both; expunged first, second, all; at the same moment as a declaration; a correction, a later edition, a withdrawal of the standard before and after; the document purged; the copy limited to a project; a crash at each step of the expunging; a retry; a team's copy put back; what a member, an assistant, an outside client and the scheduler read by `readText`, `readContent`, a search and `keptFrom` itself, before and after; what stays of the expunged document, by looking at every row that names it; whether the contract says what isn't known again"
+fin('e5',d)
+d,u=new('h5')
+u['dir']='packages/slice/determinations'; u['npm']='@civicsmith/slice-determinations'; u['owed']='slice/determinations`'
+u['name']='the feed of determinations tells whether each rests on an unpublished finding from then on'
+u['title']='What a determination rests on is told with each change of it, so that a held check is not void although nothing public changed'
+u['read']="the notice `nn54fvwh1` whole (`canon notices slice/determinations`); `DeterminationsChanged`, `determinationsChangedAfter`, `DeterminationHeld.rests`, `lookedAgain`, `reevaluate` in the contract, and what in src/ writes the feed; `movedAfter`, `stoodBetween` of src/outward.ts of slice/escalation on origin/claude/six-escalation (another session's, read only); the entries it names"
+u['notes']=u['notes'].replace(own,"`nn54fvwh1` is this unit's")
+u['task']="""(Technical, decided by the session, items 208 and 243.) Before any code, write the design in a few lines to design.md in your scratch folder, read against the contract's words on the feed (BUILDERS.md, rule 11), with every act that writes a row of it and what the new field says then.
+Mend `nn54fvwh1` as it recommends: each change of the feed that is `made`, `settled` or `republished`, and any other after which what the determination rests on may be otherwise, also tells whether it rests on a finding not yet published from then on; one more field of `DeterminationsChanged`, kept with the feed's row in the change's own transaction. A finding that is published later without an act on the determination: see whether the feed tells of that already; if it doesn't, and a user would be told wrongly, tell it. The field is for packages, as the feed is: say in the contract that whoever answers a member by it judges sight first. A new step for the column; rows from before say that they don't know.
+Another unit changes this package after yours (nn1h913mj): touch only what this needs. The contract stands near 92,000 bytes.
+One case: made on a held finding, looked at again on a published one, republished. "Must act": slice/escalation (on another session's branch) reads it off the feed and drops `stoodBetween`; the exact words on docs/engineering/slices/port/owed/flb2-h5.md. Only slice/determinations changes, with edge/words if the codes ask it."""
+u['land']=u['land'].replace("closes no notice","closes `nn54fvwh1` if it is met whole, and no other")
+u['probes']="every act on a determination, and what the feed says after it, against what `determinationHeld` says at that moment: made, looked at again twice, replaced, withdrawn, come back by itself, its finding published, withdrawn, revised, its source expunged; two acts in one transaction; a retry; rows from before; the feed read by pages; whether a member can learn by it that a hidden finding exists; whether slice/escalation's `movedAfter`, as the page tells it to be written, answers rightly for two looks between two questions"
+fin('h5',d)

@@ -1,0 +1,24 @@
+nvfsxd2z9  flaw  MoneyFact  (open)
+  from: report by vm:11148 2027-01-01T04:36:32.816Z; report by vm:11189 2027-01-01T04:36:33.328Z
+      On `substrate/money` `MoneyFact`, kind flaw. Weight 3. A figure that rests on another, whose amount or year wasn't found in the words cited for it, says nothing of that.
+      Way: a figure "£90,000" read from a line that prints 9000 (`inText.amount` is `false`) > a second figure recorded with that one as its source (`source: { fact }` of `recordFact`; no form of `ui/subjects` makes one, an act of another program or of the assistant may) > the second put in a trail, in a contract's checks or in a calculation.
+      Said: its row gives the amount with no mark, above "Where the words cited for it don't give it, that is said with it"; only the opened row says that it was read from "another figure", whose own page has the mark. A sum that counts the second says nothing either ("One of the figures counted here wasn't found ..." goes by each figure's own answer). So silence is taken for found.
+      Should: that the figure it rests on, however many steps down, wasn't found in the words cited for that one (s9p9w3); never that this one wasn't, since it cites no words.
+      Cause: ruling 10 of the unit "figures": only a fact whose own source is a passage is asked, and `inText` is absent of any other, in `MoneyFact`, `FactLabel` and `FigureState`.
+      To mind: a duty or a pair of amounts that goes by the second is settled by it as today (read-1.md of the unit, part 2). The contract stands at 99,869 bytes of 100,000. A mark followed down at each read has to keep to what the call may see; one kept at the recording would miss a figure corrected beneath.
+      
+      On `substrate/money` `MoneyFact`, kind flaw. Weight 3. Find lists a figure that wasn't found in the words cited for it beside its document and its capture grade, with no word of that.
+      Way: Money trail > Read a figure > "£90,000" typed from a line that prints 9000, its year "2031-32" > Find > the figure.
+      Said: the digits, the currency, the kind and the year, and beneath, the document's name and "C". Only the text as printed is left out (`as_printed`). The figure's own page, a press away, has the mark.
+      Should: that the amount, or the year, wasn't found in the words cited for it and is what a member entered (s9p9w3), among what `recordMarks` says.
+      Cause: `candidate` of src/find.ts leaves `as_printed` out and tells nothing in its place; `recordMarks` of `ui/find` src/records-said.ts has nothing to go by.
+      To mind: a part more in `shown` is told to an AI that searches as well, which item 1315 has to settle as it did for the three reads of a figure; until then it reads the digits with no word.
+
+ns3xty828  flaw  recordFact  (open)
+  from: report by vm:29667 2027-01-01T08:04:07.084Z
+      On `substrate/money` `recordFact`, kind flaw. Weight 3. A figure already recorded can't be tied to the event in which its money moved.
+      Way: Money trail > a figure read as Paid from a payments table whose row gives its day > its row > "When it moved". Record the payment on the Timeline > back to the figure.
+      Said: "because you can see no event tied to this figure that says when the money moved", still, though the event now stands. The figure has to be read in again with the event named, and the first withdrawn, for each payment.
+      Should: the event recorded is tied to the figure from there ("Record when it moved", ctghwy), by a member's act.
+      Cause: what a fact concerns is written once, by `holdFact` (src/judge.ts, the table `concern`), as it is recorded; no op of the contract adds to it.
+      To mind, and why it isn't built with the words: such an act writes to a fact after its recording. It needs who and when, a way back where the wrong event was named, a refusal for a withdrawn figure, an obligation or an event the call can't see (as `recordFact` judges `concerns` now), and a place in `factsChangedAfter` and `moneyMoved`, since `substrate/money-sums`' detectors, `substrate/obligations` (a duty by an amount, and the day a payment meets one) and `slice/contradiction-acts` read a fact again by these. The contract stands at 99,869 bytes of 100,000.

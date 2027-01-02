@@ -1,0 +1,11 @@
+packages/found/ai-jobs
+packages/intake/interpretation
+packages/slice/answer-check
+packages/fleet/agent
+packages/edge/words
+packages/ui/ai
+packages/ui/find
+packages/ui/intake
+packages/ui/projects
+packages/app/plane
+packages/ui/document

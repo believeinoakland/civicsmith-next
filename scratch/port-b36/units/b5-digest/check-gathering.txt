@@ -1,0 +1,12 @@
+(node:27901) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ check /home/user/sm-b5-digest
+> node --no-warnings tools/build-cache/src/cli.ts check packages/intake/gathering
+
+Passed: 41 tasks in 0.6 minutes
+  40 had passed before (0 from the shared cache, 40 from this machine's)
+  1 ran, 0 failed
+  slowest: @civicsmith/intake-gathering#test 34 s
+  1 new passes kept for everyone, by Cloudflare's API
+  the whole output: .turbo/check-1798339793740.log

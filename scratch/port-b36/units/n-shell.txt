@@ -1,0 +1,60 @@
+nqxfeat6y  requirement  72p2gr  Work a package asks for goes to a member first; the assistant takes it only in a run a member started  (open)
+  change c05k27r28: Harvest map §6 items 1231 and 1238 (sessions, under Bob's delegation of technical questions, items 208 and 243, 29 December 2026; none of it his words), as built in pull request 1271: how often reasons are repeated is told outside the team, a reading of Bob's items 1109 and 1214 for him to overturn; the measures are built; and of what is asked of the public registers only a search in the member's own words is the asker's alone.
+    body before:
+      Every piece of work a package asks for goes to the member route, which is always present. A member who wants the assistant's help hands it over by starting a run, and the assistant's route takes work only from a run a member started. Recording a reply to an action starts one too, for options on a plan, where the owner of the account that pays has enabled that.
+      
+      The members who have joined the project that a request concerns see it, those alone who may see all that it names, and the first who takes it has it. Where it concerns no project, it is in the asker's queue alone, and stands on the page of what it is about. A search of the public registers, help with a calculation that rests on the member's own setting for suggestions, and options for a plan that began as a reply was recorded are the asker's alone.
+    body now:
+      Every piece of work a package asks for goes to the member route, which is always present. A member who wants the assistant's help hands it over by starting a run, and the assistant's route takes work only from a run a member started. Recording a reply to an action starts one too, for options on a plan, where the owner of the account that pays has enabled that.
+      
+      The members who have joined the project that a request concerns see it, those alone who may see all that it names, and the first who takes it has it. Where it concerns no project, it is in the asker's queue alone, and stands on the page of what it is about. A search of the public registers in the member's own words, help with a calculation that rests on the member's own setting for suggestions, and options for a plan that began as a reply was recorded are the asker's alone. Anything else asked of the registers, such as which of their rows may be about the team's people or what a project might watch, goes as any other request does.
+  cited at: packages/ui/shell/contract.ts ((file)), packages/ui/shell/src/asked-work.ts ((file)), packages/ui/shell/test/view.test.ts (work asked for says at its button who has it and how it stands, and offers what is the reader's to do)
+
+nnarfcv98  requirement  vcecev  Question  (open)
+  change c3vcdsj9q: Harvest map §6 item 1244 (Bob, 29 December 2026, 23:40:15 UTC, in the canon viewer, on qrpw1x5ws): "As recommended." Before signing, the owners decide on each other answer that an AI suggested to the same question too, and say whether it speaks against the claim. If it does: connected, or set aside and named in the case. If not, they say so with one click, and the case doesn't name it. It goes beyond item 1239, which it leaves as it is. The readings in the item are not his words, and are his to overturn.
+    body before:
+      A question and what supports it or cuts against it; what each cited passage carries; strength against the bar; its readings and the one a project stands on; what relies on it; concluding.
+      
+      **Acts:** Cite a passage; Cite another team's finding; Help me write this; Take another team's finding back; Remove a citation; Reinstate; Narrow the question; Conclude; Prepare a case from this; Withdraw the conclusion; Reopen this finding, with a reason; Keep a hunch; Revise a hunch; Take a hunch back; Divide the question; Record that you looked again; See what needs a second look; Plan what to do; Ask for a check by expertise; Restore a set-aside document, with a reason; Find another source; Say what each passage carries; Accept this reading; Hide a reading; Weigh a reading; Reject a reading; Undo the decision on a reading; Stand on a reading for a project; Set this question aside for the project; Read in my language; Place a passage in a theme; Record this grade; Ask the assistant; Stop the assistant.
+      
+      **It must show:**
+      - Legs with role (supports / cuts against), earned grade, what it was capped from and why; ungraded legs named as not load-bearing.
+      - The strength pair per axis (capture, connection) with testimony beside; unrated and undetermined stated; what-ifs labeled as exploration.
+      - Readings of the question, their states, which one each project stands on, and each project's history of conclusions.
+      - Structure authored before strength is shown; restructuring after seeing is recorded and attributed.
+      - A per-leg control asking whether a newer capture holds the passage.
+      - Who reopened, divided or set aside the question, when and why.
+      - Machine-suggested readings labeled as machine work, with the run that made them.
+      - Each leg's grade on the one A-D scale with its scale's icon; hover names the weakest document or link and how to raise it; a click highlights that leg.
+      - A tension mark wherever two conflicting points sit together (supporting and cutting-against legs, alternative versions, two projects' conclusions), opening the 'how do these differ?' clarifier.
+      - Setting the question aside for a project shows what it touches, takes a reason and gives a receipt.
+      
+      **It must never show or do:**
+      - Never a single confidence score or a case-level strength.
+      - Never draft framing or a conclusion for the member.
+      - Never let one project's act move another project's stance.
+      - Never hide grades, and never one combined badge.
+    body now:
+      A question and what supports it or cuts against it; what each cited passage carries; strength against the bar; its readings and the one a project stands on; what relies on it; concluding.
+      
+      **Acts:** Cite a passage; Cite another team's finding; Help me write this; Take another team's finding back; Remove a citation; Reinstate; Narrow the question; Conclude; Prepare a case from this; Withdraw the conclusion; Reopen this finding, with a reason; Keep a hunch; Revise a hunch; Take a hunch back; Divide the question; Record that you looked again; See what needs a second look; Plan what to do; Ask for a check by expertise; Restore a set-aside document, with a reason; Find another source; Say what each passage carries; Accept this reading; Hide a reading; Weigh a reading; Reject a reading; Undo the decision on a reading; Stand on a reading for a project; Set this question aside for the project; Read in my language; Place a passage in a theme; Record this grade; Ask the assistant; Stop the assistant.
+      
+      **It must show:**
+      - Legs with role (supports / cuts against), earned grade, what it was capped from and why; ungraded legs named as not load-bearing.
+      - The strength pair per axis (capture, connection) with testimony beside; unrated and undetermined stated; what-ifs labeled as exploration.
+      - Readings of the question, their states, which one each project stands on, and each project's history of conclusions.
+      - Structure authored before strength is shown; restructuring after seeing is recorded and attributed.
+      - A per-leg control asking whether a newer capture holds the passage.
+      - Who reopened, divided or set aside the question, when and why.
+      - Machine-suggested readings labeled as machine work, with the run that made them.
+      - Beside a reading that an AI suggested, where an owner said before a case was signed that it doesn't speak against the case's claim: who said so, and when (not built yet).
+      - Each leg's grade on the one A-D scale with its scale's icon; hover names the weakest document or link and how to raise it; a click highlights that leg.
+      - A tension mark wherever two conflicting points sit together (supporting and cutting-against legs, alternative versions, two projects' conclusions), opening the 'how do these differ?' clarifier.
+      - Setting the question aside for a project shows what it touches, takes a reason and gives a receipt.
+      
+      **It must never show or do:**
+      - Never a single confidence score or a case-level strength.
+      - Never draft framing or a conclusion for the member.
+      - Never let one project's act move another project's stance.
+      - Never hide grades, and never one combined badge.
+  cited at: packages/ui/shell/contract.ts ((file))

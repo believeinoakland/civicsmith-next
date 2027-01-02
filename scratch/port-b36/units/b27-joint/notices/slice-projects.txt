@@ -1,0 +1,23 @@
+nrn8m1a9f  flaw  InstanceRead  (open)
+  from: report by vm:25300 2027-01-01T04:14:15.412Z
+      On `slice/projects` `InstanceRead`, kind flaw. Weight 3. What an objective's amount "comes to" is told with no word that a figure in it wasn't found in the words cited for it.
+      Way: Money trail > Read a figure > an amount that its passage doesn't have > a project whose objective asks for an amount of a kind, of that body > the objective's page.
+      Said: "meets" or "short", and "comes to 90000" (`ui/projects` src/objective-measure.ts, the row of an instance; `screen.objective.comes-to`).
+      Should: beside the total, that so many of the figures counted weren't found as entered in the words cited for them, and that it rests on what members entered, as a check's sum has it (`screen.money.sum-not-found`, with this unit's words). Whether an objective may be "met" by such a figure alone is to be settled with it: today it is.
+      Cause: src/amounts.ts adds the facts that `summable` of `substrate/money-sums` counts, and answers `total` and `from`; neither it nor `InstanceRead.amount` tells the `inText` of `MoneyFact`, which it has in hand.
+      It is the record's own sum, cites nothing and accuses nobody, so it is the least of these. `from` names the facts, so `ui/projects` could ask their labels (`FactLabel.inText`) with no change of a contract.
+
+n2mq7rpm8  flaw  CaseReadiness  (open)
+  from: report by vm:22615 2027-01-01T08:02:01.983Z
+      On slice/projects `CaseReadiness`, kind flaw against 66req8. **2-12. Weight 2.** A case of which every edition is withdrawn stands on the team's own pages as published, without a word of the withdrawal.
+      
+      Seen, by an owner, after both withdrawals: on the project's page and its dashboard "The contract for the decking · Distributed · Reached"; in Case, "Drafts and cases", "Published · Edition 3", and under "Published cases" the title alone; nothing on the draft's own page, on that of publishing it or on the review copy's. The docket, the question, Matter and every public page say it at once.
+      Way: publish a case, withdraw it on its docket, open the project.
+      
+      Should: wherever a team's page tells that a case or an edition is published, it says that it was withdrawn, from the one reading that the docket goes by (`editionStanding` of slice/public-docket), with the way to the docket.
+      
+      Cause: `CaseReadiness` gives only how many editions were published, and src/stage.ts:111 reads `distributed` from that number; `DraftHere.stands` of slice/case-drafts gives `published` and the edition. Neither answers a withdrawal, so ui/projects (src/project-cases.ts, src/dashboard.ts) and ui/case (src/case-drafts.ts) can't tell it. That a withdrawn case still counts as distributed is right.
+      
+      A mend stands on claude/br-1392-b (b328f8fe9a), not read by a second reader nor tested when this was written.
+      
+      Found by walking on 1 January 2027, walk 2 of the case (the case undone), on claude/walk-case b5c490602a; the cause was read there and in no test.

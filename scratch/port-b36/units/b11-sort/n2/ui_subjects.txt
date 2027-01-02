@@ -1,0 +1,90 @@
+n9f3syks1  requirement  m2h4y2  A norm binds a body on a date when the body, or the body it is part of, issued or adopted it, the body relied on it, a binding norm incorporates it, or a held law imposes it  (open)
+  change cqtrxbx3z: Harvest map §6 item 957 (Bob, 27 December 2026, his own words in chat, on q5xdnrxsn, option 1): a policy holds for the whole of the body that issued it, an office that relied on one is held to it, and a finding may rest on uneven use alone.
+  change cwj6cnsjf: Harvest map §6 item 961 (a session, 27 December 2026, under Bob's delegation, from his words in items 957 and 958): a standard that a body adopted and a law that it passed hold for its departments too, on the same terms as its policies.
+    title before:
+      A norm binds a body on a date when the body issued or adopted it, a binding norm incorporates it, or a held law imposes it
+    title now:
+      A norm binds a body on a date when the body, or the body it is part of, issued or adopted it, the body relied on it, a binding norm incorporates it, or a held law imposes it
+    body before:
+      A norm binds a body on a date when, on that date, one of these puts it in force for the body:
+      
+      - the body issued it;
+      - the body adopted it;
+      - a norm that binds the body incorporates it;
+      - a member has recorded that a held law imposes it on the body, citing the passage that says so.
+    body now:
+      A norm binds a body on a date when, on that date, one of these puts it in force for the body:
+      
+      - the body issued it;
+      - the body adopted it;
+      - the body is part of a body that issued it, where it is a policy or a law, or that adopted it, and isn't outside it;
+      - it is a policy, and a member has recorded that the body relied on it to justify one of its decisions, citing that decision;
+      - a norm that binds the body incorporates it;
+      - a member has recorded that a held law imposes it on the body, citing the passage that says so.
+  cited at: packages/ui/subjects/src/standard-forms.ts (adopted), packages/ui/subjects/src/standard.ts (whomItBinds), packages/ui/subjects/test/subjects.test.ts (nothing is said to bind nobody that a body made, that a law takes in, or whose links could not be read)
+
+nd2a8kndz  requirement  pex8b5  Standard  (open)
+  change cqtrxbx3z: Harvest map §6 item 957 (Bob, 27 December 2026, his own words in chat, on q5xdnrxsn, option 1): a policy holds for the whole of the body that issued it, an office that relied on one is held to it, and a finding may rest on uneven use alone.
+    body before:
+      A requirement the city set itself, held and searchable.
+      
+      **Acts:** Check a date; Hold this as a standard; Adopt a proposed standard; Relate to a law; Record a day it was still in force; Withdraw this, with a reason; Record that a body adopted it; Record a law that makes it binding; Hold it only as a benchmark for a body.
+    body now:
+      A requirement the city set itself, held and searchable.
+      
+      **Acts:** Check a date; Hold this as a standard; Adopt a proposed standard; Relate to a law; Record a day it was still in force; Withdraw this, with a reason; Record that a body adopted it; Record a law that makes it binding; Record that an office is outside it; Record a decision in which an office relied on it; Hold it only as a benchmark for a body.
+  cited at: packages/ui/subjects/CLAUDE.md (package), packages/ui/subjects/contract.ts ((file)), packages/ui/subjects/src/standard.ts ((file))
+
+nsd1gjnzk  requirement  t780te  Every norm's read lists whom it binds: each adoption, imposition, reliance and benchmark declaration, and each office outside it  (open)
+  change cqtrxbx3z: Harvest map §6 item 957 (Bob, 27 December 2026, his own words in chat, on q5xdnrxsn, option 1): a policy holds for the whole of the body that issued it, an office that relied on one is held to it, and a finding may rest on uneven use alone.
+    title before:
+      Every norm's read lists whom it binds: each adoption, each imposition and each benchmark declaration
+    title now:
+      Every norm's read lists whom it binds: each adoption, imposition, reliance and benchmark declaration, and each office outside it
+    body before:
+      Every norm's read lists whom it binds: each adoption, each imposition and each benchmark declaration.
+    body now:
+      Every norm's read lists whom it binds: each adoption, each imposition, each reliance and each benchmark declaration, and each office recorded as outside it.
+  cited at: packages/ui/subjects/src/standard.ts (whomItBinds), packages/ui/subjects/test/subjects.test.ts (each adoption, imposition and benchmark is listed and can be withdrawn, and one withdrawn is not listed as binding)
+
+ntj4dsh6h  contract  substrate/obligation-forms.Derivation, OccurrenceState, Occurrence  (open)
+  from: report by ci 2026-12-29T04:55:49.587Z
+      In the contract of 2c0b51:
+      Its author says who must act, and how (merge df7e18a70573): `substrate/obligation-forms` `Derivation`, `OccurrenceState`, `Occurrence` -> `ui/subjects`: beside "Nothing is owed any more", where `derivation.sourceEnded` is there, say that what the duty rests on ended and the last day it was in force (`lastDay`); where `exact` is false, that it ended on that day at the latest.
+      
+      Derivation, changed.
+      Before:
+      /** The derivation an occurrence is shown with, a met one too: the source's in-force answer on the day that set it off * (`Occurrence`), or as of the read where no such day is known, the trigger's date, the * due date (`null` when undetermined), what sets it as the due date itself says (its basis kind, whether law sets it, * and, for a date stated and not counted, whose it is), the level searched for a match, and the evidence sources * read. */ export type Derivation = { readonly sourceInForce: InForceRead; readonly triggerDate: AsJson<DateTime> | null; readonly dueDate: AsJson<DateTime> | null; readonly basis: DueBasis["basis"]; readonly lawSet: boolean; readonly statedBy?: StatedBy; readonly level: SearchLevel; readonly evidenceRead: readonly string[]; };
+      After:
+      /** The derivation an occurrence is shown with, a met one too: the source's in-force answer on the day that set it off * (`Occurrence`), or as of the read where no such day is known, the trigger's date, the * due date (`null` when undetermined), what sets it as the due date itself says (its basis kind, whether law sets it, * and, for a date stated and not counted, whose it is), the level searched for a match, the evidence sources * read, and, only where nothing is owed for it, that the source ended before the due date: whoever shows the state shows * that with it, and the day. */ export type Derivation = { readonly sourceInForce: InForceRead; readonly triggerDate: AsJson<DateTime> | null; readonly dueDate: AsJson<DateTime> | null; readonly basis: DueBasis["basis"]; readonly lawSet: boolean; readonly statedBy?: StatedBy; readonly level: SearchLevel; readonly evidenceRead: readonly string[]; readonly sourceEnded?: SourceEnded; };
+      
+      Occurrence, changed.
+      Before:
+      /** One occurrence as of the instant asked, shaped as a milestone of the open contracting standard: its key; its * trigger; its due date; its state, with the reason when undetermined; the date it was met (`null` unless met or met * late); the governing match as known then, or `null`; the measured evidence read; its derivation; and its recorded * transitions, in the order recorded. `triggerRemoved` is what the call is told went from the event that set it running * (`Event.removed` of `substrate/time`), whose day may be an older one now: empty where nothing did, and for any other * trigger; and `matchRemoved` what went of an event or a payment matched to it, or of a calculation that measured it where no match * governs, without which an earlier one counts, or none, so that it may be met no more, or on another day. No recorded change has either. * * A norm or an order as the source is asked of the day that sets the occurrence off: its trigger's, or its due date where * that comes first; and of each, where the date may be any of several. Known not to have been in force then, or overridden, it * sets off none; and what ends after that day takes back nothing it set off. Where that isn't known the occurrence stands as * its dates and matches say, overdue too, and its derivation's `sourceInForce` says beside it that it isn't, with why: * whoever shows such a state shows that with it. A trigger with no day known is judged by its dates alone. Each call is * answered by what it may see of the source. "Overdue" reaches members as "Noticed" with its derivation, never a violation; * those words are the interface's. */ export type Occurrence = { readonly key: OccurrenceKey; readonly trigger: OccurrenceTrigger; readonly triggerRemoved: Event["removed"]; readonly matchRemoved: Event["removed"]; readonly due: DueRead; readonly state: OccurrenceState; readonly reason: UndeterminedReason | null; readonly met: AsJson<DateTime> | null; readonly match: Match | null; readonly evidence: readonly ({ readonly source: string } & MeasuredEvidence)[]; readonly derivation: Derivation; readonly transitions: readonly Transition[]; };
+      After:
+      /** One occurrence as of the instant asked, shaped as a milestone of the open contracting standard: its key; its * trigger; its due date; its state, with the reason when undetermined; the date it was met (`null` unless met or met * late); the governing match as known then, or `null`; the measured evidence read; its derivation; and its recorded * transitions, in the order recorded. `triggerRemoved` is what the call is told went from the event that set it running * (`Event.removed` of `substrate/time`), whose day may be an older one now: empty where nothing did, and for any other * trigger; and `matchRemoved` what went of an event or a payment matched to it, or of a calculation that measured it where no match * governs, without which an earlier one counts, or none, so that it may be met no more, or on another day. No recorded change has either. * * A norm or an order as the source is asked of the day that sets the occurrence off: its trigger's, or its due date where * that comes first; and of each, where the date may be any of several. Known not to have been in force then, or overridden, it * sets off none. Once it has ended by the instant asked, what it set off and is due only after its last day in force is * owed no more: it reads `discharged`, whatever it read before, unless it was met, and its derivation's `sourceEnded` says * so. What was due by that day stays as it was, overdue too. One amended, renumbered, recodified, superseded or in force * again has not ended; nor has one overridden, or one of whose end or going on something isn't known. Practice, a * dependency and a recommendation hold no end; and a contract's period, past its end, takes nothing back: what a clause asks * may be due after the term, and the period doesn't say whether the contract was renewed. Where a source's * being in force on the day that sets it off isn't known the occurrence stands as * its dates and matches say, overdue too, and its derivation's `sourceInForce` says beside it that it isn't, with why: * whoever shows such a state shows that with it. A trigger with no day known is judged by its dates alone. Each call is * answered by what it may see of the source. "Overdue" reaches members as "Noticed" with its derivation, never a violation; * those words are the interface's. */ export type Occurrence = { readonly key: OccurrenceKey; readonly trigger: OccurrenceTrigger; readonly triggerRemoved: Event["removed"]; readonly matchRemoved: Event["removed"]; readonly due: DueRead; readonly state: OccurrenceState; readonly reason: UndeterminedReason | null; readonly met: AsJson<DateTime> | null; readonly match: Match | null; readonly evidence: readonly ({ readonly source: string } & MeasuredEvidence)[]; readonly derivation: Derivation; readonly transitions: readonly Transition[]; };
+      
+      OccurrenceState, changed.
+      Before:
+      /** Where an occurrence stands, a closed list. `discharged`: nothing is owed, a member having matched it to a held * exception, or the event that set it running having been canceled, as its due date then says (`nothingOwed`); and, in a * recorded change alone, its source being found not to have been in force on the day that set it off. */ export type OccurrenceState = "met" | "met_late" | "overdue" | "pending" | "discharged" | "undetermined";
+      After:
+      /** Where an occurrence stands, a closed list. `discharged`: nothing is owed, a member having matched it to a held * exception; the event that set it running having been canceled, as its due date then says (`nothingOwed`); its source * having ended before it was due, as its derivation then says (`sourceEnded`); or, in a recorded change alone, its source * being found not to have been in force on the day that set it off. */ export type OccurrenceState = "met" | "met_late" | "overdue" | "pending" | "discharged" | "undetermined";
+
+n44m28yhw  contract  substrate/obligations.Arising, arisingIn  (open)
+  from: report by ci 2026-12-29T04:55:55.219Z
+      In the contract of k7jj2s:
+      Its author says who must act, and how (merge df7e18a70573): `substrate/obligations` `Arising`, `arisingIn` -> `ui/subjects`: `src/proceeding.ts` lists an occurrence's day beside "Nothing is owed any more": where `sourceEnded` is there, say that too, and the day.
+      
+      Arising, changed.
+      Before:
+      /** One obligation arising in a matter, with each occurrence's key, trigger, due date and state as of the instant, and * what could not be read while they were derived, as `Occurrences` states it. */ export type Arising = { readonly obligation: ObligationId; readonly matter: Matter; readonly modality: Modality; readonly obligor: EntityId; readonly occurrences: readonly { readonly key: OccurrenceKey; readonly trigger: OccurrenceTrigger; readonly triggerRemoved: Occurrence["triggerRemoved"]; readonly matchRemoved: Occurrence["matchRemoved"]; readonly due: DueRead; readonly state: OccurrenceState; }[]; readonly unread: readonly SourceUnread[]; };
+      After:
+      /** One obligation arising in a matter, with each occurrence's key, trigger, due date and state as of the instant, where * its source ended before it was due that (`Derivation.sourceEnded`), and what could not be read while they were derived, as `Occurrences` states it. */ export type Arising = { readonly obligation: ObligationId; readonly matter: Matter; readonly modality: Modality; readonly obligor: EntityId; readonly occurrences: readonly { readonly key: OccurrenceKey; readonly trigger: OccurrenceTrigger; readonly triggerRemoved: Occurrence["triggerRemoved"]; readonly matchRemoved: Occurrence["matchRemoved"]; readonly due: DueRead; readonly state: OccurrenceState; readonly sourceEnded?: SourceEnded; }[]; readonly unread: readonly SourceUnread[]; };
+
+nrst85e9h  requirement  7kx8wp  A compliant determination is recorded with the same care as a noncompliant one, and may start a plan  (open)
+  change cq048r35g: Harvest map §6 item 1158 (Bob, 29 December 2026, in chat, on qn1ryajyy): a case may describe a law's ambiguity and suggest that an office isn't following its spirit, which is technically not breaking the rule. The form, the limits and what a list does with such words are the session's readings, for him to overturn.
+    body before:
+      That a norm was followed is stated and kept with the same care as that it wasn't, and may start a plan. So a list that can show that its part of a norm wasn't followed can also show that it was.
+    body now:
+      That a norm was followed is stated and kept with the same care as that it wasn't, and may start a plan. So a list that can show that its part of a norm wasn't followed can also show that it was. Words that the law gives no measure for don't keep it from that: the list names them as not looked at, beside what can be checked.
+  cited at: packages/ui/subjects/src/standard-acts.ts (outcomeOf), packages/ui/subjects/test/subjects.test.ts (an act set beside a rule says the same where its outcome is withheld as where none is stated, and is never counted)

@@ -1,0 +1,13 @@
+(node:25693) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ check /home/user/sm-b4-q1
+> node --no-warnings tools/build-cache/src/cli.ts check packages/substrate/money packages/substrate/organisations packages/substrate/norms packages/substrate/norm-binding packages/substrate/time packages/slice/case-evidence packages/app/plane packages/edge/words
+
+ ELIFECYCLE  Command failed.
+CUT OFF by SIGTERM: 194 tasks in 0.4 minutes
+  22 had passed before (0 from the shared cache, 22 from this machine's)
+  1 ran, 0 failed, 171 not reached or not finished
+  slowest: @civicsmith/app-plane#test:names 11 s
+  1 new passes kept for everyone, by Cloudflare's API
+  the whole output: .turbo/check-1798328542640.log

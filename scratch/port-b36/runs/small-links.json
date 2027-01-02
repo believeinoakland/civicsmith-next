@@ -1,0 +1,31 @@
+{
+ "plan": "the small units of the handoff's order of work: flaws found on main are mended at once, and nothing lands over a fault beneath it (rulings 481, 525, 531 and 533).",
+ "scratch": "/tmp/claude-0/s/149517234607/scratchpad/p19/small-links",
+ "trailer": "Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com> and, on the next line, Claude-Session: https://claude.ai/code/session_012hdw2UEJ4bUswfZ7GAjX6o (and name no model anywhere else)",
+ "session": "https://claude.ai/code/session_012hdw2UEJ4bUswfZ7GAjX6o",
+ "chains": [
+  [
+   {
+    "check": "none",
+    "old": "none is needed; step 2 and the triage of old tests in step 4 don't apply",
+    "make": true,
+    "short": "flb2-links",
+    "wt": "/home/user/sm-b3-links",
+    "branch": "claude/sm-b3-links",
+    "dir": "packages/slice/watches",
+    "npm": "@civicsmith/slice-watches",
+    "owed": "slice/watches`",
+    "workers": true,
+    "base": "origin/main",
+    "name": "a watch taken off a closed plan is told as taken back, and not as withheld",
+    "mode": "a flaw mended in a finished package",
+    "title": "A watch taken off a closed plan no longer reads as something withheld",
+    "read": "the notice `naj94e2yr` whole (`canon notices slice/watches`); the entry `06k47v`; `planWatches`, `linkWatch`, `unlinkWatch` and who reads the links in slice/watches; the user it is for, read alone: `git fetch origin claude/six-plans`, then packages/slice/plans/src/stands.ts (`standsTold`) and `WhereItStands` in its contract, at FETCH_HEAD",
+    "notes": "What holds for this unit: (1) No fault is written down and left (BUILDERS.md, rules 6 and 7): one you can mend at once in what this unit changes, you mend; any other gets a flaw notice at once, on the exact item. `naj94e2yr` is this unit's. (2) Add no test, check or report that this task doesn't name. (3) A changed contract item raises a notice for its users: change only the items this task names, and keep the words of the others. (4) A step that the permission check refuses is left alone and told of: not done in smaller steps, with another tool or by a script. (5) Push only your own branch, never force. Change no package that this task doesn't name, and run one `pnpm check` at a time. (6) A question that would be Bob's stops nothing: decide it by your recommendation, build it so, and give it in the account with its context, the options, their costs and the one chosen. Whoever lands the unit looks for his newest answers first (`canon questions answered`), and where none settles it raises it in the viewer, ending \"Do you agree, Bob?\". **What this unit starts from:** origin/main as it is; nothing is waited for. slice/plans is not on main: claude/six-plans is another session's branch, which takes the new item up itself after this unit has landed.",
+    "task": "(Technical, decided by the session with Arch #16, items 208 and 243.) Mend `naj94e2yr` as it says, in slice/watches alone: one new item that takes the handle, the call's context and links, and answers those the call may see, taken back or not, in a call of any class and at once if the package's reads allow it. It goes by the one judge of sight that `planWatches` goes by, so that both say the same of one link; a link that the call may not see, one that never was, and one whose watch is gone from the record are told apart from nothing, as the package does elsewhere: the answer never says which. Say in the contract what it answers of a link whose watch was expunged or deleted. `planWatches` stays as it is.\nTests: one case, in the suite that holds `planWatches`: a link standing, one taken back, one that the call may not see; no other. \"Must act\" on docs/engineering/slices/port/owed/flb2-links.md: slice/plans, with the exact item and the place it asks it.",
+    "land": "What holds this unit back (it governs over step b): nothing but an open pull request that changes the same FILES as this branch, and then only until it has merged; whoever merges second merges the other in. Documents alone hold nobody, and 407 and 410 are open on purpose. In place of step e, by item 533: run `canon notices --below` for the packages the branch changes, and read each notice it names. The branch may land past a notice on a flaw, or on a changed requirement, that it doesn't touch and that can't be met at once: the description names each by its id and says in a few words why. This pull request closes `naj94e2yr` if it is met whole, and no other. Notices on packages that this branch doesn't change stay with their own jobs. Before the pull request is opened, and again after main is merged in, run `canon package-keys --check --since origin/main`, write each list it names with `canon package-keys <folder>`, and commit it: `ci` fails on one that is out of date.  As long as another open pull request that changes the same files has auto-merge on, end with \"WAITS TO LAND\" and its number.",
+    "probes": ""
+   }
+  ]
+ ]
+}

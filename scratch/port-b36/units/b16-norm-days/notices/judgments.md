@@ -1,0 +1,3 @@
+A modification of a decision at "5" isn't read of "5(a)", nor one at "5(a)" of "5": paths are compared letter for letter (`bears` in src/standing.ts). So a decision that was affirmed reads as standing at "5(a)" though "5" was modified; one that wasn't affirmed reads undetermined because its history is unread, and the modification isn't named as the reason. Found by reading the code on main and on claude/ui-action, not by a run.
+
+To mend, by `portionRelation` of `found/passages` (branch claude/sm-b16-norm-days, until it merges): a modification of the same portion, or of one that the portion asked lies within, counts as one of it; one of a portion within the portion asked, or where the paths don't settle it, leaves the answer undetermined.

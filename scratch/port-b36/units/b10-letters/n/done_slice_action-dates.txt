@@ -1,0 +1,443 @@
+nzg03wq9j  flaw  ReplyFollower  (done)
+  from: report by vm:14520 2026-12-26T04:06:00.033Z
+      What goes wrong: the comments of `ReplyFollower` and `registerReplyFollower` name `slice/plans` for the follower and for `startedByReply`. Since slice/plan-replies is a package of its own (branch claude/six-names-3), both are its, so a reader is sent to a contract that doesn't hold them.
+      
+      What it breaks: xh1y8s. No type and no code is wrong.
+      
+      How sure: read in the contract, with docs/engineering/slices/port/owed/w14-contracts.md, which foresaw it.
+      
+      Who mends it, and when: the job that writes the code of slice/action-dates, which opens its contract: the two comments say `slice/plan-replies`.
+
+nhd415jyb  requirement  4v8k5m  A held check is void as soon as anything it covered changes  (done)
+  change cy6wyrq05: Harvest map §6 items 727, 731 and 734 (Bob, 25 December 2026, "There's no need for Civicsmith to support this situation."): the rules on carrying out a court order about something published go, with the code on main that carried them out (docs/engineering/slices/port/owed/court-orders.md). Material that is unlawful to possess keeps its rules, by Bob's answer to qr37stc50 (item 772). The words of slice/docket on orders go with fold-529-w10-docket-2-pieces, which is applied before this one.
+    body before:
+      A held check is void as soon as anything it covered changes: the prepared document is replaced, a finding it names moves to another version, what may be published of a source it states lapses, another team's work it accepted lapses, or the marks on a photo it carries lapse. So does anything else by which signing would now refuse it: a change to the project's bar, the declared bias in force, what the team has at stake, how a member is credited, a calculation, a standard, a register's row, the recorded basis of someone it names, a tie, or the standing of the owner who prepared it; a new conflict in the record; an outward act of the team's; a court order; or an edition published since. A change to the draft's words alone does not void it, and is shown. A void check stays void even when the change is undone; running the checks again makes a new check. Where the state cannot be read, it is undetermined, never held.
+    body now:
+      A held check is void as soon as anything it covered changes: the prepared document is replaced, a finding it names moves to another version, what may be published of a source it states lapses, another team's work it accepted lapses, or the marks on a photo it carries lapse. So it is by a change to anything that an outcome it states was worked out from, a release's correction of its list of questions or of its place's profile among them. So does anything else by which signing would now refuse it: a change to the project's bar, the declared bias in force, what the team has at stake, how a member is credited, a calculation, a standard, a register's row, the recorded basis of someone it names, a tie, or the standing of the owner who prepared it; a new conflict in the record; an outward act of the team's; or an edition published since. A change to the draft's words alone does not void it, and is shown. A void check stays void even when the change is undone; running the checks again makes a new check. Where the state cannot be read, it is undetermined, never held.
+  cited at: packages/slice/action-dates/contract.ts (OutwardActSource), packages/slice/action-dates/contract.ts ((file)), packages/slice/action-dates/src/outward.ts (outwardMoved), packages/slice/action-dates/test/workers/readers.cases.ts (Cases.that the record of actions moved is told, though it was changed back), packages/slice/action-dates/test/workers/readers.cases.ts (Cases.that a release changed what the profile says, and another changed it back, can't be taken as nothing)
+
+n3kma7qzs  flaw  outwardActs  (done)
+  from: report by vm:18464 2026-12-26T07:37:47.742Z
+      What goes wrong: `movedAfter` of `outwardActs` can ask itself without end. It reads each action of the project whole (`ofFamily` in src/outward.ts, by `actionOf`), and an action that rests on a determination is read with how that breach stands (`breachStands`). A determination on a finding that is checked and held asks how its prepared case stands (`HeldCases.stands`, which is `heldStateOf` of `slice/case-preparation`), and a prepared case asks `movedAfter` of the outward acts, of the same project. So: a project with a case prepared and held, a determination on a finding of it, and an action that rests on that determination and was sent; whoever asks where the case stands gets no answer, since the calls go on until the stack is full.
+      
+      What it breaks: a held case can't be read, signed or looked at while such an action exists, and nor can the determination or the action (canon m6s7s4, pqeqn9). It shows only once `slice/case-checks` and `slice/case-preparation` are joined to this package in `app/plane`: the tests of each alone stand in for the others. The contract of `slice/case-checks` warns of this for determinations (`DeterminationsForCases`: "two held cases would else ask each other without end"), and not for the outward acts (`OutwardActsForCases`).
+      
+      How sure: read in the code of `slice/action-dates`, `slice/action-keeping`, `slice/determinations` and, on claude/w13-case-preparation, `slice/case-checks` and `slice/case-preparation`; no run was made, since no branch holds them all.
+      
+      What mends it: a question asked again of a project while it is being answered says that it can't tell (`null`), which nothing goes by, since how a breach stands is no part of what is told; or the action is read by what doesn't ask how a breach stands. `slice/escalation` does the first (`escalationActs`, src/outward.ts). By whoever next changes `slice/action-dates`, before claude/w14-action-dates and claude/w13-case-preparation stand together on main.
+
+nb5z7h65q  contract  found/jurisdictions.Profile  (done)
+  from: report by ci 2026-12-26T18:17:32.640Z; report by ci 2026-12-26T19:23:53.619Z
+      In the contract of xcvweq:
+      Its author says who must act, and how (merge e333a4cdcf91): `found/jurisdictions` `Profile` -> `slice/action-dates`: leave out a rule's date where the rule's `bodies` don't have the level that the profile's `counterparties` give the office spoken to. Where they give none, propose a date only of a rule whose `bodies` have every level that the kind's laws bind (`binds`); any other is undetermined, for the reason that the office's level isn't known. A kind whose `laws` the view withholds has no governing law to cite. Its tests need not rewrite the laws of a profile to reach an appeal's date: `federal_records_request` has it.
+      
+      Profile, changed.
+      Before:
+      /** * A jurisdiction profile: its identity, then its sections, each plain data whose every fact names its basis. Only a * profile `validate` has passed has the sections' shape; this type promises the identity alone. */ export interface Profile { readonly id: ProfileId; readonly name: string; readonly covers: readonly string[]; readonly test?: boolean; readonly [section: string]: JsonValue | undefined; }
+      After:
+      /** * A jurisdiction profile: its identity, then its sections, each plain data whose every fact names its basis. Only a * profile `validate` has passed has the sections' shape; this type promises the identity alone. * * Whose body a fact is for is said by level: `federal`, `state`, `county`, `city` or `district`. A records law says whom * it binds in `binds`, `{levels, text, citation, status, basis}`, `text` telling it to a reader with what the law leaves * out; the venue of a kind of action, with its receipt rule, cutoff and hours, and a deadline say it in `bodies`, a * list of levels. Of a body of another level they tell nothing; and where the level of the body isn't known, they hold * only if they are for every body that the kind's records laws bind. Else what holds is undetermined, unless another * entry says it. A profile whose kind names a records law always says all of this for it, that law's `binds` included. * An entry that says nothing, there being no such law or the profiles of a view disagreeing, doesn't tell whose it is. * * No two records laws of a kind bind no body in common, its venue and deadlines are for no body that none of them binds, * and a deadline that is a law's `response` is for none that law doesn't bind: `validate` refuses it (`laws_apart`), and * where it comes of combining profiles, the view withholds the kind's `laws`. So a request to a federal agency is a kind * of its own, `federal_records_request` in the profile of Oakland and Alameda. A kind is a records request if it is * `records_request` or its `shape` says `records_request`, never by its word alone; it goes by the laws, stages, * deadlines, guide and templates of its own entry. * * A venue that a profile can't know has, in place of `name` and `how`, `undetermined`, the reason in words, with its * `citation`. A deadline whose count may start later than the receipt it is counted from has `start_delay`, * `{days, count, when, citation}`: by how many days at most, and when. Its date is then between the one counted from * the receipt and the one counted from the last day it may start. */ export interface Profile { readonly id: ProfileId; readonly name: string; readonly covers: readonly string[]; readonly test?: boolean; readonly [section: string]: JsonValue | undefined; }
+      
+      In the contract of xcvweq:
+      Its author says who must act, and how (merge 94fcf12cf444): `found/jurisdictions` `Profile` -> `slice/action-dates`: where a rule's date is shown with a practice beside it, `observed` may be missing for an office that has none, and that says nothing of the rule's own date. The three deadlines for answering a grand jury have `bodies` now: they are the levels of the body that answers, never of the grand jury that an action speaks to, so none is left out by the grand jury's level.
+      
+      Profile, changed.
+      Before:
+      /** * A jurisdiction profile: its identity, then its sections, each plain data whose every fact names its basis. Only a * profile `validate` has passed has the sections' shape; this type promises the identity alone. * * Whose body a fact is for is said by level: `federal`, `state`, `county`, `city` or `district`. A records law says whom * it binds in `binds`, `{levels, text, citation, status, basis}`, `text` telling it to a reader with what the law leaves * out; the venue of a kind of action, with its receipt rule, cutoff and hours, and a deadline say it in `bodies`, a * list of levels. Of a body of another level they tell nothing; and where the level of the body isn't known, they hold * only if they are for every body that the kind's records laws bind. Else what holds is undetermined, unless another * entry says it. A profile whose kind names a records law always says all of this for it, that law's `binds` included. * An entry that says nothing, there being no such law or the profiles of a view disagreeing, doesn't tell whose it is. * * No two records laws of a kind bind no body in common, its venue and deadlines are for no body that none of them binds, * and a deadline that is a law's `response` is for none that law doesn't bind: `validate` refuses it (`laws_apart`), and * where it comes of combining profiles, the view withholds the kind's `laws`. So a request to a federal agency is a kind * of its own, `federal_records_request` in the profile of Oakland and Alameda. A kind is a records request if it is * `records_request` or its `shape` says `records_request`, never by its word alone; it goes by the laws, stages, * deadlines, guide and templates of its own entry. * * A venue that a profile can't know has, in place of `name` and `how`, `undetermined`, the reason in words, with its * `citation`. A deadline whose count may start later than the receipt it is counted from has `start_delay`, * `{days, count, when, citation}`: by how many days at most, and when. Its date is then between the one counted from * the receipt and the one counted from the last day it may start. */ export interface Profile { readonly id: ProfileId; readonly name: string; readonly covers: readonly string[]; readonly test?: boolean; readonly [section: string]: JsonValue | undefined; }
+      After:
+      /** * A jurisdiction profile: its identity, then its sections, each plain data whose every fact names its basis. Only a * profile `validate` has passed has the sections' shape; this type promises the identity alone. * * Whose body a fact is for is said by level: `federal`, `state`, `county`, `city` or `district`. A records law says whom * it binds in `binds`, `{levels, text, citation, status, basis}`, `text` telling it to a reader with what the law leaves * out; the venue of a kind of action, with its receipt rule, cutoff and hours, and a deadline say it in `bodies`, a * list of levels. Of a body of another level they tell nothing; and where the level of the body isn't known, they hold * only if they are for every body that the kind's records laws bind. Else what holds is undetermined, unless another * entry says it. A profile whose kind names a records law always says all of this for it, that law's `binds` included. * An entry that says nothing, there being no such law or the profiles of a view disagreeing, doesn't tell whose it is. * * No two records laws of a kind bind no body in common, its venue and deadlines are for no body that none of them binds, * and a deadline that is a law's `response` is for none that law doesn't bind: `validate` refuses it (`laws_apart`), and * where it comes of combining profiles, the view withholds the kind's `laws`. So a request to a federal agency is a kind * of its own, `federal_records_request` in the profile of Oakland and Alameda. A kind is a records request if it is * `records_request` or its `shape` says `records_request`, never by its word alone; it goes by the laws, stages, * deadlines, guide and templates of its own entry. * * On whose closed days a request waits is said by the venue's `receipt`: its `closures` names the closure list by which * the next business day is told, for its rule and for what comes after the venue's `cutoff` alike, whatever list the * deadline is counted on; a venue with a `cutoff` always has a `receipt`. Each of the two says who sets it, in `set_by`: * `law`, or the `body` by a rule of its own, which doesn't settle from which day the law counts. A deadline's `amended` * text that counts business days without saying whose has `business_days: "unstated"`: its `closures` are then one * reading, and the body's own closed days another. * * Whose practice a deadline's `observed` is, is said by its `bodies`, levels among the deadline's own, always where the * deadline is for more than one; one that says nothing is the practice of the deadline's single level. It is no other * body's practice, and where the level of the body isn't known, it holds as a venue does; where the deadline doesn't say * whom it is for either, whose it is isn't known. * * A venue that a profile can't know has, in place of `name` and `how`, `undetermined`, the reason in words, with its * `citation`. A deadline whose count may start later than the receipt it is counted from has `start_delay`, * `{days, count, when, citation}`: by how many days at most, and when. Its date is then between the one counted from * the receipt and the one counted from the last day it may start. */ export interface Profile { readonly id: ProfileId; readonly name: string; readonly covers: readonly string[]; readonly test?: boolean; readonly [section: string]: JsonValue | undefined; }
+
+nec18pe9n  contract  substrate/calendar.dueDate  (done)
+  from: report by ci 2026-12-26T18:49:50.571Z
+      In the contract of q31m4r:
+      Its author says who must act, and how (merge b4a93e93dcce): `substrate/calendar` `dueDate` -> `slice/action-dates`: hand over as `office` the office that the request went to, never `null` where the action has one, since its level is found by it in the profiles' `counterparties`; and `{ venue: kind }` only for what the team files at that very venue, since the date is then counted for the level the venue is for. A date with `candidates` has the earlier first, and is shown with both. `proposed.ts` (`ruleDates`) does the first two on claude/w14-action-dates as it stands.
+      
+      dueDate, changed.
+      Before:
+      /** Takes the handle, the call's context and what a due date is counted from, and counts it with `found/civil-time` on * the governing calendar (the office's, found through the governing lines, or the venue's, with its hours), with each * local fact's confirmation read from calendar's own record, and answers the due date with its basis kind, its trace * and whether law sets it (only a rule does), or undetermined with why. A day stated is answered as it is, with whose * it is (`statedBy`) and its citation in its trace: no rule, office or calendar is read for it. Counted from an event, * or before one, it goes by that event's status as the call may see it: nothing is owed for one canceled, and for one * put off the date is undetermined (`anchor_postponed`), whatever day it still holds, until its new day is known * (`Event.putOff` of `substrate/time`). Derived on every read and never stored: the owner of the duty or the clock * adopts the basis, not the date. */ export const dueDate: ( calendar: Calendar, ctx: CallContext, ask: DueAsk, ) => Outcome<DueDate, RuleUnknown | EventUnknown | EntityUnknown | VenueUnknown | WhenStale>;
+      After:
+      /** Takes the handle, the call's context and what a due date is counted from, and counts it with `found/civil-time` on * the governing calendar (the office's, found through the governing lines, or the venue's, with its hours), with each * local fact's confirmation read from calendar's own record, and answers the due date with its basis kind, its trace * and whether law sets it (only a rule does), or undetermined with why. A day stated is answered as it is, with whose * it is (`statedBy`) and its citation in its trace: no rule, office or calendar is read for it. Counted from an event, * or before one, it goes by that event's status as the call may see it: nothing is owed for one canceled, and for one * put off the date is undetermined (`anchor_postponed`), whatever day it still holds, until its new day is known * (`Event.putOff` of `substrate/time`). A rule is counted for the level that the active profiles give the office asked * for, by its role or its body, or for the one level that the venue asked at is for. Where neither tells it, an * office's rule on when it counts something as received may not hold, and a date that it would move is uncertain * between the two. Derived on every read and never stored: the owner of the duty or the clock * adopts the basis, not the date. */ export const dueDate: ( calendar: Calendar, ctx: CallContext, ask: DueAsk, ) => Outcome<DueDate, RuleUnknown | EventUnknown | EntityUnknown | VenueUnknown | WhenStale>;
+
+nty76zb0h  contract  slice/action.actionKinds, judgeStated  (done)
+  from: report by ci 2026-12-26T19:35:06.130Z
+      In the contract of w16ang:
+      Its author says who must act, and how (merge 07a48b02d687): `slice/action` `actionKinds`, `judgeStated` -> `slice/action-dates`: `beforeStarting` answers its kind as `KindOffered`.
+      
+      actionKinds, changed.
+      Before:
+      /** Takes an office or `null`, and answers the kinds of action a member can start, by risk, those the profiles give for * that office first. */ export const actionKinds: Op< { readonly office: string | null }, { readonly kinds: readonly KindShown[] }, ArgumentsMalformed | EntityUnknown, "look" >;
+      After:
+      /** Takes an office or `null`, and answers the kinds of action a member can start, by risk, those the profiles give for * that office first, each as it is offered for that office. */ export const actionKinds: Op< { readonly office: string | null }, { readonly kinds: readonly KindOffered[] }, ArgumentsMalformed | EntityUnknown, "look" >;
+      
+      judgeStated, changed.
+      Before:
+      /** Takes the handle, the call's context and what an action states, and returns what starting it would come to, before * anything is written: every code it would be refused with, not the first alone, each with what it concerns (rule: * what a refusal tells); its kind, or `null`; how each thing it rests on stands; what everything prepared from it * would disclose; and the actions under way with the same office that the call may see. It answers at once, and is the * one judge of what an action states: `createAction` and `createFor` go by it, and `beforeStarting` of * `slice/action-dates` shows it. */ export const judgeStated: ( actions: Actions, ctx: CallContext, states: ActionAsked, ) => Outcome< { readonly refusedFor: readonly WouldRefuse<StatedRefused>[]; readonly kind: KindShown | null; readonly rests: readonly BasisShown[]; readonly discloses: readonly DisclosureHeld[]; readonly openWithOffice: readonly ActionId[]; }, ActionUnknown | PositionCode | TextMalformed, OffendingItems >;
+      After:
+      /** Takes the handle, the call's context and what an action states, and returns what starting it would come to, before * anything is written: every code it would be refused with, not the first alone, each with what it concerns (rule: * what a refusal tells); its kind, as it is offered for the office it is addressed to, or `null`; how each thing it * rests on stands; what everything prepared from it would disclose; and the actions under way with the same office that * the call may see. It answers at once, and is the one judge of what an action states: `createAction` and `createFor` * go by it, and `beforeStarting` of `slice/action-dates` shows it. */ export const judgeStated: ( actions: Actions, ctx: CallContext, states: ActionAsked, ) => Outcome< { readonly refusedFor: readonly WouldRefuse<StatedRefused>[]; readonly kind: KindOffered | null; readonly rests: readonly BasisShown[]; readonly discloses: readonly DisclosureHeld[]; readonly openWithOffice: readonly ActionId[]; }, ActionUnknown | PositionCode | TextMalformed, OffendingItems >;
+
+natcf23az  contract  slice/action.armActions  (done)
+  from: report by ci 2026-12-26T19:35:07.262Z
+      In the contract of w16ang:
+      Its author says who must act, and how (merge 07a48b02d687): `slice/action` `armActions` -> `slice/action-dates`: `recordReceived` calls it once its transaction has committed, before the follower is asked (`src/letters.ts`).
+
+nrfjeba05  contract  slice/action.ActionStart  (done)
+  from: report by ci 2026-12-26T19:35:09.004Z
+      In the contract of w16ang:
+      Its author says who must act, and how (merge 07a48b02d687): `slice/action` `ActionStart` -> `slice/action-dates`, `slice/litigation-holds`: where their tests' world starts `slice/action`, it gives `citing` (`citingOf`) and `lastDeparture`. `app/plane` is met here.
+      
+      ActionStart, changed.
+      Before:
+      /** What action is given at startup: the two holds of `slice/action-keeping`, which writes for no other; its store * handle; its holds on ops, the record, the scheduler and items, bound with `ACTION_ITEMS`; its hold on questions * it opens; the handles it judges by; authority's readers; the active profiles read as one; the team's * jurisdiction, in whose zone the day of an act is read; the context of the scheduler's own calls, which sees every * project, for what is so and is shown to nobody; the clock and the randomness. */ export type ActionStart = { readonly held: HeldActions; readonly writing: HeldActionsWriter; readonly store: PackageStore; readonly ops: PackageOps; readonly record: RecordHold; readonly scheduler: SchedulerHold; readonly items: ItemHold; readonly opener: QuestionOpener; readonly determinations: Determinations; readonly successes: Successes; readonly inquiries: Inquiries; readonly steps: Steps; readonly norms: Norms; readonly calendar: Calendar; readonly entities: Entities; readonly organisations: Organisations; readonly contribute: ContributeReader; readonly stances: ProjectStances; readonly activeMember: ActiveMemberReader; readonly profiles: JurisdictionReader; readonly jurisdiction: () => Jurisdiction; readonly whole: () => CallContext; readonly clock: Clock; readonly randomness: Randomness; };
+      After:
+      /** What action is given at startup: the two holds of `slice/action-keeping`, which writes for no other; its store * handle; its holds on ops, the record, the scheduler and items, bound with `ACTION_ITEMS`; its hold on questions * it opens, and the handle by which what such a question owes is armed for; the handles it judges by; authority's * readers; the active profiles read as one; the team's * jurisdiction, in whose zone the day of an act is read; the context of the scheduler's own calls, which sees every * project, for what is so and is shown to nobody; the clock and the randomness. */ export type ActionStart = { readonly held: HeldActions; readonly writing: HeldActionsWriter; readonly store: PackageStore; readonly ops: PackageOps; readonly record: RecordHold; readonly scheduler: SchedulerHold; readonly items: ItemHold; readonly opener: QuestionOpener; readonly citing: Citing; readonly determinations: Determinations; readonly successes: Successes; readonly inquiries: Inquiries; readonly steps: Steps; readonly norms: Norms; readonly calendar: Calendar; readonly entities: Entities; readonly organisations: Organisations; readonly contribute: ContributeReader; readonly stances: ProjectStances; readonly activeMember: ActiveMemberReader; readonly lastDeparture: LastDepartureReader; readonly profiles: JurisdictionReader; readonly jurisdiction: () => Jurisdiction; readonly whole: () => CallContext; readonly clock: Clock; readonly randomness: Randomness; };
+
+n0n7j2vrd  contract  slice/action.ReasonedChange  (done)
+  from: report by ci 2026-12-26T19:35:10.137Z
+      In the contract of w16ang:
+      Its author says who must act, and how (merge 07a48b02d687): `slice/action` `ReasonedChange` -> `slice/action-dates`: a proposal of `laws` can name a law by its key (`LawKept`), without which one that leaves out a law whose words are gone is refused at its acceptance where a date cites it.
+      
+      ReasonedChange, changed.
+      Before:
+      /** One thing changed about an action that needs the member's reason. `tier`, the risk they judge it to carry. * `laws`, the whole list of those that govern it. `claims_breach`, whether its text says that a norm was broken, * with a ground where no determination does. `confidential`, whether it is kept inside the team: it is then in * nothing published from then on, and what was published stays. `reply_owed`, whether whoever it is addressed to * owes the team a reply: until a member says that they do, their silence is never recorded as a refusal to answer; * and once said of an action whose last sending nobody answered, it awaits the reply. */ export type ReasonedChange = | { readonly set: "tier"; readonly tier: RiskTier } | { readonly set: "laws"; readonly laws: readonly LawAsked[] } | { readonly set: "claims_breach"; readonly claims: boolean; readonly ground: OverrideGroundAsked | null } | { readonly set: "confidential"; readonly confidential: boolean } | { readonly set: "reply_owed"; readonly owed: boolean };
+      After:
+      /** One thing changed about an action that needs the member's reason. `tier`, the risk they judge it to carry. * `laws`, the whole list of those that govern it, whichever were offered (`KindOffered`), one that names a key the * list hasn't got refused as `action_moved`, since the list isn't as the member read it. `claims_breach`, whether its * text says that a norm was broken, with a ground where no determination does. `confidential`, whether it is kept * inside the team: it is then in nothing published from then on, and what was published stays. `reply_owed`, whether * whoever it is addressed to owes the team a reply: until a member says that they do, their silence is never recorded * as a refusal to answer; and once said of an action whose last sending nobody answered, it awaits the reply. */ export type ReasonedChange = | { readonly set: "tier"; readonly tier: RiskTier } | { readonly set: "laws"; readonly laws: readonly (LawAsked | LawKept)[] } | { readonly set: "claims_breach"; readonly claims: boolean; readonly ground: OverrideGroundAsked | null } | { readonly set: "confidential"; readonly confidential: boolean } | { readonly set: "reply_owed"; readonly owed: boolean };
+
+nkw2dds7q  requirement  8tgk19  That a hold covers what prompted it, and the notices about it, is not built  (done)
+  change cffwea3f8: Harvest map §6 item 924 (a session, under Bob's delegation): slice/litigation-holds has its code on main (pull request #931, merged 26 December 2026), so what stood as ruled and not built, that a litigation hold also covers what prompted it, with its document, and the notices recorded as sent about it (item 598 (a), Bob, 25 December 2026), is built. The entry that said so is retired; the rule itself, zvg7vw, stands as worded. Technical (items 208 and 243).
+    status before:
+      current
+    status now:
+      retired
+  cited at: (nowhere in this package)
+
+n8rz1eg7e  flaw  ClockShown  (done)
+  from: report by Port B #5 2026-12-27T02:08:19.660Z
+      What goes wrong: `slice/action-dates` counts days from events by `dueDate` of `substrate/calendar`, and drops the note `Event.removed` of `substrate/time`. Where a later day of an event was read in a letter's old file and went with it, an older day of the event counts again, and a member is given a date to act by without a word that something bearing on it was removed.
+      
+      What it breaks: `tnxf4b`, "The removal of cited material is never silent."
+      
+      What to do: hand the event's note on in the reading of the date, to whom `removedNotes` of `kernel/passages` gives it, and never keep, seal, digest or compare it. As the other slices do that hand it on (docs/engineering/slices/port/owed/flb2-h2.md, "Must act").
+      
+      When: it shows only once `app/plane` calls `registerSentLetters`, so that call (notice n3127b7gv on `app/plane`) waits for this one too.
+      
+      How sure: read in the code, 27 December 2026, by the unit on claude/sm-b4-h2; not run.
+
+nz277f5d1  contract  substrate/calendar.dueDate  (done)
+  from: report by ci 2026-12-27T04:02:42.716Z
+      In the contract of q31m4r:
+      Its author says who must act, and how (merge 23dbbbe7b2a3): `substrate/calendar` `dueDate` -> `slice/action-dates`: where a date counted from an event is shown, or before one, say what `Event.removed` of `substrate/time` tells of that event, and keep it nowhere.
+      
+      dueDate, changed.
+      Before:
+      /** Takes the handle, the call's context and what a due date is counted from, and counts it with `found/civil-time` on * the governing calendar (the office's, found through the governing lines, or the venue's, with its hours), with each * local fact's confirmation read from calendar's own record, and answers the due date with its basis kind, its trace * and whether law sets it (only a rule does), or undetermined with why. A day stated is answered as it is, with whose * it is (`statedBy`) and its citation in its trace: no rule, office or calendar is read for it. Counted from an event, * or before one, it goes by that event's status as the call may see it: nothing is owed for one canceled, and for one * put off the date is undetermined (`anchor_postponed`), whatever day it still holds, until its new day is known * (`Event.putOff` of `substrate/time`). An office is one of the active profiles' by the entry it was made from * (`OfficeRead`), and by nothing else: its name tells nothing, since another place's office may have the same. A rule * is counted for the level that the profiles give that office, or for the one level that the venue asked at is for. * Where neither tells it, an office's rule on when it counts something as received may not hold, and a date that it * would move is uncertain between the two. Derived on every read and never stored: the owner of the duty or the clock * adopts the basis, not the date. */ export const dueDate: ( calendar: Calendar, ctx: CallContext, ask: DueAsk, ) => Outcome<DueDate, RuleUnknown | EventUnknown | EntityUnknown | VenueUnknown | WhenStale>;
+      After:
+      /** Takes the handle, the call's context and what a due date is counted from, and counts it with `found/civil-time` on * the governing calendar (the office's, found through the governing lines, or the venue's, with its hours), with each * local fact's confirmation read from calendar's own record, and answers the due date with its basis kind, its trace * and whether law sets it (only a rule does), or undetermined with why. A day stated is answered as it is, with whose * it is (`statedBy`) and its citation in its trace: no rule, office or calendar is read for it. Counted from an event, * or before one, it goes by that event's status as the call may see it: nothing is owed for one canceled, and for one * put off the date is undetermined (`anchor_postponed`), whatever day it still holds, until its new day is known * (`Event.putOff` of `substrate/time`). An office is one of the active profiles' by the entry it was made from * (`OfficeRead`), and by nothing else: its name tells nothing, since another place's office may have the same. A rule * is counted for the level that the profiles give that office, or for the one level that the venue asked at is for. * Where the rule on when an office counts something as received is that office's own, or neither tells the level, a date * that it would move is uncertain between the two days, the earlier first, with the date by the office's own rule * beside it as its practice (`observed` of the answer). Derived on every read and never stored: the owner of the duty or the clock * adopts the basis, not the date. It doesn't tell what went from the event with a letter's old file, since an owner may * compare what it answers: whoever hands the date on reads `Event.removed` beside it. */ export const dueDate: ( calendar: Calendar, ctx: CallContext, ask: DueAsk, ) => Outcome<DueDate, RuleUnknown | EventUnknown | EntityUnknown | VenueUnknown | WhenStale>;
+
+n1ghvrgcg  requirement  pqeqn9  A determination may rest on findings of a held case, and says so  (done)
+  change ctz9ff2wy: Harvest map §6 item 995 (Bob, 27 December 2026, his own words in chat, on qw8pq8gcd), with items 990, 991 and 994: members don't decide whether a rule was broken, the evidence does. Part 1: what a determination is, and what it asks of a norm. The design is the session's.
+    body before:
+      A determination may rest on findings of a held case. An action, and everything prepared from it, then says that it rests on findings checked for publication on that date and not yet published. While the check is void the determination reads undetermined until the check is run again and a member re-evaluates it. When the case is published, the determination re-pins to the published edition.
+    body now:
+      A determination may rest on findings of a held case. An action, and everything prepared from it, then says that it rests on findings checked for publication on that date and not yet published. While the check is void the determination reads undetermined until the check is run again, and is then worked out anew. When the case is published, the determination re-pins to the published edition.
+  cited at: packages/slice/action-dates/contract.ts (Disclosure), packages/slice/action-dates/src/outward.ts (outwardMoved), packages/slice/action-dates/test/workers/readers.cases.ts (Cases.a prepared case that an action rests on may ask whether the acts moved)
+
+n1wnpnnkz  requirement  e2accy  A determination is worked out anew when what it rests on changes, and reads "undetermined" while something it needs has fallen away  (done)
+  change ctz9ff2wy: Harvest map §6 item 995 (Bob, 27 December 2026, his own words in chat, on qw8pq8gcd), with items 990, 991 and 994: members don't decide whether a rule was broken, the evidence does. Part 1: what a determination is, and what it asks of a norm. The design is the session's.
+    title before:
+      A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed, or a norm it names didn't apply
+    title now:
+      A determination is worked out anew when what it rests on changes, and reads "undetermined" while something it needs has fallen away
+    body before:
+      A determination reads "undetermined" until a member re-evaluates it when the check behind its held findings is voided by a change to the evidence, when the source team withdraws or revises the accepted edition, when the team's own edition it rests on is withdrawn or deleted, or when a norm it names is found not to have been in force on the day of the act or, where the act was found noncompliant with it, not to bind the office. So it does where the norm was changed more than once since and reads as it did. Every action resting on it is marked meanwhile.
+    body now:
+      A determination is worked out anew when an answer it rests on changes, or when its norm's list is corrected. It reads "undetermined" while something it needs has fallen away: when the check behind its held findings is voided by a change to the evidence, when the source team withdraws or revises the accepted edition, when the team's own edition it rests on is withdrawn or deleted, or when it can no longer be told whether a norm it names was in force on the day of the act or bound the office. Where the record shows that a norm was not in force that day, or did not bind the office, the norm asked nothing of the act. The outcome it had, with its dates, stays in its history. Every action resting on it is marked meanwhile.
+  cited at: packages/slice/action-dates/contract.ts (ActionListed)
+
+n9ab94bzq  requirement  dwfzth  An AI's comparison of an act against a norm settles nothing: that the norm was broken or followed is only a proposal  (done)
+  change ctz9ff2wy: Harvest map §6 item 995 (Bob, 27 December 2026, his own words in chat, on qw8pq8gcd), with items 990, 991 and 994: members don't decide whether a rule was broken, the evidence does. Part 1: what a determination is, and what it asks of a norm. The design is the session's.
+    title before:
+      A machine comparison of an act against a norm never yields a breach, a verdict or a determination
+    title now:
+      An AI's comparison of an act against a norm settles nothing: that the norm was broken or followed is only a proposal
+    body before:
+      A machine comparison of an act against a norm never yields "breach", "within powers", a verdict or a determination. A proposal cannot determine.
+    body now:
+      An AI's comparison of an act against a norm settles nothing. That the act broke the norm, or followed it, an AI may say only as a proposed determination, with all the evidence for and against, and it counts for nothing until a member explicitly agrees. What Civicsmith states in a determination is no such proposal: it follows by fixed steps from answers that rest on captured documents and that members have taken up.
+  cited at: (nowhere in this package)
+
+n0xr0kkac  requirement  372vkk  The three risk tiers and what Civicsmith prepares at each  (done)
+  change ck5as2mep: Harvest map §6 item 995 (Bob, 27 December 2026, his own words in chat), with item 990: a member never claims that anybody broke a rule. Part 2: conclusions, letters and the text of a case, and the grounds for asserting a breach early, which go. The design is the session's.
+    body before:
+      - **Tier 1, File Freely:** actions where an incorrect filing creates no lasting legal harm; any individual can initiate them. Civicsmith prepares a filing from a template, included in the evidence package.
+      - **Tier 2, File with Caution:** actions where a procedural error could result in dismissal, typically without prejudice. A filing from a template, with an advisory note recommending legal review before filing; the counsel packet is offered.
+      - **Tier 3, Do Not File Without Competent Legal Counsel:** actions where a loss on the merits could create adverse precedent binding on future litigants. No filing template. The evidence package identifies that the legal theories are available, explains the factual basis and why they require competent counsel, and gives contacts for legal organizations. A counsel packet is prepared for counsel the team names. Counsel drafts and files.
+      
+      Examples of each tier are profile data, not product rules. Evidence packages, including which laws or policies appear to have been violated and the factual basis for that determination, are fully public. Civicsmith minimizes financial barriers to escalation but does not provide or manage funding.
+    body now:
+      - **Tier 1, File Freely:** actions where an incorrect filing creates no lasting legal harm; any individual can initiate them. Civicsmith prepares a filing from a template, included in the evidence package.
+      - **Tier 2, File with Caution:** actions where a procedural error could result in dismissal, typically without prejudice. A filing from a template, with an advisory note recommending legal review before filing; the counsel packet is offered.
+      - **Tier 3, Do Not File Without Competent Legal Counsel:** actions where a loss on the merits could create adverse precedent binding on future litigants. No filing template. The evidence package identifies that the legal theories are available, explains the factual basis and why they require competent counsel, and gives contacts for legal organizations. A counsel packet is prepared for counsel the team names. Counsel drafts and files.
+      
+      Examples of each tier are profile data, not product rules. Evidence packages, including what the evidence shows of which laws or policies were not followed, with the facts beneath it, are fully public. Civicsmith minimizes financial barriers to escalation but does not provide or manage funding.
+  cited at: (nowhere in this package)
+
+n56vm5mz8  requirement  c1m51v  Where the law's window is short, the refusal shows the window and a quick route to a determination  (done)
+  change ck5as2mep: Harvest map §6 item 995 (Bob, 27 December 2026, his own words in chat), with item 990: a member never claims that anybody broke a rule. Part 2: conclusions, letters and the text of a case, and the grounds for asserting a breach early, which go. The design is the session's.
+    status before:
+      current
+    status now:
+      retired
+  cited at: (nowhere in this package)
+
+ncmhzn4eq  requirement  7bzhga  How far the action capability reaches: six rungs  (done)
+  change ck5as2mep: Harvest map §6 item 995 (Bob, 27 December 2026, his own words in chat), with item 990: a member never claims that anybody broke a rule. Part 2: conclusions, letters and the text of a case, and the grounds for asserting a breach early, which go. The design is the session's.
+    body before:
+      The capability is measured on six rungs. **Recorded:** a member can record an action to an office, its correspondence and its resolution. **Reached:** use everything built through screens, answer to-dos where they appear, manage the plan as it goes. **Guided:** get computed dates with their law, approved starting texts and guides, next routes, the team's own deadlines, any state's profile. **Checked:** have asking kept apart from asserting, the record check on what is sent, the override grounds, the quick route, held and accepted findings, the advocacy check, the guards against misuse. **Responsive:** record responses wherever found, have the plan re-examined, open new matters from responses, record pressure, place holds, adopt promises as duties, brief counsel at any stage. **Complete and together:** record cures, harm statements, stopping, closing summaries, success records, recognition, watch end dates; take up items; act with partners.
+      
+      The measure named for the first rungs is how many of the use cases a member completes end to end on the screens.
+    body now:
+      The capability is measured on six rungs. **Recorded:** a member can record an action to an office, its correspondence and its resolution. **Reached:** use everything built through screens, answer to-dos where they appear, manage the plan as it goes. **Guided:** get computed dates with their law, approved starting texts and guides, next routes, the team's own deadlines, any state's profile. **Checked:** have asking kept apart from asserting, the record check on what is sent, Civicsmith's own statement of what the evidence shows, held and accepted findings, the advocacy check, the guards against misuse. **Responsive:** record responses wherever found, have the plan re-examined, open new matters from responses, record pressure, place holds, adopt promises as duties, brief counsel at any stage. **Complete and together:** record cures, harm statements, stopping, closing summaries, success records, recognition, watch end dates; take up items; act with partners.
+      
+      The measure named for the first rungs is how many of the use cases a member completes end to end on the screens.
+  cited at: (nowhere in this package)
+
+neb5gtv45  requirement  mpqwbt  An action sent on the override grounds may join its escalation once a determination is made, the override staying in its history  (done)
+  change ck5as2mep: Harvest map §6 item 995 (Bob, 27 December 2026, his own words in chat), with item 990: a member never claims that anybody broke a rule. Part 2: conclusions, letters and the text of a case, and the grounds for asserting a breach early, which go. The design is the session's.
+    status before:
+      current
+    status now:
+      retired
+  cited at: (nowhere in this package)
+
+nky7ksvj7  requirement  5b700g  Without a determination, an act asserting a breach proceeds only on one of two grounds, with the member's reason  (done)
+  change ck5as2mep: Harvest map §6 item 995 (Bob, 27 December 2026, his own words in chat), with item 990: a member never claims that anybody broke a rule. Part 2: conclusions, letters and the text of a case, and the grounds for asserting a breach early, which go. The design is the session's.
+    status before:
+      current
+    status now:
+      retired
+  cited at: (nowhere in this package)
+
+nmgfvafnn  requirement  7tkt9r  That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to  (done)
+  change ck5as2mep: Harvest map §6 item 995 (Bob, 27 December 2026, his own words in chat), with item 990: a member never claims that anybody broke a rule. Part 2: conclusions, letters and the text of a case, and the grounds for asserting a breach early, which go. The design is the session's.
+  change cepypnhx7: Harvest map §6 item 1046 (27 December 2026, the discussion session, under Bob's delegation of technical questions, item 243; none of it his words): a counsel packet is held to the same rule on whether a rule was followed as a letter, a filing or a case, by his items 990 and 995. Asked for by Port B #8 for slice/counsel-packets.
+  change cs47naaqg: Harvest map §6 item 1058 (27 December 2026, sessions, under Bob's delegation of technical questions, item 243; none of it his words): when an office is part of a body, how the use of a policy is counted, when a standard may be leaned on, and how small numbers are told, for what Bob ruled in items 957, 959, 960, 973, 976, 990 and 991. By Port B's contracts on paper, units 7 to 12.
+    title before:
+      A sentence asserting a breach as the team's finding needs a live noncompliant determination
+    title now:
+      That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to
+    body before:
+      A sentence that asserts a breach as the team's finding needs a live noncompliant determination.
+    body now:
+      A letter, a filing, a case or a counsel packet says that a norm was not followed in one of two forms only:
+      
+      - **Civicsmith's own statement** of what the evidence shows, taken whole from a live noncompliant determination and marked as Civicsmith's. The part of the norm it speaks of, and what wasn't looked at, are in it and never cut from it.
+      - **A proposed determination that a member has agreed to,** where the fixed steps can't tell whether the norm was followed. It stands whole, with all the evidence for and against it, marked as a proposed reading that a member agreed to and never as Civicsmith's statement.
+      
+      Around either stand facts and what is asked for. In a letter or a filing either stands only where a case states it, of the same act, the same norm and the same part of it. An urgent letter waits for that too, and until then gives the facts and what is asked for. Whether a case says it at all is its owners' choice. A case may say it too in Civicsmith's own count of how often a policy was followed, made of the outcomes it states.
+  cited at: packages/slice/action-dates/contract.ts ((file)), packages/slice/action-dates/src/before.ts (beforeStartingRun), packages/slice/action-dates/src/outward.ts (tellsOfBreach), packages/slice/action-dates/test/workers/readers.cases.ts (Cases.what only asked for evidence is an act once it carries that a rule was not followed, and by nothing a member claims)
+
+np2d1y759  requirement  v0sc9r  The member resolves each sentence pointed out, and only one that says in their own words that a rule was broken is refused for its wording  (done)
+  change ck5as2mep: Harvest map §6 item 995 (Bob, 27 December 2026, his own words in chat), with item 990: a member never claims that anybody broke a rule. Part 2: conclusions, letters and the text of a case, and the grounds for asserting a breach early, which go. The design is the session's.
+    title before:
+      The member resolves each sentence pointed out, and nothing is refused for wording alone
+    title now:
+      The member resolves each sentence pointed out, and only one that says in their own words that a rule was broken is refused for its wording
+    body before:
+      The member resolves each sentence pointed out: they rewrite it, confirm in their own recorded words that the act only asks, or treat the act as a breach claim. Nothing is refused for wording alone.
+    body now:
+      The member resolves each sentence pointed out: they rewrite it, or confirm in their own recorded words that the act only asks. A sentence that says in a member's own words that an office or an official broke a rule is refused until it is rewritten. Nothing else is refused for wording alone.
+  cited at: (nowhere in this package)
+
+ntm5tzmys  requirement  mdja54  The ground and the reason are disclosed on the action and on everything prepared from it  (done)
+  change ck5as2mep: Harvest map §6 item 995 (Bob, 27 December 2026, his own words in chat), with item 990: a member never claims that anybody broke a rule. Part 2: conclusions, letters and the text of a case, and the grounds for asserting a breach early, which go. The design is the session's.
+    status before:
+      current
+    status now:
+      retired
+  cited at: (nowhere in this package)
+
+nvb5m7gw5  requirement  t110k1  The override for a missing determination  (done)
+  change ck5as2mep: Harvest map §6 item 995 (Bob, 27 December 2026, his own words in chat), with item 990: a member never claims that anybody broke a rule. Part 2: conclusions, letters and the text of a case, and the grounds for asserting a breach early, which go. The design is the session's.
+    status before:
+      current
+    status now:
+      retired
+  cited at: (nowhere in this package)
+
+nx416f1zc  requirement  edrpre  Who does what in Action: the member, the assistant and the system  (done)
+  change ck5as2mep: Harvest map §6 item 995 (Bob, 27 December 2026, his own words in chat), with item 990: a member never claims that anybody broke a rule. Part 2: conclusions, letters and the text of a case, and the grounds for asserting a breach early, which go. The design is the session's.
+    body before:
+      **A member** declares a norm; determines; assesses consequences and success; chooses and declines options; judges checkpoints; states clock entries; asks for reminders; resolves each sentence pointed out; approves; sends and records the sending; opens an escalation or declines to escalate; attaches a breach action; evaluates a response; advances, declines, suspends, resumes, stops, reopens or ends an escalation; links a cure; places and releases a hold; resolves an action; closes a plan.
+      
+      **The assistant, where enabled,** prepares the comparison; proposes options, clock entries, governing laws, a risk tier, template wording and a reply's layout; drafts filings, communications and the account of an infraction. Every one is a labeled proposal.
+      
+      **The system** computes dates and consequences from the record; points out assertion and policy sentences; checks every sentence against the record; proposes the next stage when a trigger is met; marks overdue entries and changed options; re-examines the plan on a response; assembles "where it stands" and the closing summary; refuses an override without a ground; holds back a statement of fact the record contradicts.
+    body now:
+      **A member** declares a norm; names the act and the norms of a determination, and says which passage answers each question; may draw up by hand a proposal that a rule was broken or followed; agrees to such a proposal, an AI's or a member's, or turns it down; assesses consequences and success; chooses and declines options; judges checkpoints; states clock entries; asks for reminders; resolves each sentence pointed out; approves; sends and records the sending; opens an escalation or declines to escalate; attaches a breach action; evaluates a response; advances, declines, suspends, resumes, stops, reopens or ends an escalation; links a cure; places and releases a hold; resolves an action; closes a plan.
+      
+      **The assistant, where enabled,** prepares the comparison; proposes that an act broke or followed a rule, with all the evidence for and against; proposes options, clock entries, governing laws, a risk tier, template wording and a reply's layout; drafts filings, communications and the account of an infraction. Every one is a labeled proposal.
+      
+      **The system** states what the evidence shows of an act, norm by norm; computes dates and consequences from the record; points out assertion and policy sentences; checks every sentence against the record; proposes the next stage when a trigger is met; marks overdue entries and changed options; re-examines the plan on a response; assembles "where it stands" and the closing summary; refuses a member's own words that a rule was broken; holds back a statement of fact the record contradicts.
+  cited at: packages/slice/action-dates/contract.ts (ActionProposal), packages/slice/action-dates/contract.ts ((file))
+
+nyp4sbr5d  requirement  6k13t3  An override without one of the two grounds is refused, naming the two grounds  (done)
+  change ck5as2mep: Harvest map §6 item 995 (Bob, 27 December 2026, his own words in chat), with item 990: a member never claims that anybody broke a rule. Part 2: conclusions, letters and the text of a case, and the grounds for asserting a breach early, which go. The design is the session's.
+    status before:
+      current
+    status now:
+      retired
+  cited at: (nowhere in this package)
+
+n0d0sks0m  requirement  62dj9f  Which escalation acts are public in a published record of actions, and evidence-seeking actions shown as context  (done)
+  change cae6n0rw4: Harvest map §6 item 995 (Bob, 27 December 2026, his own words in chat), with item 991: the evidence decides whether a rule was broken. Part 3: escalations, missed dates, and the entries of other subjects that still called a determination a member's.
+    body before:
+      An escalation's openings, stage moves, attachments, ends, stops and reopenings are public in the published record of actions; its evaluations, declines and suspensions are the team's deliberation and are not. The attaching of an action is public only once something was sent under it and while it may be told outside the team; and nothing is public of an escalation whose determination rests on a finding not yet published. An end says which ending it was. Of "no breach" it says that a member judged again and found none, with both dates; who did and why stay inside, unless a member writes it into the case. Evidence-seeking actions that rest on the determination (records requests, requests for comment) are shown beside it as context, never as stage acts, and never meet a trigger.
+    body now:
+      An escalation's openings, stage moves, attachments, ends, stops and reopenings are public in the published record of actions; its evaluations, declines and suspensions are the team's deliberation and are not. The attaching of an action is public only once something was sent under it and while it may be told outside the team; and nothing is public of an escalation whose determination rests on a finding not yet published. An end says which ending it was. Of "no breach" it says that the evidence now shows none, with both dates; who ended the escalation, and their reason, stay inside, unless a member writes it into the case. Evidence-seeking actions that rest on the determination (records requests, requests for comment) are shown beside it as context, never as stage acts, and never meet a trigger.
+  cited at: packages/slice/action-dates/contract.ts (OutwardActSource), packages/slice/action-dates/contract.ts ((file)), packages/slice/action-dates/contract.ts ((file)), packages/slice/action-dates/src/outward.ts (actsOf), packages/slice/action-dates/test/workers/readers.cases.ts (Cases.a case's record of actions holds what the team did outwardly, and the risk of what tells of a breach), packages/slice/action-dates/test/workers/readers.cases.ts (Cases.what only asked for evidence is an act once it carries that a rule was not followed, and by nothing a member claims)
+
+n9ke0p6b2  requirement  4vgeqc  A missed date is shown as a question with its derivation until a determination shows that the norm was not followed  (done)
+  change cae6n0rw4: Harvest map §6 item 995 (Bob, 27 December 2026, his own words in chat), with item 991: the evidence decides whether a rule was broken. Part 3: escalations, missed dates, and the entries of other subjects that still called a determination a member's.
+    title before:
+      A missed date is shown as a question with its derivation until a member determines noncompliance
+    title now:
+      A missed date is shown as a question with its derivation until a determination shows that the norm was not followed
+    body before:
+      A missed date is shown as a question ("Noticed: no reply recorded by 25 Oct") with its derivation, until a member determines noncompliance on the record. A due threshold raises a question, never a violation.
+    body now:
+      A missed date is shown as a question ("Noticed: no reply recorded by 25 Oct") with its derivation, until a determination shows that the norm was not followed. A due threshold raises a question, never a violation.
+  cited at: packages/slice/action-dates/contract.ts (ClockStands), packages/slice/action-dates/contract.ts ((file)), packages/slice/action-dates/contract.ts ((file)), packages/slice/action-dates/src/items.ts ((file)), packages/slice/action-dates/src/worked-out.ts (howWorkedOut), packages/slice/action-dates/test/workers/told.cases.ts (Cases.a date that passed is told once, and again only once it was moved and passed anew)
+
+ngkqg8xff  requirement  6yerxn  A member takes every act that commits the team  (done)
+  change cae6n0rw4: Harvest map §6 item 995 (Bob, 27 December 2026, his own words in chat), with item 991: the evidence decides whether a rule was broken. Part 3: escalations, missed dates, and the entries of other subjects that still called a determination a member's.
+    body before:
+      A member takes every act that commits the team: declaring a norm, determining, assessing a consequence or a success, choosing an option, approving, sending, advancing or stopping a stage, resolving, closing.
+    body now:
+      A member takes every act that commits the team: declaring a norm, recording a determination, assessing a consequence or a success, choosing an option, approving, sending, advancing or stopping a stage, resolving, closing.
+  cited at: packages/slice/action-dates/contract.ts ((file)), packages/slice/action-dates/contract.ts ((file)), packages/slice/action-dates/src/proposals.ts (acceptRun)
+
+nq0z19mgh  requirement  rdgm2h  The machine may find, compare, compute, propose and draft, labeled, and never files or sends  (done)
+  change cae6n0rw4: Harvest map §6 item 995 (Bob, 27 December 2026, his own words in chat), with item 991: the evidence decides whether a rule was broken. Part 3: escalations, missed dates, and the entries of other subjects that still called a determination a member's.
+    body before:
+      The machine may find, compare, compute, propose and draft, always labeled as machine work. It never does any act that commits the team (declaring a norm, determining, assessing a consequence or a success, choosing an option, approving, sending, advancing or stopping a stage, resolving, closing), and it never files or sends.
+    body now:
+      The machine may find, compare, compute, propose and draft, always labeled as machine work. It never does any act that commits the team (declaring a norm, recording a determination, assessing a consequence or a success, choosing an option, approving, sending, advancing or stopping a stage, resolving, closing), and it never files or sends.
+  cited at: packages/slice/action-dates/contract.ts ((file))
+
+ntxt13qg5  requirement  j4zh0b  A response that may itself be an infraction becomes a new suspected matter, linked both ways  (done)
+  change cae6n0rw4: Harvest map §6 item 995 (Bob, 27 December 2026, his own words in chat), with item 991: the evidence decides whether a rule was broken. Part 3: escalations, missed dates, and the entries of other subjects that still called a determination a member's.
+    body before:
+      A response that may itself be an infraction becomes a new matter, suspected until a member determines it against the norm that governs it. The member gives it the same project as its focus or a linked one, and the link is kept both ways.
+    body now:
+      A response that may itself be an infraction becomes a new matter, suspected until a determination states what the evidence shows, against the norm that governs it. The member gives it the same project as its focus or a linked one, and the link is kept both ways.
+  cited at: (nowhere in this package)
+
+nxtm63xmy  requirement  4c1tcp  Met and missed dates  (done)
+  change cae6n0rw4: Harvest map §6 item 995 (Bob, 27 December 2026, his own words in chat), with item 991: the evidence decides whether a rule was broken. Part 3: escalations, missed dates, and the entries of other subjects that still called a determination a member's.
+    body before:
+      How a date that passed is shown: as a question until a member determines, and with the same care whether met or missed.
+    body now:
+      How a date that passed is shown: as a question until a determination shows more, and with the same care whether met or missed.
+  cited at: (nowhere in this package)
+
+nzkhee6vz  requirement  dsrz04  A slow or unwelcome reply is not by itself an infraction; a missed date a rule sets may be determined noncompliant  (done)
+  change cae6n0rw4: Harvest map §6 item 995 (Bob, 27 December 2026, his own words in chat), with item 991: the evidence decides whether a rule was broken. Part 3: escalations, missed dates, and the entries of other subjects that still called a determination a member's.
+    body before:
+      A reply that is slow or unwelcome is not by itself an infraction. A missed date that a rule sets may be determined noncompliant.
+    body now:
+      A reply that is slow or unwelcome is not by itself an infraction. That a date which a rule sets was missed may be shown by a determination.
+  cited at: (nowhere in this package)
+
+nv6r4x9fw  contract  slice/determinations.DeterminationHeld, determinationOf, determinationWhole  (done)
+  from: report by ci 2026-12-27T06:00:52.830Z
+      In the contract of sevvc7:
+      Its author says who must act, and how (merge 4c199ad3294f): `slice/determinations` `DeterminationHeld`, `determinationOf`, `determinationWhole` -> `slice/action`, `slice/action-dates`, `slice/action-keeping`, `slice/escalation`: whoever is shown a breach to act on is told what went of the norm and of the act's day, in that member's own sight; none of it is kept, sealed or sent.
+
+n4zxb8ags  requirement  kcwkwe  Recognition is an action, resting on a compliant determination, a success record, or a cure by which the office undid the act  (done)
+  change c81dtamw6: Harvest map §6 item 1015 (27 December 2026, the discussion session, under Bob's delegation of technical questions, item 243; none of it his words): the entry of the new package slice/filing-templates, and what a letter carries of Civicsmith's statement: in an escalation, to whom, to the public, and in recognition of an act undone.
+    title before:
+      Recognition is an action, resting on a compliant determination or a success record
+    title now:
+      Recognition is an action, resting on a compliant determination, a success record, or a cure by which the office undid the act
+    body before:
+      Recognition is an action. It may rest on a compliant determination or a success record. Where the fix is only promised, that is shown.
+    body now:
+      Recognition is an action. It may rest on a compliant determination or a success record, or on a cure by which the office undid the act, told as undone. Where the determination speaks of a part of the norm, the thanks name that part and what wasn't looked at. Where the fix is only promised, that is shown.
+  cited at: packages/slice/action-dates/contract.ts (ActionShown)
+
+nr2daz4ce  requirement  e75rf0  An action that carries Civicsmith's statement that a rule was not followed is addressed to an office, and one about a person's statutory duty to the office that enforces it  (done)
+  change c81dtamw6: Harvest map §6 item 1015 (27 December 2026, the discussion session, under Bob's delegation of technical questions, item 243; none of it his words): the entry of the new package slice/filing-templates, and what a letter carries of Civicsmith's statement: in an escalation, to whom, to the public, and in recognition of an act undone.
+    title before:
+      An action asserting a breach is addressed to an office, and one about a person's statutory duty to the office that enforces it
+    title now:
+      An action that carries Civicsmith's statement that a rule was not followed is addressed to an office, and one about a person's statutory duty to the office that enforces it
+    body before:
+      An action asserting a breach is addressed to an office. An action about a person's statutory duty is addressed to the office that enforces it.
+    body now:
+      An action that carries Civicsmith's statement that a rule was not followed is addressed to an office. An action about a person's statutory duty is addressed to the office that enforces it.
+  cited at: (nowhere in this package)
+
+nbxh1r00x  requirement  4v8k5m  A held check is void as soon as anything it covered changes  (done)
+  change cs767dc29: Harvest map §6 item 1017 (27 December 2026, the discussion session, under Bob's delegation of technical questions, item 243; none of it his words): what a case carries for the outcomes it states of rules, what voids it while it is held, and what recognition may start from. Asked for by Port #27 from docs/engineering/slices/contracts/case-held-answers.md.
+    body before:
+      A held check is void as soon as anything it covered changes: the prepared document is replaced, a finding it names moves to another version, what may be published of a source it states lapses, another team's work it accepted lapses, or the marks on a photo it carries lapse. So does anything else by which signing would now refuse it: a change to the project's bar, the declared bias in force, what the team has at stake, how a member is credited, a calculation, a standard, a register's row, the recorded basis of someone it names, a tie, or the standing of the owner who prepared it; a new conflict in the record; an outward act of the team's; or an edition published since. A change to the draft's words alone does not void it, and is shown. A void check stays void even when the change is undone; running the checks again makes a new check. Where the state cannot be read, it is undetermined, never held.
+    body now:
+      A held check is void as soon as anything it covered changes: the prepared document is replaced, a finding it names moves to another version, what may be published of a source it states lapses, another team's work it accepted lapses, or the marks on a photo it carries lapse. So it is by a change to anything that an outcome it states was worked out from, a release's correction of its list of questions or of its place's profile among them. So does anything else by which signing would now refuse it: a change to the project's bar, the declared bias in force, what the team has at stake, how a member is credited, a calculation, a standard, a register's row, the recorded basis of someone it names, a tie, or the standing of the owner who prepared it; a new conflict in the record; an outward act of the team's; or an edition published since. A change to the draft's words alone does not void it, and is shown. A void check stays void even when the change is undone; running the checks again makes a new check. Where the state cannot be read, it is undetermined, never held.
+  cited at: packages/slice/action-dates/contract.ts (OutwardActSource), packages/slice/action-dates/contract.ts ((file)), packages/slice/action-dates/src/outward.ts (outwardMoved), packages/slice/action-dates/test/workers/readers.cases.ts (Cases.that the record of actions moved is told, though it was changed back), packages/slice/action-dates/test/workers/readers.cases.ts (Cases.that a release changed what the profile says, and another changed it back, can't be taken as nothing)
+
+n9j6hn2zq  flaw  proposeForAction  (done)
+  from: report by Port B #8 2026-12-27T13:04:02.103Z
+      What goes wrong: a run of the assistant over a hidden project can propose here something for the whole team, with free words (`why`, `says` and the notes on claims). They are held for whoever sees the action, which may be for no project (`ActionAsked`), and nothing keeps the project the run was over, so words drawn from that project's own work reach members who may not see it.
+      
+      What it breaks: `5cnh6y` and `yw3b6b`, a hidden project's thinking reaches only those who may read it.
+      
+      What to do: keep the project of the run (`ctx.run`, never what the assistant says) with the proposal, and tell of it, and let it be decided, only by a call that sees that project; what a member takes up is the member's own from then on. So `substrate/money`, `substrate/obligations` and `intake/review` do it since branch claude/sm-b8-theories.
+      
+      How sure: read in the code, not run, 27 December 2026. The assistant isn't on main yet, so no run can do it today.
+
+nkh1tf0b1  contract  slice/action-keeping.ActionHeld, BasisShown  (done)
+  from: report by ci 2026-12-27T15:12:52.694Z
+      In the contract of tcra4d:
+      Its author says who must act, and how (merge 99e0da9b19e1): `slice/action-keeping` `ActionHeld`, `BasisShown` -> `slice/action-dates`: unit 8c. `beforeStarting` takes `states`, answers what `judgeStated` says of them, and its form for a model has them; `outwardActs` goes by a statement that gave `not_followed`; the purposes of `readAction` and `beforeStarting` say what `removed` of a determination is (`nv6r4x9fw`).
+      
+      ActionHeld, changed.
+      Before:
+      /** An action whole, but for its dates and holds, which `slice/action-dates` and `slice/litigation-holds` keep: what * a list shows; what it asks; whom it copies, its partners, its contact and its press terms; its laws; what it * rests on; whether it claims a breach, with the override or `null`; what everything prepared from it discloses; * for a kind that thanks, whether it rests on a compliant determination, a success record or only what was * promised; what a records request seeks; whether a reply is owed, `null` until a member says; its stake; the * action it follows and those that follow it; the step it was started for; the plan and option it came from; its * promises; what came of it, in words; and how it read. All of it is answered at once, as the call may see it. */ export type ActionHeld = ActionBrief & { readonly asks: Written | null; readonly copied: readonly EntityId[]; readonly partners: readonly { readonly role: Written; readonly of: EntityId }[]; readonly contact: Actor | null; readonly press: PressTerms | null; readonly laws: readonly LawShown[]; readonly rests: readonly BasisShown[]; readonly claimsBreach: boolean; readonly override: OverrideShown | null; readonly discloses: readonly DisclosureHeld[]; readonly thanksFor: "compliant" | "success" | "promise_only" | null; readonly seeks: readonly Seeks[]; readonly replyOwed: boolean | null; readonly stake: Written | null; readonly follows: { readonly action: ActionId; readonly entry: EntryId | null } | null; readonly followedBy: readonly ActionId[]; readonly step: StepId | null; readonly from: { readonly plan: Id<string>; readonly option: string } | null; readonly promises: readonly PromiseShown[]; readonly outcome: Written | null; readonly seen: ActionSeen; };
+      After:
+      /** An action whole, but for its dates and holds, which `slice/action-dates` and `slice/litigation-holds` keep: what * a list shows; what it asks; whom it copies, its partners, its contact and its press terms; its laws; what it * rests on; the statements it carries, in the order a member gave them; whether a member claims a breach by it, with the * override or `null`; what everything prepared from it discloses; for a kind that thanks, what for, the first that fits: * `compliant`, a live determination it rests on of which a norm reads `followed` and none `not_followed`, or a cure of one by a * later act that followed; `undone`, a cure of one by which the office undid the act, never told as followed; a success * record; or only what was promised; and `null` too where that turns on what is withheld from the call, a norm that may * read `not_followed` among it; what a records request seeks; whether a reply is owed, `null` until a member says; its stake; the * action it follows and those that follow it; the step it was started for; the plan and option it came from; its * promises; what came of it, in words; and how it read. All of it is answered at once, as the call may see it. */ export type ActionHeld = ActionBrief & { readonly asks: Written | null; readonly copied: readonly EntityId[]; readonly partners: readonly { readonly role: Written; readonly of: EntityId }[]; readonly contact: Actor | null; readonly press: PressTerms | null; readonly laws: readonly LawShown[]; readonly rests: readonly BasisShown[]; readonly states: readonly StatementShown[]; readonly claimsBreach: boolean; readonly override: OverrideShown | null; readonly discloses: readonly DisclosureHeld[]; readonly thanksFor: "compliant" | "undone" | "success" | "promise_only" | null; readonly seeks: readonly Seeks[]; readonly replyOwed: boolean | null; readonly stake: Written | null; readonly follows: { readonly action: ActionId; readonly entry: EntryId | null } | null; readonly followedBy: readonly ActionId[]; readonly step: StepId | null; readonly from: { readonly plan: Id<string>; readonly option: string } | null; readonly promises: readonly PromiseShown[]; readonly outcome: Written | null; readonly seen: ActionSeen; };
+      
+      BasisShown, changed.
+      Before:
+      /** The same as it is read; a determination with whether it carries a claim of a breach now. */ export type BasisShown = { readonly on: | { readonly determination: DeterminationId; readonly breach: BreachStands } | { readonly success: SuccessId } | { readonly question: QuestionId } | { readonly document: InformationId }; readonly as: "rests_on" | "advances"; };
+      After:
+      /** The same as it is read; a determination with whether it finds a breach now, by those norms of it alone of which the call * is told that, `null` where it is told that of none and how one reads is withheld from it; and with what the call is told went of when the act was, of whether its norms * applied and of what was done (`ActShown`, `NormThen` and `Row` of what it rests on), a passage of a letter removed since, * which nothing here keeps. One of which the action carries a statement is among them (rule: what an action carries of * Civicsmith's own statements). */ export type BasisShown = { readonly on: | { readonly determination: DeterminationId; readonly breach: BreachStands | null; readonly removed: readonly RemovedNote[]; } | { readonly success: SuccessId } | { readonly question: QuestionId } | { readonly document: InformationId }; readonly as: "rests_on" | "advances"; };
+
+n99g5qnkn  contract  slice/action-keeping.ActionKeepingStart  (done)
+  from: report by ci 2026-12-27T15:13:02.908Z
+      In the contract of tcra4d:
+      Its author says who must act, and how (merge 99e0da9b19e1): `slice/action-keeping` `ActionKeepingStart` -> `slice/litigation-holds`, `slice/filings`, `slice/filing-templates`, `slice/action-dates`, `slice/escalation`: the worlds of their tests give `sources` when the package is next opened; without it no document may stand outside the team.
+      
+      ActionKeepingStart, changed.
+      Before:
+      /** What this package is given at startup: its store handle; its holds on ops and on the record, bound with * `ACTION_TYPES`; the handles by which it says how what an action names stands, and that of obligations, by which it * tells whom a duty is of and which rule sets its day (`requestsSent`); authority's readers; what says, for a call that sees * a document, what was taken out of it since it came (`EntryShown`), `null` for nothing; the active profiles read as * one; the context of the scheduler's own calls, which sees every project, for what is so and is * shown to nobody; the clock and the randomness. */ export type ActionKeepingStart = { readonly store: PackageStore; readonly ops: PackageOps; readonly record: RecordHold; readonly determinations: Determinations; readonly successes: Successes; readonly steps: Steps; readonly obligations: Obligations; readonly entities: Entities; readonly organisations: Organisations; readonly stances: ProjectStances; readonly joined: JoinedReader; readonly owners: ProjectReader; readonly activeMember: ActiveMemberReader; readonly counselMatter: CounselMatterReader; readonly passagesRemoved: (ctx: CallContext, document: InformationId) => EntryShown["passageRemoved"]; readonly profiles: JurisdictionReader; readonly whole: () => CallContext; readonly clock: Clock; readonly randomness: Randomness; };
+      After:
+      /** What this package is given at startup: its store handle; its holds on ops and on the record, bound with * `ACTION_TYPES`; the handles by which it says how what an action names stands, and that of obligations, by which it * tells whom a duty is of and which rule sets its day (`requestsSent`); that on sources, by which it tells what may stand * outside the team (`mayStandOutside`), without which nothing may; authority's readers; what says, for a call that sees * a document, what was taken out of it since it came (`EntryShown`), `null` for nothing; the active profiles read as * one; the context of the scheduler's own calls, which sees every project, for what is so and is * shown to nobody; the clock and the randomness. */ export type ActionKeepingStart = { readonly store: PackageStore; readonly ops: PackageOps; readonly record: RecordHold; readonly determinations: Determinations; readonly successes: Successes; readonly steps: Steps; readonly obligations: Obligations; readonly entities: Entities; readonly organisations: Organisations; readonly sources?: Sources; readonly stances: ProjectStances; readonly joined: JoinedReader; readonly owners: ProjectReader; readonly activeMember: ActiveMemberReader; readonly counselMatter: CounselMatterReader; readonly passagesRemoved: (ctx: CallContext, document: InformationId) => EntryShown["passageRemoved"]; readonly profiles: JurisdictionReader; readonly whole: () => CallContext; readonly clock: Clock; readonly randomness: Randomness; };
+
+nsx5p757k  requirement  gvzb94  An action uses five kinds of link, from a closed list  (done)
+  change chyvjw268: Harvest map §6 item 1085, by the session under Bob's delegation (item 243), asked for by Port #29 with pull request 1111: what harm comes to once the evidence shows no breach, whose document shows an act undone, and what a link of cure starts from. That an act undone is a cure at all stays with Bob (qxq2d4wdk).
+    body before:
+      An action uses five kinds of link, from a closed list:
+      
+      - **Basis:** from an action, to the inquiry, determination or information it rests on or advances.
+      - **Responds to:** from a reply, to the action.
+      - **References:** from a finding of non-response, to the action.
+      - **Arose from:** from a matter or project, to the response it arose from. Read both ways.
+      - **Cures:** from a later act, to the determination it cures.
+    body now:
+      An action uses five kinds of link, from a closed list:
+      
+      - **Basis:** from an action, to the inquiry, determination or information it rests on or advances.
+      - **Responds to:** from a reply, to the action.
+      - **References:** from a finding of non-response, to the action.
+      - **Arose from:** from a matter or project, to the response it arose from. Read both ways.
+      - **Cures:** from what put a breach right, a later act or the office's own document that shows the act undone, to the determination of the breach.
+  cited at: (nowhere in this package)

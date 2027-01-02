@@ -1,0 +1,12 @@
+packages/slice/inquiry
+packages/slice/content
+packages/slice/follow-readings
+packages/slice/following
+packages/slice/question-reading
+packages/slice/citing
+packages/slice/case-drafts
+packages/slice/contradiction
+packages/slice/steps
+packages/slice/contradiction-acts
+packages/slice/review-copies
+packages/slice/watches

@@ -1,0 +1,121 @@
+letterhead_alone: DIFF followed 1/1 1/1 1/1 [] :: Ann Lee May 3 The council met in May to hear the matter The council met in May t
+letterhead_town: DIFF followed 1/1 1/1 1/1 [] :: Ann Lee , Oakland May 3 The council met in May to hear the matter The council met
+center_block: DIFF followed 1/1 1/1 1/1 [] :: Ann May 3
+center_block_town: DIFF followed 1/1 1/1 1/1 [] :: Ann , Oakland May 3
+tworow_5: DIFF followed 1/1 1/1 1/1 [] :: Home Rent 500 The council met in May to hear the matter The council met in May to hear t
+tworow_3cols: DIFF followed 1/1 1/1 1/1 [] :: Home Rent Owed 500 900 The council met in May to hear the matter The council met in 
+tworow_mid: DIFF followed 1/1 1/1 1/1 [] :: Home Rent 1,500,000 The council met in May to hear the matter The council met in May t
+tworow_right: DIFF followed 1/1 1/1 1/1 [] :: Home Rent 1,500,0 The council met in May to hear the matter The council met in May t
+onecol_midhead: DIFF followed 1/1 1/1 1/1 [] :: Home The council met in May to hear the matter The council met in May to hear the 
+onecol_midhead_town: DIFF followed 1/1 1/1 1/1 [] :: Home , Oakland The council met in May to hear the matter The council met in M
+blank_next: DIFF followed 1/1 1/1 1/1 [] :: Home Rent 9 Oak 300 The council met in May to hear the matter The council met in May t
+blank_next_town: DIFF followed 1/1 1/1 1/1 [] :: Home Rent , Oakland 9 Oak 300 The council met in May to hear the matter The counc
+cell_borders: DIFF followed 1/1 1/1 1/1 [drawings] :: Home 9 Oak The council met in May to hear the matter The council met in May 
+rules_far: DIFF followed 1/1 1/1 1/1 [] :: Home Yard Oak Bay The council met in May to hear the matter The council met in May to h
+gs_words: DIFF followed 1/1 1/1 1/1 [] :: The council met in May to hear the matter The council met in May to hear the matter The 
+sup: same followed 1/1 1/1 1/1 [] :: The council met in May to hear the matter The council met in May to hear the matter The counc
+sup_hi: DIFF followed 1/1 1/1 1/1 [] :: The council met in May to hear the matter The council met in May to hear the matter The co
+sup_hi_town: DIFF followed 1/1 1/1 1/1 [] :: The council met in May to hear the matter The council met in May to hear the matter T
+under_desc: same followed 1/1 1/1 1/1 [drawings] :: The council met in May to hear the matter The council met in May to hear the m
+under_plain: same followed 1/1 1/1 1/1 [drawings] :: The council met in May to hear the matter The council met in May to hear the 
+under_alone: same followed 1/1 1/1 1/1 [drawings] :: The council met in May to hear the matter The council met in May to hear the 
+over2: same followed 0/2 0/2 0/2 [] :: The council met in May to hear the matter The council met in May to hear the matter The cou
+over2just: DIFF followed 3/3 2/2 2/2 [] :: The council met in May to hear the matter The council met in May to hear the matter The
+slant: DIFF followed 1/1 1/1 1/1 [] :: The council met in May to hear the matter The council met in May to hear the matter The cou
+slant_little: DIFF followed 1/1 1/1 1/1 [] :: The council met in May to hear the matter The council met in May to hear the matter 
+watermark: same followed 0/1 0/1 0/1 [] :: The council met in May to hear the matter The council met in May to hear the matter The
+form_field: DIFF followed 1/1 1/1 1/1 [] :: The council met in May to hear the matter The council met in May to hear the matter Th
+link_all: same followed 0/1 0/1 0/1 [links] :: The council met in May to hear the matter The council met in May to hear the matter
+note_far: DIFF followed 1/1 1/1 1/1 [] :: The council met in May to hear the matter The council met in May to hear the matter The 
+xyz: same followed 0/1 0/1 0/1 [] :: The council met in May to hear the matter The council met in May to hear the matter The counc
+tm_scaled: same followed 0/1 0/1 0/1 [] :: The council met in May to hear the matter The council met in May to hear the matter The
+web_badge: DIFF followed 1/1 1/1 1/1 [drawings,fonts] :: The council met in May to hear the matter and heard it again in June, whe
+web_badge_alone: same followed 0/1 0/1 0/1 [drawings,fonts] :: The council met in May to hear the matter and heard it again in Jun
+web_dl: same followed 1/1 1/1 1/1 [fonts] :: The council met in May to hear the matter and heard it again in June, when nobody spo
+web_flexend: same followed 1/1 1/1 1/1 [fonts] :: The council met in May to hear the matter and heard it again in June, when nobod
+web_grid: DIFF followed 1/1 1/1 1/1 [fonts] :: The council met in May to hear the matter and heard it again in June, when nobody s
+web_head: DIFF followed 1/1 1/1 1/1 [fonts] :: Jane Doe May 3, 2026 The council met in May to hear the matter and heard it again i
+web_headc: DIFF followed 1/1 1/1 1/1 [fonts] :: Jane Doe May 3, 2026 The council met in May to hear the matter and heard it again 
+web_hl: same followed 0/1 0/1 0/1 [drawings,fonts] :: The council met in May to hear the matter and heard it again in June, when n
+web_ib: DIFF followed 1/1 1/1 1/1 [fonts] :: The council met in May to hear the matter and heard it again in June, when nobody spo
+web_li: same followed 0/1 0/1 0/1 [fonts] :: The council met in May to hear the matter and heard it again in June, when nobody spo
+web_rtl: REFUSED place_unknown/no_places place_unknown/no_places place_unknown/no_places
+web_sup: same followed 0/1 0/1 0/1 [fonts] :: The council met in May to hear the matter and heard it again in June, when nobody sp
+web_t1: DIFF followed 1/1 1/1 1/1 [fonts] :: The council met in May to hear the matter and heard it again in June, when nobody spo
+web_t1b: DIFF followed 1/1 1/1 1/1 [drawings,fonts] :: The council met in May to hear the matter and heard it again in June, when 
+web_t1s: same followed 0/1 0/1 0/1 [drawings,fonts] :: The council met in May to hear the matter and heard it again in June, when 
+web_t2: DIFF followed 1/1 1/1 1/1 [fonts] :: The council met in May to hear the matter and heard it again in June, when nobody spo
+web_t2b: DIFF followed 1/1 1/1 1/1 [fonts] :: The council met in May to hear the matter and heard it again in June, when nobody sp
+web_tblank: DIFF followed 1/1 1/1 1/1 [fonts] :: The council met in May to hear the matter and heard it again in June, when nobody
+web_tin: DIFF followed 1/1 1/1 1/1 [drawings,fonts] :: The council met in May to hear the matter and heard it again in June, when 
+web_tright: DIFF followed 1/1 1/1 1/1 [fonts] :: The council met in May to hear the matter and heard it again in June, when nobody
+web_u_addr: DIFF followed 1/1 1/1 1/1 [drawings,fonts] :: The council met in May to hear the matter and heard it again in June, wh
+web_u_alone: DIFF followed 1/1 1/1 1/1 [drawings,fonts] :: The council met in May to hear the matter and heard it again in June, w
+web_u_link: same followed 1/1 1/1 1/1 [links,drawings,fonts] :: The council met in May to hear the matter and heard it again in Ju
+web_u_words: same followed 1/1 1/1 1/1 [drawings,fonts] :: The council met in May to hear the matter and heard it again in June, w
+web_u_wrap: DIFF followed 1/1 1/1 1/1 [drawings,fonts] :: The council met in May to hear the matter and heard it again in June, wh
+**LEAK** web_wrap: DIFF followed 0/1 0/1 0/2 [fonts] :: The council met in May to hear the matter of the owner, whose home was sai
+      <</Filter /FlateDecode /Length 2313>> <> <</Filter /FlateDecode /Length 2328>>
+      0000003441 00000 n? <> 0000003456 00000 n?
+      0000003504 00000 n? <> 0000003519 00000 n?
+      0000003567 00000 n? <> 0000003582 00000 n?
+      <</Filter /FlateDecode /Length 2313>> <> <</Filter /FlateDecode /Length 2133>>
+      0000003441 00000 n? <> 0000003261 00000 n?
+      0000003504 00000 n? <> 0000003324 00000 n?
+      0000003567 00000 n? <> 0000003387 00000 n?
+lo_bold: same followed 0/1 0/1 0/1 [fonts,active_content] :: The council met in May to hear the matter and heard it again in June,
+lo_center: same followed 0/1 0/1 0/1 [fonts,active_content] :: Ann Lee , Oakland May 3 The council met in May to hear the matter a
+**LEAK** lo_just: DIFF followed 0/1 0/1 2/2 [fonts,active_content] :: The council met in May to hear the matter of the owner, whos
+      <</Filter /FlateDecode /Length 650>> <> <</Filter /FlateDecode /Length 703>>
+      0000001902 00000 n? <> 0000001955 00000 n?
+      0000002042 00000 n? <> 0000002095 00000 n?
+      0000002177 00000 n? <> 0000002230 00000 n?
+lo_letter: same followed 0/1 0/1 0/1 [fonts,active_content] :: Ann Lee Oakland, CA 94601 The council met in May to hear the matter
+lo_link: same followed 2/2 2/2 2/2 [fonts,active_content] :: The council met in May to hear the matter and heard it again in June,
+lo_plain: same followed 0/1 0/1 0/1 [fonts,active_content] :: The council met in May to hear the matter and heard it again in June
+lo_right: same followed 1/1 1/1 0/1 [fonts,active_content] :: Ann Lee May 3 The council met in May to hear the matter and heard it
+lo_table: DIFF followed 1/1 1/1 1/1 [fonts,active_content] :: The council met in May to hear the matter and heard it again in June
+lo_under: same followed 1/1 1/1 1/1 [drawings,fonts,active_content] :: The council met in May to hear the matter and heard it agai
+close_2: DIFF followed 1/1 1/1 1/1 [] :: 9 Oak 500 12 Elder 507 7 Bay 514 31 Fir Rd521 The council met in May to hear the matter a
+close_4: DIFF followed 1/1 1/1 1/1 [] :: 9 Oak 500 12 Elder 507 7 Bay 514 31 Fir Rd521 The council met in May to hear the matter a
+close_6: DIFF followed 1/1 1/1 1/1 [] :: 9 Oak 500 12 Elder 507 7 Bay 514 31 Fir Rd 521 The council met in May to hear the matter 
+close_9: DIFF followed 1/1 1/1 1/1 [] :: 9 Oak 500 12 Elder 507 7 Bay 514 31 Fir Rd 521 The council met in May to hear the matter 
+close_last: DIFF followed 1/1 1/1 1/1 [] :: 9 Oak 500 12 Elder 507 7 Bay 514 31 Fir Rd521 The council met in May to hear the matte
+close_first: DIFF followed 1/1 1/1 1/1 [] :: 9 Oak 500 12 Elder 507 7 Bay 514 31 Fir Rd521 The council met in May to hear the matt
+pad_40: DIFF followed 1/1 1/1 1/1 [] :: 9 Oak 500 12 Elder 507 7 Bay 514 31 Fir Rd 521 The council met in May to hear the matter a
+pad_120: DIFF followed 1/1 1/1 1/1 [] :: 9 Oak 500 12 Elder 507 7 Bay 514 31 Fir Rd 521 The council met in May to hear the matter 
+tall: DIFF followed 1/1 1/1 1/1 [] :: 9 Oak 500 12 Elder 507 7 Bay 514 31 Fir Rd 521
+tall_40: DIFF followed 1/1 1/1 1/1 [] :: 9 Oak 500 12 Elder 507 7 Bay 514 31 Fir Rd 521
+oneother: DIFF followed 1/1 1/1 1/1 [] :: 9 Oak 500 The council met in May to hear the matter and the rest of what was said by the
+oneother_far: DIFF followed 1/1 1/1 1/1 [] :: 9 Oak 500 The council met in May to hear the matter and the rest of what was said by
+blank_first: DIFF followed 1/1 1/1 1/1 [] :: 500 700 The council met in May to hear the matter and the rest of what was said by th
+town_close: DIFF followed 1/1 1/1 1/1 [] :: 9 Oak 500 12 Elder 507 7 Bay 514 31 Fir Rd 521 , Oakland The council met in May to hea
+col2_right: DIFF followed 1/1 1/1 1/1 [] :: Ann Bob Cy 9 Oak 12 Elder 7 Bay The council met in May to hear the matter and the rest
+mid_col1blank: DIFF followed 1/1 1/1 1/1 [] :: Ann Home Bob 9 Oak The council met in May to hear the matter and the rest of what w
+frame_wide: DIFF followed 1/1 1/1 1/1 [] :: Home The council met in May to hear the matter and the rest of what was said by the ow
+box_top: DIFF followed 1/1 1/1 1/1 [] :: The council met in May to hear the matter and the rest of what was said by the owner The 
+**LEAK** shrink: DIFF followed 0/1 1/1 1/1 [] :: The council met in May to hear the matter and the rest of what was said by the ow
+      <</Filter /FlateDecode /Length 227>> <> <</Filter /FlateDecode /Length 247>>
+      0000000560 00000 n? <> 0000000580 00000 n?
+      0000000938 00000 n? <> 0000000958 00000 n?
+      1278 <> 1298
+      <</Filter /FlateDecode /Length 227>> <> <</Filter /FlateDecode /Length 244>>
+      0000000560 00000 n? <> 0000000577 00000 n?
+      0000000938 00000 n? <> 0000000955 00000 n?
+      1278 <> 1295
+marks: DIFF followed 1/1 1/1 1/1 [] :: The council met in May to hear the matter and the rest of what was said by the owner The co
+marks_named: DIFF followed 1/1 1/1 1/1 [] :: The council met in May to hear the matter and the rest of what was said by the owner 
+marks_plain: same followed 0/1 0/1 0/1 [] :: The council met in May to hear the matter and the rest of what was said by the owner 
+mark_one: same followed 0/1 0/1 0/1 [] :: The council met in May to hear the matter and the rest of what was said by the owner The
+mark_letters: same followed 0/1 0/1 0/1 [] :: The council met in May to hear the matter and the rest of what was said by the owner
+under_head: same followed 1/1 1/1 0/1 [] :: The council met in May to hear the matter and the rest of what was said by the owner T
+picture: DIFF followed 1/1 1/1 1/1 [] :: The council met in May to hear the matter and the rest of what was said by the owner The 
+tabbed: same followed 1/1 1/1 1/1 [] :: The council met in May to hear the matter and the rest of what was said by the owner The c
+tab_after: same followed 1/1 1/1 1/1 [] :: The council met in May to hear the matter and the rest of what was said by the owner Th
+bullets: same followed 1/1 1/1 1/1 [] :: The council met in May to hear the matter and the rest of what was said by the owner The 
+bullets_fit: DIFF followed 1/1 1/1 1/1 [] :: The council met in May to hear the matter and the rest of what was said by the owner 
+num_table: DIFF followed 1/1 1/1 1/1 [] :: The council met in May to hear the matter and the rest of what was said by the owner Th
+figs_table: same followed 1/1 1/1 1/1 [] :: The council met in May to hear the matter and the rest of what was said by the owner T
+table_in_text: DIFF followed 1/1 1/1 1/1 [] :: Home Rent A long remark on the whole of this table that runs on past its columns, a
+money_even: DIFF followed 1/1 1/1 1/1 [] :: Home Rent 1,500 The council met in May to hear the matter and the rest of what was sai
+money_even3: DIFF followed 1/1 1/1 1/1 [] :: Home Rent 1,500 9 Oak 700 The council met in May to hear the matter and the rest of w

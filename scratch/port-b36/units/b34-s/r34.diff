@@ -1,0 +1,1227 @@
+== 32ccd2c7a9 The judges of a limit that stand beside the record's go by the projects that a caller has joined, and a sight made over fewer projects keeps which are only read (S, part 3)
+
+diff --git a/packages/app/plane/src/assisting.ts b/packages/app/plane/src/assisting.ts
+index ff0f9fe044..0a40ecc2f2 100644
+--- a/packages/app/plane/src/assisting.ts
++++ b/packages/app/plane/src/assisting.ts
+@@ -12,7 +12,7 @@ import { documentsGone, type WithholdingActs } from "@civicsmith/intake-withhold
+ import type { KeepAwayReader, PositionReader } from "@civicsmith/kernel-authority";
+ import { type Id, parseId } from "@civicsmith/kernel-grammar";
+ import { setTeamDescription } from "@civicsmith/kernel-instance";
+-import { type CallContext, type Ops, registerAssistantGate } from "@civicsmith/kernel-ops";
++import { type CallContext, type Ops, registerAssistantGate, sightWithin } from "@civicsmith/kernel-ops";
+ import { type Provenance, registerActReader } from "@civicsmith/kernel-provenance";
+ import { heldAndVisible, originalsGone, type RecordHold, wholeRestriction } from "@civicsmith/kernel-record";
+ import type { Clock } from "@civicsmith/kernel-store";
+@@ -454,7 +454,9 @@ export const handOverJudge =
+       return mayHandOver(acts, under(ctx.sight), project, ask as unknown as Parameters<typeof mayHandOver>[3]);
+     if (kind !== READING_WORK.name) return true;
+     const { document, for: purpose } = ask as unknown as ReadingWork;
+-    const alone = under({ projects: project === null ? [] : [project], skeleton: [], administers: false });
++    // Put for the run, which has the project whether or not the call sees it; one that the call only reads is so still.
++    const projects = project === null ? [] : [project];
++    const alone = under({ ...sightWithin(ctx.sight, projects), projects });
+     return [document, purpose?.question ?? null].every(
+       (one) => one === null || heldAndVisible(record, alone, one as Id<string>).ok,
+     );
+diff --git a/packages/intake/interpretation/src/proposals.ts b/packages/intake/interpretation/src/proposals.ts
+index 3c24930127..598d180c4b 100644
+--- a/packages/intake/interpretation/src/proposals.ts
++++ b/packages/intake/interpretation/src/proposals.ts
+@@ -4,7 +4,7 @@ import { canonicalExtent, extentCovers } from "@civicsmith/found-passages";
+ import type { AsData } from "@civicsmith/intake-file-safety";
+ import { ASSISTANT_READS } from "@civicsmith/intake-text";
+ import { canonicalJson, type Id, type Instant, type JsonValue } from "@civicsmith/kernel-grammar";
+-import type { CallContext } from "@civicsmith/kernel-ops";
++import { type CallContext, joinedOf } from "@civicsmith/kernel-ops";
+ import { wholeRestriction } from "@civicsmith/kernel-record";
+ import { arm } from "@civicsmith/kernel-scheduler";
+ import { type Actor, type Row, sql } from "@civicsmith/kernel-store";
+@@ -54,7 +54,7 @@ type Purpose = C.PartsToInterpret["for"];
+ // ---- asking for one ----
+ 
+ /** What a request concerns, by which whoever works on it knows over what: the project it is for; or, where its question
+- *  and the document are both limited to projects, the first of the caller's that sees both; or else whichever of the two
++ *  and the document are both limited to projects, the first that the caller has joined and that sees both; or else whichever of the two
+  *  is limited, the question where neither is. */
+ // canon:4d7cme — A run names its context: a question, a project, or the team's record alone
+ function concernedBy(state: State, ctx: CallContext, { document, for: purpose }: C.ReadingWork): Id<string> {
+@@ -65,8 +65,8 @@ function concernedBy(state: State, ctx: CallContext, { document, for: purpose }:
+   const { record } = state.given;
+   const [ofRead, ofQuestion] = [wholeRestriction(record, read), wholeRestriction(record, question)];
+   if (ofRead === null) return question;
+-  const { projects } = ctx.sight;
+-  const both = ofQuestion?.filter((one) => ofRead.includes(one) && projects !== "all" && projects.includes(one)) ?? [];
++  const joined = joinedOf(ctx.sight);
++  const both = ofQuestion?.filter((one) => ofRead.includes(one) && joined !== "all" && joined.includes(one)) ?? [];
+   return both[0] ?? read;
+ }
+ 
+diff --git a/packages/intake/withholding/src/items.ts b/packages/intake/withholding/src/items.ts
+index 329dc4326a..71b8f2f365 100644
+--- a/packages/intake/withholding/src/items.ts
++++ b/packages/intake/withholding/src/items.ts
+@@ -3,7 +3,7 @@
+ import { documentsSeen, type HolderTold, holdersOf } from "@civicsmith/intake-capture";
+ import type { Id, Instant } from "@civicsmith/kernel-grammar";
+ import { type Addressed, declareItemKind, type Item, type ItemProducerSpec } from "@civicsmith/kernel-notice";
+-import type { CallContext } from "@civicsmith/kernel-ops";
++import { type CallContext, joinedOf } from "@civicsmith/kernel-ops";
+ import { removedElsewhere } from "@civicsmith/kernel-provenance";
+ import { type ExpungeGround, sql } from "@civicsmith/kernel-store";
+ import type * as C from "../contract.ts";
+@@ -52,11 +52,13 @@ function toldOf(state: State, ctx: CallContext, document: Document): readonly To
+     on,
+   }));
+ }
+-/** Whether a call could see a document that was removed, by the projects it was limited to. */
++/** Whether a call could see a document that was removed, by the projects it was limited to: one that the caller only
++ *  reads opens nothing. */
++// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
+ export function sawRemoved({ sight }: CallContext, limitedTo: readonly Document[] | null): boolean {
+-  if (limitedTo === null || sight.projects === "all") return true;
+-  const { projects, keptAway = [] } = sight;
+-  return keptAway.length === 0 && limitedTo.some((one) => projects.includes(one));
++  const joined = joinedOf(sight);
++  if (limitedTo === null || joined === "all") return true;
++  return (sight.keptAway ?? []).length === 0 && limitedTo.some((one) => joined.includes(one));
+ }
+ 
+ function addressed(tell: HolderTold, limitedTo: readonly Document[] | null): Addressed {
+diff --git a/packages/slice/assistant/src/read.ts b/packages/slice/assistant/src/read.ts
+index 098ac0e68a..9a1371bc9e 100644
+--- a/packages/slice/assistant/src/read.ts
++++ b/packages/slice/assistant/src/read.ts
+@@ -8,7 +8,7 @@
+ import type { Bound } from "@civicsmith/fleet-agent";
+ import { documentFacts, INFORMATION_ID } from "@civicsmith/intake-capture";
+ import { type Id, type Instant, parseId } from "@civicsmith/kernel-grammar";
+-import type { CallContext, OpName, RunId, Sight } from "@civicsmith/kernel-ops";
++import { type CallContext, type OpName, type RunId, type Sight, sightWithin } from "@civicsmith/kernel-ops";
+ import { readBefore } from "@civicsmith/kernel-passages";
+ import { bundleHeld, heldAndVisible, originalsOf, wholeRestriction } from "@civicsmith/kernel-record";
+ import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
+@@ -359,14 +359,16 @@ export function aiMayHave(
+   return may;
+ }
+ 
+-/** The call as a run over that project alone sees: its own, where it is a run's; and else as its run would. */
++/** The call as a run over that project alone sees: its own, where it is a run's; and else as its run would, which has
++ *  the project whether or not the call sees it. One that the call only reads is only read still. */
+ // canon:4d7cme — A run names its context: a question, a project, or the team's record alone
+ function asRun(state: State, ctx: CallContext, { project }: Pick<Run, "project">): CallContext {
+   if (ctx.run !== null) return ctx;
+   const { projects } = ctx.sight;
+   const others = projects === "all" ? [] : projects.filter((one) => one !== project);
+   const keptAway = others.filter((one) => !state.given.materialForAi([one]).ok);
+-  const sight: Sight = { projects: project === null ? [] : [project], skeleton: [], administers: false, keptAway };
++  const named = project === null ? [] : [project];
++  const sight: Sight = { ...sightWithin(ctx.sight, named), projects: named, keptAway };
+   return { ...ctx, sight } as CallContext;
+ }
+ /** Judges whether a run's AI may have, as things stand now, what some words are of, each of them among `all`: what it
+diff --git a/packages/slice/contradiction-acts/src/judging.ts b/packages/slice/contradiction-acts/src/judging.ts
+index bafb540e5f..9f965bd6d2 100644
+--- a/packages/slice/contradiction-acts/src/judging.ts
++++ b/packages/slice/contradiction-acts/src/judging.ts
+@@ -2,7 +2,7 @@
+ // member's own word that two things conflict, which needs neither a key nor an AI.
+ import type { ArgumentsMalformed, CapabilityMissing, NotASession } from "@civicsmith/kernel-authority";
+ import type { Id } from "@civicsmith/kernel-grammar";
+-import type { CallContext, ForeignCode } from "@civicsmith/kernel-ops";
++import { type CallContext, type ForeignCode, sightWithin } from "@civicsmith/kernel-ops";
+ import type { Transaction } from "@civicsmith/kernel-store";
+ import { askForWork, newProposalId, type Proposed } from "@civicsmith/kernel-work";
+ import {
+@@ -126,7 +126,8 @@ export async function askRun(
+ 
+ type Asked = Parameters<typeof C.mayHandOver>[3];
+ /** Whether every pair a request names, or the candidate it names, is there in one project's sight alone, or in none's,
+- *  for a caller that is no member. */
++ *  for a caller that is no member. It is put for whoever works over that project, which so is in the sight whether or not
++ *  the call sees it; one that the call only reads is only read still. */
+ // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+ // canon:4d7cme — A run names its context: a question, a project, or the team's record alone
+ async function isSeenIn(
+@@ -135,8 +136,8 @@ async function isSeenIn(
+   project: Id<string> | null,
+   asked: Asked,
+ ): Promise<boolean> {
+-  const { keptAway = [] } = ctx.sight;
+-  const sight = { projects: project === null ? [] : [project], skeleton: [], administers: false, keptAway };
++  const projects = project === null ? [] : [project];
++  const sight = { ...sightWithin(ctx.sight, projects), projects };
+   const alone = { ...ctx, sight } as unknown as CallContext;
+   if ("candidate" in asked)
+     return candidateToActOn(state.given.acting, alone, { candidate: asked.candidate, forAnyone: true }) !== null;
+diff --git a/packages/slice/docket-inbox/src/suggestions.ts b/packages/slice/docket-inbox/src/suggestions.ts
+index 8ba5437b0b..da2caebe63 100644
+--- a/packages/slice/docket-inbox/src/suggestions.ts
++++ b/packages/slice/docket-inbox/src/suggestions.ts
+@@ -2,7 +2,7 @@
+ // and one set aside may be taken up later; how one stands is told by the table its row is in (`state.ts`).
+ import { documentFacts } from "@civicsmith/intake-capture";
+ import { canonicalJson, type Id, type Instant, type JsonValue } from "@civicsmith/kernel-grammar";
+-import type { CallContext, ForeignCode } from "@civicsmith/kernel-ops";
++import { type CallContext, type ForeignCode, joinedOf } from "@civicsmith/kernel-ops";
+ import { readBefore } from "@civicsmith/kernel-passages";
+ import { wholeRestriction } from "@civicsmith/kernel-record";
+ import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
+@@ -30,14 +30,16 @@ import { accept, must, naming, refuse, textRefused, wrongField } from "./values.
+ type Seeable = { readonly document: Id<string>; readonly over: string | null };
+ /** The most documents `intake/capture` tells of at once. */
+ const FACTS = 200;
+-/** Those of at most 200 that the call may see: it sees the document, as that is limited now, and, of one made in a run
+- *  over a hidden project, that project. One whose document is held no longer, as until the consumer takes the
++/** Those of at most 200 that the call may see: it sees the document, as that is limited now, by a project that the caller
++ *  has joined, and, of one made in a run over a hidden project, that project. One whose document is held no longer, as until the consumer takes the
+  *  suggestion too, is seen as that document last was, so that whoever finds its words unlawful to hold can remove
+  *  them. */
+ // canon:3b8zze — A question the assistant surfaced in a run over a hidden project is seen only there until a member's act opens it to the team
+ function suggestionsSeen<S extends Seeable>(state: State, ctx: CallContext, all: readonly S[]): readonly S[] {
+   const { projects, keptAway = [] } = ctx.sight;
++  const joined = joinedOf(ctx.sight);
+   const inSight = (project: string) => projects === "all" || (projects as readonly string[]).includes(project);
++  const isJoined = (project: Id<string>) => joined === "all" || joined.includes(project);
+   const facts = documentFacts(
+     state.given.capturing,
+     all.map(({ document }) => document),
+@@ -46,7 +48,7 @@ function suggestionsSeen<S extends Seeable>(state: State, ctx: CallContext, all:
+     if (over !== null && !inSight(over)) return false;
+     const held = facts[i];
+     const limitedTo = held == null ? wholeRestriction(state.given.record, document) : held.limitedTo;
+-    return limitedTo === null || (limitedTo.some(inSight) && !limitedTo.some((one) => keptAway.includes(one)));
++    return limitedTo === null || (limitedTo.some(isJoined) && !limitedTo.some((one) => keptAway.includes(one)));
+   });
+ }
+ 
+diff --git a/packages/slice/docket/src/held.ts b/packages/slice/docket/src/held.ts
+index 84f386450b..053d60a4d5 100644
+--- a/packages/slice/docket/src/held.ts
++++ b/packages/slice/docket/src/held.ts
+@@ -2,7 +2,7 @@
+ import { INFORMATION_ID, type InformationId } from "@civicsmith/intake-capture";
+ import type { Removed } from "@civicsmith/intake-inbox";
+ import { type Id, type Instant, parseId, sha256 } from "@civicsmith/kernel-grammar";
+-import type { CallContext } from "@civicsmith/kernel-ops";
++import { type CallContext, joinedOf } from "@civicsmith/kernel-ops";
+ import { bundleHeld, heldAndVisible, purgedBundle, wholeRestriction } from "@civicsmith/kernel-record";
+ import { type Actor, type Row, sql, type Tombstone, tombstonesFor } from "@civicsmith/kernel-store";
+ import type { ContactSaid, HomeDetailsPrinted } from "@civicsmith/slice-docket-documents";
+@@ -16,18 +16,19 @@ import { must } from "./values.ts";
+ 
+ // ---- who sees a document ----
+ 
+-/** Whether the call may see a document, or could as it last was; `null` where a purge left nothing by which to tell. */
++/** Whether the call may see a document, or could as it last was, by a project that the caller has joined; `null` where a purge left nothing by which to tell. */
+ export function seesDocument(state: State, ctx: CallContext, document: string): boolean | null {
+   const { record } = state.given;
+   const named = document as Id<string>;
+   if (heldAndVisible(record, ctx, named).ok) return true;
+   if (bundleHeld(record, named)) return false;
+-  const { projects, keptAway = [] } = ctx.sight;
+-  if (projects === "all") return true;
++  const joined = joinedOf(ctx.sight);
++  const { keptAway = [] } = ctx.sight;
++  if (joined === "all") return true;
+   if (purgedBundle(record, named)) return null;
+   const only = wholeRestriction(record, named);
+   if (only === null) return true;
+-  return only.some((one) => projects.includes(one)) && !only.some((one) => keptAway.includes(one));
++  return only.some((one) => joined.includes(one)) && !only.some((one) => keptAway.includes(one));
+ }
+ /** Whether a document is held now, and the call sees it. */
+ export const holdsDocument = (state: State, ctx: CallContext, document: string): document is InformationId =>
+diff --git a/packages/slice/follow-readings/src/state.ts b/packages/slice/follow-readings/src/state.ts
+index 3c64ff05f7..c150a42675 100644
+--- a/packages/slice/follow-readings/src/state.ts
++++ b/packages/slice/follow-readings/src/state.ts
+@@ -6,7 +6,7 @@ import type { Jurisdiction } from "@civicsmith/found-readers-civic";
+ import { documentFacts } from "@civicsmith/intake-capture";
+ import type { Id, Instant, Outcome } from "@civicsmith/kernel-grammar";
+ import { sha256 } from "@civicsmith/kernel-grammar";
+-import type { CallContext } from "@civicsmith/kernel-ops";
++import { type CallContext, joinedOf } from "@civicsmith/kernel-ops";
+ import { heldAndVisible, purgedBundle, wholeRestriction } from "@civicsmith/kernel-record";
+ import {
+   type Actor,
+@@ -171,7 +171,7 @@ export function pauseNow(state: State): PauseNow {
+ // ---- which documents a call sees ----
+ 
+ /** Tells of each document whether the call sees it, asked once for one answer. A document expunged since counts as seen
+- *  by whoever could see it then, by the projects it was limited to. */
++ *  by whoever could see it then, by the projects it was limited to, one of which the caller has joined. */
+ // canon:jkjtqp — A row of the log is shown only when the viewer may see every document it names, and rows about things mentioned are fenced alike
+ export function documentSight(state: State, ctx: CallContext): (document: string) => boolean {
+   const { record, capturing } = state.given;
+@@ -180,10 +180,11 @@ export function documentSight(state: State, ctx: CallContext): (document: string
+     if (heldAndVisible(record, ctx, document).ok) return true;
+     if (documentFacts(capturing, [document])[0] !== null || purgedBundle(record, document)) return false;
+     const limitedTo = wholeRestriction(record, document);
+-    const { projects, keptAway = [] } = ctx.sight;
++    const joined = joinedOf(ctx.sight);
++    const { keptAway = [] } = ctx.sight;
+     if (limitedTo === null) return ctx.class !== "stranger";
+-    if (projects === "all") return true;
+-    return limitedTo.some((one) => projects.includes(one)) && !limitedTo.some((one) => keptAway.includes(one));
++    if (joined === "all") return true;
++    return limitedTo.some((one) => joined.includes(one)) && !limitedTo.some((one) => keptAway.includes(one));
+   };
+   return (document) => {
+     const held = told.get(document);
+diff --git a/packages/slice/question-keeping/contract.ts b/packages/slice/question-keeping/contract.ts
+index fe8497b552..c8e70a1cd3 100644
+--- a/packages/slice/question-keeping/contract.ts
++++ b/packages/slice/question-keeping/contract.ts
+@@ -674,8 +674,8 @@ export const targetsSeen: (
+  *  sight. */
+ // canon:wtjztg — The evidence stays shared, with named exceptions
+ export const targetLimit: (held: HeldQuestions, target: LegTarget) => TargetLimit = targetLimitImpl;
+-/** Takes a call's context and to whom something is limited, and returns whether the call may see it: it sees one of the
+- *  projects, and no call sees what was purged. */
++/** Takes a call's context and to whom something is limited, and returns whether the call may see it, as of a confidence:
++ *  its caller has joined one of the projects, and no call sees what was purged. */
+ // canon:wtjztg — The evidence stays shared, with named exceptions
+ export const limitSeen: (ctx: CallContext, limited: TargetLimit) => boolean = limitSeenImpl;
+ /** Takes the projects something is limited to, or `null`, and to whom another thing is limited, and returns whether
+diff --git a/packages/slice/question-keeping/src/targets.ts b/packages/slice/question-keeping/src/targets.ts
+index e790946b2a..265245f86c 100644
+--- a/packages/slice/question-keeping/src/targets.ts
++++ b/packages/slice/question-keeping/src/targets.ts
+@@ -1,7 +1,7 @@
+ // What a leg names: its key, the ids it names, whether a call may see them, and to whom they are limited.
+ import { canonicalJson, type Id, type JsonValue, parseId, sha256 } from "@civicsmith/kernel-grammar";
+-import type { CallContext } from "@civicsmith/kernel-ops";
+-import { bundleHistory, heldAndVisible, purgedBundle, wholeRestriction } from "@civicsmith/kernel-record";
++import { type CallContext, joinedOf } from "@civicsmith/kernel-ops";
++import { bundleHistory, heldAndVisible, limitLetsIn, purgedBundle, wholeRestriction } from "@civicsmith/kernel-record";
+ import { sql } from "@civicsmith/kernel-store";
+ import type { LegTarget } from "@civicsmith/slice-basis";
+ import { ENTITY_ID } from "@civicsmith/substrate-entities";
+@@ -54,14 +54,15 @@ export function namedBy(target: LegTarget): readonly Id<string>[] {
+   }
+ }
+ 
+-/** Whether a call sees what is limited to these projects. One whose material is kept from the caller withholds it,
++/** Whether a call sees what is limited in confidence to these projects: its caller has joined one. One whose material is kept from the caller withholds it,
+  *  though it sees another (`Sight` of `kernel/ops`). */
+ export const limitSeen: typeof C.limitSeen = (ctx, limited) => {
+   if (limited === null) return true;
+   if (limited === "purged") return false;
+-  const { projects, keptAway = [] } = ctx.sight;
+-  if (projects === "all") return true;
+-  return limited.some((one) => projects.includes(one)) && !limited.some((one) => keptAway.includes(one));
++  const joined = joinedOf(ctx.sight);
++  const { keptAway = [] } = ctx.sight;
++  if (joined === "all") return true;
++  return limited.some((one) => joined.includes(one)) && !limited.some((one) => keptAway.includes(one));
+ };
+ 
+ /** Whether the record held an id as a bundle when a leg that names it was written. */
+@@ -87,7 +88,7 @@ export function idSeen(
+   if (heldAndVisible(record, whole(), id).ok) return false;
+   if (stood?.limited === "purged" || purgedBundle(record, id)) return false;
+   const limited = wholeRestriction(record, id);
+-  if (limited !== null) return limitSeen(ctx, limited);
++  if (limited !== null) return limitLetsIn(record, ctx.sight, id, limited);
+   // Whom everybody could see, or what a purge cleared before a copy was made: a purge leaves no history.
+   if (bundleHistory(record, whole(), id, 0, 1).ok) return true;
+   if (bundle || wasBundle(state, id)) return false;
+diff --git a/packages/slice/watches/src/links.ts b/packages/slice/watches/src/links.ts
+index 902059491d..2444bdfa50 100644
+--- a/packages/slice/watches/src/links.ts
++++ b/packages/slice/watches/src/links.ts
+@@ -131,7 +131,9 @@ export function dueOf(state: State, one: LinkSeen, answers: Answers): C.WatchLin
+ 
+ /** Whether a member may see a link that the call sees. The caller's own call tells; of any other it is judged by the
+  *  projects by which its plan, its matters and its watch are seen, and told to nobody; a duty's owner says whether
+- *  somebody who sees none but those projects sees it, and one of which that can't be told counts as not seen. */
++ *  somebody who sees none but those projects sees it, and one of which that can't be told counts as not seen. What a
++ *  policy or a duty is limited to is a confidence, so that one is seen by whoever has joined one of the projects. */
++// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
+ // canon:cpep47 — Administrators and the founder see every discoverable project in full
+ function maySee(state: State, ctx: CallContext, member: Actor, one: LinkSeen): boolean {
+   const { activeMember, custody, hidden, joined } = state.given;
+@@ -142,21 +144,23 @@ function maySee(state: State, ctx: CallContext, member: Actor, one: LinkSeen): b
+   const hasCustody = member === founder || administrators.includes(member);
+   const inSight = (project: Id<string>): boolean =>
+     joined(project, member) || (hasCustody && hidden(project)?.hidden === false);
+-  const byOne = (projects: readonly Id<string>[] | null): boolean => projects === null || projects.some(inSight);
++  const hasJoined = (project: Id<string>): boolean => joined(project, member);
++  const byOne = (projects: readonly Id<string>[] | null, by = inSight): boolean =>
++    projects === null || projects.some(by);
+   const { project, matters } = one.standing;
+   return (
+     byOne(project === null ? null : [project]) &&
+-    byOne(one.watched.seenBy) &&
++    byOne(one.watched.seenBy, one.watched.policy ? hasJoined : inSight) &&
+     (one.matters === null || matters.some(({ matter, seenBy }) => one.matters?.includes(matter) && byOne(seenBy))) &&
+-    (one.watch.of !== "duty" || dutySeen(state, one.watch.id as Id<string>, inSight))
++    (one.watch.of !== "duty" || dutySeen(state, one.watch.id as Id<string>, hasJoined))
+   );
+ }
+-/** Whether somebody sees a duty who sees the projects told of and no other. */
+-function dutySeen(state: State, duty: Id<string>, inSight: (project: Id<string>) => boolean): boolean {
++/** Whether somebody sees a duty who has joined the projects told of and no other. */
++function dutySeen(state: State, duty: Id<string>, hasJoined: (project: Id<string>) => boolean): boolean {
+   const { everyProject, obligations, whole } = state.given;
+   const projects = everyProject();
+   const outside = dutiesOutside(obligations, whole);
+-  const within = projects.filter((project) => !inSight(project));
++  const within = projects.filter((project) => !hasJoined(project));
+   return outside({ documents: [], within, projects })(duty) === "apart";
+ }
+ /** Whom a link's question is put to, and as whom an item that asks it names them. */
+diff --git a/packages/substrate/analysis-proposals/src/asking.ts b/packages/substrate/analysis-proposals/src/asking.ts
+index 5ded123bee..fa389c2ebb 100644
+--- a/packages/substrate/analysis-proposals/src/asking.ts
++++ b/packages/substrate/analysis-proposals/src/asking.ts
+@@ -1,7 +1,7 @@
+ // Asking for work in analysis: what a member chose for it, judged as they see it and as a run that does it would, and
+ // handed to the member's route. Nothing is written here, and nothing is looked for that the member didn't choose.
+ import type { Id, Outcome } from "@civicsmith/kernel-grammar";
+-import type { CallContext, ForeignCode, OffendingItems } from "@civicsmith/kernel-ops";
++import { type CallContext, type ForeignCode, type OffendingItems, sightWithin } from "@civicsmith/kernel-ops";
+ import { heldAndVisible } from "@civicsmith/kernel-record";
+ import { askForWork } from "@civicsmith/kernel-work";
+ import { gradeFactsOf, sheetHeldAs } from "@civicsmith/substrate-analysis";
+@@ -83,9 +83,7 @@ async function workOf(state: ProposalsState, ctx: CallContext, ask: C.AnalysisAs
+ /** The call with the sight of a run over that project, or over the team's record alone, and never more than its own. */
+ // canon:4d7cme — A run names its context: a question, a project, or the team's record alone
+ const asRun = (ctx: CallContext, project: string | null): CallContext => {
+-  const { keptAway } = ctx.sight;
+-  const projects = project !== null && seesProject(ctx, project) ? [project] : [];
+-  const sight = { projects, skeleton: [], administers: false, ...(keptAway !== undefined && { keptAway }) };
++  const sight = sightWithin(ctx.sight, project === null ? [] : [project as Id<string>]);
+   return { ...ctx, sight } as unknown as CallContext;
+ };
+ const seesProject = ({ sight }: CallContext, project: string): boolean =>
+diff --git a/packages/substrate/calendar/src/sights.ts b/packages/substrate/calendar/src/sights.ts
+index a901da7bee..6852f4288e 100644
+--- a/packages/substrate/calendar/src/sights.ts
++++ b/packages/substrate/calendar/src/sights.ts
+@@ -1,7 +1,7 @@
+ // An event as each reader reads its day: by the attestation that governs among those they see, which for some is another
+ // than in the whole record. The overdue scan keeps what each of them goes by (`src/observed.ts`).
+ import { canonicalJson, type Id, type JsonValue } from "@civicsmith/kernel-grammar";
+-import type { CallContext, Sight } from "@civicsmith/kernel-ops";
++import { type CallContext, type Sight, sightWithin } from "@civicsmith/kernel-ops";
+ import {
+   type Attestation,
+   type Event,
+@@ -21,8 +21,9 @@ export type DayRead = {
+   readonly ctx: CallContext;
+ };
+ 
++/** The call over those of its projects, a project that it only reads being so still, with these kept away from it. */
+ const as = (ctx: CallContext, projects: readonly Id<string>[], keptAway: readonly Id<string>[]): CallContext => {
+-  const sight: Sight = { projects, skeleton: [], administers: false, ...(keptAway.length > 0 && { keptAway }) };
++  const sight: Sight = { ...sightWithin(ctx.sight, projects), ...(keptAway.length > 0 && { keptAway }) };
+   return { ...ctx, sight } as unknown as CallContext;
+ };
+ 
+diff --git a/packages/substrate/obligation-forms/contract.ts b/packages/substrate/obligation-forms/contract.ts
+index 83b15c1882..6acbe710a4 100644
+--- a/packages/substrate/obligation-forms/contract.ts
++++ b/packages/substrate/obligation-forms/contract.ts
+@@ -854,12 +854,14 @@ export type ProjectsApart = {
+  *  can't see. */
+ export const APART_MAX: number = APART_MAXImpl;
+ 
+-/** Takes projects and a sight, and answers those of them that whoever has it is in. One that is kept from them
+- *  (`Sight.keptAway`) counts as none of theirs, nor does another that a document is limited to beside that one, since they
+- *  don't see it. */
++/** Takes projects and a sight, and answers those of them that whoever has it is in. One that they only read
++ *  (`Sight.readsOnly`) counts as none of theirs, nor does one that is kept from them (`Sight.keptAway`), nor another that
++ *  a document is limited to beside that one, since they don't see it. */
+ // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+-export const projectsIn: (of: ProjectsApart, sight: Pick<Sight, "projects" | "keptAway">) => readonly string[] =
+-  projectsInImpl;
++export const projectsIn: (
++  of: ProjectsApart,
++  sight: Pick<Sight, "projects" | "keptAway" | "readsOnly">,
++) => readonly string[] = projectsInImpl;
+ 
+ /** Takes the projects by which readers are told apart and those of them that one is in, in the same order, and answers
+  *  which reading that one has: these, or, where they are past `APART_MAX` and not all, the first of them. */
+diff --git a/packages/substrate/obligation-forms/src/told-apart.ts b/packages/substrate/obligation-forms/src/told-apart.ts
+index 3db9fc264e..ef761b7ba1 100644
+--- a/packages/substrate/obligation-forms/src/told-apart.ts
++++ b/packages/substrate/obligation-forms/src/told-apart.ts
+@@ -2,23 +2,26 @@
+ // readings that some projects make, and which of these a sight has. A duty's recorded changes and a calculation's
+ // going stale are both told so.
+ import type { Id } from "@civicsmith/kernel-grammar";
+-import type { Sight } from "@civicsmith/kernel-ops";
++import { joinedOf, type Sight } from "@civicsmith/kernel-ops";
+ import type { ProjectsApart } from "../contract.ts";
+ 
+ /** How many projects are told apart one by one: each more doubles the readings. */
+ export const APART_MAX = 4;
+ 
+-/** The projects that a sight is in, as whoever has it reads the documents limited to them. */
++/** The projects that a sight is in, as whoever has it reads the documents limited to them: none that it only reads. */
++// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
+ // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+ export function projectsIn(
+   { projects, joint = [] }: ProjectsApart,
+-  { projects: sees, keptAway = [] }: Pick<Sight, "projects" | "keptAway">,
++  sight: Pick<Sight, "projects" | "keptAway" | "readsOnly">,
+ ): readonly string[] {
+-  if (sees === "all") return projects;
++  const joined = joinedOf({ skeleton: [], administers: false, ...sight });
++  if (joined === "all") return projects;
++  const { keptAway = [] } = sight;
+   const isKept = (project: string) => keptAway.includes(project as Id<string>);
+   return projects.filter(
+     (one) =>
+-      sees.includes(one as Id<string>) &&
++      joined.includes(one as Id<string>) &&
+       !isKept(one) &&
+       !joint.some((limit) => limit.includes(one) && limit.some(isKept)),
+   );
+diff --git a/packages/substrate/office-acts/src/asking.ts b/packages/substrate/office-acts/src/asking.ts
+index 2483c2e7fe..2d2b41a5d3 100644
+--- a/packages/substrate/office-acts/src/asking.ts
++++ b/packages/substrate/office-acts/src/asking.ts
+@@ -2,7 +2,7 @@
+ // that does the work would, and handed to the member's route. Nothing is written here, and nothing is looked for that the
+ // member didn't name.
+ import type { Id, Outcome } from "@civicsmith/kernel-grammar";
+-import type { CallContext, ForeignCode, OffendingItems } from "@civicsmith/kernel-ops";
++import { type CallContext, type ForeignCode, type OffendingItems, sightWithin } from "@civicsmith/kernel-ops";
+ import { askForWork, type RouteAbsent, type WorkRequestId } from "@civicsmith/kernel-work";
+ import type { DocumentId, DocumentNotInUse } from "@civicsmith/substrate-entities";
+ import { eventKnownAs, eventOf } from "@civicsmith/substrate-time";
+@@ -31,9 +31,7 @@ const isTooMany = (acts: readonly C.ActAsked[]): boolean =>
+ /** The call with the sight of a run over that project, or over the team's record alone, and never more than its own. */
+ // canon:4d7cme — A run names its context: a question, a project, or the team's record alone
+ const asRun = (ctx: CallContext, project: string | null): CallContext => {
+-  const { keptAway } = ctx.sight;
+-  const projects = project !== null && seesProject(ctx, project) ? [project] : [];
+-  const sight = { projects, skeleton: [], administers: false, ...(keptAway !== undefined && { keptAway }) };
++  const sight = sightWithin(ctx.sight, project === null ? [] : [project as Id<string>]);
+   return { ...ctx, sight } as unknown as CallContext;
+ };
+ 
+diff --git a/packages/substrate/time/src/events.ts b/packages/substrate/time/src/events.ts
+index c3f34c13f9..60e06e34e6 100644
+--- a/packages/substrate/time/src/events.ts
++++ b/packages/substrate/time/src/events.ts
+@@ -4,7 +4,7 @@
+ import type { DateTime } from "@civicsmith/found-civil-time";
+ import type { Grade } from "@civicsmith/kernel-dimension";
+ import { canonicalJson, type Id, type JsonValue, parseId, type Refused } from "@civicsmith/kernel-grammar";
+-import type { CallContext, OffendingItems, Sight } from "@civicsmith/kernel-ops";
++import { type CallContext, joinedOf, type OffendingItems, type Sight } from "@civicsmith/kernel-ops";
+ import { focusOf, purgedBundle, wholeRestriction } from "@civicsmith/kernel-record";
+ import { type Actor, allocateId, sql, type Transaction } from "@civicsmith/kernel-store";
+ import { type CitedPassage, type EntityId, entityOf, type UncheckedBound } from "@civicsmith/substrate-entities";
+@@ -1348,9 +1348,13 @@ export const limitedToOf = (state: TimeState, id: string, tx: Transaction | null
+     return to === null ? [] : [to];
+   });
+ 
+-/** Whether a sight lets in who holds it where a document is limited to those projects. */
+-const letsIn = ({ projects, keptAway = [] }: Sight, to: readonly Id<string>[]): boolean =>
+-  projects === "all" || (to.some((one) => projects.includes(one)) && !to.some((one) => keptAway.includes(one)));
++/** Whether a sight lets in who holds it where a document is limited to those projects: whoever has joined one of them. */
++// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
++function letsIn(sight: Sight, to: readonly Id<string>[]): boolean {
++  const joined = joinedOf(sight);
++  const { keptAway = [] } = sight;
++  return joined === "all" || (to.some((one) => joined.includes(one)) && !to.some((one) => keptAway.includes(one)));
++}
+ 
+ type Limits = { readonly [document: string]: readonly Id<string>[] | null };
+ 
+== 5b16993850 S, part 3: the owed page, and comments set in lines
+
+diff --git a/packages/intake/interpretation/src/proposals.ts b/packages/intake/interpretation/src/proposals.ts
+index 598d180c4b..14a37a2ba2 100644
+--- a/packages/intake/interpretation/src/proposals.ts
++++ b/packages/intake/interpretation/src/proposals.ts
+@@ -54,8 +54,8 @@ type Purpose = C.PartsToInterpret["for"];
+ // ---- asking for one ----
+ 
+ /** What a request concerns, by which whoever works on it knows over what: the project it is for; or, where its question
+- *  and the document are both limited to projects, the first that the caller has joined and that sees both; or else whichever of the two
+- *  is limited, the question where neither is. */
++ *  and the document are both limited to projects, the first that the caller has joined and that sees both; or else
++ *  whichever of the two is limited, the question where neither is. */
+ // canon:4d7cme — A run names its context: a question, a project, or the team's record alone
+ function concernedBy(state: State, ctx: CallContext, { document, for: purpose }: C.ReadingWork): Id<string> {
+   if (purpose?.project != null) return purpose.project;
+diff --git a/packages/slice/docket-inbox/src/suggestions.ts b/packages/slice/docket-inbox/src/suggestions.ts
+index da2caebe63..c9b3ef285d 100644
+--- a/packages/slice/docket-inbox/src/suggestions.ts
++++ b/packages/slice/docket-inbox/src/suggestions.ts
+@@ -31,9 +31,9 @@ type Seeable = { readonly document: Id<string>; readonly over: string | null };
+ /** The most documents `intake/capture` tells of at once. */
+ const FACTS = 200;
+ /** Those of at most 200 that the call may see: it sees the document, as that is limited now, by a project that the caller
+- *  has joined, and, of one made in a run over a hidden project, that project. One whose document is held no longer, as until the consumer takes the
+- *  suggestion too, is seen as that document last was, so that whoever finds its words unlawful to hold can remove
+- *  them. */
++ *  has joined, and, of one made in a run over a hidden project, that project. One
++ *  whose document is held no longer, as until the consumer takes the suggestion too, is seen as that document last was,
++ *  so that whoever finds its words unlawful to hold can remove them. */
+ // canon:3b8zze — A question the assistant surfaced in a run over a hidden project is seen only there until a member's act opens it to the team
+ function suggestionsSeen<S extends Seeable>(state: State, ctx: CallContext, all: readonly S[]): readonly S[] {
+   const { projects, keptAway = [] } = ctx.sight;
+diff --git a/packages/slice/docket/src/held.ts b/packages/slice/docket/src/held.ts
+index 053d60a4d5..db0d6e93bf 100644
+--- a/packages/slice/docket/src/held.ts
++++ b/packages/slice/docket/src/held.ts
+@@ -16,7 +16,8 @@ import { must } from "./values.ts";
+ 
+ // ---- who sees a document ----
+ 
+-/** Whether the call may see a document, or could as it last was, by a project that the caller has joined; `null` where a purge left nothing by which to tell. */
++/** Whether the call may see a document, or could as it last was, by a project that the caller has joined; `null` where a
++ *  purge left nothing by which to tell. */
+ export function seesDocument(state: State, ctx: CallContext, document: string): boolean | null {
+   const { record } = state.given;
+   const named = document as Id<string>;
+== 9954e53615 Search, the seals, what a project names and who is told go by the projects that a caller has joined, and the screens say so (S, part 4)
+
+diff --git a/packages/edge/words/src/words/acts.ts b/packages/edge/words/src/words/acts.ts
+index b7c768e674..56334dacf4 100644
+--- a/packages/edge/words/src/words/acts.ts
++++ b/packages/edge/words/src/words/acts.ts
+@@ -141,7 +141,7 @@ export const ACTS = {
+   hand_over_material: ["Hand over to another member", "From now on that member alone decides who may see this."],
+   limit_to_projects: [
+     "Limit to projects",
+-    "From now on only members of these projects see it, and the administrators and the founder, unless all of them are hidden.",
++    "From now on only members of these projects see it here, not an administrator or the founder who has joined none of them.",
+   ],
+   pass_over_candidates: ["Pass over", "These places are not suggested again."],
+   put_upload_part: ["Send the next piece", "The next piece of your file is sent."],
+@@ -1770,7 +1770,7 @@ export const WARNED_ACTS = {
+   retire_document: ["Retire", "Nothing new can cite this document. It stays readable, with its history."],
+   share_with_projects: [
+     "Share with more projects",
+-    "Members of the projects you pick will see it too, with who gave it and what was noted about it. So will the administrators and the founder, unless all of these projects are hidden. This can never be undone.",
++    "Members of the projects you pick will see it too, with who gave it and what was noted about it. This can never be undone. An administrator or the founder who has joined none of its projects still won't see it.",
+   ],
+   retry_capture_request: ["Try again", "The site is asked again."],
+   take_over_capture_request: [
+diff --git a/packages/edge/words/src/words/codes/ui-feed.ts b/packages/edge/words/src/words/codes/ui-feed.ts
+index 43763d4c4f..d8592ab8cc 100644
+--- a/packages/edge/words/src/words/codes/ui-feed.ts
++++ b/packages/edge/words/src/words/codes/ui-feed.ts
+@@ -44,6 +44,7 @@ export const feed = vocabulary<Met, Record<never, never>, { refusal: ["capabilit
+     project_itself: "As an owner of the project",
+     project_filed: "As an owner of the project it is recorded under",
+     project_citing: "As an owner of a project that cites it",
++    project_limited: "As an owner of a project it is kept to",
+     administrator: "As an administrator, since no owner of a project was found",
+     nobody: "Nobody was found who may see it and could take it",
+     member: "By a member",
+diff --git a/packages/edge/words/src/words/project-page-screens.ts b/packages/edge/words/src/words/project-page-screens.ts
+index 7b8bbe534c..bf2c303a06 100644
+--- a/packages/edge/words/src/words/project-page-screens.ts
++++ b/packages/edge/words/src/words/project-page-screens.ts
+@@ -19,6 +19,10 @@ export const PROJECT_PAGE_SCREEN_WORDS = {
+   "screen.project.left-no-measure": {
+     en: "It had no measure of success when it was closed, so nothing was kept of what was still missing.",
+   },
++  "screen.project.only-read": {
++    en: "You haven't joined this project. You can read its work, but not what is kept to its members alone. To see that, or to act on it, join first.",
++    protected: true,
++  },
+   "screen.project.worked": { en: "Worked out for this project" },
+   "screen.project.worked-accepted": { en: "Accepted" },
+   "screen.project.worked-none": {
+diff --git a/packages/edge/words/src/words/refusals.ts b/packages/edge/words/src/words/refusals.ts
+index 04488b3b49..9bbe7fc88a 100644
+--- a/packages/edge/words/src/words/refusals.ts
++++ b/packages/edge/words/src/words/refusals.ts
+@@ -954,7 +954,7 @@ export const REFUSALS = {
+   ],
+   project_absent: ["There is no such project that you can see.", "Choose one from your list of projects."],
+   project_discoverable: [
+-    "This project is listed, so administrators outside it can see it all.",
++    "This project is listed, so administrators outside it can see its work.",
+     "One of its owners hides it first; then it can be marked a counsel matter.",
+   ],
+   request_absent: ["This member has no open request to join the project.", "Go back to the list of requests."],
+@@ -1079,7 +1079,7 @@ export const REFUSALS = {
+   release_unrestricted: ["This is already open to the whole team.", "There is nothing more to do."],
+   restriction_malformed: ["It isn't clear which projects this should be limited to.", "Choose at least one project."],
+   restriction_not_project: ["One of the projects named does not exist.", "Choose from your projects."],
+-  restriction_unseen: ["One of the projects named is not one you can see.", "Choose from the projects you can see."],
++  restriction_unseen: ["You have not joined one of the projects named.", "Choose among the projects you have joined."],
+   retirement_cited: [
+     "Something still cites this, so it can't be retired.",
+     "Change what cites it first. Each is named here.",
+diff --git a/packages/edge/words/src/words/screens.ts b/packages/edge/words/src/words/screens.ts
+index 53c8dec247..44eb5c5fbb 100644
+--- a/packages/edge/words/src/words/screens.ts
++++ b/packages/edge/words/src/words/screens.ts
+@@ -791,11 +791,15 @@ const INSIDE_SCREEN_WORDS = {
+   "screen.add.heading": { en: "Add to the record" },
+   "screen.add.keep": { en: "Keep it to this project" },
+   "screen.add.keep-account": {
+-    en: "Unless you tick this, the whole team can see your account. If you do, the administrators and the founder can still see it, unless the project is hidden. You can open it to the team later.",
++    en: "Unless you tick this, the whole team can see your account. If you do, only members of the project can see it here, not an administrator or the founder who hasn't joined. You can open it to the team later.",
+     protected: true,
+   },
+   "screen.add.keep-file": {
+-    en: "For something given to you in confidence. Unless you tick this, the whole team can see the file. If you do, the administrators and the founder can still see it, unless the project is hidden. You can share it with more projects, or open it to the team, later.",
++    en: "For something given to you in confidence. Unless you tick this, the whole team can see the file. If you do, only members of the project can see it here, not an administrator or the founder who hasn't joined. You can share it with more projects, or open it to the team, later.",
++    protected: true,
++  },
++  "screen.add.keep-not-in": {
++    en: "You haven't joined this project, so you can't keep this to it: the whole team will see what you add. Join the project first if it has to stay there.",
+     protected: true,
+   },
+   "screen.add.kept-since": { en: "Kept since" },
+@@ -3207,17 +3211,17 @@ const INSIDE_SCREEN_WORDS = {
+     en: "It came from a public address, or was published at one, so it can't be kept to certain projects.",
+   },
+   "screen.document.limit-says": {
+-    en: "From then on only members of the project you came from would see it, and the administrators and the founder, unless the project is hidden. Others on your team may have read it already.",
++    en: "From then on only members of the project you came from would see it here, not an administrator or the founder who hasn't joined. Others on your team may have read it already.",
+   },
+   "screen.document.limit-size": { en: "What was measured is" },
+   "screen.document.limit-to": { en: "Keep it to some projects" },
+   "screen.document.limit-to-means": { en: "Lets you pick the projects, before anything is done." },
+   "screen.document.limit-to-says": {
+-    en: "From then on only members of the projects you pick would see it, and the administrators and the founder, unless the project is hidden. Others on your team may have read it already.",
++    en: "From then on only members of the projects you pick would see it here, not an administrator or the founder who has joined none of them. Others on your team may have read it already.",
+   },
+   "screen.document.limit-which": { en: "Projects to keep it to" },
+   "screen.document.limited": {
+-    en: "It is kept to certain projects, and only whoever can see into one of them can see it. Those you can see:",
++    en: "It is kept to certain projects, and only members of one of them can see it here. Those you can see:",
+     protected: true,
+   },
+   "screen.document.limited-cite": { en: "Not everybody may see this document" },
+@@ -3226,7 +3230,7 @@ const INSIDE_SCREEN_WORDS = {
+   },
+   "screen.document.limited-nobody-named": { en: "none that you can see" },
+   "screen.document.limited-says": {
+-    en: "Whoever can see into none of its projects can't open it. Where something they can see rests on it, they are told only that something is withheld.",
++    en: "Whoever has joined none of its projects can't open it, administrators and the founder included. Where something they can see rests on it, they are told only that something is withheld.",
+     protected: true,
+   },
+   "screen.document.lines-after": { en: "The line after" },
+diff --git a/packages/slice/find/src/call.ts b/packages/slice/find/src/call.ts
+index b4159ff480..dffd54819f 100644
+--- a/packages/slice/find/src/call.ts
++++ b/packages/slice/find/src/call.ts
+@@ -116,7 +116,7 @@ export class Call {
+     for (const place of projectPlaces(this.state)) {
+       if (!holdsProject(sight, idOf(place))) continue;
+       const read = projectedBundle(this.state.given.projector, placeOf(place), id);
+-      if (read.ok && holdsLimited(sight, read.value.restrictedTo)) return read.value.version;
++      if (read.ok && holdsLimited(this.state, this.ctx, id, read.value.restrictedTo)) return read.value.version;
+     }
+     return null;
+   }
+diff --git a/packages/slice/find/src/fresh.ts b/packages/slice/find/src/fresh.ts
+index a437ab6455..46824f6267 100644
+--- a/packages/slice/find/src/fresh.ts
++++ b/packages/slice/find/src/fresh.ts
+@@ -95,7 +95,7 @@ export function freshFor(state: FindState, ctx: CallContext): Fresh {
+     DOCUMENTS_AT_ONCE,
+   )) {
+     for (const held of documentsHeld(state, group)) {
+-      if (held === null || !holdsLimited(ctx.sight, held.limited)) continue;
++      if (held === null || !holdsLimited(state, ctx, held.document, held.limited)) continue;
+       if (documents.size < FRESH_MAX) documents.set(held.document, held);
+       else unread = true;
+     }
+@@ -104,10 +104,10 @@ export function freshFor(state: FindState, ctx: CallContext): Fresh {
+   const items = new Map<string, ItemHeld>();
+   for (const id of lastFirst(changed)) {
+     const { place, type, limited } = changed.get(id) as Changed;
+-    if (gone.has(id) || !holdsLimited(ctx.sight, limited)) continue;
++    if (gone.has(id) || !holdsLimited(state, ctx, id, limited)) continue;
+     if (type !== null && !state.texts.has(type)) continue;
+     const held = itemHeld(state, place, id);
+-    if (held === null || !holdsLimited(ctx.sight, held.limited)) continue;
++    if (held === null || !holdsLimited(state, ctx, id, held.limited)) continue;
+     if (items.size === FRESH_MAX) {
+       unread = true;
+       break;
+diff --git a/packages/slice/find/src/gate.ts b/packages/slice/find/src/gate.ts
+index d397486200..49154c4d91 100644
+--- a/packages/slice/find/src/gate.ts
++++ b/packages/slice/find/src/gate.ts
+@@ -1,7 +1,8 @@
+ // The one way a call reaches the index: a statement over it is made here from the call's sight, which the statement
+ // itself carries, and one that does not carry it throws and reads nothing.
+ import type { Id } from "@civicsmith/kernel-grammar";
+-import type { CallContext, Sight } from "@civicsmith/kernel-ops";
++import { type CallContext, joinedOf, type Sight } from "@civicsmith/kernel-ops";
++import { kindsOfOwnWork, limitLetsIn } from "@civicsmith/kernel-record";
+ import { type Row, type SqlValue, type Statement, sql, type TableDeclaration } from "@civicsmith/kernel-store";
+ import type { FindState } from "./state.ts";
+ import { written } from "./values.ts";
+@@ -64,14 +65,15 @@ const statementOf = ({ text, parts }: Fragment): Statement =>
+ 
+ // ---- the sight ----
+ 
+-/** Whether a sight holds what is limited to projects, `null` for what is not. */
++/** Whether a call's sight holds a bundle that is limited to projects, `null` for none, as the record judges a limit. */
+ // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
+ // canon:c93069 — A project's "no AI" covers what is its own; material it shares follows the team's setting
+-export function holdsLimited(sight: Sight, limited: readonly Id<string>[] | null): boolean {
+-  if (limited === null || sight.projects === "all") return true;
+-  const { projects, keptAway = [] } = sight;
+-  return limited.some((one) => projects.includes(one)) && !limited.some((one) => keptAway.includes(one));
+-}
++export const holdsLimited = (
++  state: FindState,
++  { sight }: CallContext,
++  id: Id<string>,
++  limited: readonly Id<string>[] | null,
++): boolean => limited === null || limitLetsIn(state.given.record, sight, id, limited);
+ export const holdsProject = (sight: Sight, project: Id<string> | null): boolean =>
+   project === null || sight.projects === "all" || sight.projects.includes(project);
+ 
+@@ -109,18 +111,27 @@ export function gated(
+     made.add(one);
+     return one;
+   };
+-  const inSight = (limited: Fragment): Fragment =>
+-    fragment`(${every} = 1 OR ${limited} IS NULL OR (EXISTS (SELECT 1 FROM json_each(${limited}) AS l WHERE l.value IN (SELECT value FROM json_each(${seen}))) AND NOT EXISTS (SELECT 1 FROM json_each(${limited}) AS l WHERE l.value IN (SELECT value FROM json_each(${kept})))))`;
++  // Whom a limit lets in: of a project's own work, whoever sees the project; of what is confided to it, as every document
++  // is, whoever joined it. The two are one for a call that has joined all it sees.
++  const joined = joinedOf(sight);
++  const confided = written(joined === "all" ? [] : joined);
++  const ownWork = (sight.readsOnly ?? []).length === 0 ? null : written(kindsOfOwnWork(state.given.record));
++  const letIn = (id: Fragment): Fragment =>
++    ownWork === null
++      ? fragment`${seen}`
++      : fragment`CASE WHEN substr(${id}, 1, instr(${id}, '-') - 1) IN (SELECT value FROM json_each(${ownWork})) THEN ${seen} ELSE ${confided} END`;
++  const inSight = (id: Fragment, limited: Fragment): Fragment =>
++    fragment`(${every} = 1 OR ${limited} IS NULL OR (EXISTS (SELECT 1 FROM json_each(${limited}) AS l WHERE l.value IN (SELECT value FROM json_each(${letIn(id)}))) AND NOT EXISTS (SELECT 1 FROM json_each(${limited}) AS l WHERE l.value IN (SELECT value FROM json_each(${kept})))))`;
+   const isCurrent = (id: Fragment): Fragment =>
+     since.stale === null ? fragment`0 = 1` : fragment`${id} NOT IN (SELECT value FROM json_each(${since.stale}))`;
+   const statement = build({
+     documents: () =>
+       gate(
+-        fragment`(d.judged = 1 AND ((${isCurrent(fragment`d.document`)} AND ${inSight(fragment`d.limited`)}) OR d.document IN (SELECT value FROM json_each(${since.opened}))))`,
++        fragment`(d.judged = 1 AND ((${isCurrent(fragment`d.document`)} AND ${inSight(fragment`d.document`, fragment`d.limited`)}) OR d.document IN (SELECT value FROM json_each(${since.opened}))))`,
+       ),
+     items: () =>
+       gate(
+-        fragment`(${isCurrent(fragment`i.item`)} AND (i.project IS NULL OR ${every} = 1 OR i.project IN (SELECT value FROM json_each(${seen}))) AND ${inSight(fragment`i.limited`)})`,
++        fragment`(${isCurrent(fragment`i.item`)} AND (i.project IS NULL OR ${every} = 1 OR i.project IN (SELECT value FROM json_each(${seen}))) AND ${inSight(fragment`i.item`, fragment`i.limited`)})`,
+       ),
+   });
+   const text = statement.text.join("?");
+diff --git a/packages/slice/network/src/reads.ts b/packages/slice/network/src/reads.ts
+index 7657dfa500..edaa919255 100644
+--- a/packages/slice/network/src/reads.ts
++++ b/packages/slice/network/src/reads.ts
+@@ -1,7 +1,7 @@
+ // What was opened, for whoever shows it, and what a case would open, for whoever is about to sign it.
+ import type { Id, Instant } from "@civicsmith/kernel-grammar";
+ import type { CallContext } from "@civicsmith/kernel-ops";
+-import { type Change, heldAndVisible, projectedBundle } from "@civicsmith/kernel-record";
++import { type Change, heldAndVisible, limitLetsIn, projectedBundle } from "@civicsmith/kernel-record";
+ import { sql } from "@civicsmith/kernel-store";
+ import { type SealWeek, weekOf } from "@civicsmith/slice-seal-format";
+ import type { Network, OpeningMade, OpeningPosition, WeeksToOpen } from "../contract.ts";
+@@ -63,12 +63,10 @@ const seesRecord = (kernel: Kernel, ctx: CallContext, project: Id<string>, recor
+ 
+ // That a document was shared with more projects gives no line, so no week is told as waiting for it.
+ const seesChange =
+-  (ctx: CallContext) =>
+-  ({ change, restrictedTo }: Change): boolean => {
+-    if (change === "widened") return false;
+-    const { projects } = ctx.sight;
+-    return restrictedTo === null || projects === "all" || restrictedTo.some((one) => projects.includes(one));
+-  };
++  (kernel: Kernel, ctx: CallContext) =>
++  ({ bundle, change, restrictedTo }: Change): boolean =>
++    change !== "widened" &&
++    (restrictedTo === null || limitLetsIn(kernel.start.record, ctx.sight, bundle, restrictedTo));
+ 
+ /** Whether what is in the way of the weeks gathered is a focus not said. The projects unread since change nothing: but for
+  *  that focus the week would have been sealed before. */
+@@ -105,7 +103,7 @@ function oldestWaiting(kernel: Kernel, ctx: CallContext, project: Id<string>, la
+     if (line !== undefined) waiting.push(text(line, "week") as SealWeek);
+   }
+   for (const feed of [projectFeed(project), ...teamFeeds]) {
+-    const sees = seesChange(ctx);
++    const sees = seesChange(kernel, ctx);
+     const first = firstChange(kernel, feed, (one) => weekOf(one.at) > closed && (feed.project !== null || sees(one)));
+     if (first !== null) waiting.push(weekOf(first.at));
+   }
+diff --git a/packages/slice/project-stances/src/seen.ts b/packages/slice/project-stances/src/seen.ts
+index 8ff23f4ef0..0d030927b3 100644
+--- a/packages/slice/project-stances/src/seen.ts
++++ b/packages/slice/project-stances/src/seen.ts
+@@ -1,7 +1,14 @@
+ // How a thing that a project's work names stands to a call, and whether everybody may see it.
+ import { type Id, parseId } from "@civicsmith/kernel-grammar";
+-import type { CallContext, Sight } from "@civicsmith/kernel-ops";
+-import { focusOf, heldAndVisible, purgedBundle, type RecordHold, wholeRestriction } from "@civicsmith/kernel-record";
++import type { CallContext } from "@civicsmith/kernel-ops";
++import {
++  focusOf,
++  heldAndVisible,
++  limitLetsIn,
++  purgedBundle,
++  type RecordHold,
++  wholeRestriction,
++} from "@civicsmith/kernel-record";
+ import { INQUIRY_ID, questionSeen as isQuestionTold, questionInRaisedWords } from "@civicsmith/slice-inquiry";
+ import type * as C from "../contract.ts";
+ import type { Eyes } from "./gate.ts";
+@@ -17,11 +24,6 @@ function isUntold(record: RecordHold, thing: Id<string>): boolean {
+   return !focus.ok && focus.code === "bundle_unknown";
+ }
+ 
+-/** Whether a sight holds a thing that was limited to these projects, as the record applies a limit. */
+-const holds = ({ projects, keptAway = [] }: Sight, limitedTo: readonly Id<string>[]): boolean =>
+-  projects === "all" ||
+-  (limitedTo.some((one) => projects.includes(one)) && !limitedTo.some((one) => keptAway.includes(one)));
+-
+ /** A hold that reaches the shared record: one that no project has opened reaches no bundle, and any project's reaches
+  *  the team-wide ones alike. */
+ function sharedRecord(state: State): RecordHold {
+@@ -43,7 +45,7 @@ export const thingsSeen: typeof C.thingsSeen = (stances, ctx, things) => {
+     if (heldAndVisible(record, state.given.whole(), thing).ok) return "withheld";
+     if (isUntold(record, thing)) return "untold";
+     const limitedTo = wholeRestriction(record, thing);
+-    return limitedTo === null || holds(ctx.sight, limitedTo) ? "gone" : "withheld";
++    return limitedTo === null || limitLetsIn(record, ctx.sight, thing, limitedTo) ? "gone" : "withheld";
+   });
+ };
+ 
+diff --git a/packages/slice/understanding/src/named.ts b/packages/slice/understanding/src/named.ts
+index e6652a5bf1..21f297ed49 100644
+--- a/packages/slice/understanding/src/named.ts
++++ b/packages/slice/understanding/src/named.ts
+@@ -3,8 +3,15 @@
+ // transaction makes one of its own, since all may have changed.
+ import { documentsGone } from "@civicsmith/intake-withholding";
+ import { compareInstants, type Id, type Instant } from "@civicsmith/kernel-grammar";
+-import type { CallContext } from "@civicsmith/kernel-ops";
+-import { bundleHeld, bundleHistory, heldAndVisible, purgedBundle, wholeRestriction } from "@civicsmith/kernel-record";
++import { type CallContext, joinedOf, type Sight } from "@civicsmith/kernel-ops";
++import {
++  bundleHeld,
++  bundleHistory,
++  heldAndVisible,
++  limitLetsIn,
++  purgedBundle,
++  wholeRestriction,
++} from "@civicsmith/kernel-record";
+ import { type Row, sql, type TableDeclaration, type Transaction } from "@civicsmith/kernel-store";
+ import { contentNamed, type PieceNamed } from "@civicsmith/slice-content";
+ import { entitySeen } from "@civicsmith/substrate-entities";
+@@ -97,8 +104,8 @@ export class Look {
+     return { ...here, held: "bundle", limited: project === null ? null : [[project]] };
+   }
+   /** To whom a row is limited, which its owner tells only by how it stands for whoever sees none of some projects: each
+-   *  project that is enough by itself; and, where none the caller sees is, the fewest of theirs that together are. One
+-   *  of which that can't be told is limited to nobody. */
++   *  project that is enough by itself; and, where none the caller sees is, the fewest of theirs that together are, of
++   *  those they have joined where these are enough. One of which that can't be told is limited to nobody. */
+   #rowLimit(id: string): Limited {
+     const { everyProject, stands } = this.state.given;
+     const projects = everyProject() as readonly Id<string>[];
+@@ -108,9 +115,10 @@ export class Look {
+     if (none !== "hidden") return null;
+     const enough = (some: ReadonlySet<string>) => outside(projects.filter((one) => !some.has(one))) !== "hidden";
+     const alone = projects.filter((one) => enough(new Set([one])));
+-    const { projects: sight } = this.ctx.sight;
+-    const own = new Set<string>(sight === "all" ? projects : sight);
+-    if (alone.some((one) => own.has(one)) || !enough(own)) return alone.map((one) => [one]);
++    const own = [joinedOf(this.ctx.sight), this.ctx.sight.projects]
++      .map((some) => new Set<string>(some === "all" ? projects : some))
++      .find(enough);
++    if (own === undefined || alone.some((one) => own.has(one))) return alone.map((one) => [one]);
+     for (const one of [...own]) if (enough(new Set([...own].filter((other) => other !== one)))) own.delete(one);
+     return [...alone.map((one) => [one]), [...own]];
+   }
+@@ -139,14 +147,21 @@ export class Look {
+     // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+     if (at !== undefined && id.startsWith("EVT-") && !knewEvent(this.ctx, named, at)) return false;
+     if (heldAndVisible(record, this.ctx, named).ok) return true;
+-    if (held === "row") return !heldAndVisible(record, whole(), named).ok && this.#passes(limited);
++    if (held === "row")
++      return !heldAndVisible(record, whole(), named).ok && this.#passes(limited, joinedOf(this.ctx.sight));
+     if (bundleHeld(record, named) || isPurged(this.state, id)) return false;
+     const restricted = wholeRestriction(record, named);
+-    return this.#passes(limited) && this.#passes(restricted === null ? null : restricted.map((one) => [one]));
++    // What was of a project goes by who sees that project, and to whom it was limited besides, by what the record says.
++    return (
++      this.#passes(limited, this.ctx.sight.projects) &&
++      (restricted === null || limitLetsIn(record, this.ctx.sight, named, restricted))
++    );
+   }
+-  #passes(limited: Limited): boolean {
++  /** Whether projects of the call's are enough: all those it sees, or those it has joined, for a row, which may rest on
++   *  what is limited in confidence. */
++  #passes(limited: Limited, projects: Sight["projects"]): boolean {
+     if (limited === null || limited === "purged") return limited === null;
+-    const { keptAway = [], projects } = this.ctx.sight;
++    const { keptAway = [] } = this.ctx.sight;
+     if (projects === "all") return true;
+     const sight: readonly string[] = projects;
+     // What is kept from a caller is out of their sight whatever else they see, wherever it is among those named.
+diff --git a/packages/ui/document/src/document.ts b/packages/ui/document/src/document.ts
+index 6178a3b1f7..e5a2ce11fe 100644
+--- a/packages/ui/document/src/document.ts
++++ b/packages/ui/document/src/document.ts
+@@ -77,7 +77,11 @@ const withSubjects = <T>(ask: Ask<T>, says: (answer: T) => readonly ReadOfIt[]):
+     ({ given, each: [called] }) => ({ ...given, called }),
+   );
+ 
+-function asks(document: string, memory: Memory, now: () => number): { readonly [K in keyof Reads]?: Ask<Reads[K]> } {
++function asks(
++  { subject: document, within }: { readonly subject: string; readonly within: string | null },
++  memory: Memory,
++  now: () => number,
++): { readonly [K in keyof Reads]?: Ask<Reads[K]> } {
+   const { open, finds, passage, stating } = memory;
+   const isSubject = finds !== null && SUBJECTS.includes(finds.for);
+   const marked = (one: string, name: ListName) =>
+@@ -116,7 +120,7 @@ function asks(document: string, memory: Memory, now: () => number): { readonly [
+     ),
+     looked: lookedThrough(document),
+     askedWork: askAsked({ kind: "document", id: document }, memory.askedWork),
+-    ...((memory.confiding === "share" || memory.confiding === "limit") && {
++    ...((memory.confiding === "share" || memory.confiding === "limit" || (within !== null && isProject(within))) && {
+       ownProjects: look(OPS.ownProjects, {}),
+     }),
+     ...(memory.confiding === "share" && {
+@@ -371,8 +375,8 @@ export const document: Screen<Reads, Memory> = {
+               },
+         ],
+   memory: BEGINS,
+-  asks: ({ subject }, memory, _me, _beside, now) =>
+-    (subject === null ? {} : asks(subject, memory, now)) as { readonly [K in keyof Reads]: Ask<Reads[K]> },
++  asks: ({ subject, within }, memory, _me, _beside, now) =>
++    (subject === null ? {} : asks({ subject, within }, memory, now)) as { readonly [K in keyof Reads]: Ask<Reads[K]> },
+   draw: (view) => {
+     if (view.address.subject === null)
+       return together(
+diff --git a/packages/ui/document/src/keeping.ts b/packages/ui/document/src/keeping.ts
+index dea0f1cd75..b3ab2cf4f6 100644
+--- a/packages/ui/document/src/keeping.ts
++++ b/packages/ui/document/src/keeping.ts
+@@ -587,8 +587,8 @@ function limiting(view: DocumentView, document: string): View {
+   });
+ }
+ 
+-/** Keeping it to the project it was opened from, or to those the member picks; that this can't be, of one that is public;
+- *  or, of one that is kept to some, what its holder may do. */
++/** Keeping it to the project it was opened from, where the member has joined that, or to those they pick; that this can't
++ *  be, of one that is public; or, of one that is kept to some, what its holder may do. */
+ // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
+ function whoSees(view: DocumentView, held: HeldDocument): View {
+   const { document, limitedTo } = held;
+@@ -603,16 +603,19 @@ function whoSees(view: DocumentView, held: HeldDocument): View {
+     );
+   if (isPublic(held)) return layout("small", said("screen.document.limit-public"));
+   if (!view.offers(OPS.limitToProjects)) return together();
+-  return within === null || !isProject(within)
+-    ? limiting(view, document)
+-    : together(
+-        layout("note", said("screen.document.limit-says")),
+-        act(OPS.limitToProjects, {
+-          on: document,
+-          label: "screen.document.limit-here",
+-          args: ({ reason }) => ({ documents: [document], projects: [within], reason }),
+-        }),
+-      );
++  if (within === null || !isProject(within)) return limiting(view, document);
++  return state(view.readings.ownProjects, (own) =>
++    own.some(({ project, position }) => project === within && position !== "invited")
++      ? together(
++          layout("note", said("screen.document.limit-says")),
++          act(OPS.limitToProjects, {
++            on: document,
++            label: "screen.document.limit-here",
++            args: ({ reason }) => ({ documents: [document], projects: [within], reason }),
++          }),
++        )
++      : limiting(view, document),
++  );
+ }
+ 
+ // ---- a copy with parts covered ----
+diff --git a/packages/ui/feed/contract.ts b/packages/ui/feed/contract.ts
+index f2431a5138..281419dae1 100644
+--- a/packages/ui/feed/contract.ts
++++ b/packages/ui/feed/contract.ts
+@@ -757,12 +757,13 @@ export type TaskId = Branded<string, "TaskId">;
+ /** What a task asks: who issued a document; or a check of something, by somebody who knows such things. */
+ // canon:6v6y1f — Kinds of task, and how members see them
+ export type TaskKind = "authority_undetermined" | "check_asked";
+-/** By what a task went to whom it went: an owner of the project the document is itself, is recorded under, or is cited
+- *  by first; an administrator, for want of an owner; nobody, for want of either who may see it; a member who forwarded
+- *  or took it. */
++/** By what a task went to whom it went: an owner of the project the document is itself, is recorded under, is cited by
++ *  first, or is limited to; an administrator, for want of an owner; nobody, for want of either who may see it; a member
++ *  who forwarded or took it. */
+ // canon:6jk15z — A task goes to an active owner of a project the document bears on, else to an administrator, else it is unassigned
+ // canon:2jcqrs — The founder is never a routing target; the administrator fallback picks only an administrator who may see the subject
+-export type RoutedBy = "project_itself" | "project_filed" | "project_citing" | "administrator" | "nobody" | "member";
++export type RoutedBy =
++  "project_itself" | "project_filed" | "project_citing" | "project_limited" | "administrator" | "nobody" | "member";
+ /** One line of a task's history: what happened, who did it, whom it was taken from and given to, and what they wrote with
+  *  it: a note as it was forwarded, or why it was put aside. A check whose taker left is routed to no one, `how` being
+  *  `null`: it is asked again of those it reached. `how` is `null` too where a project the caller may not see, or one that
+diff --git a/packages/ui/feed/src/state.ts b/packages/ui/feed/src/state.ts
+index a37d347346..33b5d126b2 100644
+--- a/packages/ui/feed/src/state.ts
++++ b/packages/ui/feed/src/state.ts
+@@ -2,7 +2,7 @@
+ // outlives a request. Here too are the questions every act asks: who calls, what they see, and what another member may.
+ import { type Id, type Instant, instantAt, type Outcome, sha256 } from "@civicsmith/kernel-grammar";
+ import type { CallContext } from "@civicsmith/kernel-ops";
+-import { heldAndVisible, wholeRestriction } from "@civicsmith/kernel-record";
++import { heldAndVisible, limitLetsIn, wholeRestriction } from "@civicsmith/kernel-record";
+ import {
+   type Actor,
+   append,
+@@ -92,8 +92,10 @@ export const seesProject = (ctx: CallContext, project: string): boolean =>
+   ctx.sight.projects === "all" || (ctx.sight.projects as readonly string[]).includes(project);
+ 
+ /** Whether a member who isn't calling may see a question or a document that the call sees. A sight is only made of a
+- *  call, so this reads what makes one: whoever joined a project the thing is limited to sees it, and so does an
+- *  administrator or the founder where that project can be found by all. */
++ *  call, so this reads what makes one: whoever joined a project the thing is limited to sees it. An administrator and
++ *  the founder besides read each project that can be found by all, which opens that project's own work to them and
++ *  nothing that is limited to it in confidence: which of the two a limit is, the record says. */
++// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
+ export function maySee(state: State, member: Actor, id: string): boolean {
+   const { activeMember, joined, custody, hidden, record } = state.given;
+   if (!activeMember(member)) return false;
+@@ -101,7 +103,10 @@ export function maySee(state: State, member: Actor, id: string): boolean {
+   if (limited === null) return true;
+   const { administrators, founder } = custody();
+   const isCustodian = founder === member || administrators.includes(member);
+-  return limited.some((project) => joined(project, member) || (isCustodian && hidden(project)?.hidden === false));
++  const own = limited.filter((project) => joined(project, member));
++  const readsOnly = limited.filter((one) => isCustodian && !own.includes(one) && hidden(one)?.hidden === false);
++  const sight = { projects: [...own, ...readsOnly], readsOnly, skeleton: [], administers: isCustodian };
++  return limitLetsIn(record, sight, id as Id<string>, limited);
+ }
+ 
+ /** Whether the caller has joined a project, or owns it. An act asks for the position, never for the sight. */
+diff --git a/packages/ui/feed/src/tasks.ts b/packages/ui/feed/src/tasks.ts
+index 2dc88845fe..44833fec1d 100644
+--- a/packages/ui/feed/src/tasks.ts
++++ b/packages/ui/feed/src/tasks.ts
+@@ -19,6 +19,7 @@ import {
+   receiptsOf,
+   undeterminedRaised,
+ } from "@civicsmith/kernel-provenance";
++import { wholeRestriction } from "@civicsmith/kernel-record";
+ import { type ConsumerSpec, parsePhase } from "@civicsmith/kernel-scheduler";
+ import { type Actor, allocateId, type Row, type Statement, sql, type Transaction } from "@civicsmith/kernel-store";
+ import type * as C from "../contract.ts";
+@@ -129,7 +130,12 @@ export function anothers(state: State, ctx: CallContext, document: string): Acto
+ 
+ // ---- its history ----
+ 
+-const BY_PROJECT: ReadonlySet<C.RoutedBy | null> = new Set(["project_itself", "project_filed", "project_citing"]);
++const BY_PROJECT: ReadonlySet<C.RoutedBy | null> = new Set([
++  "project_itself",
++  "project_filed",
++  "project_citing",
++  "project_limited",
++]);
+ 
+ type Line = {
+   readonly did: C.TaskLine["did"];
+@@ -254,8 +260,8 @@ export function projectSeen(state: State, ctx: CallContext, task: string): Id<st
+ // ---- to whom one goes ----
+ 
+ /** To whom a task on a document goes, and by what: the first active owner who may see it of the document itself, of the
+- *  project it is recorded under, or of the first project that cites it; an administrator who may see it, the founder
+- *  never; or nobody. */
++ *  project it is recorded under, of the first project that cites it, or of one that it is limited to; an administrator
++ *  who may see it, the founder never; or nobody. */
+ // canon:6jk15z — A task goes to an active owner of a project the document bears on, else to an administrator, else it is unassigned
+ // canon:2jcqrs — The founder is never a routing target; the administrator fallback picks only an administrator who may see the subject
+ function route(
+@@ -264,13 +270,14 @@ function route(
+   filed: string | null,
+   citing: string | null,
+ ): { readonly to: Actor | null; readonly how: C.RoutedBy; readonly project: string | null } {
+-  const { owners, custody } = state.given;
++  const { owners, custody, record } = state.given;
+   const { administrators, founder } = custody();
+   const sees = (member: Actor): boolean => member !== founder && maySee(state, member, document);
+   for (const [project, how] of [
+     [document, "project_itself"],
+     [filed, "project_filed"],
+     [citing, "project_citing"],
++    ...(wholeRestriction(record, document as Id<string>) ?? []).map((one) => [one, "project_limited"] as const),
+   ] as const) {
+     const to = project === null ? undefined : owners(project as Id<string>)?.active.find(sees);
+     if (to !== undefined) return { to, how, project };
+diff --git a/packages/ui/intake/src/adding.ts b/packages/ui/intake/src/adding.ts
+index 89754aca9d..8cccb19c2b 100644
+--- a/packages/ui/intake/src/adding.ts
++++ b/packages/ui/intake/src/adding.ts
+@@ -191,17 +191,22 @@ export function purposeOf(view: Adding, { chosen }: Pick<Given, "chosen">): { [K
+ /** The question chosen in `whichQuestion`, `null` for none. */
+ export const questionChosen = (which: string | null): string | null => (which === NO_QUESTION ? null : which);
+ 
+-/** Whether what is added is kept to the project it is added for: a box, where there is one. */
++/** Whether what is added is kept to the project it is added for: a box, where there is one. Who hasn't joined it may not
++ *  do that, as an administrator who only reads it, and is told so in its place. */
+ // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
+ export const keptToProject = (view: Adding, means: "screen.add.keep-file" | "screen.add.keep-account"): View | null =>
+   openedFrom(view.address).project === null
+     ? null
+-    : field({
+-        name: named(view, "keep"),
+-        label: "screen.add.who-sees",
+-        takes: { any: [{ value: "keep", words: said("screen.add.keep"), means }] },
+-        choices: "plain",
+-      });
++    : isOutside(view)
++      ? layout("note", said("screen.add.keep-not-in"))
++      : field({
++          name: named(view, "keep"),
++          label: "screen.add.who-sees",
++          takes: { any: [{ value: "keep", words: said("screen.add.keep"), means }] },
++          choices: "plain",
++        });
++const isOutside = ({ readings: { project } }: Adding): boolean =>
++  project?.is === "read" && (project.value.position === "uninvited" || project.value.position === "invited");
+ export const isKept = (view: Adding, { ticked }: Pick<Given, "ticked">): boolean =>
+   ticked(named(view, "keep")).length > 0;
+ 
+diff --git a/packages/ui/projects/src/project.ts b/packages/ui/projects/src/project.ts
+index aea3434ea5..a0967d9aad 100644
+--- a/packages/ui/projects/src/project.ts
++++ b/packages/ui/projects/src/project.ts
+@@ -86,6 +86,15 @@ const settings = (view: ProjectView): View =>
+     ),
+   );
+ 
++/** What a member who reads the project without taking part in it isn't shown, and can't act on, until they join: said of
++ *  every such project alike, so that it tells of no paper that is there. */
++// canon:cpep47 — Administrators and the founder see every discoverable project in full
++// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
++const onlyRead = (view: ProjectView): View | null =>
++  view.readings.standing.is === "read" && !isIn(view) && (view.me?.administrator || view.me?.founder)
++    ? layout("note", said("screen.project.only-read"))
++    : null;
++
+ // canon:e7r034 — Project
+ export const project: Screen<Reads, Memory> = {
+   id: "project",
+@@ -109,6 +118,7 @@ export const project: Screen<Reads, Memory> = {
+       );
+     return together(
+       top(view),
++      onlyRead(view),
+       layout(
+         "links",
+         link(

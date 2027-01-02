@@ -1,0 +1,3 @@
+Weight 3, before any screen joins events (item 1400). Read in the code, not run. Two of the keys by which an owner acknowledges what a case needs have an event's id behind a blank: `event EVT-...` (slice/case-checks src/rule-apart.ts, `eventKey`) and `DUT-... EVT-...` (src/event-apart.ts). Item 1400 translates event ids at the program's door, so that nobody reads the id of an event that was joined to the one they knew; it can't tell an id within words that are parted by blanks. So these two would name the other event.
+
+Should: the parts of such a key are joined by `|`, as in other keys, and one kept with a blank is read either way.

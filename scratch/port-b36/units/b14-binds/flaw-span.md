@@ -1,0 +1,9 @@
+Found by Port #34 in reading claude/sm-b14-binds (unit 8b), 29 December 2026; by reading, no run was made. Raised by a worker of Port B #15. Older than that unit.
+
+What goes wrong: of an act known only to several days, as to a month or a year, whether a rule was in force, what overrode it and whether another law of its list was in force are asked on the first and the last day alone (`stoodThen`, `standsThen` and `lawTold` in `src/list.ts`; `normThen` in `src/then.ts`; `stoodFor` in `src/for-above.ts`), and the answer is firm where the two agree.
+- A state law overrode the rule from April to June 2024, or another version stood in its place in those months. Of an act "in 2024" the rule reads in force and not overridden, and the outcome may be `not_followed`. In May it asked nothing.
+- The other way: the rule was suspended, or overridden, on both days and stood between, and the outcome says as firmly that nothing was asked.
+
+What it breaks: `ajxk3v` and `k1g17w`; the answer is to be not known.
+
+What to do: as unit 8b does it for whether a rule binds (`BindingTurnsOn.days` and `daysToAsk` of `substrate/norm-binding`). `substrate/norms` alone knows the days on which its answer may turn: the bounds of each version of the instrument, the start and the end of each override of the portion and of what displaces that one in turn, the day through which a codifier's copy is current, each at the earliest and the latest that it may be, and the day after each. So it gives them for a norm and a portion, beside `inForce`, and `daysToAsk` takes them. The three places here ask on all of these, and `onBoth` goes over all. The laws that impose a rule (`BindingTurnsOn.laws`) need theirs among the days on which binding is asked. The same reading at two ends stands in `slice/case-checks`, where it asks on the days of the acts.

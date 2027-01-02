@@ -1,0 +1,24 @@
+attrs.docx place file_unreadable/too_large 1818 ms; peak above start 69 MB
+cells.xlsx place file_unreadable/too_large 1227 ms; peak above start 77 MB
+deep.docx place ok 39703 3119 ms; peak above start 42 MB
+merges.xlsx place ok 62441 18101 ms; peak above start 98 MB
+paras.docx place file_unreadable/too_large 1471 ms; peak above start 66 MB
+paras6.docx place file_unreadable/too_large 6790 ms; peak above start 117 MB
+plain6.ods place ok 26598 6726 ms; peak above start 87 MB
+rels.docx place file_unreadable/too_large 3456 ms; peak above start 82 MB
+rows.ods place file_unreadable/too_large 11659 ms; peak above start 214 MB
+runs.docx place file_unreadable/too_large 945 ms; peak above start 64 MB
+settings.docx place ok 58999 5707 ms; peak above start 94 MB
+sheet200k.xlsx place ok 1122647 10991 ms; peak above start 74 MB
+strings.xlsx place file_unreadable/too_large 1305 ms; peak above start 67 MB
+styles.xlsx place file_unreadable/too_large 1197 ms; peak above start 58 MB
+tags30.docx place file_unreadable/too_large 1118 ms; peak above start 87 MB
+tags7.docx place ok 46039 10812 ms; peak above start 97 MB
+FATAL ERROR: Reached heap limit Allocation failed - JavaScript heap out of memory
+ 1: 0x57ddaac node::OOMErrorHandler(char const*, v8::OOMDetails const&) [node]
+FATAL ERROR: Reached heap limit Allocation failed - JavaScript heap out of memory
+ 1: 0x57ddaac node::OOMErrorHandler(char const*, v8::OOMDetails const&) [node]
+two.docx place ok 89760 22242 ms; peak above start 117 MB
+types.docx place ok 56610 9803 ms; peak above start 72 MB
+FATAL ERROR: Reached heap limit Allocation failed - JavaScript heap out of memory
+ 1: 0x57ddaac node::OOMErrorHandler(char const*, v8::OOMDetails const&) [node]

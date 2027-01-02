@@ -1,0 +1,10 @@
+# Units 1, 2 and 5 of the open notices (Port B #24)
+S=/tmp/claude-0/s/988891995808/scratchpad. Read $S/p18/runs/worker.md whole first, then the first two paragraphs of $S/p18/runs/later.md, then your unit's row in docs/engineering/slices/port/owed/notices-order.md (§1, and §5 for your notices), item 1385 in docs/harvest/rulings/, and notices.txt in your unit's folder.
+- Your worktree stands on origin/claude/br-case-holds (1d91eaa88), not on main. Everything lands later as one, behind Port's case. Run only the types of what you change and your own new small test files (`pnpm once <file>`), each case walked through the code by hand first. No whole suite: list them in left.md under "To run", with the old cases that your change makes untrue already brought up to date.
+- A notice counts as met only where the code shows it. Look first whether the code already does it.
+- **A mend that shows or hides something, or that changes a contract, is drawn on paper first** (paper.md in your unit's folder, 60 lines at most: what is said now and where by file and line, what will be said word for word, the contract text before and after, who else uses it, the cases, what is left out and why), and you stop there for that part: somebody else reads it blind, and you then build by paper-read.md. What needs neither is built at once.
+- Words in edge/words go into a file of their own for your unit. Draw nothing beyond the notices.
+- Commit by piece, push your own branch only. Keep pr.md (title first line; rulings with tradeoffs; canon texts for Arch; notices met; old cases changed and why), ids.txt and left.md in your unit's folder.
+- Last message at most 10 lines.
+- (02:48) claude/br-undo (0f27c7466e) now holds br-case-holds and main with 1437: new worktrees stand on it, and it is the one to compare with.
+- **The last reader of a unit holds pr.md against the code, ruling by ruling:** a ruling that isn't what the code does makes the description wrong (Arch found one twice). pr.md asks Arch for the folds, as /tmp/claude-0/s/988891995808/scratchpad/p19/b23-unfound/pr.md does.

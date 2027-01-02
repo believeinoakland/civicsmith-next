@@ -1,0 +1,49 @@
+# Port B #9: what happened, newest last
+- 27 Dec 13:27 started; runs taken over from claude/port-b8-scratch
+- 13:36 panel joined (b6b4af2a2), paper.md, read-ddeff.md in p19/b9-panel; jobs 1,2(,3) STARTED. Fold on jyarfw asked of Arch. 3 faults of sm-b8-aide told to B8 (JsonValue import; quote uses; moveAt vm0wjs)
+- 1088 on main
+- 13:37 1089 on main; B8 lands 1096, 1100 (action-dates, filings), 1097 itself; J2 takes the 3 faults, B8 writes when aide is mine. Fold jyarfw agreed (~14:10). like-1089 STARTED on sm-b9-like (words only) -> p19/b9-like
+- like-1089 DONE 08bf9f176; sent back once: unit 2 records discharged when the amount falls outside (like 1089). At the units' start: CLAUDE.md for policy-use, use-counts, like-cases, office-acts (package-keys --check fails without)
+- like DONE f632a8ccf. For unit 2's builder: add a member's kept match to EventOutside as notOwed shows it (decided: yes, small)
+- 13:46 J2 handed over (5a7f7bfab): assistant is MINE on claude/sm-b9-aide. aide-merge (main + nmm56qwgc), read-j1, read-j2 STARTED -> p19/b9-aide. B8 lands 1100 (behind 1099), then 1097, writes once. thntxt: write Arch when the PR opens
+- panel jobs 1-3 DONE c2f6fd00f; blind check STARTED -> p19/b9-panel/read-new.md. Then one worker: merge sm-b9-aide in, `later` lists the payer's other accounts too, findings
+- read-j1 DONE: 6 findings (all to be mended)
+- read-j2 DONE: 7. aide-mends STARTED (claude/sm-b9-aide-mends from 53e4bb3dc): all of read-j1 but 3, all of read-j2; aide-merge takes j1/3. Then merge aide-mends into sm-b9-aide. Decided j2/7: plantRequest and watchDocument out of what is offered (a public archive may save the page), followSubject stays, comment corrected
+- panel read-new.md: G1-G9; panel-mends STARTED on sm-b9-panel. Afterwards: merge sm-b9-aide (with mends) in, `later`
+- aide-merge DONE 34055d33a (nmm56qwgc + j1/3). check-second (reads answer-check's mend blind, mends itself) STARTED on sm-b9-aide. fold jyarfw cqezpvp25 made; 1096, 1100 on main. When aide-mends done: merge into sm-b9-aide, main in, pr, thntxt
+- 14:06 paper PR (ncz4cqdtw + handover) STARTED on sm-b9-paper
+- 1102 (paper) lands by land6.sh; branch sm-b9-paper
+- panel-mends DONE 3eb263c47; panel-second (reads the store part against the table, mends itself; raises notice on readNormAnswers' days) STARTED -> p19/b9-panel/read-second.md
+- 1102 MERGED
+- panel-second DONE 6b09c7ecb (S1-S6 mended; n3e2qxnzh on norm-answers). Panel's reading is OVER. At its landing: merge assistant in, `later` lists the payer's other accounts, owed page: whoever draws expungeFromAssistant takes the run's answers off the device; notices n5p8nhefa,ncskeafaj,nm4b11g1f
+- aide-mends DONE 33b04d9e7 (raised 3 flaws: intake/review suggestHeldCapture, slice/bias Statement, slice/filings ResolutionAsked (main chain)). mends-second (reads+mends) STARTED on sm-b9-aide-mends; flaws-two STARTED on sm-b9-two (own PR). For the PR worker: pr.md moveAt line, points 6,7; proposeReading has no quotes
+- check-second DONE 8fa9c0fb8 on sm-b9-aide (rule turned round; 67% of ordinary steps pass). Decided: how a step is worded so that it passes goes into the purpose of the proposing tools (propose_step) in app/plane, not into the 23 rules (technical; mhtmea is Bob's). NEXT when mends-second is done: worker aide-pr: merge aide-mends into sm-b9-aide, main in, proposeReading quotes, step wording, pr.md, notices, PR; then thntxt to Arch, land6
+- 1103 (na3qberjz,n2gcd8zvg) lands: land-1103.log. reason-marks STARTED on sm-b9-marks (nbybnb9w6,nb87acfzv,np3apf9n9,nr4ttbx68,nh214thsc). Plans' n35xa0x9b with plans job B. Main chain's six told to Arch. After 1103 is on main: app/plane tools.ts suggestHeldCapture made -> null where takenUp (aide-pr)
+- Arch: sm-b9-marks lands AFTER assistant and ui/ai, unless the assistant itself writes such reasons in them (then before). Arch #20 from ~15:15
+- 14:28 1097 on main; B8 has STOPPED; all its branches are mine. notices/analysis.md of b8-aide can be raised (aide-pr). Counsel-packets' tests keep `apart`. After the assistant's PR opens: tool of analysis-proposals (units/b8-analysis/left.md)
+- 1103 MERGED
+- mends-second DONE 97c7c261f (7 mended; judging held back by ofJudging). aide-pr STARTED -> pr.md, fold.md (thntxt). Then: write Arch fold, ready, land6. For panel: a pair or candidate can't be handed over yet (request_absent)
+- 14:47 Arch: HOLD. 3b-3 is 1104, 8a right after, nobody merges code until Arch writes. Assistant's PR ready to go next.
+- 14:49 BOB (by Arch): no new work; finish what's started. Land after 1104 + 8a: assistant, ui/ai, sm-b9-marks (if done and read). Plans, replies, packets notices, registerSentLetters, analysis tool, like cases: NOT begun, stay pushed, what is left on their pages. Handover on main now and again at the end, for a session with nothing but the repo. thntxt when PR opens; a line to Arch per landing and at my stop. handover worker STARTED (sm-b9-paper2)
+- handover is 1105, lands by land-1105.log. .diff files aren't saved by copy.py; asked B8 to push contract.B.diff as .diff.txt
+- 1106 draft = sm-b9-marks (closes nbybnb9w6,nb87acfzv,np3apf9n9,nr4ttbx68,nh214thsc); marks-read STARTED -> p19/b9-marks/read.md; lands LAST. B8 archived: Arch asked whether to wake it for contract.B.diff. copy.py now saves .diff
+- 1105 landed? see land-1105.log
+- 1106 READ, sound; lands last (after Arch's word, assistant, ui/ai)
+- 1108 = the assistant (draft); closes list in aide-pr's report -> runs/ids-1108.txt; aide-last (reads 1e9085b83) STARTED; panel-land (join, `later`, PR draft) STARTED
+- 15:00 1104 on main. Order after 8a, each on Arch's word: 1014, 3b-4, 1108, 8c, 10a, ui/ai, 10b, 1106. aide-last also merges main into 1108. thntxt: Arch does it
+- 1110 = the panel?
+- panel = 1110 draft 51224d9c5; closes n5p8nhefa,ncskeafaj,nm4b11g1f; before landing: merge main (with 1108) in. I read its small diff myself
+- I READ 1110's last changes (stopped.ts, parts.ts, contract): sound. At landing the description's 'no second reader' sentence is changed
+- 15:13 8a on main (1109). aide-last also merges it into 1108. 1108 merges when Arch writes that 3b-4 is in. registerSentLetters: next session, after 8c
+- aide-last DONE 0837c0b78 (8 more findings mended; main with 1104, 1109 in; n6rbhx4wc added to ids-1108). aide-final (reads by a table) STARTED -> read-final.md; the LAST reading
+- 15:26 Arch: 1108 goes right after 1014 (my word given), then 1110, then 1106, unless Arch says otherwise. A line as each lands
+- 1108's ci: AGENT missing in dist/bundler src/programs.ts; given to aide-final
+- 15:30 1014 on main. Arch's word for 1106, 1108, 1110 (whichever ready first of the first two). 1106 LANDS: land-1106.log
+- aide-final DONE 5900a0e44 (table; names.ts; dist/bundler AGENT). I read names.ts myself; then 1108 lands behind 1106
+- names.ts and bundler READ by me: sound. 1108 ready, lands behind 1106 (after6, land-1108.log). qr6wf6m4y's text is to be brought up to nine members/four images: told Arch
+- panel: sm-b9-aide 5900a0e44 merged in (c21fdd35b, pushed); ui/ai fails types: 3b-3 changed norm-answers' codes ('norm_moved' gone). panel-3b3 STARTED. Then gather main after 1108, land 1110
+- 1106: see land-1106.log
+- 1110 at 7337bdc31 READ by me, ready, lands behind 1108 (land-1110.log). Flaw ng9bjrcz0 (actCalled's UTC day) told to Arch
+- 1108: see land-1108.log
+- 1110 MERGED. Only the handover (sm-b9-paper3) is left; then tell Arch and stop
+- 1116 MERGED (last handover). Port B #9 STOPS

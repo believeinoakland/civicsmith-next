@@ -1,0 +1,5 @@
+On substrate/time `eventLost`, kind flaw. Weight 3, before any screen joins events (items 1400, 1418). Read in the code, not run. What is left of what item 1418 mended.
+
+Bo withdrew all that he saw of event B, as recorded by mistake; somebody else still reads B, and joins A, which Bo reads, into it, with B's id kept. A frozen table of acts that has B as a row (`events` of `usesOf`, substrate/datasets src/stated.ts `restSeen`) is withheld from Bo since, as B's id is A's to him and the table's key is the hash of its rows. A calculation that counts the table is withheld with it, and a duty that it measured reads "overdue" to him, where it read "undetermined" before.
+
+Should: `occurrenceEvidence` of substrate/analysis tells obligations of such a calculation that it doesn't say whether the duty was met (`meets` null, `withdrawn`), though the calculation itself stays withheld. That takes: of substrate/datasets, whether a call would see a table but for an event so lost; `calculationRow` asked with that; and the grade, the staleness and the figures not asked of what is withheld. And a duty that names evidence must not offer to open it. About 60 lines.

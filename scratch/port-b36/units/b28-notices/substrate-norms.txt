@@ -1,0 +1,19 @@
+nt4h5t8z2  flaw  takenBack  (open)
+  from: report by Port B #26 2027-01-01T07:08:57.974Z
+      A law reads in force again once the vote that took it back is withdrawn as recorded by mistake (`withdrawEvent` of `substrate/time`, pull request of claude/sm-b25-withdraw), and its page doesn't say why. Weight 1. Left out of that pull request on purpose (its ruling 7).
+      
+      `takenBack` and the reads of a norm name a vote that took an enactment back only while the call sees that vote. Once it is withdrawn, none names it, so the page of the law, which tells who withdrew each event that the law itself names, is silent on this one. Whoever opens the vote's own page reads who withdrew it, when and why, and a determination by the law is marked.
+      
+      To mend: an answer of `substrate/norms` that names the votes withdrawn that would have taken the law back, for whoever could see vote and link (`eventWithdrawn`), and a line on the page. The contracts of `substrate/time` and `substrate/norms` stand at 99,982 and 99,991 bytes of 100,000, so one of them has to be split first.
+
+ncjjgwrzg  requirement  fgqh1e  A norm that changed since a member last looked is marked beside it, though the determination still holds  (open)
+  change cq95y6jbp: Harvest map §6 item 1392: an event recorded by mistake is withdrawn and can be brought back, and what becomes of what goes by it, as built in the pull request of that item. Technical readings of sessions under Bob's delegation; none of it his words.
+    body before:
+      Where a norm that a determination names changed since a member last looked, and the outcome worked out anew is the same, that is marked beside the norm, for whoever may see the change, until somebody looks again.
+      
+      That the vote by which a norm was adopted or enacted, or at which it starts or ends, was reversed or amended, or that such a statement was withdrawn, is such a change, told to whoever may see both votes and what says so.
+    body now:
+      Where a norm that a determination names changed since a member last looked, and the outcome worked out anew is the same, that is marked beside the norm, for whoever may see the change, until somebody looks again.
+      
+      That the vote by which a norm was adopted or enacted, or at which it starts or ends, was reversed or amended, or that such a statement was withdrawn, is such a change, told to whoever may see both votes and what says so. So is it that either vote was withdrawn as recorded by mistake, or brought back, told to whoever could see what was withdrawn and, where that was the vote that reversed or amended, may see the other vote and what says so.
+  cited at: packages/substrate/norms/contract.ts ((file)), packages/substrate/norms/src/changes-seen.ts ((file)), packages/substrate/norms/test/workers/sight.cases.ts (Cases.a change of a norm is told to whoever could see all that it was on, and what goes with an expunged document is told once)

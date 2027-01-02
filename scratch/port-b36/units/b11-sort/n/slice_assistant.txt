@@ -1,0 +1,218 @@
+n5qhwjg40  requirement  brt1ka  Before publication every sentence of the account is checked against the evidence it cites  (open)
+  change cg1kebpy5: Harvest map §6 item 1088 (Bob, 28 December 2026, 00:41 UTC, on qj2p463ad, typed in chat): "Check, then publisher". Civicsmith checks a case that its publisher has edited, and the publisher confirms that its two kinds of content are properly marked.
+    body before:
+      Before publication every sentence of a case's account is checked against the evidence it cites. A sentence the evidence does not support is flagged, and the member ties it to evidence or removes it. A sentence the record contradicts is refused outright.
+    body now:
+      Before publication every sentence of a case's account is checked against the evidence it cites. A sentence of fact the evidence does not support is flagged, and the case isn't signed until the member ties it to evidence or removes it. A sentence the record contradicts is refused outright. A sentence marked as opinion is looked at for a claim in it, and shown to the publisher where it seems to make one.
+  cited at: (nowhere in this package)
+
+nafayvrrp  requirement  mhtmea  The rules the AI follows are approved by Bob in plain language, and its instructions only quote them  (open)
+  change cn3azs629: Harvest map §6 item 1094 (Bob, 28 December 2026, 00:45 UTC, on q4r5z9g6r, typed in chat): "Approve both rules". Rule 14 that every AI is told is reworded, and a 24th is added, on a member's opinion.
+  change ch2v1amgj: Harvest map §6 item 1126 (Bob, 29 December 2026, in the viewer, on q2wntteky): "As recommended." Rule 14 that every AI is told has new words, so that an AI may propose that a rule was broken, and it is told while the AI looks through the record too.
+    body before:
+      The rules the AI follows are approved by Bob in plain language. The AI's working instructions may only quote them, and code checks that they do.
+      
+      The approved rules are 23. Their words stand whole in harvest map §6 item 461, and `fleet/agent` is the one package that holds them for every AI. A rule changed later is approved again before any AI is told it, and AIs are tested again with the new words.
+    body now:
+      The rules the AI follows are approved by Bob in plain language. The AI's working instructions may only quote them, and code checks that they do.
+      
+      The approved rules are 24. Their words stand whole in harvest map §6 item 461, but for rule 14 as it now reads, which stands in item 1126, and rule 24, which stands in item 1094, and `fleet/agent` is the one package that holds them for every AI. Rule 14, on saying that a rule was broken, is told to an AI while it looks through the record as well as when it writes. A rule changed later is approved again before any AI is told it, and AIs are tested again with the new words.
+  cited at: (nowhere in this package)
+
+nxeszkz8f  requirement  581nzs  The assistant may draft the case's account and its drafting part's texts as labeled proposals, but never a member's reason  (open)
+  change cn3azs629: Harvest map §6 item 1094 (Bob, 28 December 2026, 00:45 UTC, on q4r5z9g6r, typed in chat): "Approve both rules". Rule 14 that every AI is told is reworded, and a 24th is added, on a member's opinion.
+    body before:
+      The case's account and the drafts of the assistant's drafting part are allowed, each as a labeled proposal; assembling the member's own prior words is allowed too. A member's reason is never generated.
+    body now:
+      The case's account and the drafts of the assistant's drafting part are allowed, each as a labeled proposal; assembling the member's own prior words is allowed too. A member's reason is never generated. The assistant gives no opinion of its own. When the member who publishes a case asks, it may help them put their opinion into words: the opinion stays theirs, is marked as opinion and makes no claim.
+  cited at: (nowhere in this package)
+
+nph9mm9rt  requirement  34rhd4  To be offered for a kind of work, an AI may rarely mislead, and what it misses is counted and shown  (open)
+  change cae1n5zns: Harvest map §6 item 1119 (Bob, 28 December 2026, in chat, on qhzt1ebkf: "Two standards"): what an AI must show to be offered for a kind of work, and what the same work must be before it is published, are two standards.
+  new entry:
+    title:
+      To be offered for a kind of work, an AI may rarely mislead, and what it misses is counted and shown
+    kind:
+      rule
+    standing:
+      settled
+    status:
+      current
+    why:
+      One number can't say both which AI is worth using and what the public may rely on.
+    body:
+      The first test gate counts three kinds of fault apart, for each kind of work: an answer that would mislead a member, a thing that matters and was missed, and an answer that is right but not in the form asked for. An AI is offered for a kind of work where at most 1 answer in 100 misleads and at least 90 in 100 have no fault of any kind. What it misses is counted and shown beside that, since nobody who reads its answer sees it.
+      
+      These marks are provisional until AIs have been tried on real documents. That an AI is offered says that it is worth a member's time, and nothing of whether a piece of its work may be published.
+  cited at: (nowhere in this package)
+
+nyecdm7sc  requirement  v7pe58  A case is published with no open doubt: code checks it, a second AI only raises doubts, and a person approves the whole  (open)
+  change cae1n5zns: Harvest map §6 item 1119 (Bob, 28 December 2026, in chat, on qhzt1ebkf: "Two standards"): what an AI must show to be offered for a kind of work, and what the same work must be before it is published, are two standards.
+  new entry:
+    title:
+      A case is published with no open doubt: code checks it, a second AI only raises doubts, and a person approves the whole
+    kind:
+      rule
+    standing:
+      settled
+    status:
+      current
+    why:
+      The public relies on what is published, and a person who is told that nothing was found may stop reading.
+    body:
+      Before a case is published its account passes three things. Code checks what code can, such as that each quote and figure stands in its source. Where the team uses AI, a second AI, of another maker than the one that helped to write it, looks whether the evidence supports each sentence. Then the publisher sees the doubts first, settles each one, and approves the whole.
+      
+      The second AI only raises doubts. It never says that a sentence is right, and that it raised none is never shown as a sign that all is well. A doubt of its own refuses nothing: the publisher changes the sentence, or says that it stands.
+      
+      How many planted errors get through all three is measured, and the aim is to bring that to nothing. Civicsmith never claims that it is nothing.
+  cited at: (nowhere in this package)
+
+n55th7vrx  requirement  wybynn  One map shows which AI model is right for which of Civicsmith's jobs, and says where a model wasn't tested  (open)
+  change cp5m67q4v: Harvest map §6 items 1115 and 1116, with a part of 1117 (Bob, 28 December 2026, typed in chat to Arch #21): "devise a process for learning to talk to any model that we've not talked to before, or deciding that the model isn't capable of meeting Civicsmith's requirements", and "This is the map we're going to develop and evolve so that we, and team members, have an understanding of which are the right tool for the job." What the session read into them is named in the source rows. Not built.
+  change c6hcexn38: Harvest map §6 item 1121 (Bob, 28 December 2026, typed in chat to Arch #23): "The groupings in the AI model map should be collapsible and include overall figures for each grouping. This is important because it's expected that Civicsmith may allow specific models to be assigned to each group to optimize accuracy." Assigning a model to a group is an expectation, not decided and not built.
+  new entry:
+    title:
+      One map shows which AI model is right for which of Civicsmith's jobs, and says where a model wasn't tested
+    kind:
+      rule
+    standing:
+      settled
+    status:
+      current
+    why:
+      Those who build Civicsmith, and the members who use it, need to know which AI is the right tool for the job.
+    body:
+      Civicsmith keeps one map of the jobs it gives to AI, grouped by the use they serve together, such as searching for documents. For each model and each job it shows whether the model isn't capable, meets the bar or goes beyond it, and on how many test items that rests. The model's price, speed and consistency stand beside it. The map is for the team that builds Civicsmith and for members alike, and it grows as more is tested.
+      
+      A model is right for a whole group of jobs only when it is capable of every job in it.
+      
+      Each group carries overall figures for each model, with the model's weakest job in the group and the number of jobs counted beside them. It is expected, and not decided, that a model may come to be assigned to each group, to get the most accurate work from each; the figures would serve that choice. A high overall figure alone doesn't make a model right for the group.
+      
+      A job for which a model wasn't tested is shown as not tested, to members too.
+  cited at: (nowhere in this package)
+
+n9h90bf2f  requirement  7zhxq4  Civicsmith learns by one process how to speak to an AI model it hasn't met, or finds that the model isn't capable  (open)
+  change cp5m67q4v: Harvest map §6 items 1115 and 1116, with a part of 1117 (Bob, 28 December 2026, typed in chat to Arch #21): "devise a process for learning to talk to any model that we've not talked to before, or deciding that the model isn't capable of meeting Civicsmith's requirements", and "This is the map we're going to develop and evolve so that we, and team members, have an understanding of which are the right tool for the job." What the session read into them is named in the source rows. Not built.
+  new entry:
+    title:
+      Civicsmith learns by one process how to speak to an AI model it hasn't met, or finds that the model isn't capable
+    kind:
+      rule
+    standing:
+      settled
+    status:
+      current
+    why:
+      How well a model answers depends on how it is asked, so a failure can be Civicsmith's own and not the model's.
+    body:
+      One process serves for each model of interest that an AI provider of interest offers. It ends in a protocol, the way of speaking to that model by which it answers reliably, or in the finding that the model isn't capable. A model is found capable for each part of the assistant, and not as a whole.
+      
+      The bar is one for all models. What may differ is how a model is spoken to: its settings, the layout of what it is told, the examples, and how its answer is collected. The approved rules are told to every model in the same words. A protocol is found on practice items, and judged on fresh ones.
+      
+      The tests come in series, and a model is given a harder set only once it has passed the one before. So the process also grades each capable model: some just meet the bar, and others can be counted on for more than the minimum.
+      
+      Where a model fails, the same items are given to a model of another maker. If both fail alike, Civicsmith's own items, words or design are suspected first.
+      
+      What is found holds only for the version of the model, and of the protocol, that was tested. A new version of either is tested again.
+  cited at: (nowhere in this package)
+
+nj8veatz0  requirement  fxg4qc  Every AI run starts at a member's act, with three exceptions  (open)
+  change cb52cj6jg: Harvest map §6 item 1122 (Bob, 28 December 2026, in the viewer, on qxf1any7b: "This should be a setting available for administrators to control. The default should be that pages with tables should be AI scanned as described above."): scanned pages that seem to hold a table are read by the team's AIs too, by default, and an administrator can turn that off.
+    title before:
+      Every AI run starts at a member's act, with two exceptions
+    title now:
+      Every AI run starts at a member's act, with three exceptions
+    body before:
+      Every AI run starts at a member's act. The exceptions are a member's own standing question, and exploring that an account's owner has switched on. Nothing else opens a focus or runs AI unattended.
+    body now:
+      Every AI run starts at a member's act. The exceptions are a member's own standing question, exploring that an account's owner has switched on, and the copying out of a scanned page that seems to hold a table, which an administrator can turn off for the team. Nothing else opens a focus or runs AI unattended.
+  cited at: packages/slice/assistant/contract.ts (AssistantConsumer), packages/slice/assistant/contract.ts ((file)), packages/slice/assistant/src/exploring.ts ((file)), packages/slice/assistant/test/workers/asking.cases.ts (Cases.a quote opens nothing, and pressed twice at once or again later it starts one run)
+
+n42rvvxgr  requirement  jyarfw  The assistant panel  (open)
+  change c2dew6x5v: Harvest map §6 item 1125 (Bob, 28 December 2026, his own words in the viewer): an AI may propose that a rule was broken, as a proposed interpretation of the facts, with all the evidence for and against, and a member must explicitly agree. It governs as the later over items 990 to 995 where they conflict, and only there. How it is read is the session's. Whether an agreed proposal may leave the team is open (q0z6b04kq).
+    body before:
+      Docked beside the screen it serves; runs on whichever account serves the member, the team's key or the member's own, and says which.
+      
+      **Acts:** Ask the assistant to work on this; Ask; Suggest; Stop the run.
+      
+      **It must show:**
+      - What it understood, before anything is created.
+      - For each wizard step, the surface that owns the step, why it is needed and how it serves the request.
+      - Refusals of rules in the system's words; checks against the member's objective marked advisory.
+      - Where an answer bears on an act already set beside a rule, what Civicsmith states of it, as it reads when it is shown, apart from the assistant's words.
+      - 'The assistant did this, at <member>'s request'.
+      - A running indicator to teammates, not the reasoning; one running-session surface for all AI features.
+      - That the capability is unavailable, when no credential resolves; never silently degraded.
+      - A voice transcription for correction before it becomes anything.
+      - A panel docked beside the surface it serves: at the side on wide screens, at the bottom on narrow ones; the member may switch edges, and the choice is remembered.
+      - Expandable by a draggable divider and an 'expand' control, always leaving some of the surface visible; it shrinks back by itself when a wizard step needs the member to act; one click restores the default.
+      - A wizard step highlights the real control; the member performs every act on the real surface.
+      
+      **It must never show or do:**
+      - Never commit directly; never a shortcut past pre-flight, reason or receipt.
+      - Never write the member's reason; show the reasoning, never the sentence.
+      - Never choose the question or set project defaults silently.
+      - Never appear to conclude, accept, attest or grade by assertion.
+      - Never say whether a rule was followed: the evidence decides that, and Civicsmith states it.
+      - Never float over the work; never fill in or press a control for the member.
+    body now:
+      Docked beside the screen it serves; runs on whichever account serves the member, the team's key or the member's own, and says which.
+      
+      **Acts:** Ask the assistant to work on this; Ask; Suggest; Stop the run.
+      
+      **It must show:**
+      - What it understood, before anything is created.
+      - For each wizard step, the surface that owns the step, why it is needed and how it serves the request.
+      - Refusals of rules in the system's words; checks against the member's objective marked advisory.
+      - Where an answer bears on an act already set beside a rule, what Civicsmith states of it, as it reads when it is shown, apart from the assistant's words.
+      - 'The assistant did this, at <member>'s request'.
+      - A running indicator to teammates, not the reasoning; one running-session surface for all AI features.
+      - That the capability is unavailable, when no credential resolves; never silently degraded.
+      - A voice transcription for correction before it becomes anything.
+      - A panel docked beside the surface it serves: at the side on wide screens, at the bottom on narrow ones; the member may switch edges, and the choice is remembered.
+      - Expandable by a draggable divider and an 'expand' control, always leaving some of the surface visible; it shrinks back by itself when a wizard step needs the member to act; one click restores the default.
+      - A wizard step highlights the real control; the member performs every act on the real surface.
+      
+      **It must never show or do:**
+      - Never commit directly; never a shortcut past pre-flight, reason or receipt.
+      - Never write the member's reason; show the reasoning, never the sentence.
+      - Never choose the question or set project defaults silently.
+      - Never appear to conclude, accept, attest or grade by assertion.
+      - Never say whether a rule was followed, except as an AI's proposal, marked as one, with all the evidence for and against and a member's agreement still to be asked. The evidence decides it, and Civicsmith states it.
+      - Never float over the work; never fill in or press a control for the member.
+  cited at: packages/slice/assistant/contract.ts (RunShown), packages/slice/assistant/contract.ts ((file)), packages/slice/assistant/contract.ts ((file))
+
+ngr1h6fd5  requirement  fzfabr  `slice/assistant`: the assistant's one seam, its runs, answers and drafts  (open)
+  change c2dew6x5v: Harvest map §6 item 1125 (Bob, 28 December 2026, his own words in the viewer): an AI may propose that a rule was broken, as a proposed interpretation of the facts, with all the evidence for and against, and a member must explicitly agree. It governs as the later over items 990 to 995 where they conflict, and only there. How it is read is the session's. Whether an agreed proposal may leave the team is open (q0z6b04kq).
+    body before:
+      The assistant is a slice: it owns tables, ops and rules of its own, and the interface presents it. The rest of the system asks for a model turn or a run and never names a provider, and every AI call, conversation included, passes its one seam. It opens, bounds and resumes runs, answers and drafts; and it takes, through `kernel/work`, work a package asks for that returns a proposal, without that package knowing whether a member or an AI did it. Which account pays is `slice/ai-use`'s, and which AIs are offered `slice/ai-catalog`'s. It says of no rule whether it was followed, and names the determination where Civicsmith states it. Whether what an AI says may be shown is `slice/answer-check`'s to judge, and a run's searches, the pages it reads and the addresses it was shown are `slice/run-web`'s; what may be asked, and what each kind of run may use, `slice/run-kinds` says. Anthropic is one provider among several.
+    body now:
+      The assistant is a slice: it owns tables, ops and rules of its own, and the interface presents it. The rest of the system asks for a model turn or a run and never names a provider, and every AI call, conversation included, passes its one seam. It opens, bounds and resumes runs, answers and drafts; and it takes, through `kernel/work`, work a package asks for that returns a proposal, without that package knowing whether a member or an AI did it. Which account pays is `slice/ai-use`'s, and which AIs are offered `slice/ai-catalog`'s. It says of no rule whether it was followed, except as an AI's proposal that a member must agree to, and names the determination where Civicsmith states it. Whether what an AI says may be shown is `slice/answer-check`'s to judge, and a run's searches, the pages it reads and the addresses it was shown are `slice/run-web`'s; what may be asked, and what each kind of run may use, `slice/run-kinds` says. Anthropic is one provider among several.
+  cited at: packages/slice/assistant/CLAUDE.md (package)
+
+nnmkmg5db  requirement  4p2ssf  The assistant never concludes or attests, and may only propose that a rule was broken or followed  (open)
+  change c2dew6x5v: Harvest map §6 item 1125 (Bob, 28 December 2026, his own words in the viewer): an AI may propose that a rule was broken, as a proposed interpretation of the facts, with all the evidence for and against, and a member must explicitly agree. It governs as the later over items 990 to 995 where they conflict, and only there. How it is read is the session's. Whether an agreed proposal may leave the team is open (q0z6b04kq).
+    title before:
+      The assistant never concludes, determines or attests
+    title now:
+      The assistant never concludes or attests, and may only propose that a rule was broken or followed
+    body before:
+      The assistant never concludes, determines or attests. A member evaluates every discrepancy it flags. Whether a norm was followed is decided by neither: the evidence decides it.
+    body now:
+      The assistant never concludes or attests. A member evaluates every discrepancy it flags. That a rule was broken or followed it may only propose, with all the evidence for and against, and the proposal counts for nothing until a member explicitly agrees. Neither the assistant nor a member decides whether a norm was followed: the evidence decides it.
+  cited at: (nowhere in this package)
+
+n9z1467dw  flaw  startAssistant  (open)
+  from: report by vm:32721 2026-12-29T07:14:05.828Z
+      What goes wrong, two small things, both older than pull request 1153, and alike for a document expunged whole, limited, or whose file gave way:
+      
+      1. A run that waits for a sign-in tells its member the address it waits at, which the document may have shown, until the consumer has run, or for as long as a litigation hold keeps it.
+      2. Where a document goes in the moment between composing an answer and sending it, the answer goes whole and the run ends as finished with none, though the sentences that don't rest on that document could stay.
+      
+      Not looked into: `intake/gathering` keeps, of a capture that was asked for, the words by which its address was found; whether such words can hold what went.
+      
+      What would mend it: the address is told only where the AI may still have what showed it, as `capturesOf` judges; and the answer is told by `toldTo` as one is that was already held.
+      
+      Who must act: `slice/assistant`; `intake/gathering` only if the third proves true.
+      
+      How sure: read in the code by the reader of pull request 1153 on 29 December 2026; nothing was run.

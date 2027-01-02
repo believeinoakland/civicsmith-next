@@ -1,0 +1,8 @@
+Norm-binding answers by which events a norm came to bind, and when that was recorded
+
+`factEvents` gives the events that adoptions and reliances name, by the ids they
+were kept by, each with its fact's time, so that a package above can ask who knew
+each event then. Analysis is told the same time of a line between bodies.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01RAN5enP5jFdVedtms9pbW8

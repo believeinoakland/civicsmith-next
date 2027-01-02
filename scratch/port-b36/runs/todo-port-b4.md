@@ -1,0 +1,105 @@
+- took over; small-made and small-heads trees made, both started (heads waits for nobody: nteejx6fw waits for sm-23-e)
+- waiting: nteejx6fw (sm-23-e on main, Arch writes); norms+time (941 on main); 935 whole with K, P (qqwqxsgwr); nnnrew9xp last
+- made and heads: open, a second blind reading, then auto-merge by me
+- 21:03 NEW from Arch: nedtcxjvg (kernel/passages, ExpungedDocument), after 935: what was read from an expunged document is told as removed; 3d7khy (confidential ground: only those who could see it), tnxf4b. Same shape as 935's note for letters. nyvvgkc2t still closes with 935
+- norms+time: start only after Port B #3 writes that the shared note (kernel/passages) AND ndy655zg6 (kernel/record, bundles) stand on claude/sm-b3-k. p1's needs of time: units/small-p1/flb2-p1/left.md on claude/port-b3-scratch (take anew)
+- next free item number 930; Arch gives them out
+- workers preparing: mk-docket.py/docket-prep.md; closed-days.md; mk-p2.py/p2-design.md/p2-norms-shorter.md
+- docket prep done: small-docket.json, docket-prep.md; start when sm-23-e on main. Told Arch of the archive gap on sm-23-e
+- 21:08 Arch: archive gap sent to Port #23. Responses = Bob's question qwaed3bzs; build meanwhile: only a WHOLE copy of a sold standard is listed without its text; quotation goes; can't be told -> a member decides; senders told before; rule in ONE place; no fold till answered. Prep worker updates mk-docket.py
+- Bob's saved rules by Arch: no test/check/measurement he didn't ask for; no passed test again; merged work not retested; no notices that record no change; no reports beyond PR text and owed page; whole jobs in workers; merge own finished work without asking
+- p2 (norms+time) prepared: small-p2.json, two parts; four places sent to Arch; answers go into p19/small-p2/arch.md
+- docket run updated to qwaed3bzs. ROOM: norms contract with sm-23-e + 941 ~99,920; docket adds 300, p2 adds 900; cuts 1,036 + reserve 1,340: enough for both, tight. Re-apply the room sentence if mk-docket.py is run again
+- 21:11 Arch answered the four: p19/small-p2/arch.md; told Port B #3 of point 3
+- 21:17 Port B #3: shared note + ndy655zg6 stand on claude/sm-b3-k 764ca906b (flb2-k.md 'Must act'); on a LIST the note stays though one entry is read again. sm-b3-p1 goes on from there. 941 follows 940. nzxggwxxq (kernel/provenance) raised, Arch assigns
+- 21:18 Arch: nzxggwxxq MINE (kernel/provenance `Redacted`): receipt of a redacted copy, unpacked files, page/register parts states the original's plain digest after it was expunged (against qx9bnd). RIGHT AFTER 935, before nnnrew9xp; nedtcxjvg may go beside. When the original goes, the digest goes or is keyed; the receipt says its original was removed, as far as the caller may know. Published cases stay. Key after a team's move: the one place qgf7cw0kv settles, no second key.
+- made: built 395K, WAITS for madeFrom of intake/capture by every arrival (nydta7erw raised by it)
+- small-made-2 started (from build; nydta7erw mended here too, in intake/capture, by an item beside madeFrom)
+- closed days researched: closed-days.md. Only the COUNTY settled (2026, 2027: www.acgov.org). State open on 9 Sept (Gov. Code 6703(a) vs 19853; calhr refused), districts none (sites refused), and `office_closures` has one list per level. Unit: the county's list alone, last
+- 21:18 qqwqxsgwr answered As recommended -> 935 waits only for K, P1, P2: land as one on claude/sm-23-g, tell Arch; item 930
+- 21:21 Bob: qwaed3bzs As recommended (item 937): docket as built; qgf7cw0kv As recommended (item 936): the marks' key goes along in both kinds of copy, for administrators alone (for nzxggwxxq)
+- 21:22 Arch: 940 on main, so its ten packages with `whenExpunged` (entities, money, money-sums, norm-binding, obligations, organisations, people, ties, analysis, datasets) are MINE: TWO UNITS OF FIVE on K, side by side, landing inside 935: hide at once, remove, tell by the shared note; items 930, 931, Arch's four answers. 935 never lands with `files: false` in a package that reads from documents (525). analysis: shorten contract, no promise out, else Arch before a cut. An obligation a member adopted stays (te0cnm): only its note is told. Preparer writes q-design.md, mk-q.py -> small-q1.json, small-q2.json. Headings unit shortens analysis' contract too: mind it
+- 21:23 Arch: with q1/q2 also (1) 940's gap: identifier of a deleted document answered until the consumer's first run -> hide at once in the same step; (2) 939's gap: a walk/search through connections leaves kept texts out untold -> tell only that something was left out (check 940 first). Else a notice. Passed to the preparer
+- 21:24 Arch: docket unit ALSO takes Port #23's notice on slice/case-checks composeCase (e-mail attachments, files within a PDF: can't be told -> a member looks, word kept with who and when; only where the team has/had a sold standard; no opener). GOES FIRST when claude/sm-23-e lands (before slice/case-signing). Preparer updates mk-docket.py
+- docket run: two parts, both faults, closes nteejx6fw nsf5fd8xc ng7ntepf8 nvdsjyjxf (nnp66pceb only if main meets its other three). Asked Arch: a scan with no words read counts as can't be told too (my default yes); norms contract 100,140 with sm-23-e + 941
+- 21:28 Arch: yes to scans; one look serves every case and docket with the same bytes (in small-docket.json by hand: don't rerun mk-docket.py). Norms contract: second to land names the lines it took from the list; Arch passes on
+- q1/q2 prepared: q-design.md, small-q1.json, small-q2.json (halves for q2), q-notice-search-kept.md (slice/find, to raise after a check vs 946)
+- q0 = common start (K + files:false in ten), pushed; q1 and q2 STARTED 21:36; Arch's seven answers + THE LIMIT (3d7khy) in p19/small-q1|q2/arch.md
+- heads: PR 951, auto-merge turned off by me; blind reading -> read951.md; then auto-merge + merged.sh 951 nqh5zx0ct,n45qf3qcc,nq7gh8sab,ny9y1cxte. New notices of others: nft64y7cd (found/recognisers) nk34awmqs (intake/interpretation) 2nd report of n9v8469zv (slice/case-checks). flb2-heads.md: no screen shows `unheaded`
+- slice/find notice on search raised (connections and money facts left out untold), see next line in log
+- q1/q2 stopped and restarted 21:38: the shared note is a LAST part of its own; it waits till I write 'The notes may be built' into both arch.md, after Port B #3 says sm-b3-k is safe (removedNotes changes: field or list; person/organisation; slot from withholding). p2 the same
+- 21:38 Arch: nft64y7cd + nk34awmqs = small-tel2 (claude/sm-b4-tel2 on heads), started; lands after 951. docket first when 952 (sm-23-e) lands
+- nr5373ct1 (slice/reevaluation CauseId) MINE, before 935: small-cause ready with tree; starts when a worker frees (next). After it and 941 are in: take 941's workaround in slice/determinations out
+- 952 (sm-23-e) on main 21:41; docket STARTED (claude/sm-b4-docket). small-cause next free place
+- 951 read blind: 11 findings (read951.md), a REGRESSION on web tables with rowspans; NEXT free place: a mender (decisions: 1-6 and 8 mended, 7 mended here if a line or two in found/register-files, else a notice; PDF note not for names); then small-cause
+- 21:47 sm-b3-k at 38c67db42: notes may be built; written into arch.md of q1, q2, p2. about:'party' to be checked in the second reading. 941 still being mended with 952 merged in
+- 21:52 about: 'party'|'other' becomes required on sm-b3-k within the hour; in arch.md of all three
+- 956 opened (see branch); unsubscribed
+- made workflow done: PR 956, auto off; blind reading started -> read956.md; closes nzyzy66w2,nydta7erw,(n32sdjch8 if the reader says it is met). Queue: 951 mender, small-cause
+- 956 read: 1 regression (registers kept.ts:35), 2-5 -> mender started; then a blind reading of the mends alone
+- 22:05 K FINISHED b8b6a2671; about required. nak4cnqct + n3svbmjgc added to q1 (arch.md): check at the end that they were met. 935's text for K: units/small-k/flb2-k/pr.md on claude/port-b3-scratch (take anew). P1 checked, being mended
+- 22:11 941 waits for ci alone; norms contract 99,900 with 952+941; took 244 of list section 1 (noted at the head of p2-norms-shorter.md)
+- tel2 done, pushed a0318d910, WAITS for 951 (and 941). Its mends 3f5037b06.. to be read blind; closes nft64y7cd nk34awmqs n990hegzh. 951's mender started
+- 22:17 container restarted; all resumed (q1 3/4, q2 4/5, docket 2/2, menders 951 and 956); saveloop + watch of 941 started anew
+- 22:24 P1 FINISHED: claude/sm-b3-p1 e3bb409832 (K in it): judgments, calendar, contracts, slice/watches note, nf9a21q4d (ui/subjects), n36ptdmte (judgments src/given.ts: NOT read blind -> put into 935's reading). Description: units/small-p1/flb2-p1/pr.md on claude/port-b3-scratch (says which lines of K's pr.md to strike). 935 closes: nyqcncy6a n36ptdmte nf9a21q4d; with p2 nyvvgkc2t ndy655zg6 nzqt6b68z; + n2mvhpshq, q1: nak4cnqct n3svbmjgc
+- 941 failed ci (slice/escalation tests), Port B #3 mends
+- 956 mended (19bac2185), second blind reading of the mends (2fb94d250..19bac2185) started -> read956b.md; ask: is the seal's secret a second key? (Arch: one key). Replaces item 921 (3): tell Arch at landing. nzzpjxnw5 raised (slice/determinations)
+- 956 second reading: 2 high (registers kept.ts), 1 med; second mender started, by one table; asked Arch whether the ties readable by administrators are within 936. Then a third reading, of kept.ts above all
+- 22:32 Arch: ties within 936, three conditions (said outright; shown to nobody; gone once no document of the line is held and no norm asks) -> passed to 956's mender; third reading checks them
+- 22:40 Arch: nv1vmzgtd (datasets) -> q2's last part (arch.md); nawfrsjzb (slice/find) MINE after 946; changed-rule notices on my packages closed with the PR that meets them. Arch #17 takes over soon and writes
+- decided: nv1vmzgtd is mended with rowCutter's notice (found/register-files) by one rule, in a small unit 'rows' on heads+tel2, not in q2
+- n45qf3qcc now has a SECOND report: NOT closed by 951; closed by unit 'rows' with nv1vmzgtd (jurisdictions word list + register-files + datasets; first cell speaks for the next only where that one's heading names nothing of its own)
+- 22:45 Arch #17 = session_018BhcegGZWFg4AjDEzV1QfH; next item number 943; slice/escalation's test mend merges first; write only when in need and when nteejx6fw lands
+- 956 second mend 4b9ddd28d; THIRD reading started -> read956c.md. Condition 3 has a limit (tie goes at next expunging if the norm is withdrawn later; purge leaves rows): mend or tell Arch #17
+- 941 on main; p2 tree and .js ready: START AT THE NEXT FREE PLACE
+- 23:05 Port B #3 STOPPED, all handed over: sm-b3-k and sm-b3-p1 mine to land inside 935 (behind main by 941, 946). 946, 959 on main -> nawfrsjzb + nz6bq20k2? (slice/find) may start. Queue: p2, cause (+ take out 941's workaround in slice/determinations), tel2's blind reading, rows (nv1vmzgtd, n45qf3qcc), find (nawfrsjzb)
+- 23:05 Arch #17: 957, 959, 946, 941 on main; next free ITEM 946; 951 and 956 merge once mended and ci green, main merged in first
+- 23:10 p2 STARTED. 956 third reading: 5 findings (read956c.md; 1,3,4 on main too, 2 new): THIRD MENDER next free place, before cause; then a reading of that diff
+- 951 mended b2b3c2409 (since fb02b5db2): reading of the mends + tel2's (3f5037b06, a0318d910) by one reader next; closes nqh5zx0ct nq7gh8sab ny9y1cxte, NOT n45qf3qcc
+- docket = PR 965, unsubscribed
+- 965 ready ef8e4d0e1: blind reading of the last mends (aa9ab5ea0 on) -> read965.md. Lands past n5ebpyxhx (found/formats-pdf readPdf) + n7rk0wb7r (found/formats ActivePart) by 533; these two = unit 'inside', soon, before case-signing publishes. Closes nteejx6fw,nsf5fd8xc,ng7ntepf8,nvdsjyjxf,n81szma51
+- 23:15 Arch #17: n5ebpyxhx (small-pdfin) and n7rk0wb7r (small-webin) mended FIRST, side by side, own PRs from main, ahead of all but work in its last steps; then 965 takes them in + joined bytes, main once (after Port #24's claude/sm-23-b3 too), its last mends read by another worker, lands. If not mendable: tell Arch why. Both ready: NEXT TWO FREE PLACES; then 956 third mender, 951+tel2 reading, cause, rows, find
+- 965 read: 5 findings (read965.md). webin takes mbox/emlx too. 965's mender next free place (1: archive's files judged together; 3: a purged policy isn't a standard; 4: only 'none' lapses; 5: look by bytes), then takes pdfin+webin in; one more reading at the end
+- q2 DONE 6a10aea41 (pr.md in small-q2/flb2-q2). Joining with q1: conflicts norm-binding expunged.ts (q2's side), money standing.ts (join). Faults in OTHER packages unseen until registerSentLetters is called: standards, success-records, determinations, case-checks, contradiction, reevaluation, ui/subjects, ui/document -> notices when 935 is assembled. flb2-k.md needs a '-> none' line for case-evidence readyEvidence. targetRemoved in analysis kept (Arch: 'no further place'): say in 935's item
+- 965 MENDER started
+- 23:43 container restarted again; workflows resumed; saveloop anew
+- q1 DONE 51de80cdc (pr.md small-q1/flb2-q1). Unread: commits after 1997ba9a4 (q1), q2's mends -> the reading of 935 whole. Owed: interest-checks counts a sector act read in the old file; n59dfs6yy (ties readTheme), n7wwzdh0k (app/plane key forms) look who has them. 956 THIRD MENDER started
+- 23:50 Arch #17: 965 takes five files from d322ceff6 (claude/six-case-signing); unfreeAmong read by the next reader. 951's reading (with tel2) NEXT free place
+- pdfin? = PR 967, unsubscribed
+- 967 (pdfin) ready d82efd496: reading -> read967.md; closes n5ebpyxhx; 965 then adds joined-bytes and xfa to FILES_WITHIN. NEXT place: 951+tel2 reading
+- p2 DONE 2b7b4b04e (pr.md small-p2/flb2-p2). ALL PARTS OF 935 WRITTEN. Next for 935: a JOIN unit: branch claude/sm-23-g takes main, K b8b6a2671, p1 e3bb40983, p2 2b7b4b04e, q1 51de80cdc, q2 6a10aea41; mends the hand-on of the in-force note (Arch's condition 2b): calendar, norm-binding, law, analysis, obligations, determinations, following, success-records, standards..; notices for the rest; then whole blind reading. Slot after 951's reader. small-cause beside
+- 951+tel2 reading started -> read951b.md
+- 967 read: 8 findings (read967.md), mender started. Then a reading of the mends
+- 956 third mend b768830bc; FOURTH reading started -> read956d.md; asked Arch #17: keyed digest of an expunged file within 936/925 (default yes)
+- 00:14 Arch #17: keyed digest OK, five conditions (passed to 956's reader); item text must say it as Arch #17's reading Bob may overturn
+- 951+tel2 read (read951b.md): not clean; ONE mender takes both, tel2 merged into 951 = one PR (closes nq7gh8sab nqh5zx0ct ny9y1cxte nft64y7cd nk34awmqs n990hegzh; NOT n45qf3qcc). NEXT places: 935 join, small-cause, rows, find
+- 956 fourth reading: none worse than main; a small fourth mender (1,2,5; 3 said plainly; 4 left) then I read the diff's scope by a short reader and MERGE
+- 965 mended d05adc7d0; second reading started -> read965b.md; then takes 967 + webin (left.md lines), main, lands. norms contract 99,932 (join notes at head of p2-norms-shorter.md)
+- webin? = PR 971, unsubscribed
+- 971 (webin) ready 11741b91b: reading -> read971.md; closes n7rk0wb7r; 965 adapts holdsFiles, HOLDS_NO_FILE
+- 956 last mend 44a93d51d read by me (55 lines): AUTO-MERGE ON; merged.sh 956 nzyzy66w2,nydta7erw,n32sdjch8 runs. On landing tell Arch #17 (replaces 921(3), rulings/936 'ids alone' to correct, tie kept for every expunged doc)
+- 935 JOIN worker started (worktree /home/user/sm-23-g, report p19/small-join/join.md)
+- 00:35 Arch #17: ORDER: 965 (967, 971) and 935 side by side; then 951, 956; then rest. nr5373ct1 goes to Port #24 (told: not begun). slice/filings 2nd half (Port #24) stands on claude/sm-b4-p2: tell Arch in a line if removePassage, registerSentLetters, whenExpunged change. Tell when 935 is joined and on which branch
+- 965 second reading: 8 findings (read965b.md), second mender started; then third reading; then 967+971 in, land
+- 956 MERGED; notices closed
+- 967 mended fb9d9fdc8; second reading started -> read967b.md; clean => auto-merge + merged.sh 967 n5ebpyxhx
+- 971 read: 7 findings (read971.md), mender started; seam 7 (holdsFiles heeds unread for text/json/html) sent to 965's mender
+- 951 (with tel2) mended 9a524584f; third reading started -> read951c.md. Closes nqh5zx0ct ny9y1cxte nft64y7cd nk34awmqs n990hegzh; NOT nq7gh8sab (2nd report addWorkbook), n45qf3qcc -> unit rows with nv1vmzgtd
+- 00:56 Arch #17: ns3nzkw7x (intake/file-safety) MINE after 967; doesn't hold 965. Rest list after 951: ns3nzkw7x, rows (nv1vmzgtd,n45qf3qcc,nq7gh8sab), find (nawfrsjzb), nedtcxjvg, nzxggwxxq, nnnrew9xp
+- 951 third reading (read951c.md): worse than main in 3 (lost neighbours); third mender started; then short reading of the diff, merge
+- 967 second reading (read967b.md): its reader now applies its own tried mends (1-6); then I read the diff and merge (n5ebpyxhx)
+- 935 JOINED claude/sm-23-g cbaf43f00 (join/handon.md, pr.md). 24 packages don't hand the note on
+- 935 PLAN (told Arch #17): h1 (norm-binding, judgments, money-sums, contracts, obligations + same-millisecond in time/judgments/calendar/contracts) started; h2 (law, analysis, calendar, standards, interest-checks) next free place; both off sm-23-g; join, whole blind reading, land. AFTER: slices + pages (h3..), notices on each; registerSentLetters not called on main before
+- 01:19 Arch #17 AGREES to the split. Conditions: (1) app/plane doesn't call registerSentLetters until the last hand-on is on main; that call = a small PR of its own, MINE, with a flaw notice on app/plane naming what it waits for; (2) a test in 935 that removePassage refuses every document while nothing is registered (there already?); (3) 935's description says plainly the act isn't available to a member yet, and why. SECOND PART STARTS AT ONCE on claude/sm-23-g: slices MINE (contradiction too), Port #24 takes the six page packages. slice/filings lands without the call.
+- Next places: h2; then h3 prep (notices on each package + app/plane; split of slices into units of <=5: determinations first)
+- condition (2) MET: intake/withholding test/workers/passages.cases.ts 'nothing is taken ... nothing at all while nobody says which those are' (name it in 935's description)
+- 965 second mend cb9209c14; THIRD reading started -> read965c.md; then 967+971 in (left.md two holdsFiles lines), land
+- 965 third reading: ONE must-mend (scans in chapters); its reader mends 1,2,4 itself, then I read the diff; then 967+971 in
+- 971 mended 770fcd494; second reading started -> read971b.md
+- raised a notice on found/formats openDocument (html names without white space): mine later unless Arch assigns
+- 967 diff read by me; AUTO-MERGE ON; merged.sh 967 n5ebpyxhx runs. AFTER it closes: raise notice-pdf-time.md anew on found/formats-pdf readPdf (it was joined to n5ebpyxhx), then ns3nzkw7x may start
+- h2 STARTED
+- 967 MERGED, n5ebpyxhx closed; time notice raised anew (id in canon notices found/formats-pdf). ns3nzkw7x free to start
+- 951 third mend a96a844ae; FOURTH reading (short; criterion: worse than main) when a place is free after the slices' first unit; njmnczmqp raised (PrintedDetails: no screen shows unheaded)
+- NOTICES raised for 14 slices + app/plane mainProgram (ids: p19/small-join/notices.txt). Slice units by p19/small-join/slices-brief.md: s2 (contradiction with files:true, contradiction-acts) STARTED; s1 (determinations, following, success-records) after h1 is pushed; s3 (projects, escalation, action, action-keeping, question-reading); s4 (content, case-evidence, reevaluation, case-checks) after 965 lands
+- 01:45 Bob asked for a prompt to refresh me (58%): HANDOVER-PORT-B5.md written; I finish 965, 971, h1, h2, s2 and take nothing new

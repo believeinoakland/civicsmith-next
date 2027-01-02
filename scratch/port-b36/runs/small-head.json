@@ -1,0 +1,31 @@
+{
+ "plan": "the small units of the handoff's order of work: flaws found on main are mended at once, and nothing lands over a fault beneath it (rulings 481, 525, 531 and 533).",
+ "scratch": "/tmp/claude-0/s/149517234607/scratchpad/p19/small-head",
+ "trailer": "Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com> and, on the next line, Claude-Session: https://claude.ai/code/session_012hdw2UEJ4bUswfZ7GAjX6o (and name no model anywhere else)",
+ "session": "https://claude.ai/code/session_012hdw2UEJ4bUswfZ7GAjX6o",
+ "chains": [
+  [
+   {
+    "check": "none",
+    "old": "none is needed; step 2 and the triage of old tests in step 4 don't apply",
+    "make": true,
+    "short": "flb2-head",
+    "wt": "/home/user/sm-b3-head",
+    "branch": "claude/sm-b3-head",
+    "dir": "packages/found/redaction",
+    "npm": "@civicsmith/found-redaction",
+    "owed": "found/redaction`",
+    "workers": true,
+    "base": "origin/main",
+    "name": "whoever looks at a table's cell is told the heading of its column and of its row",
+    "mode": "a flaw mended in a finished package",
+    "title": "A telephone number that only its column's heading names is found in a table",
+    "read": "the notice `n7x9hdwj5` whole (`canon notices found/redaction`); the entry `vkn739`; docs/harvest/rulings/881.md, 883.md; `LookedAt`, `findPlaces` and how each format of a table gives its cells and rows; docs/engineering/slices/port/owed/flb2-tel.md, and `tellByRow`, `lookingBy` and `looked` in packages/slice/renditions/src/covering.ts, which finds what another cell of the row tells; every caller of `findPlaces` and of `contactFinder` on a table's cells (`canon uses`, git grep)",
+    "notes": "What holds for this unit: (1) No fault is written down and left (BUILDERS.md, rules 6 and 7): one you can mend at once in what this unit changes, you mend; any other gets a flaw notice at once, on the exact item. `n7x9hdwj5` is this unit's. (2) Add no test, check or report that this task doesn't name. (3) A changed contract item raises a notice for its users: change only the items this task names, and keep the words of the others. (4) A step that the permission check refuses is left alone and told of: not done in smaller steps, with another tool or by a script. (5) Push only your own branch, never force. Change no package that this task doesn't name, and run one `pnpm check` at a time. (6) A question that would be Bob's stops nothing: decide it by your recommendation, build it so, and give it in the account with its context, the options, their costs and the one chosen. Whoever lands the unit looks for his newest answers first (`canon questions answered`), and where none settles it raises it in the viewer, ending \"Do you agree, Bob?\". **What this unit starts from:** origin/main as it is, with pull request 944 on it; nothing is waited for.",
+    "task": "(Technical, decided by the session with Arch #16, items 208 and 243.) Before any code, write the design in a few lines to design.md in your scratch folder, read against the contracts (BUILDERS.md, rule 11). Mend `n7x9hdwj5`: whoever looks at a cell of a table is told the heading of its column, and that of its row where the format has one, so that a word there counts as beside the number; and let every caller that has a heading use it. **A heading only adds a reason to look: it never clears a number that is found without it.** The words that count are found/jurisdictions' own (`contactFinder`), asked with the heading beside the cell; no list of words of your own. Settle, and say in the contract: what a heading is where a format doesn't mark one (the first row with words, or none told), a heading in several rows or over several columns, a table that goes on over pages, a column with a telephone's heading that holds years, amounts or an extension (what is found there is told to a member, who judges it), a sheet in which no row is a heading, a very wide or long table, and the reading in parts. Look whether the one pass gives the heading before its cells, so that no file is read again for it, and whether renditions' second pass for a row's word can then go too; do that only if it gets simpler.\nTests: a row or a case for each format that has tables, in the suites that hold them, and one in slice/renditions from the file to its covered copy; no other. The packages: found/redaction, slice/renditions, and any other caller on main that looks at cells (five at most in all). \"Must act\" by package on docs/engineering/slices/port/owed/flb2-head.md.",
+    "land": "What holds this unit back (it governs over step b): nothing but an open pull request that changes the same FILES as this branch, and then only until it has merged; whoever merges second merges the other in. Documents alone hold nobody, and 407 and 410 are open on purpose. In place of step e, by item 533: run `canon notices --below` for the packages the branch changes, and read each notice it names. The branch may land past a notice on a flaw, or on a changed requirement, that it doesn't touch and that can't be met at once: the description names each by its id and says in a few words why. This pull request closes `n7x9hdwj5` if it is met whole, and no other. Notices on packages that this branch doesn't change stay with their own jobs. Before the pull request is opened, and again after main is merged in, run `canon package-keys --check --since origin/main`, write each list it names with `canon package-keys <folder>`, and commit it: `ci` fails on one that is out of date.  As long as another open pull request that changes the same files has auto-merge on, end with \"WAITS TO LAND\" and its number.",
+    "probes": ""
+   }
+  ]
+ ]
+}

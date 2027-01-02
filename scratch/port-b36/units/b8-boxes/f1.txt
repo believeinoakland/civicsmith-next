@@ -1,0 +1,14 @@
+sm-b8-boxes 200 28.6s {"xlsx":{"removal_unproven/picture_unread":10,"copied":25},"pptx":{"removal_unproven/picture_unread":18,"copied":20},"odp":{"copied":34,"removal_unproven/picture_unread":9},"odt":{"removal_unproven/picture_unread":11,"copied":18},"docx":{"removal_unproven/picture_unread":9,"copied":26},"ods":{"copied":16,"removal_unproven/picture_unread":4}}
+refused with nothing inline: [
+  [ 'odt removal_unproven/picture_unread object style again', 1 ],
+  [ 'odt removal_unproven/picture_unread object', 4 ],
+  [ 'odp removal_unproven/picture_unread style frame object', 1 ],
+  [ 'odt removal_unproven/picture_unread object repl', 1 ],
+  [
+    'odt removal_unproven/picture_unread style framein object orphan',
+    1
+  ],
+  [ 'ods removal_unproven/picture_unread repl object thumb', 1 ],
+  [ 'odp removal_unproven/picture_unread object frame objthumb', 1 ]
+]
+

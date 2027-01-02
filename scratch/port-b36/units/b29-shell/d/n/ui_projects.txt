@@ -1,0 +1,100 @@
+n4v5zecds  flaw  project  (open)
+  from: report by vm:28829 2027-01-01T03:21:53.506Z; report by vm:2414 2027-01-01T05:10:33.030Z; report by vm:6424 2027-01-01T06:35:03.972Z; report by vm:17859 2027-01-01T14:55:42.129Z
+      On ui/projects `project`, kind flaw. Weight 3. Second internal walk, story 3, 1 January 2027, on main c8aa3b89c5; held against the code there. F32, made twice.
+      Whoever closes a project reads "What is still open is kept beside your reason." Closed, it says "What was still open when it was closed: Can't be worked out", with no why, though two requests under way, a plan and dates were open. Before closing, the page tells how far the questions and their steps have come, and says nothing of the actions and the plan.
+      Way: a project whose objective has no condition, with an action and a plan open > Close this project.
+      Should: what is open is told before, actions, plans and dates too, and what is kept is what the words promise; or the words say what is kept: what the objective's condition still lacked. Where there is no condition, say that (8ghvb1, wqpag1).
+      Cause: slice/projects src/left.ts keeps the gaps of the condition alone, so without one `state` is `cannot_be_computed`; src/project-life.ts:346 words that under "What was still open".
+      
+      On ui/projects `project`, kind flaw. Second internal walk, story 6, 1 January 2027, on main c8aa3b89c5; held against claude/sm-b24-joint too.
+      
+      **6-5. Weight 2: paid for, and nobody can read it.** The assistant was asked, over a project, what to do next. The panel says "Propose a step | Potholes on Tar Lane | 1" and leads to the project. Neither there nor on Objective, the glance, what was set aside, Action plans, Queue or Home does the step stand, so it can be neither taken up, set aside, nor read.
+      Way: as Cleo > her project > The assistant > "What should we do next about potholes?" > the link.
+      Should: the member accepts or rejects each suggestion (w4erjg).
+      Cause: `open_step_proposals` is asked for a project by src/aside-kinds.ts:336 alone, for those set aside; ui/question asks for a question's.
+      claude/sm-b24-joint mends the words (ndv3ngsqk): the panel then says "No page shows one for a project or the whole team yet. It stays held." What is left is this notice: the project's page shows its open proposed steps, each with its words, machine work and who asked, and both acts, as the page of a question does.
+      
+      On ui/projects `project`, kind flaw. **1-5, its second half. Weight 4.** Walk 1 of the case, 1 January 2027, on claude/walk-case b5c490602a.
+      
+      The project's page has no link to the acts that the project has set beside a rule (Matter). The case's page has one. So a member who was told to look at the act, or a second owner, finds it only by way of the case, or by its address.
+      Should: they are listed there, or led to, for whoever may see them, as its cases, its docket and its plans are.
+      Cause: src/project-cases.ts has the case, its review copy, its publishing and its docket; nothing in src asks for the project's determinations.
+      
+      On ui/projects `project`, kind flaw. Third walk, A-6 and A-7. Together they shut a question out of a project.
+      
+      **Third walk, A-6. Weight 2: a thing that can't be done by the screens.** Seen by Ann: "Draw on a question from elsewhere", "Words in the question": "mooring fee", "limit", "Pier 7", "closed in August": each time "Nothing that was searched matches ...". Find finds both questions by the same words. So no question of another project can be drawn on.
+      Cause: src/looking.ts:45 asks `search` with `lanes: ["team"]`, and :108 keeps of that the hits of type `inquiry`. `search` finds the team's questions in the lane `question_reading` (slice/question-reading registers its records there; ui/find src/parts.ts:379 names it), whose hits are `records`. Nothing registers questions with the lane `team` (app/plane src/compose.ts:3137 to 3150 has no text of slice/inquiry), so no hit there is ever of the type `inquiry`. The chooser of what a project selected (:46) has the same.
+      Should: ask the lane `question_reading` too, and offer its records: `found.record`, with the words from `shown`, as `flow` is offered by `name` here. To hold in the test: an answer in the form that slice/find gives, not a hit of `team` that it never gives.
+      The like, raised on each: ui/action `startAction`, ui/question `question`, ui/find `explore`.
+      
+      **Third walk, A-7. Weight 3.** Seen by Ann: a question asked in the project and concluded before the project drew on it is nowhere on the project's page. Its own page under the project says "Have it draw on the question first.", with no button, and A-6 shuts the other way. The way out is to reopen it, draw on it and conclude again.
+      Cause: src/project-seen.ts:267, `askedHere: askedIn(["open"], ...)`.
+      Should: those concluded are listed too under "Asked here, and not drawn on yet", with how they stand and the act to draw on them (`drawOn` of slice/project-stances goes from `none`, however the question itself stands).
+      
+      Found by walking on 1 January 2027, third walk, Walker A, on b6804f9ba9; the cause was read on claude/br-joint-1396 5b10c67f5f, where it stands, and in no test.
+
+ngcx4r0z5  requirement  8vc2p7  Hidden and absent answer identically, and a total does not move for a row the viewer may not see  (open)
+  change c9ky71tk3: Harvest map §6 item 1395: to whom is told what was kept of an event before it was joined to another, as built in the pull request of that item. Technical readings of sessions under Bob's delegation; none of it his words.
+    body before:
+      Something hidden and something absent answer identically. A total does not move for a row the viewer may not see.
+    body now:
+      Something hidden and something absent answer identically. A total does not move for a row the viewer may not see.
+      
+      Where two events were joined into one, what a member kept by the id of one is told only to whoever knew the event by that id: before any joining, or by when it was kept. A paper added after the joining opens nothing that was kept before it. Once a paper is purged, what was known by it is told only to those whom it was limited to when its event last got a paper or was joined; what was known by an open one is told to everybody still. So it is with what was placed in a step, matched to a duty or linked to a power; with a calculation of whether a duty was met; with the events by which a rule or an adoption goes, or to which a figure is tied; with a project's progress; with an office's line and what is said of an office's act; with a hypothesis; and with the date of a plan's option, for which what counts is when its basis was last given. So it is with a table or a calculation made since, where it goes by what was matched to a duty or linked to a power, by an office's line, or by the events by which a rule or an adoption goes: it is told only to whoever could be told that.
+  cited at: packages/ui/projects/src/aside.ts (all)
+
+n82014tbr  requirement  e7r034  Project  (open)
+  change cq4wgf2t5: Harvest map §6 item 1395: what the Timeline and a project's page tell, and that the place a look names is one its document has, as built in the pull request of that item. Technical readings of sessions under Bob's delegation; none of it his words.
+    body before:
+      A project's home: objective, bar, questions, stage, plans, what the team has at stake here, members.
+      
+      **Acts:** Open a question; Draw on a question from elsewhere; Find in this project; Set this project's bar; Invite a member to the project; Change who can find this project; Stand down as owner; Make an owner, or agree to it; Remove a member; Ask to leave this project; Ask to join; Withdraw your request; Start a project from this one; Become the owner of an ownerless project; Preview the notice; Sign and publish the notice; Join; Plan what to do; Save this project's stake; Help me write this; Compare with the original; This answers the same claim; Close this project with a reason; List this project's documents.
+      
+      **It must show:**
+      - The objective's condition, progress and gaps, derived and never reported.
+      - The declared bar per axis beside the strength reached.
+      - The lens in force, or 'no manifest was in force'.
+      - Aspirations held and departures marked notable.
+      - Participants, owners, visibility setting and its history (to those with full sight).
+      - The project's stage as colored bars stacking one per stage reached, each named; hover, focus or tap discloses more; a click opens when each was reached, what earned it and what the next needs; 'closed' shows its reason and how far it had come, never a finished stack.
+      - Each case's readiness by its own evidence: Distributed, never Draft, once published; Internally checked and Externally compliant read 'not yet evaluated'.
+      - Each question with its capture and connection badges (testimony beside), one phrase against the bar and 'Undetermined' with its reason; never one combined badge.
+      - For owners, tension-after-publication items for their published cases.
+      - Each plan's title, its matters with their support, how many options are chosen, and the next checkpoint.
+      - The project's kind of work, which an owner may declare.
+      - The way to the suggestions that were set aside in the project, which stand in a list of their own.
+      
+      **It must never show or do:**
+      - Never imply project visibility is secrecy.
+      - Never show an administrator acts inside a project they do not participate in (except rescue).
+      - Aspirations never filter or reorder evidence.
+      - Never promise a stage the computation would not give: what the next stage needs is stated from the rule that computes it.
+      - Any ranking or priority of plans.
+    body now:
+      A project's home: objective, bar, questions, stage, plans, what the team has at stake here, members.
+      
+      **Acts:** Open a question; Draw on a question from elsewhere; Find in this project; Set this project's bar; Invite a member to the project; Change who can find this project; Stand down as owner; Make an owner, or agree to it; Remove a member; Ask to leave this project; Ask to join; Withdraw your request; Start a project from this one; Become the owner of an ownerless project; Preview the notice; Sign and publish the notice; Join; Plan what to do; Save this project's stake; Help me write this; Compare with the original; This answers the same claim; Close this project with a reason; List this project's documents.
+      
+      **It must show:**
+      - The objective's condition, progress and gaps, derived and never reported.
+      - The declared bar per axis beside the strength reached.
+      - The lens in force, or 'no manifest was in force'.
+      - Aspirations held and departures marked notable.
+      - Participants, owners, visibility setting and its history (to those with full sight).
+      - The project's stage as colored bars stacking one per stage reached, each named; hover, focus or tap discloses more; a click opens when each was reached, what earned it and what the next needs; 'closed' shows its reason and how far it had come, never a finished stack.
+      - Each case's readiness by its own evidence: Distributed, never Draft, once published; Internally checked and Externally compliant read 'not yet evaluated'.
+      - Each question with its capture and connection badges (testimony beside), one phrase against the bar and 'Undetermined' with its reason; never one combined badge.
+      - For owners, tension-after-publication items for their published cases.
+      - Each plan's title, its matters with their support, how many options are chosen, and the next checkpoint.
+      - The project's kind of work, which an owner may declare.
+      - The way to the suggestions that were set aside in the project, which stand in a list of their own.
+      - The acts that the project set beside a rule, but for those replaced since, and what was worked out for it, each leading to its own page. It gives no outcome and no result there, since each would stand without its doubts.
+      - Before an owner closes it, that an action, a plan or a milestone is still open, never how many, or that not all of them could be looked at. Once it is closed, what its measure of success still lacked then, or that it had none.
+      
+      **It must never show or do:**
+      - Never imply project visibility is secrecy.
+      - Never show an administrator acts inside a project they do not participate in (except rescue).
+      - Aspirations never filter or reorder evidence.
+      - Never promise a stage the computation would not give: what the next stage needs is stated from the rule that computes it.
+      - Any ranking or priority of plans.
+  cited at: packages/ui/projects/CLAUDE.md (package), packages/ui/projects/contract.ts ((file)), packages/ui/projects/src/objective-aims.ts (takesPart), packages/ui/projects/src/project-actions.ts (actionsHere), packages/ui/projects/src/project-beside-rules.ts (actsBeside), packages/ui/projects/src/project-plans.ts (plansHere), packages/ui/projects/src/project-questions.ts ((file)), packages/ui/projects/src/project-worked.ts ((file)), packages/ui/projects/src/project.ts ((file)), packages/ui/projects/src/stage.ts (stageTold), packages/ui/projects/test/dashboard-objective.test.ts (whoever takes no part acts on no aspiration of the project's, and another member's own is never called theirs), packages/ui/projects/test/project-leads.test.ts (an act beside a rule leads to its page by its rule and its office, and no outcome stands in the row), packages/ui/projects/test/project-leads.test.ts (what was worked out for the project leads to its page, with whether it was accepted), packages/ui/projects/test/project-leads.test.ts (the project's page has both lists)

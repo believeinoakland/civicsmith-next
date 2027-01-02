@@ -1,0 +1,167 @@
+packages/kernel/ops | own 4 | beneath 
+packages/fleet/agent | own 1 | beneath 
+packages/found/ai-jobs | own 16 | beneath 
+packages/kernel/record-declared | own 4 | beneath packages/kernel/ops/contract.ts
+packages/kernel/scheduler | own 0 | beneath packages/kernel/ops/contract.ts
+packages/kernel/work | own 5 | beneath packages/kernel/ops/contract.ts
+packages/kernel/record-forms | own 1 | beneath packages/kernel/ops/contract.ts
+packages/kernel/notice | own 0 | beneath packages/kernel/ops/contract.ts
+packages/kernel/record | own 14 | beneath packages/kernel/ops/contract.ts; packages/kernel/record-declared/contract.ts
+packages/kernel/instance | own 0 | beneath packages/kernel/ops/contract.ts
+packages/kernel/members | own 0 | beneath packages/kernel/ops/contract.ts
+packages/kernel/authority | own 6 | beneath packages/kernel/ops/contract.ts
+packages/kernel/provenance | own 6 | beneath packages/kernel/record-declared/contract.ts; packages/kernel/ops/contract.ts
+packages/kernel/credentials | own 0 | beneath packages/kernel/ops/contract.ts
+packages/kernel/passages | own 0 | beneath packages/kernel/ops/contract.ts; packages/kernel/record-declared/contract.ts
+packages/kernel/dimension | own 0 | beneath packages/kernel/ops/contract.ts
+packages/intake/captured-files | own 0 | beneath packages/kernel/ops/contract.ts
+packages/substrate/traverse | own 0 | beneath packages/kernel/ops/contract.ts
+packages/slice/ai-catalog | own 0 | beneath packages/kernel/ops/contract.ts
+packages/slice/ai-accounts | own 0 | beneath packages/kernel/ops/contract.ts
+packages/substrate/entities | own 0 | beneath packages/kernel/record-declared/contract.ts; packages/kernel/ops/contract.ts
+packages/slice/ai-use | own 0 | beneath packages/kernel/ops/contract.ts
+packages/slice/guides | own 0 | beneath packages/kernel/ops/contract.ts; packages/kernel/work/contract.ts
+packages/substrate/contracts | own 0 | beneath packages/kernel/record-declared/contract.ts; packages/kernel/ops/contract.ts
+packages/substrate/ties | own 8 | beneath packages/kernel/record-declared/contract.ts; packages/kernel/work/contract.ts; packages/kernel/ops/contract.ts
+packages/substrate/time | own 7 | beneath packages/kernel/work/contract.ts; packages/kernel/ops/contract.ts; packages/kernel/record-declared/contract.ts
+packages/slice/looks | own 0 | beneath packages/kernel/record-declared/contract.ts; packages/kernel/ops/contract.ts
+packages/substrate/calendar | own 1 | beneath packages/kernel/record-declared/contract.ts; packages/kernel/ops/contract.ts
+packages/substrate/norms | own 0 | beneath packages/kernel/ops/contract.ts; packages/kernel/record-declared/contract.ts
+packages/slice/public-docket | own 0 | beneath packages/kernel/ops/contract.ts
+packages/substrate/money | own 1 | beneath packages/kernel/work/contract.ts; packages/kernel/ops/contract.ts; packages/kernel/record-declared/contract.ts
+packages/substrate/norm-binding | own 1 | beneath packages/kernel/record-declared/contract.ts; packages/kernel/work/contract.ts; packages/kernel/ops/contract.ts
+packages/intake/fetch | own 0 | beneath packages/kernel/ops/contract.ts
+packages/slice/bias | own 6 | beneath packages/kernel/work/contract.ts; packages/kernel/record-declared/contract.ts; packages/kernel/ops/contract.ts
+packages/substrate/money-sums | own 0 | beneath packages/kernel/ops/contract.ts; packages/kernel/record-declared/contract.ts
+packages/substrate/organisations | own 1 | beneath packages/kernel/work/contract.ts; packages/kernel/record-declared/contract.ts; packages/kernel/ops/contract.ts
+packages/intake/member-sign-ins | own 0 | beneath packages/kernel/ops/contract.ts
+packages/substrate/interest-checks | own 0 | beneath packages/kernel/record-declared/contract.ts; packages/kernel/ops/contract.ts
+packages/substrate/law | own 0 | beneath packages/kernel/record-declared/contract.ts; packages/kernel/ops/contract.ts
+packages/substrate/people | own 0 | beneath packages/kernel/record-declared/contract.ts; packages/kernel/ops/contract.ts
+packages/substrate/policies | own 0 | beneath packages/kernel/work/contract.ts; packages/kernel/record-declared/contract.ts; packages/kernel/ops/contract.ts
+packages/substrate/standards | own 0 | beneath packages/kernel/record-declared/contract.ts; packages/kernel/ops/contract.ts
+packages/intake/attestations | own 0 | beneath packages/kernel/ops/contract.ts; packages/kernel/record-declared/contract.ts
+packages/substrate/obligation-forms | own 3 | beneath packages/kernel/ops/contract.ts
+packages/slice/web-search | own 0 | beneath packages/kernel/ops/contract.ts
+packages/substrate/judgments | own 0 | beneath packages/kernel/record-declared/contract.ts; packages/kernel/ops/contract.ts
+packages/intake/capture | own 3 | beneath packages/kernel/ops/contract.ts; packages/kernel/record-declared/contract.ts
+packages/substrate/obligations | own 0 | beneath packages/kernel/work/contract.ts; packages/substrate/obligation-forms/contract.ts; packages/kernel/record-declared/contract.ts; packages/kernel/ops/contract.ts
+packages/substrate/office-acts | own 5 | beneath packages/kernel/work/contract.ts; packages/kernel/record-declared/contract.ts; packages/kernel/ops/contract.ts
+packages/intake/gathering | own 9 | beneath packages/kernel/work/contract.ts; packages/kernel/record-declared/contract.ts; packages/kernel/ops/contract.ts
+packages/intake/review | own 6 | beneath packages/intake/gathering/contract.ts; packages/kernel/work/contract.ts; packages/kernel/record-declared/contract.ts; packages/kernel/ops/contract.ts
+packages/intake/withholding | own 12 | beneath packages/intake/gathering/contract.ts; packages/kernel/record-declared/contract.ts; packages/kernel/work/contract.ts; packages/kernel/ops/contract.ts
+packages/intake/inbox | own 0 | beneath packages/kernel/ops/contract.ts; packages/kernel/record-declared/contract.ts
+packages/slice/standing-acts | own 1 | beneath packages/kernel/record-declared/contract.ts; packages/kernel/ops/contract.ts
+packages/substrate/datasets | own 0 | beneath packages/kernel/ops/contract.ts; packages/kernel/record-declared/contract.ts
+packages/intake/file-safety | own 0 | beneath packages/kernel/record-declared/contract.ts; packages/kernel/ops/contract.ts
+packages/intake/sources | own 0 | beneath packages/kernel/ops/contract.ts; packages/kernel/record-declared/contract.ts
+packages/substrate/analysis | own 0 | beneath packages/kernel/record-declared/contract.ts; packages/kernel/ops/contract.ts; packages/substrate/obligation-forms/contract.ts
+packages/substrate/analysis-proposals | own 3 | beneath packages/kernel/work/contract.ts; packages/kernel/ops/contract.ts
+packages/substrate/patterns | own 0 | beneath packages/kernel/ops/contract.ts; packages/kernel/record-declared/contract.ts
+packages/intake/text | own 0 | beneath packages/kernel/ops/contract.ts; packages/kernel/record-declared/contract.ts
+packages/slice/publication | own 0 | beneath packages/kernel/record-declared/contract.ts; packages/kernel/ops/contract.ts
+packages/slice/network | own 3 | beneath packages/kernel/ops/contract.ts; packages/kernel/record/contract.ts; packages/kernel/record-declared/contract.ts
+packages/intake/interpretation | own 7 | beneath packages/kernel/record-declared/contract.ts; packages/kernel/work/contract.ts; packages/kernel/ops/contract.ts
+packages/slice/question-keeping | own 5 | beneath packages/kernel/record/contract.ts; packages/kernel/ops/contract.ts; packages/kernel/work/contract.ts; packages/kernel/record-declared/contract.ts
+packages/slice/public-read | own 0 | beneath packages/kernel/record-declared/contract.ts; packages/kernel/ops/contract.ts
+packages/slice/inquiry | own 0 | beneath packages/kernel/work/contract.ts; packages/kernel/record-declared/contract.ts; packages/kernel/ops/contract.ts
+packages/intake/acquisition | own 0 | beneath packages/kernel/ops/contract.ts; packages/kernel/record-declared/contract.ts
+packages/slice/operations | own 0 | beneath packages/kernel/record-declared/contract.ts; packages/kernel/ops/contract.ts
+packages/slice/sweeps | own 3 | beneath packages/kernel/record-declared/contract.ts; packages/kernel/ops/contract.ts; packages/kernel/work/contract.ts
+packages/slice/content | own 11 | beneath packages/kernel/record-declared/contract.ts; packages/kernel/ops/contract.ts; packages/kernel/work/contract.ts
+packages/slice/find | own 6 | beneath packages/kernel/record/contract.ts; packages/slice/content/contract.ts; packages/kernel/record-declared/contract.ts; packages/kernel/ops/contract.ts
+packages/slice/follow-readings | own 3 | beneath packages/kernel/record-declared/contract.ts; packages/kernel/ops/contract.ts
+packages/slice/renditions | own 1 | beneath packages/slice/content/contract.ts; packages/kernel/ops/contract.ts; packages/kernel/record-declared/contract.ts
+packages/slice/following | own 2 | beneath packages/kernel/work/contract.ts; packages/kernel/record-declared/contract.ts; packages/kernel/ops/contract.ts
+packages/slice/question-reading | own 1 | beneath packages/kernel/work/contract.ts; packages/kernel/record-declared/contract.ts; packages/kernel/ops/contract.ts; packages/slice/content/contract.ts
+packages/slice/citing | own 1 | beneath packages/kernel/work/contract.ts; packages/kernel/ops/contract.ts; packages/kernel/record-declared/contract.ts; packages/slice/content/contract.ts
+packages/slice/case-drafts | own 5 | beneath packages/slice/content/contract.ts; packages/kernel/work/contract.ts; packages/kernel/record-declared/contract.ts; packages/kernel/ops/contract.ts
+packages/slice/contradiction | own 9 | beneath packages/slice/content/contract.ts; packages/kernel/record-declared/contract.ts; packages/kernel/work/contract.ts; packages/kernel/ops/contract.ts
+packages/slice/steps | own 4 | beneath packages/slice/content/contract.ts; packages/kernel/work/contract.ts; packages/kernel/record-declared/contract.ts; packages/kernel/ops/contract.ts
+packages/slice/contradiction-acts | own 5 | beneath packages/slice/content/contract.ts; packages/kernel/work/contract.ts; packages/kernel/record-declared/contract.ts; packages/kernel/ops/contract.ts
+packages/intake/file-tools | own 0 | beneath packages/kernel/ops/contract.ts
+packages/intake/safe-views | own 0 | beneath packages/kernel/ops/contract.ts
+packages/slice/docket-documents | own 0 | beneath packages/kernel/ops/contract.ts
+packages/slice/review-copies | own 1 | beneath packages/kernel/record-declared/contract.ts; packages/slice/content/contract.ts; packages/kernel/ops/contract.ts; packages/kernel/work/contract.ts
+packages/slice/watches | own 3 | beneath packages/kernel/record-declared/contract.ts; packages/kernel/ops/contract.ts
+packages/slice/wizard-scripts | own 0 | beneath packages/kernel/work/contract.ts; packages/kernel/ops/contract.ts
+packages/substrate/like-cases | own 0 | beneath packages/kernel/ops/contract.ts
+packages/ui/feed | own 5 | beneath packages/kernel/record/contract.ts; packages/kernel/ops/contract.ts
+tools/template | own 0 | beneath packages/kernel/ops/contract.ts
+packages/intake/source-parts | own 0 | beneath packages/kernel/ops/contract.ts
+packages/slice/docket | own 3 | beneath packages/kernel/ops/contract.ts
+packages/slice/docket-inbox | own 3 | beneath packages/kernel/ops/contract.ts
+packages/slice/export | own 0 | beneath packages/kernel/ops/contract.ts; packages/kernel/record-declared/contract.ts
+packages/slice/standing | own 1 | beneath packages/slice/content/contract.ts; packages/kernel/record-declared/contract.ts; packages/kernel/ops/contract.ts
+packages/slice/understanding | own 3 | beneath packages/kernel/record/contract.ts; packages/kernel/work/contract.ts; packages/kernel/ops/contract.ts
+packages/slice/aspirations | own 0 | beneath packages/kernel/ops/contract.ts
+packages/slice/docket-signing | own 0 | beneath packages/kernel/ops/contract.ts
+packages/slice/import-keeping | own 0 | beneath packages/kernel/ops/contract.ts
+packages/slice/import | own 0 | beneath packages/kernel/ops/contract.ts
+packages/slice/import-arrivals | own 0 | beneath packages/kernel/ops/contract.ts
+packages/slice/import-lens | own 0 | beneath packages/kernel/ops/contract.ts
+packages/slice/register-list | own 0 | beneath packages/kernel/record-declared/contract.ts; packages/kernel/ops/contract.ts
+packages/slice/registers | own 1 | beneath packages/kernel/work/contract.ts; packages/kernel/record-declared/contract.ts; packages/slice/content/contract.ts; packages/kernel/ops/contract.ts
+packages/slice/register-imports | own 7 | beneath packages/kernel/record-declared/contract.ts; packages/kernel/ops/contract.ts; packages/slice/content/contract.ts; packages/kernel/work/contract.ts
+packages/slice/reevaluation | own 1 | beneath packages/kernel/record-declared/contract.ts; packages/slice/content/contract.ts; packages/kernel/ops/contract.ts
+packages/slice/project-stances | own 6 | beneath packages/kernel/record/contract.ts; packages/kernel/record-declared/contract.ts; packages/kernel/ops/contract.ts
+packages/slice/norm-answers | own 0 | beneath packages/kernel/ops/contract.ts
+packages/slice/project-journal | own 0 | beneath packages/kernel/record-declared/contract.ts; packages/kernel/ops/contract.ts
+packages/slice/answer-check | own 2 | beneath 
+packages/slice/run-web | own 0 | beneath packages/kernel/ops/contract.ts
+packages/slice/case-evidence | own 0 | beneath packages/kernel/ops/contract.ts
+packages/slice/projects | own 0 | beneath packages/kernel/record-declared/contract.ts; packages/kernel/ops/contract.ts
+packages/slice/case-checks | own 0 | beneath packages/kernel/ops/contract.ts; packages/kernel/record-declared/contract.ts
+packages/slice/case-preparation | own 0 | beneath packages/kernel/ops/contract.ts; packages/kernel/record-declared/contract.ts
+packages/slice/determinations | own 5 | beneath packages/kernel/ops/contract.ts; packages/kernel/record-declared/contract.ts; packages/kernel/work/contract.ts
+packages/slice/breach-effects | own 1 | beneath packages/kernel/record-declared/contract.ts; packages/kernel/ops/contract.ts
+packages/slice/success-records | own 1 | beneath packages/kernel/ops/contract.ts; packages/kernel/record-declared/contract.ts
+packages/slice/action-keeping | own 1 | beneath packages/kernel/ops/contract.ts; packages/kernel/record-declared/contract.ts
+packages/slice/action | own 0 | beneath packages/kernel/ops/contract.ts; packages/kernel/record-declared/contract.ts
+packages/slice/filing-templates | own 0 | beneath packages/kernel/ops/contract.ts; packages/kernel/record-declared/contract.ts
+packages/slice/litigation-holds | own 0 | beneath packages/kernel/record-declared/contract.ts; packages/kernel/ops/contract.ts
+packages/slice/action-dates | own 4 | beneath packages/kernel/work/contract.ts; packages/kernel/record-declared/contract.ts; packages/kernel/ops/contract.ts
+packages/slice/case-signing | own 0 | beneath packages/kernel/record-declared/contract.ts; packages/kernel/ops/contract.ts
+packages/slice/escalation | own 1 | beneath packages/kernel/record-declared/contract.ts; packages/kernel/ops/contract.ts
+packages/slice/filing-facts | own 0 | beneath packages/kernel/ops/contract.ts; packages/kernel/record-declared/contract.ts
+packages/slice/filings | own 4 | beneath packages/kernel/record-declared/contract.ts; packages/kernel/work/contract.ts; packages/kernel/ops/contract.ts
+packages/slice/counsel-packets | own 1 | beneath packages/kernel/record-declared/contract.ts; packages/kernel/ops/contract.ts; packages/kernel/work/contract.ts
+packages/slice/plans | own 3 | beneath packages/kernel/record-declared/contract.ts; packages/kernel/ops/contract.ts
+packages/slice/plan-replies | own 0 | beneath packages/kernel/record-declared/contract.ts; packages/kernel/work/contract.ts; packages/kernel/ops/contract.ts
+packages/slice/assistant | own 12 | beneath packages/kernel/work/contract.ts; packages/kernel/ops/contract.ts
+packages/slice/restore | own 0 | beneath packages/kernel/record-declared/contract.ts; packages/kernel/ops/contract.ts
+packages/tool/team-copy | own 0 | beneath packages/kernel/ops/contract.ts
+packages/edge/words | own 9 | beneath packages/kernel/work/contract.ts; packages/kernel/record-declared/contract.ts; packages/intake/interpretation/contract.ts; packages/slice/content/contract.ts; packages/ui/feed/contract.ts; packages/intake/gathering/contract.ts; packages/kernel/ops/contract.ts
+packages/ui/ai | own 17 | beneath packages/kernel/record-declared/contract.ts; packages/kernel/work/contract.ts; packages/kernel/ops/contract.ts
+packages/ui/apart | own 0 | beneath packages/kernel/ops/contract.ts
+packages/ui/entry | own 0 | beneath packages/kernel/ops/contract.ts; packages/intake/gathering/contract.ts
+packages/ui/published | own 0 | beneath packages/kernel/ops/contract.ts
+packages/ui/action | own 0 | beneath packages/kernel/ops/contract.ts; packages/slice/content/contract.ts; packages/ui/feed/contract.ts; packages/kernel/record-declared/contract.ts
+packages/ui/find | own 0 | beneath packages/intake/interpretation/contract.ts; packages/slice/content/contract.ts; packages/kernel/record-declared/contract.ts; packages/kernel/ops/contract.ts
+packages/ui/home | own 0 | beneath packages/slice/content/contract.ts; packages/kernel/record-declared/contract.ts; packages/kernel/ops/contract.ts; packages/ui/feed/contract.ts; packages/intake/gathering/contract.ts
+packages/ui/intake | own 2 | beneath packages/intake/interpretation/contract.ts; packages/slice/content/contract.ts; packages/kernel/record-declared/contract.ts; packages/kernel/ops/contract.ts; packages/intake/gathering/contract.ts
+packages/ui/matter | own 0 | beneath packages/kernel/ops/contract.ts; packages/slice/content/contract.ts; packages/kernel/record-declared/contract.ts
+packages/ui/projects | own 3 | beneath packages/intake/interpretation/contract.ts; packages/slice/content/contract.ts; packages/kernel/record-declared/contract.ts; packages/ui/feed/contract.ts; packages/kernel/work/contract.ts; packages/kernel/ops/contract.ts
+packages/ui/question | own 0 | beneath packages/kernel/record-declared/contract.ts; packages/slice/content/contract.ts; packages/kernel/work/contract.ts; packages/ui/feed/contract.ts; packages/kernel/ops/contract.ts
+packages/ui/subjects | own 0 | beneath packages/slice/content/contract.ts; packages/kernel/record-declared/contract.ts; packages/kernel/ops/contract.ts
+packages/app/plane | own 6 | beneath packages/intake/gathering/contract.ts; packages/kernel/record-declared/contract.ts; packages/kernel/work/contract.ts; packages/intake/interpretation/contract.ts; packages/kernel/ops/contract.ts; packages/slice/content/contract.ts
+packages/ui/document | own 4 | beneath packages/intake/interpretation/contract.ts; packages/slice/content/contract.ts; packages/kernel/record-declared/contract.ts; packages/kernel/ops/contract.ts; packages/intake/gathering/contract.ts
+packages/ui/settings | own 0 | beneath packages/kernel/ops/contract.ts; packages/slice/content/contract.ts; packages/kernel/record-declared/contract.ts
+packages/ui/case | own 0 | beneath packages/kernel/record-declared/contract.ts; packages/kernel/ops/contract.ts; packages/kernel/work/contract.ts
+
+150 due, 150 of them here
+g1: packages/kernel/ops packages/fleet/agent packages/found/ai-jobs packages/kernel/record-declared packages/kernel/scheduler packages/kernel/work packages/kernel/record-forms packages/kernel/notice packages/kernel/record packages/kernel/instance
+g2: packages/kernel/members packages/kernel/authority packages/kernel/provenance packages/kernel/credentials packages/kernel/passages packages/kernel/dimension packages/intake/captured-files packages/substrate/traverse packages/slice/ai-catalog packages/slice/ai-accounts
+g3: packages/substrate/entities packages/slice/ai-use packages/slice/guides packages/substrate/contracts packages/substrate/ties packages/substrate/time packages/slice/looks packages/substrate/calendar packages/substrate/norms packages/slice/public-docket
+g4: packages/substrate/money packages/substrate/norm-binding packages/intake/fetch packages/slice/bias packages/substrate/money-sums packages/substrate/organisations packages/intake/member-sign-ins packages/substrate/interest-checks packages/substrate/law packages/substrate/people
+g5: packages/substrate/policies packages/substrate/standards packages/intake/attestations packages/substrate/obligation-forms packages/slice/web-search packages/substrate/judgments packages/intake/capture packages/substrate/obligations packages/substrate/office-acts packages/intake/gathering
+g6: packages/intake/review packages/intake/withholding packages/intake/inbox packages/slice/standing-acts packages/substrate/datasets packages/intake/file-safety packages/intake/sources packages/substrate/analysis packages/substrate/analysis-proposals packages/substrate/patterns
+g7: packages/intake/text packages/slice/publication packages/slice/network packages/intake/interpretation packages/slice/question-keeping packages/slice/public-read packages/slice/inquiry packages/intake/acquisition packages/slice/operations packages/slice/sweeps
+g8: packages/slice/content packages/slice/find packages/slice/follow-readings packages/slice/renditions packages/slice/following packages/slice/question-reading packages/slice/citing packages/slice/case-drafts packages/slice/contradiction packages/slice/steps
+g9: packages/slice/contradiction-acts packages/intake/file-tools packages/intake/safe-views packages/slice/docket-documents packages/slice/review-copies packages/slice/watches packages/slice/wizard-scripts packages/substrate/like-cases packages/ui/feed tools/template
+g10: packages/intake/source-parts packages/slice/docket packages/slice/docket-inbox packages/slice/export packages/slice/standing packages/slice/understanding packages/slice/aspirations packages/slice/docket-signing packages/slice/import-keeping packages/slice/import
+g11: packages/slice/import-arrivals packages/slice/import-lens packages/slice/register-list packages/slice/registers packages/slice/register-imports packages/slice/reevaluation packages/slice/project-stances packages/slice/norm-answers packages/slice/project-journal packages/slice/answer-check
+g12: packages/slice/run-web packages/slice/case-evidence packages/slice/projects packages/slice/case-checks packages/slice/case-preparation packages/slice/determinations packages/slice/breach-effects packages/slice/success-records packages/slice/action-keeping packages/slice/action
+g13: packages/slice/filing-templates packages/slice/litigation-holds packages/slice/action-dates packages/slice/case-signing packages/slice/escalation packages/slice/filing-facts packages/slice/filings packages/slice/counsel-packets packages/slice/plans packages/slice/plan-replies
+g14: packages/slice/assistant packages/slice/restore packages/tool/team-copy packages/edge/words packages/ui/ai packages/ui/apart packages/ui/entry packages/ui/published packages/ui/action packages/ui/find
+g15: packages/ui/home packages/ui/intake packages/ui/matter packages/ui/projects packages/ui/question packages/ui/subjects packages/app/plane packages/ui/document packages/ui/settings packages/ui/case

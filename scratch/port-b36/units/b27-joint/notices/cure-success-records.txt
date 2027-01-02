@@ -1,0 +1,51 @@
+nak7qjn3r  flaw  determinationsForCases  (open)
+  from: report by vm:6265 2027-01-01T06:34:54.738Z; report by vm:10190 2027-01-01T09:06:07.187Z
+      On slice/success-records `determinationsForCases`, kind flaw. **1-11. Weight 2, untrue, to the case's owners: with 1-15 and 1-16 it goes before the others of weight 2.**
+      
+      An owner puts a rule into a case, and reads that no outcome is stated "because the rule's own words may not be published". The rule is a public bylaw. The real cause: nobody had said yet whether a person gave `bylaw-1231.docx`, the document that holds it. No screen tells that; it was found by reading the code. "Open the act, where this can be mended" leads to a page with nothing to mend, and the rule's own page has nothing either. Once "Nobody. It was taken from a public place." was said on the document's page, the outcome's other causes appeared, each with its paper's name: "register-of-bylaws.docx. The case doesn't say who gave it, and nothing shows it to be genuine.", and five more. That is the sentence the bylaw should have had from the start.
+      
+      Way: a rule whose text is an uploaded file of which nobody has said who gave it; a determination by it; Case, "Put it in".
+      
+      Should: where the rule's words can't go because the document that holds them can't, that document is named with its reason, among the others, and the way leads to that document's page. "May not be published" only where that is so (m8t6ry, d35sdn: the owners are told what stands in the way).
+      
+      Cause: src/unstated.ts:55, `whyUnstated`, answers `words_not_given` as soon as the rule's words are `null`, before it asks `whyNot` of any document, the one that holds the words included. The codes are `RuleUnstated` of slice/case-check-forms (`words_not_given`, and `cannotGo` of `not_publishable`, which fits here); the sentence is in edge/words codes/slice-case-checks.ts:59. The way offered is ui/case's.
+      
+      Found by walking on 1 January 2027, walk 1 of the case, on claude/walk-case b5c490602a; the cause was read there and stands so on origin/claude/sm-b25-withdraw 9bf9be138c too. Who mends it and when: item 1393, by Arch.
+      
+      Weight 2, the like of `nsy37vbmy`, which claude/br-hold-follows mends in `slice/case-checks` alone. Found by reading, not by a run.
+      
+      **A case's owners are told that what it carries of an outcome moved, after a look at what only another project's paper did.**
+      
+      `movedSince` of `src/moved.ts` reads `projectChangedAfter` of `slice/project-stances` and takes every `looked_again` on a question under a success that the case carries as a move (`ANSWERS`), whatever that look settled. `slice/case-checks` makes of it "determination_changed". A member who may see the other project's paper looked again at a conclusion and changed nothing; the owners look and find nothing, and learn that there is something which they may not see.
+      
+      Breaks `8vc2p7`, `aqdamk`. To mend: a `looked_again` counts as a move only where `projectChangesSeen` of `slice/project-stances` (new on that branch) answers `seen` by the project's own sight; of any other the case is only judged again.
+
+nwz2hvms2  flaw  OutcomeCarried  (open)
+  from: report by vm:21874 2027-01-01T08:01:27.690Z; report by Port B #26 2027-01-01T08:59:26.675Z; report by vm:21658 2027-01-01T09:08:11.617Z
+      On slice/success-records `OutcomeCarried`, kind flaw. **2-4, its second half. Weight 2.** An undoing that Matter counts is left out of the case, and nothing that a member can read says why or what to do.
+      
+      Seen: Matter says of the link "The case then brings the office's document and says that the act was undone." The next draft said nothing of it. Case said only, of the sentence that cites it, "A sentence states a fact and cites nothing that shows it ...". One line, on the page of publishing alone, names the outcome by 64 letters and digits and gives seven causes joined by "or". The cause was that nobody had vouched for the fetched copy of the office's page: Matter and Timeline both count such a copy, a case doesn't. The second cause, behind it, is on slice/breach-effects `undoingOf`.
+      
+      Should, by Arch: what Matter counts and a case won't is said beside it in Matter, with the cause and the way: the copy to be vouched for; the day to be read from a line that gives it. On the draft's page too (on ui/case `theCase`), and never several causes joined by "or".
+      
+      Cause: `holds` says only what `carryOutcome` would refuse, and not whether a case could show it. `undoingHeld` and `undoingIn` (src/undone.ts) answer `null` for each of their causes alike; `unbroken` of `DeterminationsForCases` (slice/case-checks) is a list of ids, and slice/case-checks src/notices.ts:382 makes of every one `breach_not_stated`, one sentence for all (`CaseNotice` of slice/case-check-forms, edge/words codes/slice-case-checks.ts:49). A cause behind which stands a paper that the reader may not see is told as now, no more (8vc2p7).
+      
+      By Arch it goes into the landing after item 1392.
+      
+      Found by walking on 1 January 2027, walk 2 of the case (the case undone), on claude/walk-case b5c490602a; the cause was read there and in no test.
+      
+      Whether an outcome carried to a case `holds` can tell a member who withdrew the event of its cure or harm, as recorded by mistake (`withdrawEvent` of `substrate/time`), that a paper which they can't see still holds that event. Weight 2. Found by reading, on claude/sm-b26-cure; not by a test.
+      
+      Since that branch a cure or a harm that was told to a member before the withdrawal is told them still (`event_withdrawn`), so `outcomeSeen` (src/outcomes.ts) lists the outcome to them. `carriedShown` works out `holds` by `outcomeRefused`, which goes by the whole record: `false` where nothing else holds the event, `true` where a hidden paper that counts does. Before, the outcome wasn't listed to them in either case. An outcome carried since the withdrawal is listed too, and only who sees such a paper can have carried it.
+      
+      It reaches few: a paper limited to the project is seen by every member of it, so a member let in by a published case alone, or an outcome that turns on no day of the act.
+      
+      To mend: where `cureOf` answers the call with `because: event_withdrawn`, or `consequenceOf` with `event_withdrawn` among `stirred`, tell alike in both cases, without calling the office's cure undone. Breaks: 8vc2p7.
+      
+      **`carryOutcome` tells the same as `holds`.** Weight 2. Found by reading, on the joint of `claude/sm-b26-cure` (60f9813967); not by a test.
+      
+      Way: a member withdraws the event of a harm or a cure, as recorded by mistake; another paper, which they can't see, still holds that event. They ask to carry the outcome to a case. It is accepted where such a paper counts, and refused `nothing_to_carry` where nothing else holds the event.
+      
+      Cause: `subjectSeen` (src/outcomes.ts) takes the harm or the cure by the call's own sight, and since that branch one that was told to the member before the withdrawal is told them still. `outcomeRefused` then goes by the whole record. Before, both cases were refused alike, `consequence_unknown` or `cure_unknown`.
+      
+      To mend, with `holds`: in `subjectSeen`, where the harm has `event_withdrawn` among `stirred`, or the cure reads `because: event_withdrawn`, refuse `nothing_to_carry` before the whole record is asked. Breaks: 8vc2p7.

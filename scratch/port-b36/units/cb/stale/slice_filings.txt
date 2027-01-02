@@ -1,0 +1,49 @@
+packages/slice/filings/contract.ts:762 (FaceLine)  canon:mdja54 — The ground and the reason are disclosed on the action and on everything prepared from it
+      now: The ground and the reason are disclosed on the action and on everything prepared from it (retired)
+packages/slice/filings/contract.ts:862 (OutgoingShown)  canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed, or a norm it names didn't apply
+      now: A determination is worked out anew when what it rests on changes, and reads "undetermined" while something it needs has fallen away
+packages/slice/filings/contract.ts:917 (SentenceContradictedHeld)  canon:x4f8n3 — A sentence the record contradicts is refused, and the refusal is final in any medium
+      now: A case isn't signed while a sentence of fact in it is unsupported, and one the record contradicts is refused in any medium
+packages/slice/filings/contract.ts:924 (BreachNotClaimed)  canon:7tkt9r — A sentence asserting a breach as the team's finding needs a live noncompliant determination
+      now: That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to
+packages/slice/filings/contract.ts:936 (TextWithheld)  canon:mdja54 — The ground and the reason are disclosed on the action and on everything prepared from it
+      now: The ground and the reason are disclosed on the action and on everything prepared from it (retired)
+packages/slice/filings/contract.ts:975 ((file))  canon:v0sc9r — The member resolves each sentence pointed out, and nothing is refused for wording alone
+      now: The member resolves each sentence pointed out, and only one that says in their own words that a rule was broken is refused for its wording
+packages/slice/filings/contract.ts:1156 ((file))  canon:v0sc9r — The member resolves each sentence pointed out, and nothing is refused for wording alone
+      now: The member resolves each sentence pointed out, and only one that says in their own words that a rule was broken is refused for its wording
+packages/slice/filings/contract.ts:1269 ((file))  canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+      now: A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
+packages/slice/filings/contract.ts:1301 ((file))  canon:mdja54 — The ground and the reason are disclosed on the action and on everything prepared from it
+      now: The ground and the reason are disclosed on the action and on everything prepared from it (retired)
+packages/slice/filings/src/approving.ts:81 (judge)  canon:v0sc9r — The member resolves each sentence pointed out, and nothing is refused for wording alone
+      now: The member resolves each sentence pointed out, and only one that says in their own words that a rule was broken is refused for its wording
+packages/slice/filings/src/basis.ts:118 ((file))  canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed, or a norm it names didn't apply
+      now: A determination is worked out anew when what it rests on changes, and reads "undetermined" while something it needs has fallen away
+packages/slice/filings/src/disclosures.ts:37 (ofAction)  canon:mdja54 — The ground and the reason are disclosed on the action and on everything prepared from it
+      now: The ground and the reason are disclosed on the action and on everything prepared from it (retired)
+packages/slice/filings/src/evidence.ts:270 (checked)  canon:7tkt9r — A sentence asserting a breach as the team's finding needs a live noncompliant determination
+      now: That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to
+packages/slice/filings/src/lines.ts:67 (printedWith)  canon:mdja54 — The ground and the reason are disclosed on the action and on everything prepared from it
+      now: The ground and the reason are disclosed on the action and on everything prepared from it (retired)
+packages/slice/filings/src/pointing.ts:93 (pointedIn)  canon:v0sc9r — The member resolves each sentence pointed out, and nothing is refused for wording alone
+      now: The member resolves each sentence pointed out, and only one that says in their own words that a rule was broken is refused for its wording
+packages/slice/filings/src/readings.ts:61 ((file))  canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+      now: A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
+packages/slice/filings/test/workers/expunging.cases.ts:836 (Cases.a determination whose act's paper was purged is still cited, but by a member from whom something else of it is kept)  canon:7tkt9r — A sentence asserting a breach as the team's finding needs a live noncompliant determination
+      now: That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to
+packages/slice/filings/test/workers/given.cases.ts:302 (Cases.all that an action and the findings cited rest on is disclosed once, and no list is told as whole that isn't)  canon:mdja54 — The ground and the reason are disclosed on the action and on everything prepared from it
+      now: The ground and the reason are disclosed on the action and on everything prepared from it (retired)
+packages/slice/filings/test/workers/given.cases.ts:358 (Cases.what a text rests on is told to have moved, and of what a member may not see only that something is withheld)  canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed, or a norm it names didn't apply
+      now: A determination is worked out anew when what it rests on changes, and reads "undetermined" while something it needs has fallen away
+packages/slice/filings/test/workers/readers.cases.ts:111 (Cases.a text rests on what an exhibit, a blank and a signature hold, for who sees it outside the projects)  canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+      now: A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
+packages/slice/filings/test/workers/sentences.cases.ts:54 (Cases.a sentence is held to the finding, the determination and the letter it cites, as each stands)  canon:7tkt9r — A sentence asserting a breach as the team's finding needs a live noncompliant determination
+      now: That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to
+packages/slice/filings/test/workers/sentences.cases.ts:305 (Cases.a resolution covers the reasons that stood, and a sentence keeps it letter for letter, filled or as stated)  canon:v0sc9r — The member resolves each sentence pointed out, and nothing is refused for wording alone
+      now: The member resolves each sentence pointed out, and only one that says in their own words that a rule was broken is refused for its wording
+packages/slice/filings/test/workers/texts.cases.ts:150 (Cases.what refuses an approval is told before it by the judge that refuses it, with each sentence and blank it is about)  canon:v0sc9r — The member resolves each sentence pointed out, and nothing is refused for wording alone
+      now: The member resolves each sentence pointed out, and only one that says in their own words that a rule was broken is refused for its wording
+packages/slice/filings/test/workers/texts.cases.ts:328 (Cases.an approved file says what stood as it was approved, checks against its stamp, and has the fingerprint of its words)  canon:mdja54 — The ground and the reason are disclosed on the action and on everything prepared from it
+      now: The ground and the reason are disclosed on the action and on everything prepared from it (retired)
+exit 0

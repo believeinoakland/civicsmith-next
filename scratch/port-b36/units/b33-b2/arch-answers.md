@@ -1,0 +1,6 @@
+# Arch #46 (23:39 UTC); governs over paper-1-read.md
+1. Unit 2, 3c: yes, with the clause in j5jjrt: "One that the assistant proposed is of the project that it was asked in, on the same terms." Name it under "For the folds".
+2. What others made by a table's figure before a member could read it: a notice on substrate/analysis, to be met before a page offers a binding (raised by the coordinator).
+3. ng31cwckv waits for a landing that opens kernel/store anyway: no lowest contract is opened for a comment. Don't touch kernel/store.
+4. (00:00 UTC, 2 January; on judge.md) forceBehind as the one list is enough, and nj1rr41cy may close with it, on one condition: a gap can't open silently. The TYPES carry it, with no added check: each kind of source or rule that can stand behind a duty is a member of one union, and the list is written over that union, so that a new kind doesn't compile until somebody has said what only some must see. Where a rule beneath can't be caught that way, say which, in the contract's comment and in the notice's closing. The blind reader is asked FIRST whether anybody is told "Overdue", or a count, that rests on what they can't see.
+5. (00:35 UTC) Unit 9 of judge.md stays out; the reasons go into the description.

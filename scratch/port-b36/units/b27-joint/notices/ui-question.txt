@@ -1,0 +1,30 @@
+nefa6r4ma  flaw  question  (open)
+  from: report by vm:9061 2027-01-01T01:25:22.487Z; report by vm:8412 2027-01-01T02:47:35.309Z; report by vm:28665 2027-01-01T03:21:48.487Z; report by vm:4946 2027-01-01T03:32:30.012Z
+      On ui/question `question`, kind flaw. Weight 4. From the first internal walk, E33.
+      A passage of a table read from a CSV file is named "csv!A1:C3". "csv" is no sheet of the file but the name that `found/formats` gives its one table (src/rows/delimited.ts:49), and tells a member nothing.
+      Cause: src/targets.ts:272 says the place's `ref` as it is.
+      To do: for a place in cells whose `sheet` is "csv", say "cells A1:C3", by the extent's own fields. ui/subjects does the same in `placeSaid` of its parts.
+      
+      On ui/question `question`, kind flaw. Weight 4.
+      Whoever lets a question rest on a duty chooses one of the times that it fell due, from a list that gives each as what set it running and its state, such as "Undetermined", with no why; and "Overdue" stands there also where it isn't known whether the law or order behind the duty was in force on the day that counts.
+      The way to it: open a question, let it rest on a duty, and look at the list of its times, one of which can't be told or rests on an order whose start isn't stated.
+      "Undetermined" is always stated with its reason (8ghvb1), and the contract of `Occurrence` (substrate/obligation-forms) says that whoever shows a state whose source isn't known to have been in force shows that with it.
+      Cause: src/citing.ts, `ofDuty`, words `state` and `derivation.sourceEnded` alone; `occurrencesOf` gives it `reason`, `isDueUnfound` and `derivation.sourceInForce` too.
+      Should: after the state its reason, by `codeWord("obligations", reason)`; and beside "Overdue" and "Met late", where the source's answer is "undetermined", "screen.due-date.force-beside" with why, as ui/subjects src/due-date.ts says it. ui/matter does the same in the list of a plan; that is a notice of its own.
+      
+      On ui/question `question`, kind flaw. Second internal walk, story 3, 1 January 2027, on main c8aa3b89c5; held against the code there.
+      
+      **F12. Weight 3.** A passage that the question cites is placed in a theme, "Recorded by ann", and the page goes on saying "Nothing cited here is in a theme yet.", later too, though the theme's own page and the document's list it. So no theme can ever show on any question. Made twice, and read in the code.
+      Way: Question > Themes and what relies on this > Place a passage in a theme > See the themes.
+      Should: the themes that hold what the question cites.
+      Cause: src/seen.ts:694 asks `connectionsOf` and looks in it for `theme_member` (`themesAt`, :509); the contract of `themesOf` in substrate/ties (line 1071) says "`connectionsOf` lists no theme". To do: ask `themesOf`, as ui/document src/document.ts:211 does; a case in the tests that gives `connectionsOf` a theme draws what it never answers.
+      
+      **F22. Weight 3.** From a question nothing leads to planning what to do about it: neither an act nor a link. A member has to find the project's "Plan what to do" by themselves.
+      Should: "A plan can be opened from any question with one act" (dp99nh, k78vkr). Known as owed (docs/engineering/slices/port/owed/ui-plans.md): "Plan what to do", to /app/action-plan/<question>, which lists the plans about a question and opens one. Seen once; src/doing.ts plans only steps of research.
+      
+      On ui/question `question`, kind flaw. Weight 3. Second internal walk, story 1 (1-10), 1 January 2027, on main c8aa3b89c5; made once, and read in the code.
+      A project's owner who opens a question by its name in the project can't ask for a check by expertise, and isn't told where they could. "Checks asked for: Nobody has asked for a check of this." stands there, and no way to ask. By "Open it" beside the name the same page has "Ask for a check by expertise".
+      Way: Pier 7, as its owner > a question it draws on > press its name; then back, and "Open it".
+      Should: the owner can ask (4yschd, v1cqjq), or the page says that it is asked from the project and leads there.
+      Cause: src/doing.ts:553 offers it only where the address names a project (`address.within`). The name is a `thing` of ui/shell, whose link names none; "Open it" gives the project (ui/projects src/project-questions.ts:74, :237).
+      To do, the smaller: where the address names no project, say that an owner asks for a check from their project, with the way to each that the member owns and that draws on this question, if the page's readings have them. Look what else hangs on `address.within` alone.

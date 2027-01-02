@@ -1,0 +1,434 @@
+--- a/packages/slice/plan-replies/src/declare.ts
++++ b/packages/slice/plan-replies/src/declare.ts
+@@ -238,8 +238,7 @@ export const adoptOption: typeof C.adoptOption = act("adopt_option", PARSE.adopt
+ export const setOptionProposalAside: typeof C.setOptionProposalAside = act(
+   "set_option_proposal_aside",
+   PARSE.setOptionProposalAside,
+-  "terminal",
+-  { asksPassword: false },
++  "reversible",
+ );
+ export const legalBeside: typeof C.legalBeside = look("legal_beside", PARSE.legalBeside, {
+   purpose:
+--- a/packages/slice/plan-replies/src/expunge.ts
++++ b/packages/slice/plan-replies/src/expunge.ts
+@@ -12,14 +12,20 @@ import { accept, limitOf, refuse, refuseField, refuseOf, refuseText, wordsOf } f
+ type Asked = { readonly proposals: readonly string[]; readonly ground: ExpungeGround; readonly reason: string };
+ type Removing = { readonly plan: PlanId; readonly project: string | null; readonly held: readonly Held[] };
+ 
+-/** What the member may remove of what they named, plan by plan. One whose words went with its option has none here. */
++/** What the member may remove of what they named, plan by plan. One whose words are its option's has none here, but
++ *  why it had been set aside before. */
+ function judged(state: State, ctx: CallContext, proposals: readonly string[]) {
+   const byPlan = new Map<PlanId, Removing>();
+   const missing: string[] = [];
+   for (const proposal of new Set(proposals)) {
+     const held = proposalOf(state, proposal);
+     const at = held === null ? null : planSeen(state, ctx, held.plan);
+-    if (held === null || at === null || held.option !== null || shown(state, ctx, at, held) === null) {
++    if (
++      held === null ||
++      at === null ||
++      (held.option !== null && held.aside === null) ||
++      shown(state, ctx, at, held) === null
++    ) {
+       missing.push(proposal);
+       continue;
+     }
+--- a/packages/slice/plan-replies/src/proposals.ts
++++ b/packages/slice/plan-replies/src/proposals.ts
+@@ -116,11 +116,11 @@ export async function proposalsRun(
+   });
+ }
+ 
+-/** A proposal nobody has decided on, that the call sees whole, with its plan. */
+-function undecided(state: State, ctx: CallContext, proposal: string) {
++/** A proposal that nobody has adopted, set aside or not, that the call sees whole, with its plan. */
++function untaken(state: State, ctx: CallContext, proposal: string) {
+   const held = proposalOf(state, proposal);
+   const at = held === null ? null : planSeen(state, ctx, held.plan);
+-  return held === null || at === null || held.stands !== "held" || shown(state, ctx, at, held) === null
++  return held === null || at === null || held.stands === "adopted" || shown(state, ctx, at, held) === null
+     ? refuseOf("proposal_unknown", [proposal])
+     : accept({ held, at });
+ }
+@@ -136,7 +136,7 @@ export async function adoptRun(
+     CodesOf<typeof C.adoptOption>,
+     OffendingItems
+   > => {
+-    const one = undecided(state, ctx, proposal);
++    const one = untaken(state, ctx, proposal);
+     if (!one.ok) return one;
+     const { held, at } = one.value;
+     if (held.states === null) return refuseOf("proposal_unknown", [proposal]);
+@@ -185,9 +185,10 @@ export async function setAsideRun(
+   { proposal, reason }: { readonly proposal: WorkProposalId; readonly reason: string | null },
+ ) {
+   return state.transact(ctx, (tx) => {
+-    const one = undecided(state, ctx, proposal);
++    const one = untaken(state, ctx, proposal);
+     if (!one.ok) return one;
+     const { held, at } = one.value;
++    if (held.stands !== "held") return refuseOf("proposal_unknown", [proposal]);
+     if (!at.acts.may) return refuse(at.acts.why);
+     const when = decide(state, tx, ctx, held, { reason });
+     return accept({ proposal, by: ctx.caller, at: when, reason });
+--- a/packages/slice/plan-replies/src/sight.ts
++++ b/packages/slice/plan-replies/src/sight.ts
+@@ -180,6 +180,11 @@ export function shown(state: State, ctx: CallContext, at: PlanAt, held: Held): C
+     at: held.at as C.OptionProposed["at"],
+     became:
+       held.option !== null ? { option: held.option as OptionId } : held.stands === "set_aside" ? "set_aside" : null,
++    // Why may quote what the words said, and goes with them. No machine is told of it, or it would draw on it.
++    ...(held.aside === null || ctx.class === "assistant"
++      ? {}
++      : { aside: states === null ? { ...held.aside, reason: null } : held.aside }),
++    ...(held.taken === null || ctx.class === "assistant" ? {} : { taken: held.taken }),
+   });
+   if (held.option !== null) {
+     const now = adoptedProposal(state.given.plans, ctx, held.option as OptionId);
+--- a/packages/slice/plan-replies/src/state.ts
++++ b/packages/slice/plan-replies/src/state.ts
+@@ -17,6 +17,7 @@
+ import { type Instant, instantAt, type Outcome, sha256 } from "@civicsmith/kernel-grammar";
+ import type { CallContext } from "@civicsmith/kernel-ops";
+ import {
++  type Actor,
+   parseActor,
+   type Row,
+   read,
+@@ -26,6 +27,7 @@ import {
+   type Transaction,
+   transact,
+ } from "@civicsmith/kernel-store";
++import type { SetAside } from "@civicsmith/kernel-work";
+ import { type OptionProposal, type PlanAt, planAt } from "@civicsmith/slice-plans";
+ import type * as C from "../contract.ts";
+ import { PRODUCED_BY } from "./declare.ts";
+@@ -96,7 +98,7 @@ export const mayAsk = ({ state, acts }: PlanAt, by: "hand" | "reply"): boolean =
+ export const HELD = {
+   held: { adopted: "adopted", set_aside: "set_aside" },
+   adopted: {},
+-  set_aside: {},
++  set_aside: { adopted: "adopted" },
+ } as const satisfies Record<string, Partial<Record<"adopted" | "set_aside", string>>>;
+ export type Stands = keyof typeof HELD;
+ 
+@@ -110,12 +112,22 @@ export type Held = {
+   /** What it names, with none of its words: it stays once those are gone, so that who could not see it still can't. */
+   readonly names: OptionProposal;
+   readonly option: string | null;
++  /** Who set it aside, when and why, and who adopted it since and when; each `null` where nobody did. */
++  readonly aside: SetAside | null;
++  readonly taken: Omit<SetAside, "reason"> | null;
+   readonly run: string | null;
+   readonly instructions: readonly string[] | null;
+   readonly machine: boolean;
+   readonly by: string;
+   readonly at: string;
+ };
++const becameOf = (row: Row): Pick<Held, "aside" | "taken"> => {
++  const decided = { by: String(row.decided_by) as Actor, at: String(row.decided_at) as Instant };
++  const reason = textOrNull(row.reason);
++  if (row.stands === "set_aside") return { aside: { ...decided, reason }, taken: null };
++  if (row.aside_by === null) return { aside: null, taken: null };
++  return { aside: { by: String(row.aside_by) as Actor, at: String(row.aside_at) as Instant, reason }, taken: decided };
++};
+ const heldFrom = (row: Row): Held => {
+   const [states, instructions] = [textOrNull(row.states), textOrNull(row.instructions)];
+   return {
+@@ -126,6 +138,7 @@ const heldFrom = (row: Row): Held => {
+     states: states === null ? null : (JSON.parse(states) as OptionProposal),
+     names: JSON.parse(String(row.names)) as OptionProposal,
+     option: textOrNull(row.option),
++    ...becameOf(row),
+     run: textOrNull(row.run),
+     instructions: instructions === null ? null : (JSON.parse(instructions) as readonly string[]),
+     machine: Number(row.machine) === 1,
+@@ -137,17 +150,18 @@ const heldFrom = (row: Row): Held => {
+ export const proposalsOf = (state: State, plan: string): readonly Held[] =>
+   state
+     .rows(
+-      sql`SELECT p.*, w.states FROM ${PROPOSAL} p LEFT JOIN ${WORDS} w ON w.proposal = p.proposal WHERE p.plan = ${plan} ORDER BY p.n`,
++      sql`SELECT p.*, w.states, w.reason FROM ${PROPOSAL} p LEFT JOIN ${WORDS} w ON w.proposal = p.proposal WHERE p.plan = ${plan} ORDER BY p.n`,
+     )
+     .map(heldFrom);
+ export function proposalOf(state: State, proposal: string): Held | null {
+   const [row] = state.rows(
+-    sql`SELECT p.*, w.states FROM ${PROPOSAL} p LEFT JOIN ${WORDS} w ON w.proposal = p.proposal WHERE p.proposal = ${proposal}`,
++    sql`SELECT p.*, w.states, w.reason FROM ${PROPOSAL} p LEFT JOIN ${WORDS} w ON w.proposal = p.proposal WHERE p.proposal = ${proposal}`,
+   );
+   return row === undefined ? null : heldFrom(row);
+ }
+ 
+-/** Decides a proposal, once. An option made of it holds its words from this commit on, so none stay here. */
++/** Decides a proposal. An option made of it holds its words from this commit on, so none stay here but why it had been
++ *  set aside. */
+ export function decide(
+   state: State,
+   tx: Transaction,
+@@ -158,14 +172,16 @@ export function decide(
+   const at = state.instant();
+   const moves: Partial<Record<"adopted" | "set_aside", string>> = HELD[stands];
+   const next = "adopted" in to ? moves.adopted : moves.set_aside;
+-  if (next === undefined) throw new TypeError("plan-replies: a proposal is decided once");
++  if (next === undefined) throw new TypeError("plan-replies: a proposal that stands so isn't decided");
+   const option = "adopted" in to ? to.adopted : null;
+   runIn(
+     tx,
+-    sql`UPDATE ${PROPOSAL} SET stands = ${next}, option = ${option}, decided_by = ${ctx.caller}, decided_at = ${at} WHERE proposal = ${proposal}`,
++    sql`UPDATE ${PROPOSAL} SET aside_by = iif(stands = 'set_aside', decided_by, NULL), aside_at = iif(stands = 'set_aside', decided_at, NULL), stands = ${next}, option = ${option}, decided_by = ${ctx.caller}, decided_at = ${at} WHERE proposal = ${proposal}`,
+   );
+-  if ("adopted" in to) runIn(tx, sql`DELETE FROM ${WORDS} WHERE proposal = ${proposal}`);
+-  else if (to.reason !== null)
++  if ("adopted" in to) {
++    runIn(tx, sql`UPDATE ${WORDS} SET states = NULL WHERE proposal = ${proposal}`);
++    runIn(tx, sql`DELETE FROM ${WORDS} WHERE proposal = ${proposal} AND reason IS NULL`);
++  } else if (to.reason !== null)
+     runIn(
+       tx,
+       sql`INSERT INTO ${WORDS} (proposal, plan, states, reason) VALUES (${proposal}, ${plan}, ${null}, ${to.reason}) ON CONFLICT (proposal) DO UPDATE SET reason = excluded.reason`,
+--- a/packages/slice/plan-replies/src/tables.ts
++++ b/packages/slice/plan-replies/src/tables.ts
+@@ -9,6 +9,7 @@ const table = (
+   name: string,
+   create: (table: Creating) => readonly Statement[],
+   more: Partial<Parameters<typeof declareTable>[0]> = {},
++  since: readonly ((table: Creating) => readonly Statement[])[] = [],
+ ): TableDeclaration =>
+   must(
+     declareTable({
+@@ -18,14 +19,15 @@ const table = (
+       purge: "clear",
+       exportClass: "never",
+       bundleColumn: "plan",
+-      migrations: [{ step: 1, statements: create }],
++      migrations: [create, ...since].map((statements, at) => ({ step: at + 1, statements })),
+       ...more,
+     }),
+     `the table ${name}`,
+   );
+ 
+-/** A proposal, in the order sent, what it names by ids alone, and what became of it (`HELD` of `state.ts`). A plan's
+- *  project never changes. */
++/** A proposal, in the order sent, what it names by ids alone, and what became of it (`HELD` of `state.ts`): `decided_*`
++ *  say who decided last, and `aside_*`, of one adopted after it was set aside, who had set it aside. A plan's project
++ *  never changes. */
+ export const PROPOSAL = table(
+   "proposal",
+   (t) => [
+@@ -33,8 +35,10 @@ export const PROPOSAL = table(
+     sql`CREATE INDEX ${t}_by_plan ON ${t} (plan, n)`,
+   ],
+   { key: ["proposal"] },
++  [(t) => [sql`ALTER TABLE ${t} ADD COLUMN aside_by TEXT`, sql`ALTER TABLE ${t} ADD COLUMN aside_at TEXT`]],
+ );
+-/** What a proposal states, whole, and why it was set aside. No row stands once an option was adopted from it. */
++/** What a proposal states, whole, and why it was set aside. Once an option was adopted from it, that reason alone
++ *  stands. */
+ export const WORDS = table(
+   "words",
+   (t) => [sql`CREATE TABLE ${t} (proposal TEXT PRIMARY KEY, plan TEXT NOT NULL, states TEXT, reason TEXT)`],
+--- a/packages/slice/wizard-scripts/src/declare.ts
++++ b/packages/slice/wizard-scripts/src/declare.ts
+@@ -19,7 +19,7 @@ import {
+   type Proposed,
+   parseAcceptance,
+   parseDraftMark,
+-  parseOpenProposalsAsked,
++  parseProposalsAsked,
+   parseProposed,
+   parseSettingAside,
+   proposedShape,
+@@ -154,7 +154,7 @@ export const PARSE = {
+     from: orNull(fields({ script: text, version: number })),
+   }),
+   proposeScript: proposed,
+-  openScriptProposals: parseOpenProposalsAsked,
++  openScriptProposals: parseProposalsAsked,
+   acceptScriptProposal: acceptance,
+   setAsideScriptProposal: parseSettingAside,
+   expungeScriptWords: parser<ArgsOf<typeof C.expungeScriptWords>>({
+--- a/packages/slice/wizard-scripts/src/proposals.ts
++++ b/packages/slice/wizard-scripts/src/proposals.ts
+@@ -1,5 +1,5 @@
+-// What the assistant proposes: asked for through `kernel/work`, held apart from the scripts, and decided once by a
+-// member's act.
++// What the assistant proposes: asked for through `kernel/work`, held apart from the scripts, and taken up or set
++// aside by a member's act; one set aside may be taken up later.
+ 
+ import type { Outcome } from "@civicsmith/kernel-grammar";
+ import { canonicalJson } from "@civicsmith/kernel-grammar";
+@@ -12,6 +12,7 @@ import {
+   newRequestId,
+   type OpenProposal,
+   type ProposalSetAside,
++  type SetAside,
+   type WorkProposalId,
+ } from "@civicsmith/kernel-work";
+ import type * as C from "../contract.ts";
+@@ -19,7 +20,7 @@ import { type Act, type ArgsOf, type CodesOf, held, notApproved, words, write }
+ import { SCRIPT_WORK } from "./declare.ts";
+ import { cleaned, drafted, usable, within } from "./judge.ts";
+ import { actRefused, add, runIn, type State, standingOf } from "./state.ts";
+-import { ASIDE_REASON, ASKED, DECISION, PROPOSAL, PROPOSED, SOURCE } from "./tables.ts";
++import { ASIDE_REASON, ASKED, DECISION, PROPOSAL, PROPOSED, SOURCE, TAKEN } from "./tables.ts";
+ import { accept, must, refuse, SCRIPT_LIMITS, textOf } from "./values.ts";
+ 
+ // ---- asking ----
+@@ -107,11 +108,17 @@ export function proposalSeen(state: State, ctx: CallContext, id: string): Kept |
+   );
+   return row === undefined || !isSeen(ctx, row) ? null : kept(row);
+ }
+-function openOne(state: State, ctx: CallContext, id: string): (Kept & { readonly proposal: C.ScriptProposal }) | null {
++type Untaken = Kept & { readonly proposal: C.ScriptProposal; readonly isAside: boolean };
++/** A proposal that the call may see and take up, set aside or not. */
++// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
++function untakenOne(state: State, ctx: CallContext, id: string): Untaken | null {
+   const one = proposalSeen(state, ctx, id);
+   if (one === null || one.proposal === null) return null;
+-  const decided = state.rows(sql`SELECT 1 AS decided FROM ${DECISION} WHERE proposal = ${one.id}`).length > 0;
+-  return decided ? null : { ...one, proposal: one.proposal };
++  const [decided] = state.rows(
++    sql`SELECT ifnull(d.script, t.script) AS became FROM ${DECISION} d LEFT JOIN ${TAKEN} t ON t.proposal = d.proposal WHERE d.proposal = ${one.id}`,
++  );
++  if (decided !== undefined && decided.became !== null) return null;
++  return { ...one, proposal: one.proposal, isAside: decided !== undefined };
+ }
+ 
+ // canon:3c03sk — Proposal
+@@ -146,19 +153,32 @@ export async function proposeRun(
+   });
+ }
+ 
++/** What became of a proposal that was set aside, from a row that has it; nothing of an open one. */
++function asideOf(row: Row): Pick<OpenProposal<C.ScriptProposal>, "aside" | "taken"> {
++  if (row.aside_by === null) return {};
++  const who = (by: Row[string] | undefined, at: Row[string] | undefined) => ({
++    by: String(by) as SetAside["by"],
++    at: String(at) as SetAside["at"],
++  });
++  const aside = { ...who(row.aside_by, row.aside_at), reason: row.reason === null ? null : String(row.reason) };
++  return { aside, ...(row.taken_by === null ? {} : { taken: who(row.taken_by, row.taken_at) }) };
++}
++
+ const BATCH = 50;
+ export async function openRun(state: State, ctx: CallContext, asked: ArgsOf<typeof C.openScriptProposals>) {
+   const from = asked.after === null ? null : proposalSeen(state, ctx, asked.after);
+   if (asked.after !== null && from === null) return refuse("arguments_malformed");
++  const { aside = false, about = null } = asked;
+   let after = Number(from?.row.write_order ?? -1);
+   const items: OpenProposal<C.ScriptProposal>[] = [];
+   for (;;) {
+     const batch = state.rows(
+-      sql`SELECT p.*, t.body FROM ${PROPOSAL} p JOIN ${PROPOSED} t ON t.proposal = p.proposal LEFT JOIN ${DECISION} d ON d.proposal = p.proposal WHERE d.proposal IS NULL AND p.write_order > ${after} AND (${asked.request} IS NULL OR p.request = ${asked.request}) ORDER BY p.write_order LIMIT ${BATCH}`,
++      sql`SELECT p.*, t.body, d.by_actor AS aside_by, d.at AS aside_at, r.reason, k.by_actor AS taken_by, k.at AS taken_at FROM ${PROPOSAL} p JOIN ${PROPOSED} t ON t.proposal = p.proposal LEFT JOIN ${DECISION} d ON d.proposal = p.proposal LEFT JOIN ${ASIDE_REASON} r ON r.proposal = p.proposal LEFT JOIN ${TAKEN} k ON k.proposal = p.proposal WHERE iif(${aside ? 1 : 0}, d.proposal IS NOT NULL AND d.script IS NULL, d.proposal IS NULL) AND p.write_order > ${after} AND (${asked.request} IS NULL OR p.request = ${asked.request}) ORDER BY p.write_order LIMIT ${BATCH}`,
+     );
+     for (const row of batch) {
+       const { id, proposal } = kept(row);
+       if (proposal === null || !isSeen(ctx, row)) continue;
++      if (about !== null && !about.includes(String(row.project))) continue;
+       const last = items.at(-1);
+       if (last !== undefined && items.length === asked.limit) return accept({ items, next: last.id });
+       items.push({
+@@ -168,6 +188,7 @@ export async function openRun(state: State, ctx: CallContext, asked: ArgsOf<type
+         by: String(row.by_actor) as CallContext["caller"],
+         machine: Number(row.machine) === 1,
+         at: String(row.at) as OpenProposal<C.ScriptProposal>["at"],
++        ...asideOf(row),
+       });
+     }
+     const last = batch.at(-1);
+@@ -178,9 +199,15 @@ export async function openRun(state: State, ctx: CallContext, asked: ArgsOf<type
+ 
+ // ---- deciding ----
+ 
+-const decide = (state: State, tx: Transaction, ctx: CallContext, one: Kept, script: string | null) => {
++const decide = (state: State, tx: Transaction, ctx: CallContext, one: Untaken, script: string | null) => {
+   const at = state.instant();
+-  add(tx, DECISION, { proposal: one.id, project: projectOf(one), script, by_actor: ctx.caller, at });
++  add(tx, one.isAside ? TAKEN : DECISION, {
++    proposal: one.id,
++    project: projectOf(one),
++    script,
++    by_actor: ctx.caller,
++    at,
++  });
+   return at;
+ };
+ 
+@@ -194,7 +221,7 @@ export const acceptAct: Act<
+   judge(state, ctx, args) {
+     const refused = actRefused(state, ctx);
+     if (refused !== null) return refuse(refused);
+-    const one = openOne(state, ctx, args.proposal);
++    const one = untakenOne(state, ctx, args.proposal);
+     if (one === null) return refuse("proposal_unknown");
+     const taken = must(judgeUptake(SCRIPT_WORK[0], args.taken), "taking up a kind that vouches for nothing");
+     const content = "content" in taken ? taken.content : one.proposal;
+@@ -227,8 +254,8 @@ export const setAsideAct: Act<
+   judge(state, ctx, args) {
+     const refused = actRefused(state, ctx);
+     if (refused !== null) return refuse(refused);
+-    const one = openOne(state, ctx, args.proposal);
+-    if (one === null) return refuse("proposal_unknown");
++    const one = untakenOne(state, ctx, args.proposal);
++    if (one === null || one.isAside) return refuse("proposal_unknown");
+     const said = textOf(args.reason, SCRIPT_LIMITS.reason, true);
+     if (!said.ok) return said;
+     const reason = said.value;
+--- a/packages/slice/wizard-scripts/src/removing.ts
++++ b/packages/slice/wizard-scripts/src/removing.ts
+@@ -19,6 +19,7 @@ import {
+   PROPOSED,
+   REASON,
+   SOURCE,
++  TAKEN,
+   UNDER_HOLD,
+   VERSION,
+ } from "./tables.ts";
+@@ -77,7 +78,7 @@ function tiedTo(tx: Transaction, start: string): Tied {
+   const proposals = new Set<string>();
+   for (const { proposal, script, asked, became } of runIn(
+     tx,
+-    sql`SELECT p.proposal, p.script, a.script AS asked, d.script AS became FROM ${PROPOSAL} p LEFT JOIN ${ASKED} a ON a.request = p.request LEFT JOIN ${DECISION} d ON d.proposal = p.proposal`,
++    sql`SELECT p.proposal, p.script, a.script AS asked, ifnull(d.script, t.script) AS became FROM ${PROPOSAL} p LEFT JOIN ${ASKED} a ON a.request = p.request LEFT JOIN ${DECISION} d ON d.proposal = p.proposal LEFT JOIN ${TAKEN} t ON t.proposal = p.proposal`,
+   )) {
+     proposals.add(String(proposal));
+     for (const one of [script, asked, became]) if (one !== null) tie(String(proposal), String(one));
+--- a/packages/slice/wizard-scripts/src/tables.ts
++++ b/packages/slice/wizard-scripts/src/tables.ts
+@@ -105,7 +105,8 @@ export const PROPOSED = table(
+   (t) => [sql`CREATE TABLE ${t} (proposal TEXT PRIMARY KEY, project TEXT, body TEXT NOT NULL)`],
+   { key: ["proposal"], bundleColumn: "project" },
+ );
+-/** One row a proposal decided: the script it became, or `null` where it was set aside. A proposal is open while it has
++/** One row a proposal decided: the script it became, or `null` where it was set aside. One taken up after that has a
++ *  row of `TAKEN` beside it. A proposal is open while it has
+  *  its text and no row here. */
+ export const DECISION = table(
+   "decision",
+@@ -114,6 +115,15 @@ export const DECISION = table(
+   ],
+   { key: ["proposal"], bundleColumn: "project" },
+ );
++/** One row a proposal taken up after it was set aside: the script it became, by whom and when. */
++// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
++export const TAKEN = table(
++  "taken_after",
++  (t) => [
++    sql`CREATE TABLE ${t} (proposal TEXT PRIMARY KEY, project TEXT, script TEXT NOT NULL, by_actor TEXT NOT NULL, at TEXT NOT NULL)`,
++  ],
++  { key: ["proposal"], bundleColumn: "project" },
++);
+ export const ASIDE_REASON = table(
+   "aside_reason",
+   (t) => [sql`CREATE TABLE ${t} (proposal TEXT PRIMARY KEY, project TEXT, reason TEXT NOT NULL)`],
+@@ -135,6 +145,7 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze(
+     PROPOSAL,
+     PROPOSED,
+     DECISION,
++    TAKEN,
+     ASIDE_REASON,
+     UNDER_HOLD,
+   ]),

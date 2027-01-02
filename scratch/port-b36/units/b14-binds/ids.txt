@@ -1,0 +1,27 @@
+# met in code now
+n0qebwezn g6tgnw norm-binding
+n825wgym1 m2h4y2 norm-binding
+neb1839tv 1ghqrf norm-binding
+nhkn2658n 5zrp9d norm-binding
+nkh3tw23z m2h4y2 standards
+nab37t4a6 xvh2mk standards
+nww5yax62 qseccr standards
+nx22y7j76 q5s1qv standards
+njqbhzm8w m2h4y2 analysis
+# slice/case-checks is in (30 December)
+n72a0thfv
+n9f3syks1
+# m2h4y2 is cited by its new title in obligations now
+n9s40my49
+# flaw, mended by c328e4855 (closed by whoever merges, not yet closed)
+nz5rje4tv
+# flaw, older than this unit, stays open
+n98e54kzd
+# held against the branch at b11d1a226 by the second reader of b15-notices, 30 December: met by it, none needs slice/case-checks
+n9jd60bfe ynygee policies
+nbgp3tyvg nyrt0k policies
+nrkfh862f eznhp2 policies
+nxsaqpwv1 3va9ag policies
+nm7gpxe3x kbbgga norm-binding
+ne9149c9h 3va9ag norm-binding
+n07cg2425 3va9ag ui/subjects

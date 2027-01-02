@@ -1,0 +1,72 @@
+(node:30638) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+TAP version 13
+# (node:30644) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:30644) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: told.cases.ts
+    # Subtest: a fall is told once, to whoever looked last, until a member looks or takes its place
+    ok 1 - a fall is told once, to whoever looked last, until a member looks or takes its place
+      ---
+      duration_ms: 5665.916202
+      type: 'test'
+      ...
+    # Subtest: whoever looked last is told of a fall whose cause they may not see, and not what it is
+    ok 2 - whoever looked last is told of a fall whose cause they may not see, and not what it is
+      ---
+      duration_ms: 4182.847711
+      type: 'test'
+      ...
+    # Subtest: each change tells whether it rests from then on on a finding not yet published, and one from before that it isn't known
+    ok 3 - each change tells whether it rests from then on on a finding not yet published, and one from before that it isn't known
+      ---
+      duration_ms: 4830.908219
+      type: 'test'
+      ...
+# cgroup working set is at least 90% of the memory limit (13318 of 13674 MiB) (CgroupV1("/sys/fs/cgroup/memory/process_api/01a2b5e3-99f4-750a-80c7-64b9cdd57bb9/claude-code-bash"))
+    # Subtest: one that stands is marked anew by whatever it reads that changes, though put back, and by nothing else
+    ok 4 - one that stands is marked anew by whatever it reads that changes, though put back, and by nothing else
+      ---
+      duration_ms: 8644.77695
+      type: 'test'
+      ...
+    # Subtest: one is marked anew where the event by which its norm came to bind was moved or put off, though put back
+    ok 5 - one is marked anew where the event by which its norm came to bind was moved or put off, though put back
+      ---
+      duration_ms: 3894.996632
+      type: 'test'
+      ...
+    # Subtest: a piece that a newer copy no longer holds stirs a determination, and one it holds doesn't
+    ok 6 - a piece that a newer copy no longer holds stirs a determination, and one it holds doesn't
+      ---
+      duration_ms: 11507.539934
+      type: 'test'
+      ...
+    # Subtest: a piece is judged by the copy that is the newest now, whichever came or was compared last
+    ok 7 - a piece is judged by the copy that is the newest now, whichever came or was compared last
+      ---
+      duration_ms: 8488.174958
+      type: 'test'
+      ...
+    # Subtest: a copy put back notes anew what reads undetermined, and counts what moved since a look by when it did
+    ok 8 - a copy put back notes anew what reads undetermined, and counts what moved since a look by when it did
+      ---
+      duration_ms: 4940.912708
+      type: 'test'
+      ...
+    1..8
+ok 1 - told.cases.ts
+  ---
+  duration_ms: 56980.218773
+  type: 'test'
+  ...
+1..1
+# tests 9
+# suites 0
+# pass 9
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 57647.467201

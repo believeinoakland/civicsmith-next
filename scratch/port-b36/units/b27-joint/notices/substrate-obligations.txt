@@ -1,0 +1,64 @@
+nj1rr41cy  flaw  standsOn  (open)
+  from: report by vm:22148 2026-12-31T18:17:38.815Z
+      What must be seen to be told how a duty stood is a list kept by hand (`forceBehind`, `src/force.ts`, and `standsOn`), and three things are left out or named too widely. Read in the code of `main` on 31 December 2026; nothing was run. Item 1297's design is to mend all three. `nrjqw7mwz` was mended by 79cf56e8e8 (joint 39); this is what is left beside it.
+      
+      **A. The one that weighs: something limited is told as firmly in force. To be mended before any real team's papers come in; not before the first internal walk.** A policy V2 with the source's own key is limited to project A, and so is letter L, which alone dates its start. Whoever sees neither reads "in force" as the rest do, so both are left unnamed on purpose. Later an owner releases V2 to the team and L stays limited. Bo now sees V2 without its day and reads "undetermined", but an older table of the duty's acts, or an older recorded change, still tells him firmly "in force"; so he learns that some paper settles it. The same holds for a revision of a policy that displaces the source.
+      
+      **B. Kept back for nothing, no leak.** An amendment that is itself limited to A, dated by another letter of A: whoever sees neither reads "in force" as Ann does, yet the letter is named, so a table that tells it is kept from them.
+      
+      **C. `standsOn` doesn't name a calculation left out as stale.** Whoever doesn't see what makes it stale reads "met", and is still given a table that says "overdue".
+      
+      No duty and no notice of a duty is silenced by any of these.
+      
+      The ways for A, and what each costs (by judgment, not measured):
+      1. Name L for everybody: closes A at no more than a few lines, but keeps every such table from whoever sees neither paper, though they read the same. It undoes 79cf56e8e8.
+      2. For recorded changes alone: `forceBehind` answers what `takeBeside` leaves out in a list apart, and `src/transitions.ts` adds that to `rests.force.by` only, so that whoever can't see all is given their own reading. About 25 lines and 60 of cases; tables stay as they are.
+      3. "Whoever sees V2 must see L", as a mark on what is named: item 1297's design, for tables and changes both.
+      4. For tables, to say "undetermined" in place of the firm word where what was left out can be seen and its day can't: whether that can be told cheaply isn't settled; it needs what was left out to be kept beside the table, as in 2.
+      
+      What it breaks: `p80hn5`, `8vc2p7`.
+
+nzt0a6de7  flaw  Match  (open)
+  from: report by vm:3884 2027-01-01T03:49:10.722Z; report by vm:12535 2027-01-01T04:10:10.609Z
+      On substrate/obligations `Match`, kind flaw. Weight 3. Read in the code on main 735553c0ac (src/occurrences.ts:565-592); nobody reported it.
+      Where an event is known by a limited paper alone, and a member who sees it matched it to a duty or excused the duty by an exception, the match and its reason are read by everybody as soon as the event gets an open paper. Somebody attests it by a newspaper, or by their own word, and adds who took part; whoever sees only that reads the match made before, with the words of somebody who wrote for those who could see the limited paper.
+      Cause: a match is asked only whether what it names is seen (`matchSeen`); one to an exception names nothing. Whether its reader could have seen the event as it was made isn't asked.
+      Should: what was written of a hidden thing isn't opened by a later paper without anybody saying so (p80hn5, 8vc2p7).
+      To settle first, since it isn't plain: to leave such a match out has the duty read "Overdue" to whoever sees only the open paper, though others see it met (6t0dsw allows that). The other way is that the one who adds the paper is told that what was matched will be read by more people. The joining of two events (np05e9esh) takes the first way.
+      Found by reading the code; nothing was run.
+      
+      On substrate/obligations `Match`, kind flaw. Weight 3. Read in the code of claude/sm-b24-joined (src/occurrences.ts, `matchSeen`; src/matches.ts, `matchOf`); main has the same. Nobody meets it until a screen offers the joining of two events.
+      A duty is matched as met by an event (a letter, say) that only a limited paper tells of. That event is then joined with another that everybody sees. From then on everybody reads the match: its reason, written for those who could see the limited paper, and in `event` the id of the joined event, which isn't the id of the one they see. So they learn that there was another.
+      Cause: `matchSeen` asks only whether `eventOf` answers the id that the match names, and that answers for the event that stands. np05e9esh mended this for the event that sets a duty running, and not for the one that met it.
+      Should: a match that names an event joined since is read by whoever `eventIdsSeen` of substrate/time answers that id with no `since`, or with one before the match; and the match answers the id of the event that stands.
+      To mind: `limitsOfMatches`, `metSeen` and the readings of the recording pass ask by the same function, and `Rests.match` keeps no time of the match, so a recorded change can't ask it yet. All of them change together, or "overdue" and "met" are recorded for the wrong readers. Payments dated by a joined event are to be looked at too.
+      Found by reading the code; nothing was run.
+
+n2b587d4h  flaw  neighbours  (open)
+  from: report by vm:12823 2027-01-01T04:10:11.001Z
+      On substrate/obligations `neighbours` ("met by"), kind flaw. Weight 2. Read in the code (src/neighbours.ts, `metBy`; src/removed.ts, `relationshipsRemoved`); main has the same.
+      1. Matches are gone through by the key that each was kept under, and asked only whether what they name is seen. So whoever sees a duty and a letter, but not the event that set the duty running, reads in Explore that the letter met the duty, and so learns that there was such a time. This needs no joining.
+      2. Once two events were joined, a match corrected under the other's key still gives its line, beside the one that corrected it.
+      Should: the lines go by what governs each occurrence as the call reads it, and none by one that it can't see.
+      To mind: a key is a digest, so the event is found by the keys of the events that the trigger gives.
+      Found by reading the code; nothing was run.
+
+nh7r4h4vq  flaw  occurrencesOf  (open)
+  from: report by Port B #26 2027-01-01T07:29:13.992Z
+      A duty's page doesn't say where an occurrence went once the event that set it off was withdrawn as recorded by mistake (`withdrawEvent` of `substrate/time`, pull request of claude/sm-b25-withdraw). Weight 3. Left out of that pull request on purpose.
+      
+      `occurrencesOf` derives only what the trigger gives now, so the occurrence is there no more, and neither are the changes recorded of it: the page says "no occurrence", lateness and all gone without a word. The event's own page says who withdrew it, when and why, and its form lists these duties beforehand; but whoever comes by the duty, or by an old link to the occurrence, learns nothing.
+      
+      To mend: the answer names each event that set off a recorded occurrence and was withdrawn, with the day, and How this date was worked out says so with a link to the event. Nobody may learn by it that an event which they saw concerned the duty's office by a paper that they can't see: so it goes only to whoever saw, in what was withdrawn, the event's kind and its naming of the trigger's entity. `eventWithdrawn` of `substrate/time` doesn't tell that, and that contract has 24 bytes of its 100,000 left: it has to be split first, or the event as it read (`was` of `eventPutRight`) offered to packages above.
+
+n52y6r719  flaw  Occurrence  (open)
+  from: report by vm:5477 2027-01-01T08:03:22.320Z
+      **Weight 3: a duty to pay reads "met" by a payment whose amount wasn't found in its paper.**
+      
+      A duty matched to a payment asks the day of the payment alone. Where the amount is only what a member entered, since the words cited don't have it, the duty still reads "met" with nothing said beside it. `s9p9w3`: what a member entered and its passage doesn't have is told as the member's.
+      
+      Should: the duty goes on reading "met" by its day where the payment itself is shown, and says beside it that the amount wasn't found in the words cited for it. Whether the whole sum was paid is told by nothing here.
+      
+      Cause, by reading: `datesBy` in `packages/substrate/obligations/src/occurrences.ts` (about 513 to 552, 854 and 900) reads the day and never the amount.
+      
+      Found on 1 January 2027 by reading, as the folds of harvest map item 1390 were held against its code (dec747ab4). No test was run.
