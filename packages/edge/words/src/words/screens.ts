@@ -707,7 +707,7 @@ const INSIDE_SCREEN_WORDS = {
     protected: true,
   },
   "screen.add.account-apart-project": {
-    en: "Your account isn't filed for the project or the question you came from. It goes into your team's record by itself, and the whole team can see it, unless you keep it to that project below.",
+    en: "Your account isn't filed for the project or the question you came from. It goes into your team's record by itself, and the whole team can see it, unless you have joined that project and keep it to that below.",
     protected: true,
   },
   "screen.add.account-is": {
@@ -3230,7 +3230,7 @@ const INSIDE_SCREEN_WORDS = {
   },
   "screen.document.limited-nobody-named": { en: "none that you can see" },
   "screen.document.limited-says": {
-    en: "Whoever has joined none of its projects can't open it, administrators and the founder included. Where something they can see rests on it, they are told only that something is withheld.",
+    en: "Whoever has joined none of its projects can't open it here, administrators and the founder included. Where something they can see rests on it, they are told only that something is withheld.",
     protected: true,
   },
   "screen.document.lines-after": { en: "The line after" },

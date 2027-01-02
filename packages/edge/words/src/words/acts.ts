@@ -1770,7 +1770,7 @@ export const WARNED_ACTS = {
   retire_document: ["Retire", "Nothing new can cite this document. It stays readable, with its history."],
   share_with_projects: [
     "Share with more projects",
-    "Members of the projects you pick will see it too, with who gave it and what was noted about it. This can never be undone. An administrator or the founder who has joined none of its projects still won't see it.",
+    "Members of the projects you pick will see it too, with who gave it and what was noted about it. This can never be undone. An administrator or the founder who has joined none of its projects still won't see it here.",
   ],
   retry_capture_request: ["Try again", "The site is asked again."],
   take_over_capture_request: [
