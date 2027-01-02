@@ -23,7 +23,7 @@ By Arch #47, 2 January 2027 (item [1420](../../../../harvest/rulings/1420.md)): 
 *Not built, since it would be Bob's:* a mark of two things in one line that the program can't prove is refused, as now.
 
 ## 2. The next words (`from-record.ts`, `VERSION` 5)
-Searched for faults by somebody who knew nothing of the trial, with 22 made-up cases; the ten faults found are mended here.
+**Settled.** Searched for faults by somebody who knew nothing of the trial, with 22 made-up cases; the ten faults found are mended here. Another, without the key, then answered all 22 by these words: none came out against the key (in one, the line that shows that there is only a draft was named where nothing was expected; it harms nobody). The reader was one strong model, once: it says nothing of a cheap one.
 
 How far an answer goes is no longer said by the AI. It says, for each part of the question, which lines answer it and whether they do so wholly, and the program works it out: "all" where every part is whole, "none" where no part has a line, else "some", with the words of the parts that aren't whole as what is left open. Marks of quotation around those words, and a last sign, don't count. Where they don't stand in the question, the member is told that a part has no answer here and that the AI didn't say which.
 
@@ -37,7 +37,7 @@ How far an answer goes is no longer said by the AI. It says, for each part of th
 >
 > These lines answer:
 > 1. A line that gives what the question asks for. A line that says no, or that a thing wasn't done, answers too.
-> 2. Lines that answer only together, such as the day by which a thing was due and the day on which it was done. Count no days and make no sums.
+> 2. Lines that answer only together, such as the day by which a thing was due and the day on which it was done. Give no count of days and no sum.
 > 3. Where two places give the same thing differently: both. Don't choose.
 > 4. Where the papers have two contracts, persons or things that the question's words fit equally well: the lines for each. Don't choose.
 > 5. Where a line shows that something the question takes for granted isn't so: that line.
