@@ -22,7 +22,7 @@ import {
 } from "./line.ts";
 import { runIn, type State } from "./state.ts";
 import { CURE_TOLD } from "./tables.ts";
-import { dateHeld, dateSeen, dayOf, isDatedAfter, isDayBefore, orderSeen, undoneNot } from "./undoing.ts";
+import { dateHeld, dateSeen, dayOf, isDayBefore, orderSeen, undoneNot } from "./undoing.ts";
 import { actKept, reasonedBy, writtenIn } from "./words.ts";
 
 const keptAt = (state: State, determination: string): InLine => {
@@ -82,14 +82,14 @@ function standsNot(state: State, ctx: CallContext, cure: CureKept): Because {
   const act = keptAt(state, breach);
   return "followed" in by ? followedNot(state, cure, by.followed, act) : undoneNot(state, ctx, by, act);
 }
-/** Whether the days that the call sees say of a cure's order otherwise than all that are held: that it doesn't come after
- *  the breach where it does, or that it does where they no longer tell. */
+/** Whether the days that the call sees say of a cure's order otherwise than all that are held: of a document, that it is the
+ *  later, the older, or neither; of a later act, whether it came before the breach. */
 // canon:m3nb22 — A count is a disclosure
 function isDateWithheld({ state, ctx }: Eyes, { breach, by }: CureKept): boolean {
   const act = keptAt(state, breach);
   if ("undone" in by) {
     const { document } = by.undone;
-    return (orderSeen(state, ctx, document, act) === "later") !== isDatedAfter(state, document, act);
+    return orderSeen(state, ctx, document, act) !== orderSeen(state, state.given.whole(), document, act);
   }
   const newest = lineOf(state, by.followed).at(-1);
   if (newest === undefined || eventNow(state, newest.event) === eventNow(state, act.event)) return false;

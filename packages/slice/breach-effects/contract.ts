@@ -580,9 +580,9 @@ export const undoingOf: (
   readonly dated: DatedFact["passage"];
   readonly on: string;
 } | null = above.undoingOf;
-/** Takes the handle, a sight and a cure, and returns at once whether the days that the sight sees say that the document by
- *  which the act was undone is older than the act, so that it can't have undone it: `false` where they don't tell, where
- *  that came after, and for a later act. Internal: it is for no caller, and goes by the sight for that alone. */
+/** Takes the handle, a sight and a cure, and returns at once whether the days that the sight sees, and all that are held,
+ *  say that the document by which the act was undone is older than the act, so that it can't have undone it: `false` where
+ *  either don't tell, where it came after, and for a later act. Internal: it is for no caller. */
 // canon:25jh66 — Comparison is three-valued: before, after or undetermined
 export const isUndoingBefore: (effects: BreachEffects, sight: CallContext, cure: DeterminationActId) => boolean =
   above.isUndoingBefore;

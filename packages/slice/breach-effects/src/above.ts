@@ -152,12 +152,15 @@ export const undoingOf: typeof C.undoingOf = (handle, id) => {
   const fact = datedBy(state, cure.by);
   return fact === null ? null : { shows: cure.by.undone, dated: fact.passage, on: fact.value.value };
 };
-/** Whether the days that a sight sees say that the office's document came before the act. */
+/** Whether the days that a sight sees, and all that are held, say that the office's document came before the act. */
 // canon:25jh66 — Comparison is three-valued: before, after or undetermined
 export const isUndoingBefore: typeof C.isUndoingBefore = (handle, sight, id) => {
   const state = State.of(handle);
   const cure = cureKept(state, id);
   if (cure === null || !("undone" in cure.by)) return false;
   const act = lineOf(state, cure.breach).find(({ determination }) => determination === cure.breach);
-  return act !== undefined && orderSeen(state, sight, cure.by.undone.document, act) === "earlier";
+  const { document } = cure.by.undone;
+  return (
+    act !== undefined && [sight, state.given.whole()].every((by) => orderSeen(state, by, document, act) === "earlier")
+  );
 };

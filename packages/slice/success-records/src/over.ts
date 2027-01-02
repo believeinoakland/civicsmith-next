@@ -176,7 +176,8 @@ function cureEnded(
   if (isUnsettled(held)) return null;
   if (because === "not_the_office") return { why: because, since: null };
   // A later act is over by this only where the days say that it was none. Of a document, days that don't tell it any more
-  // leave it open whether the act was undone; that it is the older is told by what the whole project sees, so alike to all.
+  // leave it open whether the act was undone; that it is the older is told only where what the whole project sees and all
+  // that is held both say so, and so alike to all.
   // canon:25jh66 — Comparison is three-valued: before, after or undetermined
   if (because === "order_untold") {
     const isBefore = "followed" in by || isUndoingBefore(effects, ownSight(state, project), id as DeterminationActId);

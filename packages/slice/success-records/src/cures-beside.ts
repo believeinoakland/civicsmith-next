@@ -2,7 +2,7 @@
 // packet for counsel (rule: what goes with a breach outside a case). Which link counts, and which event was withdrawn, is
 // judged by `withdrawn.ts` alone, as for a case; here it is only told apart whom it may be told.
 import type { Id } from "@civicsmith/kernel-grammar";
-import { type CureLinked, cureOf } from "@civicsmith/slice-breach-effects";
+import { type CureLinked, cureOf, isUndoingBefore } from "@civicsmith/slice-breach-effects";
 import { type CureShown, type DeterminationId, determinationSight } from "@civicsmith/slice-determinations";
 import type * as C from "../contract.ts";
 import { countsIn } from "./held.ts";
@@ -34,10 +34,13 @@ export const curesBeside: typeof C.curesBeside = (handle, ctx, { determination, 
   };
   const isSeen = (cure: CureShown["cure"]): boolean => seenAs(cure) !== null;
   /** Whether a cure that stands no more may have put the breach right still: what it went by was withdrawn or is gone for the
-   *  call, or doesn't tell it now, and the later act isn't shown not to have followed the rule. */
+   *  call, or doesn't tell it now, and the later act isn't shown not to have followed the rule, nor either to have come
+   *  before the breach by days that the call sees. */
   // canon:8ghvb1 — Undetermined is a first-class answer
-  const isLeftOpen = ({ because, by }: CureShown): boolean => {
+  // canon:25jh66 — Comparison is three-valued: before, after or undetermined
+  const isLeftOpen = ({ cure, because, by, withheld }: CureShown): boolean => {
     if (because === null || because === "breach_reads_otherwise") return false;
+    if (because === "order_untold") return withheld || !("followed" in by || isUndoingBefore(effects, whole(), cure));
     if (because !== "act_reads_otherwise" || !("followed" in by)) return true;
     const later = heldSeen(state, ctx, by.followed);
     const reads = later?.norms.find((one) => one.norm === norm && one.portion === portion)?.reads;
