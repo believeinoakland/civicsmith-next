@@ -49,15 +49,17 @@ export function shown(state: State, ctx: CallContext, held: Held, facts: Facts):
   const { stands, until } = standsNow(state, held, facts);
   const { taking, hold, asked, reason, agreed, downloads, stopped } = held;
   const isAsker = ctx.caller === asked.by;
+  const isHoldSeen = holdSeen(state, ctx, hold) !== null;
   const administers = ctx.class === "interface" && ctx.sight.administers;
   return {
     taking,
-    hold: holdSeen(state, ctx, hold) === null ? null : hold,
+    hold: isHoldSeen ? hold : null,
     asked: { ...asked, reason },
     agreed: agreed === null ? null : { by: agreed.by, at: agreed.at },
     stands,
     until,
-    downloads,
+    // A part after the first tells how much is locked: that is for those alone who may know what the hold is.
+    downloads: isHoldSeen ? downloads : downloads.map((one) => ({ ...one, part: null })),
     stopped,
     may: {
       agree: stands === "asked" && administers && !isAsker,

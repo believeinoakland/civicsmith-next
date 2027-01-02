@@ -11,7 +11,7 @@ import { PARSE } from "./declare.ts";
 import { type Copied, countsOf, FILES_ALONE, goesIn, newTally, type Tally } from "./goes-in.ts";
 import { factsIn, factsOf, holdSeen, takingFor } from "./sight.ts";
 import { add, deed, State, sessionRefused } from "./state.ts";
-import { type Held, standsNow } from "./states.ts";
+import { type Held, standsNow, takingsHeld } from "./states.ts";
 import { DEED, FINGERPRINT } from "./tables.ts";
 import { accept, refuse } from "./values.ts";
 
@@ -121,8 +121,9 @@ async function* bytesOf(state: State, digest: Sha256Hex, size: number, check: ()
 }
 
 /** The entries of one part. Before each the taking is looked at again: once it was stopped, the hold released, another
- *  asked for while it was suspended, or one of the two is gone, it breaks off. Without the last entry a file opens to nothing, so before that all is asked anew: the
- *  hold by the sight of whoever asked as it is by then, and whether this was the making that the first page names. */
+ *  asked for while it was suspended, or one of the two is gone, it breaks off. Without the last entry a file opens to
+ *  nothing, so before that all is asked anew: the hold by the sight of whoever asked as it is by then, and whether this was
+ *  the making that the first page names. */
 async function* entriesOf(
   state: State,
   {
@@ -261,6 +262,9 @@ export const gaveWhole: typeof C.gaveWhole = (handle, { download, fingerprint })
     );
     if (row === undefined) return refuse("download_unknown");
     if (row.digest !== null) return refuse("fingerprint_kept");
+    // Stopped while the last page was sealed: the end of the file isn't given out any more.
+    const [held] = takingsHeld(state, { taking: String(row.taking) });
+    if (held === undefined || held.stopped !== null || !held.isNewest) return refuse("taking_over");
     add(tx, FINGERPRINT, { download, taking: row.taking ?? null, hold: row.hold ?? null, digest: read.value });
     return accept(true as const);
   });

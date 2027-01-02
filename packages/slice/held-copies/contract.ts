@@ -25,7 +25,8 @@
 //
 // None of them is told, by any answer, how much there is, of what, whose or by whom it was removed, or whether anything
 // stayed out: every answer is the same where there is nothing at all. Only in the sealed file are any of these told. One
-// thing alone can be gathered: where a part after the first was downloaded, that there is more than one part holds.
+// thing alone can be gathered, and only by who may see the hold: where a part after the first was downloaded, that there is
+// more than one part holds. To whoever may not see it, a download doesn't say which part it was.
 
 // Rule: how a taking stands.
 //
@@ -192,10 +193,10 @@ export type TakingStands = "asked" | "agreed" | "open" | "suspended" | "stopped"
 /** Who did something, and when. */
 export type DoneBy = { readonly by: Actor; readonly at: Instant };
 
-/** A download: who was given a part, and when; which part; and the `fingerprint` of the file that it was, which a member
+/** A download: who was given a part, and when; which part, `null` where the call may not see the hold; and the `fingerprint` of the file that it was, which a member
  *  reads to the lawyer (rule: the file's fingerprint, of `found/lawyer-file`). That is `null` while the download is under
  *  way, and for good where it broke off. Each download has another, of the same part too. */
-export type Download = DoneBy & { readonly part: number; readonly fingerprint: Sha256Hex | null };
+export type Download = DoneBy & { readonly part: number | null; readonly fingerprint: Sha256Hex | null };
 
 /** A taking as the call may see it: its hold, `null` where the call may not see that; who asked, when and why, the reason
  *  `null` once it was removed; who agreed; how it stands; `until`, when that ends by itself, `null` for one that is
@@ -416,14 +417,15 @@ export type FingerprintMalformed = "fingerprint_malformed";
 export type FingerprintKept = "fingerprint_kept";
 
 /** Takes the handle, a download that `lawyersFile` began, and the SHA-256 digest of every byte that `writeLawyersFile` of
- *  `found/lawyer-file` yielded for it; and keeps that as the download's fingerprint, once. It does nothing else. The door
- *  holds the last bytes back until this has answered, and breaks the file off where it refuses: so nobody has a whole
- *  file without a fingerprint. It asks for no member: whoever calls it gave the file out. */
+ *  `found/lawyer-file` yielded for it; and keeps that as the download's fingerprint, once. Where the taking was stopped, or
+ *  another asked for, since the last entry was given, it keeps none and refuses. The door holds the last bytes back until
+ *  this has answered, and breaks the file off where it refuses: so nobody has a whole file without a fingerprint, or one
+ *  whose end came after a stop. It asks for no member: whoever calls it gave the file out. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 export const gaveWhole: (
   held: HeldCopies,
   of: { readonly download: string; readonly fingerprint: string },
-) => Outcome<true, DownloadUnknown | FingerprintMalformed | FingerprintKept> = gaveWholeImpl;
+) => Outcome<true, DownloadUnknown | FingerprintMalformed | FingerprintKept | TakingOver> = gaveWholeImpl;
 
 // ---- what members are told ----
 
