@@ -206,8 +206,8 @@ export const lawyersFile: typeof C.lawyersFile = async (handle, ctx, asked) => {
   const sizes = sizesOf(state);
   const plan = await planned(held.taking, goesIn(state, window.from, window.until, newTally()), sizes);
   if (args.value.part > plan.parts) return refuse("file_part_unknown");
-  // Who may see something of what stays out is told that a file was made, once: with the first download of it.
-  const told = held.downloads.length === 0 ? await whoIsTold(state, window) : [];
+  // Who may see something of what stays out by now is told that a file was made, unless they were with an earlier one.
+  const told = await whoIsTold(state, held, window);
   const given = state.transact(ctx, (tx) => {
     const one = open();
     if (!one.ok) return one;
@@ -287,15 +287,14 @@ export const myLawyersFile: typeof C.myLawyersFile = async (handle, ctx, asked) 
   const copiesNow = async () => {
     const away = await state.given.asMember(ctx.caller);
     if (away === null) throw new Error(ENDED);
-    const sight = new Sight(state, away);
-    return () => goesToMember(state, sight, window.from, window.until);
+    const sight = new Sight(state, away, held);
+    return { seesHold: sight.seesHold, copies: () => goesToMember(state, sight, window.from, window.until) };
   };
-  const copies = await copiesNow();
+  const { copies, seesHold } = await copiesNow();
   const sizes = sizesOf(state);
   const plan = await planned(own.file, copies(), sizes);
   if (part > plan.parts) return refuse("file_part_unknown");
-  const hold = holdSeen(state, ctx, held.hold);
-  const dispute = hold === null ? null : await call(state.given.ops, ctx, holdDispute, { hold: held.hold });
+  const dispute = seesHold ? await call(state.given.ops, ctx, holdDispute, { hold: held.hold }) : null;
   const given = state.transact(ctx, (tx) => {
     const one = open(facts);
     if (!one.ok) return one;
@@ -328,8 +327,11 @@ export const myLawyersFile: typeof C.myLawyersFile = async (handle, ctx, asked) 
       checkAnew: async () => {
         const { askerSeesIt, isReleased } = await factsAnew(state, held);
         if (!askerSeesIt || isReleased) throw new Error(ENDED);
-        const still = await planned(own.file, (await copiesNow())(), sizes);
-        if (still.making !== plan.making) throw new Error("held-copies: what the member may see changed");
+        const now = await copiesNow();
+        const still = await planned(own.file, now.copies(), sizes);
+        // The hold by itself too: else a file that breaks off would say that something in it hung on that.
+        if (now.seesHold !== seesHold || still.making !== plan.making)
+          throw new Error("held-copies: what the member may see changed");
       },
       counts: () => null,
     }),

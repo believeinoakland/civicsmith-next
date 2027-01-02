@@ -106,18 +106,19 @@ export const mayStopOwn = ({ made }: Own, stands: C.OwnFileStands): boolean => m
 
 // ---- who is told ----
 
-/** The members active now who may see something of what stays out of the team's file of a stretch of time, each asked of as
- *  if in a session of theirs. */
+/** The members active now who may see something of what stays out of a taking's file, each asked of as if in a session of
+ *  theirs: those told already too, so that a download takes as long whether or not anybody was. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 export async function whoIsTold(
   state: State,
+  held: Held,
   { from, until }: { readonly from: Instant; readonly until: Instant },
 ): Promise<readonly Actor[]> {
   const members = state.given.activeMembers();
   const all = await Promise.all(members.map((member) => state.given.asMember(member)));
   const asked = members.flatMap((member, at) => {
     const ctx = all[at];
-    return ctx == null ? [] : [{ member, sight: new Sight(state, ctx) }];
+    return ctx == null ? [] : [{ member, sight: new Sight(state, ctx, held) }];
   });
   const found = whoMayHave(
     state,
@@ -127,8 +128,8 @@ export async function whoIsTold(
   );
   return asked.filter((_, at) => found.has(at)).map(({ member }) => member);
 }
-/** Writes that they are told, in the transaction that writes the first download. Each once for a taking, though two first
- *  downloads were asked for at once. */
+/** Writes that they are told, in the transaction that writes the download. Each is told once for a taking, and what they
+ *  were told stays, whatever they may see later: what is in their file is asked at each download of it. */
 export function tellThem(state: State, tx: Transaction, { taking, hold }: Held, members: readonly Actor[]): void {
   const at = state.instant();
   const year = new Date(state.given.clock.now()).getUTCFullYear();

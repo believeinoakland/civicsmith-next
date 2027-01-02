@@ -77,16 +77,17 @@
 // whole taking. A file that is no longer held is told of as gone, and one too large to go in as such, with its size. No
 // call tells any of this; it stands in the entries that are sealed.
 
-// Rule: a member's own file. With the first download of a taking, before its first byte, every member active then is asked
-// of, as if in a session of theirs: whether they may see something of what stayed out of the file because it tells of a
-// source. Each who may is told that a file was made and that they can hand it to the lawyer themselves, and for which hold
-// only where they may see that. Whoever can't is told nothing, and no answer, item, refusal or record tells anybody else
+// Rule: a member's own file. With each download of a taking, before its first byte, every member active then is asked of,
+// as if in a session of theirs: whether they may see something of what stayed out of the file because it tells of a source.
+// Each who may, and wasn't told with an earlier one, is told that a file was made and that they can hand it to the lawyer
+// themselves, and for which hold only where they may see that. Nobody is told twice, and nothing is looked at between two
+// downloads. Whoever can't is told nothing, and no answer, item, refusal or record tells anybody else
 // that they weren't, that somebody was, or that anything of a source was there. That a member was told, and what they did,
 // is kept for them alone, in a table that leaves the team in no copy.
 //
 // | It reads | From | Until |
 // |---|---|---|
-// | `offered` | the first download of the taking | the member makes one; else `over`, once the taking isn't `open` any more |
+// | `offered` | the download of the taking with which they were told | the member makes one; else `over`, once the taking isn't `open` any more |
 // | `waiting` | `makeMyLawyersFile`, with their password | 24 hours after that, when it is `ready` |
 // | `ready` | by itself | `over`, 7 days later. Meanwhile they can download it |
 // | `suspended` | any of the three above, while the taking lacks who asked for it or who agreed to it, as its own rule has it | that is so no more; else `over`, as the time runs on |
@@ -104,13 +105,26 @@
 // | a document that a person gave, or that was made from one: the document with its file, its text and how it arrived | who could see the document last, and sees by a statement or an item that is kept who gave it or what it was made from | an arrival whose receipt is of a project that they don't see |
 // | what a stranger or the giver wrote with a document, and what shows it genuine | who could see the document last, and what it was made from | the same |
 // | a detail of a source, or the evidence of a consent | the members named to read it | of its evidence, what it cites that they may not see |
-// | an item of the inbox and what its sender gave | who sees the item; every member, of one cleared from the discarded knocks | |
+// | an item of the inbox and what its sender gave, with the file | who sees the item | |
+// | a discarded knock that was cleared while the hold stood, with its file | who may see the hold | |
 // | the link from a source to a person | the members named to read it | |
 // | anything else | nobody | |
 //
 // A row that names a source, an item or a document which the member may not see is in no file of theirs, and where what
 // went no longer shows who could see it, it is nobody's. Neither the file nor an answer says that there was such a one, nor
-// how much: its last entry has no counts. No column names who brought a thing in, and none holds a secret or its digest.
+// how much: its last entry has no counts.
+//
+// A copy of a cleared knock stays only while a hold stands, so that to have one tells of the hold. Whoever may not see that
+// isn't told for such a one, and if they were told for something else, their file has nothing of it and nothing says so. In
+// the team's file it is counted among what stayed out.
+//
+// What a member may see, of a source or of the hold, is asked anew each time. By a download of the taking it is settled who
+// is told; by each download of their own file, what is in that. One who was told and sees it no more keeps what they were
+// told, with the same acts and the same answers, and their file has what they see by then, which may be nothing. One who
+// comes to see more has that in their file, and if they weren't told yet they are with the next download of the taking.
+// Where it changes while their file is given, that breaks off.
+//
+// No column names who brought a thing in, and none holds a secret or its digest.
 
 import type { PartLock } from "@civicsmith/found-part-locks";
 import type { ArgumentsMalformed, NotASession } from "@civicsmith/kernel-authority";
@@ -552,8 +566,8 @@ export type FilePartUnknown = "file_part_unknown";
  *  refuses. Only whoever asked is given it, in their own session, while the taking is `open`; that they were is recorded,
  *  and told, before this returns. A part has up to 200 MB of files and rows, and a file larger than that is in none.
  *
- *  With the first of a taking, the members who may see something of a source that stays out are told (rule: a member's own
- *  file); the answer is the same whether or not there is one.
+ *  With each, the members who may see something of a source that stays out, and weren't told yet, are told (rule: a
+ *  member's own file); the answer is the same whether or not there is one.
  *
  *  Rejects where a file's size, or what the members may see, can't be told now, and nothing is recorded then. Reading the entries throws where a file
  *  can't be read; once the taking was stopped or suspended, another asked for since, or the hold released; and where

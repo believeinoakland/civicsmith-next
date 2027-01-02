@@ -5,6 +5,9 @@
 // stay as it goes, and by them it is told: a source's history and the readers of each entry, each consent, an item of the
 // inbox, who gave a document, that a link to a person went. Who could see a document last is the record's to say. What no
 // such row tells of is nobody's. That something was nobody's, or another's, isn't told.
+//
+// One thing was every member's to see, and tells of the hold itself: a discarded knock that was cleared, of which a copy
+// stays only while one stands. It is for those alone who may see that hold.
 import { INFORMATION_ID } from "@civicsmith/intake-capture";
 import { type Id, type Instant, parseId, type Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
@@ -24,13 +27,15 @@ import {
   rowsOf,
   textOfRow,
 } from "./goes-in.ts";
+import { holdSeen } from "./sight.ts";
 import type { State } from "./state.ts";
+import type { Held } from "./states.ts";
 
 const INBOX = nameOf("intake-inbox");
 const SOURCES = nameOf("intake-sources");
 const PEOPLE = nameOf("substrate-people");
 
-/** What one member may see of sources now, by the rows that stay. */
+/** What one member may see now of sources, by the rows that stay, and of the hold whose copies are taken out. */
 // canon:m99y27 — A source's records leave the team only in a complete copy, locked with the passphrases of the members who may see them
 export class Sight {
   readonly #state: State;
@@ -45,10 +50,16 @@ export class Sight {
   readonly #consents = new Map<string, { readonly entry: string | null; readonly isOwn: boolean }>();
   /** The links from a source to a person that went, and that named them as a reader. */
   readonly #links = new Set<string>();
+  /** Whether they may see the hold. */
+  readonly seesHold: boolean;
+  /** Since when it stands. */
+  readonly #placed: number;
 
-  constructor(state: State, ctx: CallContext) {
+  constructor(state: State, ctx: CallContext, { hold, placedAt }: Held) {
     this.#state = state;
     this.#ctx = ctx;
+    this.seesHold = holdSeen(state, ctx, hold) !== null;
+    this.#placed = Date.parse(placedAt);
     for (const { owner, seen } of [...state.given.givers, ...state.given.linked])
       for (const { table, row } of seen(ctx)) this.#take(owner, table, row);
   }
@@ -104,6 +115,13 @@ export class Sight {
   isToldGiven(document: string, madeFrom: ReadonlySet<string>): boolean {
     return [document, ...madeFrom].some((one) => this.document(one) && this.#given.has(one)) && this.document(document);
   }
+  /** Whether an item, or who sent it, is of a discarded knock that was cleared under the hold, which they may see. One
+   *  cleared before it was placed, on the same day, went under another hold: that isn't said to anybody. */
+  // canon:84qp3v — Discarded knocks go to an archive cleared on a short schedule, and while a litigation hold stands a locked copy of them stays
+  // canon:yw3b6b — A hidden project answers as an id that names nothing
+  seesCleared({ cleared, at }: About, id: string): boolean {
+    return this.seesHold && Date.parse(at) >= this.#placed && cleared.has(id);
+  }
   reads(entry: string): boolean {
     return this.#reads.has(entry);
   }
@@ -119,19 +137,21 @@ export class Sight {
 
 /** What the rows of one removal say of one another: the documents it was of, and, of those, which a person gave; what each
  *  was made from; each receipt's project, by its number and by its document and instant; each arrival's receipt; what a
- *  file is called; and the items cleared from the archive of the doorbell, with who sent them. */
+ *  file is called; the files that it let go; the discarded knocks cleared, with who sent them; and when it was. */
 type About = {
+  readonly at: Instant;
   readonly documents: readonly string[];
   readonly isGiven: (document: string) => boolean;
   readonly madeFrom: ReadonlyMap<string, ReadonlySet<string>>;
   readonly receipts: ReadonlyMap<string, string | null>;
   readonly arrivals: ReadonlyMap<string, string>;
   readonly called: ReadonlyMap<string, string>;
+  readonly letGo: ReadonlySet<string>;
   readonly cleared: ReadonlySet<string>;
 };
 const NONE: ReadonlySet<string> = new Set();
 const receiptAt = (document: unknown, at: unknown): string => `${document} ${at}`;
-function aboutOf(state: State, { removal, ids }: LockedRemoval): About {
+function aboutOf(state: State, { removal, ids, files, at }: LockedRemoval): About {
   const madeFrom = new Map<string, Set<string>>();
   const receipts = new Map<string, string | null>();
   const arrivals = new Map<string, string>();
@@ -153,7 +173,7 @@ function aboutOf(state: State, { removal, ids }: LockedRemoval): About {
       called.set(String(values.capture), values.name);
     else if (owner === INBOX && table === "item")
       if (values.kind === "knock" && values.state === "discarded" && typeof document !== "string")
-        // Every member sees a knock until it becomes a document, and one that was cleared never did.
+        // One that became a document is seen with that, and never cleared.
         // canon:84qp3v — Discarded knocks go to an archive cleared on a short schedule, and while a litigation hold stands a locked copy of them stays
         for (const id of [values.item, values.source]) if (typeof id === "string") cleared.add(id);
   }
@@ -166,7 +186,8 @@ function aboutOf(state: State, { removal, ids }: LockedRemoval): About {
       given.set(document, known);
       return known;
     },
-    ...{ madeFrom, receipts, arrivals, called, cleared },
+    ...{ at, madeFrom, receipts, arrivals, called, cleared },
+    letGo: new Set(files.map(({ digest }) => digest)),
   };
 }
 
@@ -189,7 +210,7 @@ const isReceiptSeen = (sight: Sight, { receipts }: About, receipt: string | unde
   const project = receipt === undefined ? undefined : receipts.get(receipt);
   return project !== undefined && (project === null || sight.project(project));
 };
-const ofItem: Judge = (sight, { item }, { cleared }) => cleared.has(text(item)) || sight.sees(text(item));
+const ofItem: Judge = (sight, { item }, about) => sight.seesCleared(about, text(item)) || sight.sees(text(item));
 
 /** The rows that a member's own file may have: by the table, the columns that whoever sees the row is shown, and who that
  *  is. No column names another member, a secret, or anything that the table's own package leaves out as it shows a row. Any
@@ -231,7 +252,10 @@ const TELLS: Readonly<Record<string, { readonly columns: readonly string[]; read
   },
   "intake-inbox/item": { columns: ["item", "kind", "received", "source", "answer", "answered_at"], isSeen: ofItem },
   // canon:jgsbj4 — The knocker's note travels with the capture as their words; their contact detail never leaves the inbox
-  "intake-inbox/content": { columns: ["item", "name", "media_type", "bytes", "words", "contact"], isSeen: ofItem },
+  "intake-inbox/content": {
+    columns: ["item", "capture", "name", "media_type", "bytes", "words", "contact"],
+    isSeen: ofItem,
+  },
   // canon:3jyfzs — The link from a source to a person the record examines is protected, at its own narrowest visibility
   "substrate-people/source_link": {
     columns: ["source", "person", "evidence", "made_at"],
@@ -254,7 +278,7 @@ function evidenceFor(evidence: string, isSeen: (id: string) => boolean): string 
 function rowFor(sight: Sight, { from, values }: LockedCopy, about: About): Row | null {
   const tells = from === null ? undefined : TELLS[nameOfTable(from)];
   if (tells === undefined || values === null || !tells.isSeen(sight, values, about)) return null;
-  const isSeen = (id: string) => sight.sees(id) || about.cleared.has(id);
+  const isSeen = (id: string) => sight.sees(id) || sight.seesCleared(about, id);
   const row: Record<string, Row[string]> = {};
   for (const column of tells.columns) {
     const value = values[column];
@@ -266,6 +290,13 @@ function rowFor(sight: Sight, { from, values }: LockedCopy, about: About): Row |
   return all !== null && areAllSeen(all, isSeen) ? row : null;
 }
 
+/** The files that go with a row. A document's own row names its file, which the record lets go of only once no other
+ *  document has it; what came with an item goes in where this removal let it go. */
+function filesOf({ document, item, name, capture }: Row, { called, letGo }: About): Copied["files"] {
+  if (typeof capture !== "string" || (document === undefined && !letGo.has(capture))) return [];
+  return [{ digest: capture as Sha256Hex, name: called.get(capture) ?? text(name ?? document ?? item) }];
+}
+
 /** Every locked copy of a stretch of time that stayed out of the team's file and that a member may have, in the order they
  *  were made. */
 export function* goesToMember(state: State, sight: Sight, from: Instant, until: Instant): Generator<Copied> {
@@ -273,19 +304,19 @@ export function* goesToMember(state: State, sight: Sight, from: Instant, until: 
     // What a project's own store held is of no source's record, and who read it there isn't told here.
     if (removal.project !== null) continue;
     const about = aboutOf(state, removal);
-    let n = 0;
+    // A row that was changed before it went in the same commit was copied twice.
+    const given = new Set<string>();
     for (const copy of rowsOf(state, removal.removal)) {
-      n += 1;
       const row = rowFor(sight, copy, about);
       if (row === null || copy.from === null) continue;
-      const { capture, document } = row;
-      const files =
-        typeof capture === "string"
-          ? [{ digest: capture as Sha256Hex, name: about.called.get(capture) ?? text(document) }]
-          : [];
-      // Evidence whose cited thing they see no more is another copy: a file under way breaks off by it (`planned`).
-      const key = `${removal.removal}/${n}${row.evidence === copy.values?.evidence ? "" : "/cut"}`;
-      yield { is: "copy", key, at: removal.at, table: nameOfTable(copy.from), row, files };
+      const table = nameOfTable(copy.from);
+      // By what is shown of it alone: `making`, which its member reads, is made of these, and by the number of a removal or
+      // of a row they could try out how many others there are. And one of which they see less by now is another.
+      const key = [table, ...Object.keys(row), textOfRow(row)].join("\n");
+      const which = [key, ...copy.key.map((column) => String(copy.values?.[column]))].join("\n");
+      if (given.has(which)) continue;
+      given.add(which);
+      yield { is: "copy", key, at: removal.at, table, row, files: filesOf(row, about) };
     }
   }
 }

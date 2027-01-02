@@ -33,7 +33,7 @@ export async function opened(w: World, hold: string) {
   w.clock.advance(DAY);
   return taking;
 }
-/** The same, with its first download by ann. */
+/** The same, with a first download by ann. */
 export async function downloaded(w: World, hold: string) {
   const taking = await opened(w, hold);
   return { taking, part: value(await partFor(w, "ann", taking)) };
