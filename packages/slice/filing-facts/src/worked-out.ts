@@ -10,7 +10,8 @@ import {
   occurrenceEvidence,
 } from "@civicsmith/substrate-analysis";
 import { whatItTells } from "@civicsmith/substrate-like-cases";
-import { type EvidenceAsk, obligationOf, occurrenceAt } from "@civicsmith/substrate-obligations";
+import { normOf } from "@civicsmith/substrate-norms";
+import { type EvidenceAsk, type Occurrence, obligationOf, occurrenceAt } from "@civicsmith/substrate-obligations";
 import { eventOf, isDayUnfound } from "@civicsmith/substrate-time";
 import { dayOf, dueOf, isWithdrawn } from "./blanks.ts";
 import type { Eyes } from "./sight.ts";
@@ -64,8 +65,9 @@ function calculationTold({ calculation, inputs, workbook }: CalculationForCase):
 }
 /** What a calculation says, and apart its question and its terms, which are what a member asked; `null` where the call
  *  may not see it whole; of one that goes by a frozen table of acts, or of which that can't be told, since nothing of it
- *  leaves the team yet; and of one that counts a figure that wasn't found as entered in the words cited for it, since what
- *  it comes to is no fact that the record shows. */
+ *  leaves the team yet; and of one that counts a figure that wasn't found as entered in the words cited for it, or is
+ *  worked out by a norm's limit of which that can't be told (`countsUntoldLimit`), since what it comes to is no fact that the
+ *  record shows. */
 // canon:s9p9w3 — Words or a day that a member enters from a passage are held against its text, and told as the document's own only where they were found there
 // canon:75fk2q — A figure over how a duty's occurrences stand stays inside the team
 // canon:33kt9c — Every filing and communication gets the sentence-by-sentence check a case's account gets
@@ -74,9 +76,53 @@ export function calculationTexts(eyes: Eyes, id: Id<"CALC">): Borne | null {
   const { analysis, likeCases, whole } = eyes.state.given;
   const read = (ctx: Eyes["ctx"]) => calculationForCase(analysis, ctx, id);
   const held = given(eyes, read(eyes.ctx), () => read(whole()));
-  if (held === null || held.calculation.countsUnfound === true) return null;
+  if (held === null || held.calculation.countsUnfound === true || countsUntoldLimit(eyes, held)) return null;
   const goesBy = whatItTells(likeCases, eyes.ctx, id);
   return !goesBy.ok || goesBy.value.ofActs ? null : calculationTold(held);
+}
+
+/** Whether a calculation is held to a norm's limit of which it can't be told whether the words cited for it have it, a member's
+ *  reading of it or none: that limit is nobody's word but a member's. */
+// canon:s9p9w3 — Words or a day that a member enters from a passage are held against its text, and told as the document's own only where they were found there
+function isLimitUntold({ state, ctx }: Eyes, { threshold }: Pick<Calculation, "threshold">): boolean {
+  if (threshold === null || !("norm" in threshold)) return false;
+  const norm = normOf(state.given.norms, ctx, threshold.norm);
+  return norm.ok && norm.value.targetInText === null;
+}
+/** The input by which a recipe reads the threshold that its calculation is held to; no other has that name. */
+const THRESHOLD = "threshold";
+/** Whether a calculation is worked out by such a limit, itself or through one that it takes as an input, and not only set
+ *  beside it. */
+function countsUntoldLimit(eyes: Eyes, held: CalculationForCase): boolean {
+  const { analysis } = eyes.state.given;
+  const under = new Set<string>();
+  // The list goes on over what is added to it as it is gone through.
+  const all = [held];
+  for (const { calculation, inputs } of all) {
+    if (inputs.some(({ name }) => name === THRESHOLD) && isLimitUntold(eyes, calculation)) return true;
+    for (const { ref } of calculation.inputs) {
+      if (!("calculation" in ref) || under.has(ref.calculation)) continue;
+      under.add(ref.calculation);
+      const beneath = calculationForCase(analysis, eyes.ctx, ref.calculation);
+      if (beneath.ok) all.push(beneath.value);
+    }
+  }
+  return false;
+}
+/** Whether the day on which an occurrence was met is known only by a calculation held to such a limit, and by no event said to
+ *  have met it that day. */
+function isMetByUntoldLimit(eyes: Eyes, { met, match, evidence }: Pick<Occurrence, "met" | "match" | "evidence">) {
+  if (met === null) return false;
+  const event = match?.event ? eventOf(eyes.state.given.time, eyes.ctx, match.event) : null;
+  if (event?.ok && event.value.when?.value === met.value) return false;
+  const by = evidence.filter(({ current, meets, when }) => current && meets === true && when?.value === met.value);
+  return (
+    by.length > 0 &&
+    by.every(({ calculation }) => {
+      const held = calculationForCase(eyes.state.given.analysis, eyes.ctx, calculation);
+      return held.ok && isLimitUntold(eyes, held.value.calculation);
+    })
+  );
 }
 
 /** The calculations by which an occurrence of a duty is measured, as the call sees it; of one that is none any more, those
@@ -119,7 +165,8 @@ export async function measuredBy(
  *  fell due and when it was met. One whose event lies outside the duty's limits, by the amounts that the call sees, is none
  *  to it, and nothing is said to be withheld, which would tell of an amount that it may not see. A day that the passage
  *  cited for it was found not to give is none by which it was due (`isDueUnfound`), or that set it running, however it
- *  stands, and no sentence rests on it. One set running by an event that was withdrawn for the call is none to it, and
+ *  stands, and no sentence rests on it. Nor is the day it was met, where only a calculation held to a limit that a member
+ *  alone read says that it was (`isMetByUntoldLimit`). One set running by an event that was withdrawn for the call is none to it, and
  *  nothing of it is withheld, whether or not a paper that it may not see still holds that event. */
 // canon:33kt9c — Every filing and communication gets the sentence-by-sentence check a case's account gets
 // canon:8ghvb1 — Undetermined is a first-class answer
@@ -153,8 +200,14 @@ export async function occurrenceTexts(
     event === null
       ? trigger.kind === "date" && version?.dueInText === false && "date" in fields.due && fields.due.date === null
       : !event.ok || isDayUnfound(time, eyes.ctx, event.value);
+  const isMetUntold = isMetByUntoldLimit(eyes, held.occurrence);
   return [
     ...[fields.performance.act, labelOf(fields.obligor), labelOf(fields.obligee)],
-    ...[trigger.label, isTriggerUnfound ? null : periodOf(trigger.when), periodOf(due), periodOf(met)],
+    ...[
+      trigger.label,
+      isTriggerUnfound ? null : periodOf(trigger.when),
+      periodOf(due),
+      isMetUntold ? null : periodOf(met),
+    ],
   ];
 }

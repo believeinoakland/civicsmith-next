@@ -36,6 +36,7 @@ import {
 } from "@civicsmith/substrate-analysis";
 import { whatItTells } from "@civicsmith/substrate-like-cases";
 import { factOf, type MoneyFact } from "@civicsmith/substrate-money";
+import { normOf } from "@civicsmith/substrate-norms";
 import { citeKey, type Making } from "./making.ts";
 import { calculationGraded, calculationIn } from "./once.ts";
 import { isOfPeopleList } from "./people-list.ts";
@@ -86,7 +87,7 @@ async function calculationStated(
   for (const [name, value] of over) {
     const from = (documents.get(name) ?? []) as readonly Id<string>[];
     if (from.some((document) => making.stated(document) === null)) return null;
-    const entered = typedIn(calculation, name);
+    const entered = typedIn(calculation, name) ?? limitEntered(making, calculation, name);
     inputs.push(inputStated(making, { name, over: value, people: under.people.includes(name), entered }, from));
   }
   if (recipe === null) return workbookStated(making, read.value, inputs, graded.inputs);
@@ -183,6 +184,15 @@ function enteredOf(making: Making, { of }: Listed): Pick<FigureTold, "amountEnte
   return entered;
 }
 
+/** The same of a norm's limit that a recipe reads as its threshold: nothing of one that the words cited for it have. A case
+ *  names no member's reading of it, so that one is told as what can't be told. */
+// canon:s9p9w3 — Words or a day that a member enters from a passage are held against its text, and told as the document's own only where they were found there
+function limitEntered(making: Making, { threshold }: Held, name: string): TypedInText | undefined {
+  if (name !== "threshold" || threshold === null || !("norm" in threshold)) return undefined;
+  const norm = normOf(making.state.given.norms, making.ctx, threshold.norm);
+  const found = norm.ok ? norm.value.targetInText : undefined;
+  return found === false || found === null ? { amount: found } : undefined;
+}
 /** Whether the words cited for a figure that a member typed in have it, by the input's name; `undefined` of any other. A
  *  name may be any word, one that every object has among them. */
 const typedIn = ({ inText = {} }: Held, name: string): TypedInText | undefined =>
