@@ -94,7 +94,9 @@ export type OccurrenceTrigger = {
  *  for the package that asks, and are shown to nobody: such an id may name what the call can't see. `withdrawn`, absent
  *  where there are none: the events of which what the call saw was withdrawn (`eventWithdrawn` of `substrate/time`), and by
  *  which it says no more that the rule was met, each by the id that the call knew; of a withdrawn portion it has none. Only an
- *  accepted calculation the call may see whole is answered; one with any input out of view is answered as absent. */
+ *  accepted calculation the call may see whole is answered; one with any input out of view is answered as absent. But one
+ *  that is so only since it counts a table with such an event as a row, which another was joined into since, is told to the
+ *  package that asks (`withheld`), so that no duty is overdue for that, and is shown to nobody: no occurrence has it. */
 // canon:kqg8pf — A measured occurrence may cite a calculation as its evidence
 export type MeasuredEvidence = {
   readonly calculation: Id<string>;
@@ -108,6 +110,7 @@ export type MeasuredEvidence = {
     readonly meets?: true | null;
   }[];
   readonly withdrawn?: readonly EventId[];
+  readonly withheld?: true;
 };
 
 // ---- what an obligation holds ----
@@ -595,7 +598,7 @@ export type Occurrence = {
   readonly met: AsJson<DateTime> | null;
   readonly match: Match | null;
   readonly matchTakenBack?: MatchTakenBack;
-  readonly evidence: readonly ({ readonly source: string } & Omit<MeasuredEvidence, "stalings">)[];
+  readonly evidence: readonly ({ readonly source: string } & Omit<MeasuredEvidence, "stalings" | "withheld">)[];
   readonly derivation: Derivation;
   readonly transitions: readonly Transition[];
 };
