@@ -40,3 +40,8 @@
 - 01:21 S PART 5 BUILT 8d0a1dccfc (open: ties keepMemberNote; thingsSeen gone by limits). S PART 6 going: claude/sm-b34-fence2. NEXT: reader of 1418's mender 5 (first), S part 7, reader of S5, reader of S3+4.
 - 01:23 1418's four mends built 1158d77255 (none added to the 75); READER going (read-5.md); then merge into the joint, main (docs), 61 suites split with Arch. AI words of kept_untold to Arch with the head.
 - FOR 1426 at its joining with 1418: occurrences_of told +190 characters (kept_untold): count LOOKS_OF of app/plane anew (ask, check stood at 73-74 of 75), with plain.md's too in B2.
+- 01:25 ANSWERS BUILT e5503f5a24; reader next slot; wrongIn's four sentences to Arch.
+- 01:27 RAISED struck-out (fleet/pdf-worker PageText), melted-heading (found/ai-jobs PaperSentence). Arch approved wrongIn (3rd changed: told reader), kept_untold words also in obligations_arising_in (told reader). To Arch with the readers' word: field of a cut reply and how it asks again.
+- 01:31 1418 head 7007eb29aa; 61 left: h1,h2,h3 here (26), arch.txt (35) Arch's. Then open33.sh b32-joint, bg.sh.
+- 01:34 S PART 7 going (claude/sm-b34-content). Going: 4, 6, 7, answers' reader; list h1-h3.
+- 01:35 Arch read 7007eb29aa: lands; description mended (blank struck), two notices raised (organisations readLine, ui/matter matter). AT MERGE to Arch: needless runs of 1418: 10 by #32, none since.

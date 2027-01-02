@@ -1,0 +1,14 @@
+packages/slice/content
+packages/slice/inquiry
+packages/substrate/calendar
+packages/substrate/contracts
+packages/substrate/event-forms
+packages/substrate/law
+packages/substrate/money
+packages/substrate/money-sums
+packages/substrate/norm-binding
+packages/substrate/norm-forms
+packages/substrate/norms
+packages/substrate/policies
+packages/substrate/standards
+packages/substrate/time

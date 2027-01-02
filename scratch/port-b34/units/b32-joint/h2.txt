@@ -1,0 +1,7 @@
+packages/substrate/analysis-proposals
+packages/substrate/patterns
+packages/slice/follow-readings
+packages/slice/following
+packages/slice/question-reading
+packages/slice/citing
+packages/slice/case-drafts
