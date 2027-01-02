@@ -1,5 +1,6 @@
-// The second look for a question's pages: by other words that an AI gave for what nothing was found on, and among the pages that
-// the first search found and had no room for. It hands over new pages alone, and says of each word whether it was searched.
+// The second look for a question's pages: those beside what was read and named, by other words that an AI gave for what nothing was
+// found on, and among the pages that the first search found and had no room for. It hands over new pages alone, and says of each word whether it was searched.
+import { type Answered, pagesBeside } from "./pages-beside.ts";
 import { soughtAs, soughtInBoth } from "./question-words.ts";
 import {
   fills,
@@ -32,8 +33,12 @@ export type Further = {
   readonly isUnread: boolean;
 };
 
+/** How much of the message the pages beside take before those by the words. What these leave goes back to them. */
+const BESIDE = 2 / 3;
+
 /** Looks once more, as long as `mayLook` says that the run may: a word that has no look left isn't searched, and is no bound met.
- *  `former` is the question before this one, with which it was searched at first, and `had` an AI's words that were searched then. */
+ *  `former` is the question before this one, with which it was searched at first, and `had` an AI's words that were searched then. The
+ *  pages beside what the `first` answer named and read go in before those by the words. */
 // canon:kpwtmx — The program does all that code can do, and an AI is asked only to read, judge and word
 export async function searchedFurther<Within>(
   question: string,
@@ -45,6 +50,7 @@ export async function searchedFurther<Within>(
   mayLook: () => boolean,
   former: string | null = null,
   had: readonly string[] = [],
+  first: Answered = { papers: [], lines: [] },
 ): Promise<Further> {
   const sought = soughtInBoth(question, former);
   const titles = new Map(left.unread.map(({ document, title }) => [document, title]));
@@ -54,8 +60,16 @@ export async function searchedFurther<Within>(
   const pages = new Map<string, Hit>();
   for (const hit of [...inOrder(lists.filter(({ hits }) => hits.length > 0)).map((one) => one.hit), ...left.unread])
     if (!read.has(keyOf(hit)) && !pages.has(keyOf(hit))) pages.set(keyOf(hit), hit);
-  const message = new Message(room);
-  await fills(message, [...pages.values()], titles, readerOf(looks, mayLook), read);
+  const reader = readerOf(looks, mayLook);
+  const beside = await pagesBeside(left.read, first, reader.around);
+  const message = new Message({ ...room, own: Math.floor(room.text * BESIDE) });
+  const putBeside = (): void => {
+    for (const { document, title, page } of beside) message.takes(document, title, [page]);
+  };
+  putBeside();
+  message.widens(room.documents);
+  await fills(message, [...pages.values()], titles, reader, read);
+  putBeside();
   return {
     papers: message.given("by_place").papers,
     words: lists.map(({ one }) => one.says),

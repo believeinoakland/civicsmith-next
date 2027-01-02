@@ -188,6 +188,8 @@ const NUMBERS = 3;
 const BEHIND = 5;
 /** How many of the nearest pages come with the one before and the one after them; the others come by themselves. */
 const WITH_NEIGHBOURS = 10;
+/** Of how many of the question's things, the rarest first, the nearest page goes in before sums of weights decide. */
+const RAREST = 4;
 /** How many quotes of the answer before are searched, and on how many pages of its document each is looked for. */
 const QUOTES = 5;
 const PAGES_OF_QUOTE = 2;
@@ -205,6 +207,11 @@ export type Listed = {
 };
 export const keyOf = ({ document, place }: Hit): string =>
   `${document} ${JSON.stringify(Object.entries(place).sort(([one], [other]) => (one < other ? -1 : 1)))}`;
+/** The page that such a key is of. */
+export function hitOf(key: string): Hit {
+  const at = key.indexOf(" ");
+  return { document: key.slice(0, at), place: Object.fromEntries(JSON.parse(key.slice(at + 1))) as Place };
+}
 /** Where a place stands among others of its document; what a page's pictures say comes after its text. */
 const orderOf = ({ kind, page, slide, para, run }: Place): readonly number[] => [
   page ?? slide ?? para ?? Number.MAX_SAFE_INTEGER,
@@ -581,7 +588,7 @@ async function nearestOf<Within>(
     if (!listed.isMore) followed.push({ page, hits: listed.hits });
   }
 
-  const nearest = inOrder(lists);
+  const nearest = withRarest(inOrder(lists), lists);
   const ahead = again.map((hit) => nearest.find((one) => keyOf(one.hit) === keyOf(hit)) ?? { hit, by: [] });
   const isAhead = ({ hit }: Ordered): boolean => ahead.some((one) => keyOf(one.hit) === keyOf(hit));
   const behind = withFollowed([...ahead, ...nearest.filter((one) => !isAhead(one))], followed);
@@ -671,6 +678,27 @@ function withFollowed(ordered: readonly Ordered[], followed: readonly Followed[]
   return [...placed.values()];
 }
 
+/** Pages in their order, with the nearest one of each of the rarest things before all others: else pages that have several common
+ *  words would leave no room for the only one that has the rare one. What was found on too many pages to list is no rare thing, and
+ *  a part of a name that was found has the name's. */
+function withRarest(ordered: readonly Ordered[], lists: readonly Listed[]): readonly Ordered[] {
+  const found = lists.filter(({ hits }) => hits.length > 0);
+  const rarest = found
+    .filter(({ one, isMore, isCut, isFromPage }) => {
+      const isPart = one.partOf !== undefined && found.some((whole) => whole.one.says === one.partOf);
+      return !isMore && !isCut && !isFromPage && !isPart;
+    })
+    .sort((one, other) => spreadOf(one) - spreadOf(other))
+    .slice(0, RAREST);
+  const first = new Set(
+    rarest.flatMap(({ hits }) => {
+      const keys = new Set(hits.map(keyOf));
+      return ordered.find(({ hit }) => keys.has(keyOf(hit))) ?? [];
+    }),
+  );
+  return [...ordered.filter((one) => first.has(one)), ...ordered.filter((one) => !first.has(one))];
+}
+
 /** The pages of some lists, the nearest first: the one whose words on it weigh the most together, and of those alike the one that
  *  stands first in a list of its rarest. */
 export function inOrder(lists: readonly Listed[]): readonly Ordered[] {
@@ -720,7 +748,7 @@ export function readerOf<Within>(looks: Looks<Within>, mayLook: () => boolean = 
     (await around(hit)).find((one) => keyOf({ document: hit.document, place: one.place }) === keyOf(hit)) ?? null;
   return { around, page };
 }
-const pageAt = (page: number): Place & { readonly ref: string } => ({
+export const pageAt = (page: number): Place & { readonly ref: string } => ({
   kind: "pdf-page",
   ref: `page ${page + 1}`,
   page,
