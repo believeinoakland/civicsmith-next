@@ -781,8 +781,8 @@ async function votesCome(message: Message, paper: ReturnType<typeof paperPages>)
 }
 
 /** Fills a message with pages until it is full: those that are `near`, or else the first ones, with the one before and the one after
- *  them, or by themselves where those have no room, and the others by themselves, as each that `isAlone`. One that was read `before` doesn't go in again, nor
- *  one whose words stand in the message already, whose key then is among the `copies`. */
+ *  them, or by themselves where those have no room, and the others by themselves, as is each that `isAlone`. One that was read `before`
+ *  doesn't go in again, nor one whose words stand in the message already, whose key then is among the `copies`. */
 export async function fills(
   message: Message,
   pages: readonly InTurn[],
