@@ -4,7 +4,7 @@ Drawn on 2 January 2027 by a worker of Arch #46, by reading alone, for items [14
 
 **Settled by Arch #46; it governs over what stands below:**
 - **Q1, a hidden project on the team's account:** by Bob's sentence the team's AI sees what the team can, and so no hidden project. The team's account serves a hidden project only once it stands on that project's own list (`4fw3dv`, one act); it is then that project's AI. Until then the page says that no AI works there yet, and how to add one. The daily look (`htd9m6`) goes by the same. *Tradeoff:* one act more for each hidden project, also for a team of one.
-- **Q2, what tells who a source is:** asked of Bob in the viewer, `qrkkfjb19`. Until he answers it stays closed to every AI, as today.
+- **Q2, what tells who a source is:** it stays closed to every AI, as today (Bob, item [1427](../../../../harvest/rulings/1427.md)).
 - **The order:** 1418 (B1), B3 as it is finished, **S**, B2 without its kernel part, and beside them P1 and P2; then **T**, with the AI part that the table below gives to B3 (`run-kinds`, `interpretation`, `assistant`, `ui/ai`, `ai-use`). *Tradeoff:* those five are opened a second time; B3 is finished and read, and would else wait for S and its 139 suites.
 - **The live leak** of section 2 (administrators read papers limited to an open project that they haven't joined) is a notice on `kernel/authority`, and is mended with S: `authority` fills `readsOnly` there for administrators, 40 lines.
 
