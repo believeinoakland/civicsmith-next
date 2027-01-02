@@ -104,6 +104,8 @@ export const DUTY_OF: Readonly<Record<Modality, (whose: string, act: string) => 
   prohibition: (whose, act) => `the prohibition on ${whose} (${act})`,
   power: (whose, act) => `the power of ${whose} (${act})`,
 };
+/** What is said, after its act, of what an office may not do, where a case cites it by a day. */
+export const PROHIBITED = "what it may not do, by a prohibition";
 /** What is said of a duty or a power that a member withdrew. */
 export const WITHDRAWN = "since withdrawn from the team's record";
 export const MATCHED = {

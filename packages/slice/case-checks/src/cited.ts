@@ -48,6 +48,7 @@ import {
   MEMBER_UNNAMED,
   NAMING,
   PAIRED_BY,
+  PROHIBITED,
   PUT_OFF,
   UNDATED,
   UNDOCUMENTED,
@@ -299,7 +300,7 @@ export async function occurrenceStated(
   // Of a duty the call sees whole, one that it doesn't give is given to nobody.
   if (!read.ok && read.code === "occurrence_unknown") citedAgain(making, at);
   if (held === null || !read.ok || read.value.unread.length > 0) return null;
-  const { obligor, obligee, performance, due: basis } = held.fields;
+  const { modality, obligor, obligee, performance, due: basis } = held.fields;
   const { source, trigger } = read.value;
   const { due, isDueUnfound, trigger: by, match, triggerRemoved, matchRemoved, derivation } = read.value.occurrence;
   const amounts = amountsBehind(evidencing, making.ctx, read.value);
@@ -312,7 +313,11 @@ export async function occurrenceStated(
   );
   const [owedBy, owedTo] = [labelOf(making, obligor), obligee === null ? null : labelOf(making, obligee)];
   if (heldIn === null || owedBy === null || (owedTo === null && obligee !== null)) return null;
-  const duty = held.withdrawn === null ? performance.act : `${performance.act} (${WITHDRAWN})`;
+  // What an office may not do is never due, so no day is given of it, and the words say what it is.
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  const isForbidden = modality === "prohibition";
+  const act = isForbidden ? `${performance.act} (${PROHIBITED})` : performance.act;
+  const duty = held.withdrawn === null ? act : `${act} (${WITHDRAWN})`;
   const own = await endOwn(making, target, at, asOf, { source: held.fields.source, duty });
   // An uncertain day, between several, is no one day; and one that the passage cited for it was found not to give is no
   // law's or order's, so a published case never tells it as the day on which something was due. The event it is counted
@@ -322,7 +327,8 @@ export async function occurrenceStated(
   const eventTo = (sight: CallContext) => eventListed(making.state.given.time, sight, by.ref as Id<string>);
   const setOff = isCounted ? (eventTo(ownSightOfRules(making.state, making.project)) ?? eventTo(making.ctx)) : null;
   const isUnfound = isDueUnfound === true || (setOff !== null && isDayUnshown(making, setOff));
-  const stated = own === null && !isUnfound && "due" in due && !("candidates" in due.due) ? due.due : null;
+  const stated =
+    own === null && !isForbidden && !isUnfound && "due" in due && !("candidates" in due.due) ? due.due : null;
   derivedPinned(making, target, at, { ended: own !== null, by: setRunning(read.value), due: stated });
   if (by.kind === "event") making.eventsBehind.add(by.ref);
   if (match?.event != null) making.eventsBehind.add(match.event);
