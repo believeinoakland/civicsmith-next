@@ -60,7 +60,7 @@ export type MeetingMemory = {
 };
 export const NO_MEETING = { meeting: null, turnedMet: [] } as const;
 type Happened = Named<Page<Event>>;
-type MeetingView = {
+export type MeetingView = {
   readonly memory: MeetingMemory;
   readonly remember: (some: Partial<MeetingMemory>) => void;
   readonly now: () => number;
@@ -199,7 +199,7 @@ export function firstDay({ trigger, due }: Pick<Occurrence, "trigger" | "due">, 
 }
 
 /** Says that the duty was changed since the page was read, and has it read anew: what was typed stays. */
-function changed({ memory, remember }: MeetingView): Missing {
+export function changed({ memory, remember }: MeetingView): Missing {
   remember({ again: memory.again + 1 });
   return { missing: "screen.due-date.met-changed" };
 }
@@ -210,7 +210,7 @@ const isSameMatch = (one: Matched, other: Matched): boolean =>
   one.match?.event === other.match?.event &&
   one.matchTakenBack?.at === other.matchTakenBack?.at;
 /** Whether a duty is still as the page shows it. */
-async function stands({ now }: MeetingView, { id, version }: Obligation, send: SendStep): Promise<boolean> {
+export async function stands({ now }: MeetingView, { id, version }: Obligation, send: SendStep): Promise<boolean> {
   const held = await send(OPS.readObligation, { obligation: id, at: utcDay(now()) });
   return held.version === version && held.withdrawn === null;
 }

@@ -40,7 +40,8 @@ import {
   withIcon,
   written,
 } from "@civicsmith/ui-shell";
-import { actsOn, askActs, isOfDuty, usesIn } from "./acts-table.ts";
+import { askDutyActs, dutyActsOn } from "./acts-duty.ts";
+import { actsOn, askActs, dutyIn, usesIn } from "./acts-table.ts";
 import { askAboutRemark, askHow, askWhatColumnsHold, forWhichProject, whereItWaits } from "./calculation-asking.ts";
 import {
   askColumns,
@@ -683,14 +684,14 @@ const overThis = (
 const tableOn = (view: CalculationView): View =>
   state(atTimes(view.readings.table) ?? { is: "waiting" }, ({ given: { table, rows }, more }) => {
     const { from, says } = more;
-    const uses = usesIn(table);
-    if (uses !== null || isOfDuty(table))
+    const [uses, duty] = [usesIn(table), dutyIn(table)];
+    if (uses !== null || duty !== null)
       return together(
         keptInTeam(table),
         layout("note", sourceOf(table, from)),
         layout("note", readInBy(table, from)),
         removedSaid([...table.editionsRemoved, ...table.standingRemoved], view.liking.language),
-        // No page makes a table of a duty's acts, so none says more of one than that.
+        duty === null ? null : dutyActsOn(view, table, duty, more),
         uses === null ? null : [actsOn(view, table, uses, more), comparingOn(view, table), askedAndOver(view)],
       );
     return together(
@@ -872,7 +873,8 @@ function begin(view: CalculationView, of: ReturnType<typeof ofAddress>): View {
 }
 
 const askActsOf = (table: Table, turned: Turned) => {
-  const uses = usesIn(table);
+  const [uses, duty] = [usesIn(table), dutyIn(table)];
+  if (duty !== null) return askDutyActs(table, duty, turned);
   return uses === null ? {} : askActs(table, uses, turned);
 };
 const askSpot = (draw: string): Ask<SpotRead> => look(OPS.spotCheck, { draw, confidence: null });

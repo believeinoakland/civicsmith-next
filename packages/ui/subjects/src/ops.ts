@@ -181,6 +181,7 @@ type Owned = Pick<
     | "declareTable"
     | "drawsFrom"
     | "drawsHeld"
+    | "freezeOccurrences"
     | "freezeSet"
     | "freezeUses"
     | "frozenStands"
@@ -320,6 +321,7 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   factsDue: opRef("facts_due"),
   follows: opRef("follows"),
   followSubject: opRef("follow_subject"),
+  freezeOccurrences: opRef("freeze_occurrences"),
   freezeSet: opRef("freeze_set"),
   freezeUses: opRef("freeze_uses"),
   frozenStands: opRef("frozen_stands"),
