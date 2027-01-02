@@ -36,6 +36,13 @@ function stemOf(number: string): string | null {
   if (stem === null || (stem.match(/\d/g) ?? []).length < 3 || /^(?:19|20|21)\d\d$/.test(stem)) return null;
   return stem;
 }
+/** A number without what one contract is written with in one paper and without in another: noughts before a figure, and the first two
+ *  figures of a year, as "2051-014" and "51-14". */
+const shortOf = (number: string): string =>
+  number.replace(/(?<!\p{N})(?:19|20|21)(?=\p{N}{2}[-./])/u, "").replace(/(?<!\p{N})0+(?=\p{N})/gu, "");
+/** Whether a number known from elsewhere stands in a text, in the form of `compared`, whatever stands before it: "formerly 1117". */
+const isIn = (text: string, number: string): boolean =>
+  new RegExp(`(?<![\\p{L}\\p{N}])${number.replaceAll(".", "\\.")}(?![\\p{L}\\p{N}])`, "u").test(compared(text));
 /** Whether all these numbers are of one kind, as of contracts: of one that is only called "No." nobody knows what it is the number of. */
 function areOfOneKind(numbers: readonly string[], texts: readonly string[]): boolean {
   const all = texts.flatMap(mattersIn);
@@ -66,14 +73,13 @@ function headsOf({ question, former, sentences, parts, with: needed, differ }: A
   const beside = [...needed.map(({ lines, needs }) => [...lines, ...needs]), ...differ];
   if (beside.some((places) => numbersIn(places).length > 1)) return [];
   const stems = numbers.flatMap((number) => stemOf(number) ?? []);
-  if (new Set(stems).size < stems.length) return [];
+  if (new Set(stems).size < stems.length || new Set(numbers.map(shortOf)).size < numbers.length) return [];
   const told = sentences.flatMap(({ text, titles }) => [inLine(text), ...titles.map(inLine)]);
   if (!areOfOneKind(numbers, told)) return [];
-  const isTied = told.some(
-    (text) =>
-      TIES.test(text) &&
-      eachOnce(numbersOfMatters(text).map(compared)).filter((one) => numbers.includes(one)).length > 1,
-  );
+  // A paper on the one may say of itself that it replaces the other: then only its title has its own number.
+  const isTied = sentences
+    .flatMap(({ text, titles }) => titles.map((title) => `${inLine(title)} ${inLine(text)}`))
+    .some((text) => TIES.test(text) && numbers.filter((number) => isIn(text, number)).length > 1);
   if (isTied) return [];
   return numbers.map((number) => {
     const lines = answering.filter((at) => numberOf(at) === number);

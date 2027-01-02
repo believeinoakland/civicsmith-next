@@ -11,21 +11,27 @@ export type Beside = {
   readonly needs: readonly string[];
   readonly replaced: readonly string[];
 };
-/** Words by which a line, or a whole paper by its title, only proposes. A true mark lost by one of them costs nothing. */
-const PROPOSES = /\b(?:draft|propos|recommend|request|consider|reject|(?:would|should)\b)/i;
+/** Words by which a line, or a whole paper by its title, only proposes; what an agenda or a staff report has before a vote reads like
+ *  what was voted. A true mark lost by one of them costs nothing. */
+const PROPOSES =
+  /\b(?:draft|propos|recommend|request|consider|reject|intend|agenda|staff report|plan(?:s|ned|ning)? to\b|if (?:approv|adopt|authori)|(?:would|should)\b)/i;
 /** The earliest day of some papers, of those that have one. A meeting's is one too. */
 const earliestOf = (papers: readonly RecordPaper[]): string | null =>
   papers.flatMap(({ day }) => (day === null ? [] : daysIn(day).map((one) => one.day))).sort()[0] ?? null;
 
 /** The same with the marks that may stand: those lines that may replace one in an entry of their own, where others need it too. Of a
- *  line that several papers have the earliest day counts, since a later report may repeat an old term. */
+ *  line that several papers have the earliest day counts, since a later report may repeat an old term. `besideOf` gives what else a line
+ *  is to be read with: of a recommendation that doesn't say itself that it is one, the line that shows it stands there. */
 // canon:kpwtmx — The program does all that code can do, and an AI is asked only to read, judge and word
 export function mayReplace(
   { lines, needs, replaced }: Beside,
   papersOf: (line: string) => readonly RecordPaper[],
+  besideOf: (line: string) => readonly string[],
 ): readonly Beside[] {
   const able = lines.filter(
-    (line) => !PROPOSES.test(line) && !papersOf(line).every(({ title }) => PROPOSES.test(title)),
+    (line) =>
+      ![line, ...besideOf(line)].some((one) => PROPOSES.test(one)) &&
+      !papersOf(line).every(({ title }) => PROPOSES.test(title)),
   );
   const days = able.flatMap((line) => earliestOf(papersOf(line)) ?? []);
   const old = replaced.filter((line) => {

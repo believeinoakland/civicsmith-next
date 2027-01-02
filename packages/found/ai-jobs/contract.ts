@@ -586,8 +586,8 @@ export type AnswerFromRecord = Part & {
    *  of `needs` may answer itself, and is then in `parts` too. Of a first answer stands a heading on its line's page, as long as the line
    *  answers, and all that a line needed which stands again only since it differs.
    *  `replaced`: those of `needs` that, as the AI says, one of `lines` replaces wholly; it says nothing of when. None of them answers a
-   *  part. It falls where the program sees that it can't be so: by the papers' days, by words that only propose, or since the same words
-   *  stand in another paper too where nobody said so. */
+   *  part. It falls where the program sees that it can't be so: by the papers' days, by words that only propose, in the line, in what it is to
+   *  be read with or in its papers' titles, or since the same words stand in another paper too where nobody said so. */
   readonly with: readonly {
     readonly lines: readonly number[];
     readonly needs: readonly number[];
