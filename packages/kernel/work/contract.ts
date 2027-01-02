@@ -34,7 +34,8 @@
 //   of what its run had read      a call is told
 //   it may see all                the proposal as it is held
 //   something is kept from it     nothing: to it there is none, in a list, a count or an act. Only one that this member set
-//                                 aside themselves, or that somebody took up, stays, without the words
+//                                 aside themselves, or that somebody took up, stays, without the words;
+//                                 and of a flag in a document to be covered its place is told (`keptByReads`)
 //   nothing is kept from it,      the proposal with a text of nothing in place of the words beside it, and nothing where
 //   but something is gone         the words are the proposal
 //
@@ -337,8 +338,8 @@ export type MadeBy = { readonly by: string; readonly machine: boolean; readonly 
  *  - `false`: something of it is kept from the call, whatever else is gone; or nothing is known of the run. */
 export type RunReads = {
   readonly seen: (ctx: CallContext) => (made: Pick<MadeBy, "by" | "at">) => boolean | "gone";
-  /** Whether the call sees what the run of that name is over; `false` too where nothing is known of the run. Left out, it
-   *  is so of every run. */
+  /** Whether the call sees what the run of that name is over, also where what it had read isn't known; `false` where there
+   *  is no such run. Left out, it is `false` of every run. */
   readonly overSeen?: (ctx: CallContext) => (by: string) => boolean;
 };
 /** What runs read is asked of somebody already. */
