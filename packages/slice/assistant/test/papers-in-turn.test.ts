@@ -70,7 +70,7 @@ test("each paper that bears the question's name gets its nearest page before one
 });
 
 // canon:kpwtmx — The program does all that code can do, and an AI is asked only to read, judge and word
-test("a paper's page by the member's words comes first, and then its nearest by these and an AI's, before one takes more than eight", async () => {
+test("a paper's page by the member's words comes first, and then, behind the nearest page of all, its nearest by these and an AI's", async () => {
   const tiles = [...[12, 15, 18, 21].map((page) => at("plan", page)), at("note", 6), at("memo", 5), at("note", 9)];
   const found = {
     '"Bly"': [...tenOf("plan"), at("note", 0), at("memo", 0)],

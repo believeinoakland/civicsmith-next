@@ -720,8 +720,11 @@ async function nearestOf<Within>(
   const byBoth = inOrder([...lists, ...more.lists], titles, asAsked()).filter(({ hit }) => brought.has(keyOf(hit)));
   const unread = byBoth.filter(({ hit }) => !message.has(hit));
   const nearByBoth = new Set(unread.slice(0, WITH_NEIGHBOURS).map(({ hit }) => keyOf(hit)));
-  // A paper whose turn came by the member's words has it once more here, by the page that is its nearest with the AI's.
-  const inTurn = withTurns(byBoth, namedIn(byBoth, asAsked(), titles), nearByBoth, 0, message.given("as_put").papers);
+  // A paper whose turn came by the member's words has it once more here, by the page that is its nearest with the AI's. The nearest page
+  // of all comes before that, whatever its paper has: eight others could fill what is left, and the answer often stands in the paper asked of.
+  const upTo = byBoth.findIndex(({ hit }) => !message.has(hit)) + 1;
+  const named = namedIn(byBoth, asAsked(), titles);
+  const inTurn = withTurns(byBoth, named, nearByBoth, upTo, message.given("as_put").papers);
   const notIn = inTurn.filter((hit) => !message.has(hit));
   await fills(message, notIn, titles, reader, { copies, near: nearByBoth });
   message.widens(room.documents + message.size - size);
