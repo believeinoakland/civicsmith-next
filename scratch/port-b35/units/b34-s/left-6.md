@@ -23,7 +23,7 @@
 **Ran:** five new files `test/fenced.test.ts` (contradiction, withholding, time, bias, gathering), each once and green. No needless run. Types of the five, of app/plane and of all between: green by types.sh.
 - Types of the five and of all that stands above them: 232 tasks, 0 failed, by types.sh. biome ci --changed and package-keys green.
 - `canon merged --dry-run`: none of this part's packages is unstated. Two others on this branch are: substrate/datasets and substrate/obligation-forms ("who must act is not stated"); neither was touched here.
-- Not done: a second reader.
+- First reader: read-6.md, one mend (c4998f1eb); withholding's fenced.test.ts ran once again, green; types of withholding green.
 
 **To run** (the last reader, once, at the joint): the suites of the five; intake/review (its world gives the hold); app/plane; and what rests on tools/world-capture, as `pnpm check` says.
 - Changed and not run: the old cases named in pr-6.md.
