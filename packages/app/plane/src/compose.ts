@@ -55,6 +55,7 @@ import {
   waitingFile,
 } from "@civicsmith/intake-inbox";
 import {
+  daysFound,
   INTERPRETATION_PACKAGE,
   laterAmong,
   READING_WORK,
@@ -1360,6 +1361,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       ...documents,
       record: recordOf(GATHERING_PACKAGE),
       items: itemsOf(GATHERING_PACKAGE, GATHERING_ITEMS),
+      work: workOf(GATHERING_PACKAGE, []),
       fetching,
       signIns,
       largeArchives:
@@ -1559,6 +1561,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     startContent({
       ...holds(CONTENT_PACKAGE),
       ...common,
+      work: workOf(CONTENT_PACKAGE, []),
       record: recordOf(CONTENT_PACKAGE, [OBSERVATION]),
       reviewing,
       withholding,
@@ -2992,7 +2995,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
         (ctx, project, ask) => officeActsWorkStands(officeActs, ctx, project, ask),
       ),
       wordsForgetters: () => wordsForgetters(bound.work),
-      paperDays: (ctx, papers) => daysStated(time, ctx, papers),
+      paperDays: (ctx, papers) => daysStated(time, ctx, papers, daysFound(interpreting, ctx, papers)),
     }),
   );
   assistantMade = assistant;

@@ -2,7 +2,7 @@
 // outlives a request. Here too are the questions every act asks: who calls, what they see, and what another member may.
 import { type Id, type Instant, instantAt, type Outcome, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import { heldAndVisible, wholeRestriction } from "@civicsmith/kernel-record";
+import { heldAndVisible, limitLetsIn, wholeRestriction } from "@civicsmith/kernel-record";
 import {
   type Actor,
   append,
@@ -92,8 +92,10 @@ export const seesProject = (ctx: CallContext, project: string): boolean =>
   ctx.sight.projects === "all" || (ctx.sight.projects as readonly string[]).includes(project);
 
 /** Whether a member who isn't calling may see a question or a document that the call sees. A sight is only made of a
- *  call, so this reads what makes one: whoever joined a project the thing is limited to sees it, and so does an
- *  administrator or the founder where that project can be found by all. */
+ *  call, so this reads what makes one: whoever joined a project the thing is limited to sees it. An administrator and
+ *  the founder besides read each project that can be found by all, which opens that project's own work to them and
+ *  nothing that is limited to it in confidence: which of the two a limit is, the record says. */
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export function maySee(state: State, member: Actor, id: string): boolean {
   const { activeMember, joined, custody, hidden, record } = state.given;
   if (!activeMember(member)) return false;
@@ -101,7 +103,10 @@ export function maySee(state: State, member: Actor, id: string): boolean {
   if (limited === null) return true;
   const { administrators, founder } = custody();
   const isCustodian = founder === member || administrators.includes(member);
-  return limited.some((project) => joined(project, member) || (isCustodian && hidden(project)?.hidden === false));
+  const own = limited.filter((project) => joined(project, member));
+  const readsOnly = limited.filter((one) => isCustodian && !own.includes(one) && hidden(one)?.hidden === false);
+  const sight = { projects: [...own, ...readsOnly], readsOnly, skeleton: [], administers: isCustodian };
+  return limitLetsIn(record, sight, id as Id<string>, limited);
 }
 
 /** Whether the caller has joined a project, or owns it. An act asks for the position, never for the sight. */

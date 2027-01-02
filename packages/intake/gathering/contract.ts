@@ -131,6 +131,7 @@ import type {
   Randomness,
   Transaction,
 } from "@civicsmith/kernel-store";
+import type { WorkHold } from "@civicsmith/kernel-work";
 import type { ApplicationShell, Looks, UnderAct } from "@civicsmith/slice-looks";
 import { captureUnder as captureUnderImpl } from "./src/asking.ts";
 import {
@@ -229,7 +230,8 @@ export type LargeArchives = {
  *  by), the scheduler and the catalog of what is put before members, bound with `GATHERING_ITEMS`; the handles of
  *  provenance, fetch, members' sign-ins and the log of looks; the hold on the captured files (`fileHold` of
  *  `intake/captured-files`), and capture's handle with its hold (`captureHold` of `intake/capture`); the readers of the
- *  contribute capability and of active members; what reads an archive that needs more memory than there is here
+ *  contribute capability and of active members; its hold on work, of no kind of its own, by which a run's requests are
+ *  told (`proposalsTold` of `kernel/work`); what reads an archive that needs more memory than there is here
  *  (`LargeArchives`), `null` where the installation has no archive worker; the clock and the randomness. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 export type GatheringStart = {
@@ -247,6 +249,7 @@ export type GatheringStart = {
   readonly captureHold: CaptureHold;
   readonly contribute: ContributeReader;
   readonly activeMember: ActiveMemberReader;
+  readonly work: WorkHold;
   readonly largeArchives: LargeArchives | null;
   readonly clock: Clock;
   readonly randomness: Randomness;
@@ -747,8 +750,9 @@ export const requestCapture: Op<
 
 /** Takes which requests to read, a position (or `null`) and a limit, and answers requests, newest first. `open`:
  *  those waiting, being worked, needing a login, paused, or captured with something outstanding. A member reads their
- *  own; those of a run they may see; and another member's that is `paused`, where they may see either half of its
- *  purpose or it had none, one whose every half is withheld being absent. The assistant reads its own run's alone. One
+ *  own; those of a run they may see, but one where something is kept from them that the run had read as it asked; and
+ *  another member's that is `paused`, where they may see either half of its purpose or it had none, one whose every half
+ *  is withheld being absent. The assistant reads its own run's alone. One
  *  that another package's act asked is never here (`requestsUnder`). Admitted to both. */
 // canon:y550ez — Add
 // canon:5h729s — Let the assistant request captures while it works

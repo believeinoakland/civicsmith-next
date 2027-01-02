@@ -293,7 +293,9 @@ export const Cases = casesObject({
         administers: false,
       });
       assert.deepEqual(await sight("session:bea"), { projects: [], skeleton: [invited], administers: false });
-      assert.deepEqual(await sight("session:fay"), { projects: [open], skeleton: [], administers: true });
+      // Administering and invited: only read, until joined.
+      const read = { projects: [open], skeleton: [], readsOnly: [open] };
+      assert.deepEqual(await sight("session:fay"), { ...read, administers: true });
       // canon:fsz981 — The scheduler sees every project, to do the team's own housekeeping
       assert.deepEqual(await sight("scheduler"), { projects: "all", skeleton: [], administers: false });
       // canon:xtkpkf — The operator's bearer token reaches the ops as the operator's class
@@ -303,7 +305,7 @@ export const Cases = casesObject({
       await w.member("gus");
       await w.done("session:fay", endorseAdministrator, { candidate: { member: actor("gus") } });
       await w.done("session:fay", stepDown, {});
-      assert.deepEqual(await sight("session:fay"), { projects: [open], skeleton: [], administers: false });
+      assert.deepEqual(await sight("session:fay"), { ...read, administers: false });
       refusedWith(await admitCaller(w.ops, "bare:nobody"), "sight_member_absent");
     },
 

@@ -20,6 +20,7 @@ export const contentsOf = starter("slice-content", (w) => {
       acquiring: acquiringOf(w),
       provenance: provenanceOf(w),
       ops: own.ops,
+      work: own.work([]),
       record: own.record([OBSERVATION]),
       contribute: w.authority.contribute,
       position: w.authority.position,

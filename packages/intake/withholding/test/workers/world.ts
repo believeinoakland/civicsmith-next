@@ -99,7 +99,7 @@ import {
   type Transaction,
   transact,
 } from "@civicsmith/kernel-store";
-import { bindWorkPackage, createWork } from "@civicsmith/kernel-work";
+import { bindWorkPackage, createWork, type RunReads, registerRunReads } from "@civicsmith/kernel-work";
 import { LOOKS_PACKAGE, startLooks } from "@civicsmith/slice-looks";
 import type { CasesEnv } from "@civicsmith/workers-test/cases";
 import { holding, takeCopy } from "@civicsmith/workers-test/copies";
@@ -119,8 +119,8 @@ export const DUES = "PROJ-2026-bbbbbbbbbbbbbbbb" as Id<string>;
 /** Hidden from whoever isn't in it; the other two are discoverable. */
 export const HIDDEN = "PROJ-2026-cccccccccccccccc" as Id<string>;
 /** Ann is in the two first projects, bo in `TIPS`, cy in `DUES`. Dee is in `HIDDEN`, and holds no capability to contribute; the
- *  assistant works for ann. */
-export type Who = "ann" | "bo" | "cy" | "dee" | "assistant" | "scheduler";
+ *  assistant works for ann, and so does another run. */
+export type Who = "ann" | "bo" | "cy" | "dee" | "assistant" | "another_run" | "scheduler";
 const IN: Readonly<Record<string, readonly Id<string>[]>> = {
   ann: [TIPS, DUES],
   bo: [TIPS],
@@ -204,8 +204,8 @@ export async function world(state: DurableObjectState, env: CasesEnv, above: Abo
     registerClassResolver(ops, async (presented): Promise<Outcome<ResolvedCaller, string>> => {
       const who = presented as Who;
       const caller = actor(who);
-      if (who === "assistant") {
-        const run = { id: "run-1" as RunId, context: { kind: "record" } } as const;
+      if (who === "assistant" || who === "another_run") {
+        const run = { id: (who === "assistant" ? "run-1" : "run-2") as RunId, context: { kind: "record" } } as const;
         return { ok: true, value: { caller, class: "assistant", actsFor: actor("ann"), session: null, run } };
       }
       if (who === "scheduler") return { ok: true, value: { caller, class: "scheduler", actsFor: null, session: null } };
@@ -380,9 +380,17 @@ export async function world(state: DurableObjectState, env: CasesEnv, above: Abo
 
   const catalog = createItemCatalog();
   const work = createWork(randomness);
+  /** How what runs had read stands to a call: everything seen, and what they are over by nobody,
+   *  until a case says otherwise. */
+  const reads: { seen: RunReads["seen"]; overSeen: NonNullable<RunReads["overSeen"]> } = {
+    seen: () => () => true,
+    overSeen: () => () => false,
+  };
+  value(registerRunReads(work, { seen: (of) => reads.seen(of), overSeen: (of) => reads.overSeen(of) }));
   const gathering = value(
     startGathering({
       ...holds(GATHERING_PACKAGE),
+      work: value(bindWorkPackage(work, GATHERING_PACKAGE.name, [])),
       items: value(bindItemPackage(catalog, GATHERING_PACKAGE.name, GATHERING_ITEMS)),
       provenance,
       fetching,
@@ -513,6 +521,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, above: Abo
   return {
     withholding,
     work,
+    reads,
     letters,
     attesting,
     provenance,

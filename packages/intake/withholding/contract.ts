@@ -549,8 +549,8 @@ export type SharedAlready = "shared_already";
 
 /** Takes limited documents, 1 to 200 and none twice, projects, at least one and none twice, and a reason, and shares
  *  each with those projects besides the ones it is limited to: from then on their members see it as those of the first
- *  do, with all that `OpeningTells` names, and so do whoever else sees those projects in full, such as every
- *  administrator a discoverable one. It is kept from the assistant where any of its projects keeps its material from AI.
+ *  do, with all that `OpeningTells` names, and nobody else: not an administrator who reads a project without having
+ *  joined it. It is kept from the assistant where any of its projects keeps its material from AI.
  *  An archive goes with every limited document that a file of it is held as, and any document with the limited redacted
  *  copies that the caller holds and sees, made from it or from such a file; a file or a copy named by itself goes alone.
  *  A part kept of a register's file goes by itself alone. Each keeps its own projects beside those named. A project named that a document has already is passed over; the
@@ -853,13 +853,15 @@ export const registerPlaceJudge: (withholding: WithholdingActs, judge: PlaceJudg
 
 /** Takes a document, places that may need redacting, 1 to 1,000, each with its class and why, all of them together at
  *  most 500,000 bytes as JSON in UTF-8, and flags them as candidates, for a member to look at: nothing is removed. A
- *  place is flagged once while it stands, a machine doesn't bring up again one that a member took or passed over, and
- *  `flagged` counts what is new. A machine may leave a reason empty, and a member never does: another is refused
- *  `words_malformed`. An `extent` is held as `readExtent` of `found/passages` reads it, and what it can't read is
- *  refused; so is, all of it, a flagging with one that lies outside the document (`PlaceJudge`), `arguments_malformed`.
- *  A machine names a hidden field by one of the names that the formats give theirs (`HIDDEN_FIELDS`):
- *  any other is refused `arguments_malformed`, for it could hold words of the machine's. A member may name any, as an
- *  office file's own. Admitted to a member's session and to the assistant. */
+ *  place that a member flagged, or this caller, is flagged once while it stands, and `flagged` counts what is new. No
+ *  machine brings up again a flagged place that a member covered, nor, for the same class, one that they passed over.
+ *  One that another run flagged is flagged anew, since not everybody is told of that (`redactionsOf`). A machine may
+ *  leave a reason empty, and a member never does: another is refused `words_malformed`. An `extent` is held as
+ *  `readExtent` of `found/passages` reads it, and what it can't read is refused; so is, all of it, a flagging with one
+ *  that lies outside the document (`PlaceJudge`), `arguments_malformed`. A machine names a hidden field by one of the
+ *  names that the formats give theirs (`HIDDEN_FIELDS`): any other is refused `arguments_malformed`, for it could hold
+ *  words of the machine's. A member may name any, as an office file's own. Admitted to a member's session and to the
+ *  assistant. */
 // canon:jxjkb9 — A machine may flag candidates for redaction; carrying it out and approving it are a member's acts
 // canon:ca9j12 — An extent names its kind and carries a form a person can read
 export const flagForRedaction: Op<
@@ -870,7 +872,7 @@ export const flagForRedaction: Op<
 > = flagForRedactionImpl;
 
 /** Where a machine's own words stand in a place it flags, each place being a proposal (`FreeWords` of `kernel/work`): its
- *  reason. The place and its class are told by the document alone. */
+ *  reason. */
 // canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
 export const FLAG_FREE_WORDS: FreeWords = FLAG_FREE_WORDSImpl;
 
@@ -912,17 +914,27 @@ export type CopyRefused = {
   readonly stands: readonly StillStands[];
 };
 
+/** A place flagged to be covered, as it is told: with its class and why; or its place alone, `class` `null` and no reason.
+ *  That says to look at it again before the document goes out: the assistant flagged it after it had read something kept
+ *  from the caller, and of what kind it is isn't told, since that alone could tell who somebody is. */
+// canon:jxjkb9 — A machine may flag candidates for redaction; carrying it out and approving it are a member's acts
+// canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
+export type FlaggedPlace = Removal | (Pick<Removal, "place"> & { readonly class: null; readonly reason: "" });
+
 /** Takes a document, and answers the places flagged on it that no member has taken up or passed over, whether each was
  *  flagged by the assistant; its redactions, newest first; and why the redactor refused the caller's own last try to
- *  have a copy made here, `null` where it did not, whatever else that try ended in. The reason of a place that the
- *  assistant flagged is empty where it gave none, where its run had read something that the caller may not see, and once
- *  something it had read was expunged; which of these it is, isn't told. Admitted to a member's session. */
+ *  have a copy made here, `null` where it did not, whatever else that try ended in. Of a place that the assistant
+ *  flagged a caller who holds contribute is told the place alone where something is kept from them that its run had
+ *  read, until they pass it over, and again once one of a further class is kept from them there, and nobody else
+ *  anything; nor is anybody of one of a run over what they don't see. Its reason is empty where it gave none, and once
+ *  something it had read is gone, and which of the two isn't told. Each place is told once, whoever flagged it too, by
+ *  a flag whose class is told where there is one. Admitted to a member's session. */
 // canon:3m9ae9 — A passage to be removed that still stands elsewhere in the document stops the copy, unless the member lets it stand
 // canon:jxjkb9 — A machine may flag candidates for redaction; carrying it out and approving it are a member's acts
 export const redactionsOf: Op<
   { readonly document: string },
   {
-    readonly candidates: readonly (Removal & { readonly candidate: number; readonly byAssistant: boolean })[];
+    readonly candidates: readonly (FlaggedPlace & { readonly candidate: number; readonly byAssistant: boolean })[];
     readonly redactions: readonly Redaction[];
     readonly refused: CopyRefused | null;
   },
@@ -930,8 +942,11 @@ export const redactionsOf: Op<
   "look"
 > = redactionsOfImpl;
 
-/** Takes a flagged document and candidates a member looked at and will not redact, 1 to 1,000, and passes them over.
- *  Admitted to a session of a member who holds contribute. */
+/** Takes a flagged document and candidates a member looked at and will not redact, 1 to 1,000, and passes them over,
+ *  whoever flagged the same places too for the same class, where the member is told of that. A flag there of another class
+ *  stands and is told next, and so does one that is kept from them, of whatever class, told by its place alone.
+ *  Of a place told alone passing over ends no flag: it isn't told them so again for the classes kept from them there.
+ *  `passed` counts those that the member is told of. Admitted to a session of a member who holds contribute. */
 // canon:jxjkb9 — A machine may flag candidates for redaction; carrying it out and approving it are a member's acts
 export const passOverCandidates: Op<
   { readonly document: string; readonly candidates: readonly number[] },

@@ -7,6 +7,7 @@ import { nameOutside, type PassagePart, type PassageText, passageParts } from "@
 import type { NotASession } from "@civicsmith/kernel-authority";
 import type { Id, JsonValue, Outcome, Refused } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
+import type { Transaction } from "@civicsmith/kernel-store";
 import type {
   Content,
   ContentShown,
@@ -25,6 +26,7 @@ import { named } from "./names.ts";
 import { accept, refuse } from "./outcome.ts";
 import { addressOf, keptWith, type Making, makePiece, type PagesRead, type Piece, pieceAt } from "./pieces.ts";
 import { accountFacts, accountParts, asText, held, keyOf, orderOf, parsePlace } from "./places.ts";
+import { isPlaceProposed, isProposed, keepProposed, takeUp } from "./proposed.ts";
 import { rowsAt } from "./registers.ts";
 import { shownPiece } from "./standing.ts";
 import { ContentState } from "./state.ts";
@@ -132,6 +134,9 @@ function pagesAt(
   return read.length === 0 ? null : read;
 }
 
+/** By whose means a call makes a piece. */
+type Maker = Exclude<MadeBy, "system">;
+
 /** The words at a place of a document, put together. */
 type Read = {
   readonly making: Making;
@@ -198,12 +203,37 @@ function asRead(
   return isSame ? { viewer, holder } : null;
 }
 
+/** Whether the use of a piece by a call is to be kept: see `keepUse`. */
+const isUseKept = (state: ContentState, there: Piece | null, place: Pick<Piece, "document" | "canon">, by: Maker) =>
+  by === "member" ? isPlaceProposed(state, place) : there === null || isProposed(state, there);
+/** Keeps what the use of a piece by a call makes of it: one that the assistant makes, or finds still no more than
+ *  proposed, its run proposes too; one that a member uses is the team's from then on, with every other of its place. */
+// canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
+function keepUse(
+  { state, ctx }: Viewer,
+  tx: Transaction,
+  piece: Pick<Piece, "document" | "address" | "canon">,
+  by: Maker,
+): void {
+  if (by === "assistant") keepProposed(state, tx, piece, ctx);
+  else takeUp(tx, piece);
+}
+
 /** Makes a piece in a transaction that names nobody, since who had it made is told to no one; or finds it. */
 // canon:2x4bv8 — Why the evidence is shared and the thinking is not
-function made(state: ContentState, read: Read, madeBy: MadeBy): Piece {
+function made(viewer: Viewer, read: Read, by: Maker): Piece {
+  const { state } = viewer;
   const { making, gathered, readInPart } = read;
-  const address = state.write(null, (tx) => makePiece(tx, { ...making, readInPart }, gathered, madeBy));
-  const piece = pieceAt(state, making.document, address);
+  const { document } = making;
+  const there = pieceAt(state, document, addressOf(making));
+  const canon = keyOf(making.place);
+  const isUse = isUseKept(state, there, { document, canon }, by);
+  const address = state.write(null, (tx) => {
+    const address = makePiece(tx, { ...making, readInPart }, gathered, by);
+    if (isUse) keepUse(viewer, tx, { document, address, canon }, by);
+    return address;
+  });
+  const piece = pieceAt(state, document, address);
   if (piece === null) throw new TypeError("content: a piece that was made is not held");
   return piece;
 }
@@ -257,9 +287,9 @@ async function toMark(
 }
 
 /** Makes the piece that was read; `null` where it is to be read anew. */
-function marked({ viewer, read }: Marking, place: JsonValue, madeBy: MadeBy): ContentShown | null {
+function marked({ viewer, read }: Marking, place: JsonValue, by: Maker): ContentShown | null {
   const now = asRead(viewer, place, read);
-  return now === null ? null : shownPiece(now.viewer, made(now.viewer.state, read, madeBy), now.holder);
+  return now === null ? null : shownPiece(now.viewer, made(now.viewer, read, by), now.holder);
 }
 
 // canon:rg6180 — Content comes into being on the first reference to it; searching creates none
@@ -324,7 +354,7 @@ function placeInAccount(
 
 /** By whose means a piece is made in a call: a member's session or the assistant; `null` for any other, which makes
  *  none. */
-const makerOf = (ctx: CallContext): "member" | "assistant" | null =>
+const makerOf = (ctx: CallContext): Maker | null =>
   ownSession(ctx) ? "member" : ctx.class === "assistant" ? "assistant" : null;
 
 // canon:yzbt2r — Content is made or found first, and the reference to it is written after, by its address
@@ -352,12 +382,16 @@ export async function cite(
   }
 }
 
-/** The piece that was read, found or made. */
+/** The piece that was read, found or made; one found that runs alone had proposed is used by the call. */
 function cited(viewer: Viewer, holder: Holder, read: Read): Content {
   const { state, ctx } = viewer;
   const found = pieceAt(state, idOf(holder.document), addressOf(read.making));
-  if (found !== null) return contentOf(viewer, found, holder);
   const maker = makerOf(ctx);
+  if (found !== null) {
+    if (maker !== null && isUseKept(state, found, found, maker))
+      state.write(null, (tx) => keepUse(viewer, tx, found, maker));
+    return contentOf(viewer, found, holder);
+  }
   if (maker === null) throw new TypeError("content: a piece is needed that this call makes none of");
-  return contentOf(viewer, made(state, read, maker), holder);
+  return contentOf(viewer, made(viewer, read, maker), holder);
 }

@@ -30,21 +30,26 @@ const STATES: readonly EscalationState[] = ["open", "suspended", "stopped", "end
 // canon:c9dcdt — State and its transitions are legal for the type
 export const ESCALATION_TYPES: readonly BundleType[] = Object.freeze([
   must(
-    declareBundleType(NAME, ESCALATION_ID, [
-      {
-        version: 1,
-        headings: HEADINGS,
-        machine: {
-          states: STATES,
-          legacyStates: [],
-          transitions: Object.values(PURSUIT).flatMap(({ from, to }) =>
-            from.map((state) => ({ from: state, to, binds: to === "ended" })),
-          ),
-          retired: [],
-          lowest: "open",
+    declareBundleType(
+      NAME,
+      ESCALATION_ID,
+      [
+        {
+          version: 1,
+          headings: HEADINGS,
+          machine: {
+            states: STATES,
+            legacyStates: [],
+            transitions: Object.values(PURSUIT).flatMap(({ from, to }) =>
+              from.map((state) => ({ from: state, to, binds: to === "ended" })),
+            ),
+            retired: [],
+            lowest: "open",
+          },
         },
-      },
-    ]),
+      ],
+      "own_work",
+    ),
     "the type of an escalation",
   ),
 ]);

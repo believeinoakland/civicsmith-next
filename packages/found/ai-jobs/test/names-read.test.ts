@@ -68,7 +68,7 @@ test("the message to the letter, with its pin, and a figure of the names that we
   assert.ok(job !== undefined);
   assert.deepEqual(
     [job.version, pinOf(job, new Map()), second[0]?.ended],
-    ["4", "cb2b3d800aa7c635946c153410fec8750c4d6f2d1e15ec3f74c54d24914c6434", "met"],
+    ["5", "cb2b3d800aa7c635946c153410fec8750c4d6f2d1e15ec3f74c54d24914c6434", "met"],
   );
 
   assert.deepEqual(result.came, { is: "figure", isWhole: true, figure: "$39" });

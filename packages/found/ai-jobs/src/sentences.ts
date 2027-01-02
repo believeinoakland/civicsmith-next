@@ -1,8 +1,9 @@
 // A text's sentences, so that an AI points at one by its number and the program sets its words. A sentence is a run of the
-// text as it stands: it ends at its stop, at the next item of a list, at an empty line, and at a heading's end. A text is
-// gone through once, however it is written.
+// text as it stands: it ends at its stop, at the next item of a list, at an empty line, at a heading's end, and at the end of a row
+// of a table. A text is gone through once, however it is written.
 
 import { inLine } from "@civicsmith/found-ai-exchange";
+import { MONTH } from "./days.ts";
 
 export type Sentence = {
   /** Its number, as an AI is told it. */
@@ -29,6 +30,43 @@ export const ITEM = /^\s*(?:\(?(?:\p{L}|\d{1,2}|[ivx]{1,4})[.)]|[•*▪‣])\s+
 const ITEM_ALONE = /^\s*(?:\(?(?:\p{L}|\d{1,2}|[ivx]{1,4})[.)]|[•*▪‣])$/u;
 const NEW = /^\s*["'“‘([]*[\p{Lu}\p{N}$]/u;
 
+/** What a cell of a table holds at a line's end: an amount, a share or two figures running; or a day. */
+const AMOUNT =
+  "\\(?-?(?:\\$ ?\\d[\\d,]*(?:\\.\\d+)?|\\d{1,3}(?:,\\d{3})+(?:\\.\\d+)?|\\d+\\.\\d{2})\\)?|\\d+(?:\\.\\d+)? ?%|\\d+(?: +\\d+)+";
+const IN_WORDS = `(?:${MONTH}|${MONTH.toUpperCase()})`;
+const DAY = `(?:\\d{1,2} ${IN_WORDS} \\d{4}|${IN_WORDS} \\d{1,2}, \\d{4}|\\d{1,2}/\\d{1,2}/\\d{4}|\\d{4}-\\d{2}-\\d{2})`;
+const ENDS = new RegExp(`(?:^|\\s)(?:${AMOUNT}|${DAY})$`, "u");
+/** A day, and behind it what begins as a cell does: with a small letter prose goes on. */
+const BEGINS = new RegExp(`^${DAY}\\s+[^\\p{Ll}\\s]`, "u");
+/** Such a word leads on to what stands behind it, on the same line or the next. */
+const LEADS =
+  /(?:(?<![\p{L}\p{N}])(?:a|about|after|and|approximately|at|before|between|by|dated|effective|for|from|in|is|least|most|nor|of|on|or|over|per|since|than|the|through|to|under|until|was|were|with|within|[Ss]ections?|[Ss]ecs?\.|[Cc]hapters?|[Aa]rticles?|[Rr]ules?|[Cc]odes?|[Oo]rdinances?|[Nn]os?\.)|§)$/u;
+/** A word that states, denies or limits: a line that has one is prose, unless a tab or a bar shows its cells. */
+const STATES =
+  /(?<![\p{L}\p{N}])(?:shall|must|may|will|would|can|cannot|[Nn]ot|no|never|[Nn]either|nor|[Uu]nless|[Ii]f|[Ee]xcept|[Pp]rovided|only|is|are|was|were|be|been|has|have|had|that|which|who|\p{L}{2,6}n['’]t)(?![\p{L}\p{N}])/u;
+/** Such a word at a line's end stands before what it denies or limits, unless it is a cell by itself, as "no" is in a column. */
+const OPENS =
+  /[^\s|] +(?:shall|must|may|will|would|can|cannot|not|no|never|neither|unless|if|except|provided|only|without|when|where|are|be|been|has|have|had|that|which|who|\p{L}{2,6}n['’]t)$/u;
+/** Such a word at a line's beginning, in small letters, goes on with what the line before says, or takes it back. */
+const CARRIES =
+  /^\s*(?:unless|if|except|provided|but|and|or|nor|not|only|until|before|after|without|when|where|that|which|who)(?![\p{L}\p{N}])/u;
+/** Between two cells stands a tab or a bar, with spaces before it where a column is filled up. The mark of an item or a section is
+ *  no cell. */
+const GAP = /\S[^\S\t]*(?:\t| \| )\s*\S/u;
+const MARK =
+  /^(?:(?:§{1,2}|(?:[Ss]ection|SECTION|[Ss]ec\.|[Aa]rticle|ARTICLE)\s)\s*\S{1,12}|[^\s\p{L}\p{N}]{1,2}|[([]?[\p{L}\d]{1,4}[.)\]]\S{0,8})\s+/u;
+/** A line is looked at near its ends alone, where it may be very long. */
+const AT_AN_END = 40;
+function showsCell(words: string): boolean {
+  const own = words.trim();
+  if (GAP.test(own.replace(MARK, ""))) return true;
+  if (!NEW.test(own) || own.startsWith("(") || STATES.test(own)) return false;
+  if (BEGINS.test(own.slice(0, AT_AN_END))) return true;
+  const cut = Math.max(0, own.length - AT_AN_END);
+  const end = own.slice(cut).search(ENDS);
+  return end >= 0 && !LEADS.test(own.slice(0, cut + end).trimEnd());
+}
+
 /** The places where a line begins that isn't the going on of the one before it. */
 function linesIn(text: string): readonly number[] {
   const lines: { readonly from: number; readonly words: string }[] = [];
@@ -43,12 +81,17 @@ function linesIn(text: string): readonly number[] {
   }
   // A line that is filled runs on into the next.
   const filled = longest * 0.75;
+  const shows = lines.map(({ words }) => showsCell(words));
+  /** One alone is prose that happens to end so. */
+  const isRow = (n: number): boolean => shows[n] === true && (shows[n - 1] === true || shows[n + 1] === true);
   return lines.slice(1).flatMap(({ from, words }, n) => {
     const before = lines[n]?.words.trim() ?? "";
     // An item that goes on with its lead's own sentence: "only after", "i. the contract is signed and", "ii. ...".
     const runsOn = /^\s*\S+\s+\p{Ll}/u.test(words) && !/(?:[.!?:;]|[;,] (?:and|or))$/.test(before);
     const isHeading = before.length < filled && NEW.test(words) && !/^\s*\(/.test(words) && !/[,\-–(]$/.test(before);
-    return words.trim() === "" || before === "" || (ITEM.test(words) && !runsOn) || isHeading ? [from] : [];
+    const goesOn = before.endsWith(",") || LEADS.test(before) || OPENS.test(before) || CARRIES.test(words);
+    const isApart = !goesOn && (isRow(n + 1) || (isRow(n) && NEW.test(words) && !/^\s*\(/.test(words)));
+    return words.trim() === "" || before === "" || (ITEM.test(words) && !runsOn) || isHeading || isApart ? [from] : [];
   });
 }
 /** The places in a text where a sentence ends. */
@@ -130,12 +173,24 @@ function gapBefore(text: string, at: number): string | null {
   const before = text.slice(0, at).trimEnd();
   return before === "" ? null : text.slice(before.length, at);
 }
+/** The line that a place of a text stands in. */
+function lineAt(text: string, at: number): string {
+  const end = text.indexOf("\n", at);
+  return text.slice(text.lastIndexOf("\n", at - 1) + 1, end < 0 ? text.length : end);
+}
+/** Whether the line in which a sentence begins is a row of a table: it shows a cell, and so does one next to it. */
+function isRowAt(text: string, at: number): boolean {
+  const [from, to] = [text.lastIndexOf("\n", at - 1) + 1, text.indexOf("\n", at)];
+  const shows = (place: number): boolean => showsCell(lineAt(text, place));
+  return shows(at) && ((from > 0 && shows(from - 1)) || (to >= 0 && shows(to + 1)));
+}
 /** Whether a sentence of a text is a heading, before which a long text may be cut: it begins its line, and is named as a section
- *  is, or is short, begins with a capital or a number, and has no stop at its end. */
+ *  is, or is short, begins with a capital or a number, has no stop at its end, and is no row of a table. */
 export function isHeading(text: string, { from, line }: Unnumbered): boolean {
   if (gapBefore(text, from)?.includes("\n") === false) return false;
   return (
-    NAMED_HEADING.test(line) || (line.length <= 80 && /^["'“‘([]*[\p{Lu}\p{N}]/u.test(line) && !/[.!?:;,]$/.test(line))
+    NAMED_HEADING.test(line) ||
+    (line.length <= 80 && /^["'“‘([]*[\p{Lu}\p{N}]/u.test(line) && !/[.!?:;,]$/.test(line) && !isRowAt(text, from))
   );
 }
 /** Whether an empty line stands before a sentence. */

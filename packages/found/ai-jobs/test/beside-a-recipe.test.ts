@@ -42,6 +42,9 @@ test("a field that is no part of a recipe goes back at the part it may change, w
     [{}, "ascending", false, ["always"]],
     [{}, "offset", 3, ["always"]],
     [{}, "description", ELM, ["always"]],
+    // Such a word as the whole of a text, under a name that else says nothing.
+    [{}, "id", "or", ["any", "always"]],
+    [{}, "title", "not", ["always"]],
     ...[null, "", [], {}, "none", " Null "].map((value) => [{}, "exclude", value, []] as const),
     ...["why", "explanation"].map((name) => [{}, name, { always: "Elm alone" }, []] as const),
     ...[["confidence", 0.9] as const, ["title", "Paid"] as const].map(([name, one]) => [{}, name, one, []] as const),
@@ -88,6 +91,16 @@ test("a field that is no part of a recipe goes back at the part it may change, w
   const all = new Map(Object.entries(WHOLE));
   assert.deepEqual(unasked("or", { always: [ELM, { ...ELM, value: "Fir" }] }, all, true), ["any", "always"]);
   assert.deepEqual(unasked("or", { any: [[ELM]] }, all, true), []);
+  // However they are wrapped, or their part is spelled; but a name that says nothing of them is a mere wrapping.
+  const around: readonly (readonly [string, JsonValue, readonly string[]])[] = [
+    ["or", { Always: [ELM] }, ["any", "always"]],
+    ["or", [{ id: "1", item: "always", value: [ELM] }], ["any", "always"]],
+    ["or_conditions", { always: [ELM] }, ["any", "always"]],
+    ["not", [{ any: [[ELM]] }], ["any", "always"]],
+    ["conditions", [{ always: [ELM] }], []],
+  ];
+  for (const [name, value, back] of around)
+    assert.deepEqual(unasked(name, value, all, true), back, JSON.stringify([name, value]));
   const { order: _, most: __, ...some } = WHOLE;
   assert.deepEqual(unasked("offset", 3, new Map(Object.entries(some))), ["order", "most", "sort"]);
 });
@@ -166,6 +179,17 @@ test("no recipe is carried out as if nothing had stood beside it, and put right 
       { cell: "Elm", rows: 1 },
     ],
   });
+});
+
+test("conditions of which one is enough go back, however far in they stand", () => {
+  const both = { always: [ELM, { ...ELM, value: "Fir" }] };
+  const { always: _, ...others } = LIST;
+  for (const or of [[both], { recipe: both }]) {
+    const { sent, result } = driven({ ...others, or }, { always: [], any: [[ELM], [{ ...ELM, value: "Fir" }]] });
+    assert.equal(sent.length, 2);
+    assert.ok(sent[1]?.said.includes(GAVE(`"or": ${JSON.stringify(or)}`)));
+    assert.deepEqual(result.came, { is: "rows", isWhole: true, rows: ["q-1", "q-3", "q-4"] });
+  }
 });
 
 test("remarks beside a whole recipe cost no asking", () => {

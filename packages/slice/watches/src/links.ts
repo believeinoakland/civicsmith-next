@@ -131,7 +131,9 @@ export function dueOf(state: State, one: LinkSeen, answers: Answers): C.WatchLin
 
 /** Whether a member may see a link that the call sees. The caller's own call tells; of any other it is judged by the
  *  projects by which its plan, its matters and its watch are seen, and told to nobody; a duty's owner says whether
- *  somebody who sees none but those projects sees it, and one of which that can't be told counts as not seen. */
+ *  somebody who sees none but those projects sees it, and one of which that can't be told counts as not seen. What a
+ *  policy or a duty is limited to is a confidence, so that one is seen by whoever has joined one of the projects. */
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 // canon:cpep47 — Administrators and the founder see every discoverable project in full
 function maySee(state: State, ctx: CallContext, member: Actor, one: LinkSeen): boolean {
   const { activeMember, custody, hidden, joined } = state.given;
@@ -142,21 +144,23 @@ function maySee(state: State, ctx: CallContext, member: Actor, one: LinkSeen): b
   const hasCustody = member === founder || administrators.includes(member);
   const inSight = (project: Id<string>): boolean =>
     joined(project, member) || (hasCustody && hidden(project)?.hidden === false);
-  const byOne = (projects: readonly Id<string>[] | null): boolean => projects === null || projects.some(inSight);
+  const hasJoined = (project: Id<string>): boolean => joined(project, member);
+  const byOne = (projects: readonly Id<string>[] | null, by = inSight): boolean =>
+    projects === null || projects.some(by);
   const { project, matters } = one.standing;
   return (
     byOne(project === null ? null : [project]) &&
-    byOne(one.watched.seenBy) &&
+    byOne(one.watched.seenBy, one.watched.policy ? hasJoined : inSight) &&
     (one.matters === null || matters.some(({ matter, seenBy }) => one.matters?.includes(matter) && byOne(seenBy))) &&
-    (one.watch.of !== "duty" || dutySeen(state, one.watch.id as Id<string>, inSight))
+    (one.watch.of !== "duty" || dutySeen(state, one.watch.id as Id<string>, hasJoined))
   );
 }
-/** Whether somebody sees a duty who sees the projects told of and no other. */
-function dutySeen(state: State, duty: Id<string>, inSight: (project: Id<string>) => boolean): boolean {
+/** Whether somebody sees a duty who has joined the projects told of and no other. */
+function dutySeen(state: State, duty: Id<string>, hasJoined: (project: Id<string>) => boolean): boolean {
   const { everyProject, obligations, whole } = state.given;
   const projects = everyProject();
   const outside = dutiesOutside(obligations, whole);
-  const within = projects.filter((project) => !inSight(project));
+  const within = projects.filter((project) => !hasJoined(project));
   return outside({ documents: [], within, projects })(duty) === "apart";
 }
 /** Whom a link's question is put to, and as whom an item that asks it names them. */

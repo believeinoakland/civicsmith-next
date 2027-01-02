@@ -22,7 +22,17 @@ import type {
 import { edgesToAny, type HeldEdge, projectReaches } from "./edges.ts";
 import { Hold, type Kernel } from "./kernel.ts";
 import { accept, refuse } from "./outcome.ts";
-import { bundleRow, deleted, type Reach, restrictionOf, restrictionTurn, shownTo, turnEntry, visible } from "./rows.ts";
+import {
+  bundleRow,
+  deleted,
+  isOwnWork,
+  type Reach,
+  restrictionOf,
+  restrictionTurn,
+  shownTo,
+  turnEntry,
+  visible,
+} from "./rows.ts";
 import { RESTRICTIONS } from "./tables.ts";
 import { isOneSentence } from "./words.ts";
 import { AUTHORED, add, feed, type Live, liveOf, projectsAsked, readReaches, writeReach } from "./write.ts";
@@ -70,13 +80,18 @@ function citingFromOutside(
  *  are shown as limited to those alone would tell them that it is limited to a project they don't see. */
 // canon:m3nb22 — A count is a disclosure
 // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
-const seenAmong = (sight: Sight, held: readonly HeldEdge[], within: readonly string[]): readonly Id<string>[] =>
+const seenAmong = (
+  kernel: Kernel,
+  sight: Sight,
+  held: readonly HeldEdge[],
+  within: readonly string[],
+): readonly Id<string>[] =>
   [
     ...new Set(
       held
         .filter(
-          ({ project, restrictedTo }) =>
-            visible(sight, project, restrictedTo) &&
+          ({ project, restrictedTo, derived }) =>
+            visible(kernel, sight, project, { bundle: derived.from, to: restrictedTo }) &&
             outsideSees({ project, restrictedTo: shownTo(sight, restrictedTo) }, within),
         )
         .map(({ derived }) => derived.from),
@@ -108,7 +123,13 @@ export function restrictBundles(
   if (hold.scope === "project") throw new TypeError("record: a bundle kept in a project's scope is not restricted");
   const each = [...new Set(bundles)];
   if (each.length === 0) throw new TypeError("record: a restriction is of at least one bundle");
-  const asked = projectsAsked(hold.kernel, reach, ctx, restrictedTo);
+  const asked = projectsAsked(
+    hold.kernel,
+    reach,
+    ctx,
+    restrictedTo,
+    each.every((bundle) => isOwnWork(hold.kernel, bundle)),
+  );
   if (!asked.ok) {
     if (asked.code === "restriction_misplaced") throw new TypeError("record: a team-wide hold is on no project");
     return refuse(asked.code);
@@ -129,7 +150,8 @@ export function restrictBundles(
     restrictedTo: asked.value,
     projects,
   });
-  if (outside.length > 0) return refuse("restriction_cited", { citedBy: seenAmong(ctx.sight, outside, asked.value) });
+  if (outside.length > 0)
+    return refuse("restriction_cited", { citedBy: seenAmong(hold.kernel, ctx.sight, outside, asked.value) });
 
   const at = instantAt(hold.kernel.clock.now(), "millisecond");
   const entries = live.map((one) => restrictOne(reach, ctx, one, asked.value, reason, at));

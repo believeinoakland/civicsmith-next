@@ -32,7 +32,8 @@ const SAID = {
 };
 const BESIDE: FreeWords = { whole: [], beside: ["why", "sentences.*.why", "sides.*.note", "elsewhere.why"] };
 
-/** A package's hold where a run's reads may all be seen up to the early instant alone. */
+/** A package's hold where a run's reads may all be seen up to the early instant, and of what it read later something is
+ *  gone for everybody. */
 function ready() {
   const work = kernel();
   const hold = value(bindWorkPackage(work, pkg("finds"), []));
@@ -41,7 +42,7 @@ function ready() {
     registerRunReads(work, {
       seen: (of) => {
         asked.push(of);
-        return ({ by, at }) => by === "ai:1" && at <= EARLY;
+        return ({ by, at }) => by === "ai:1" && (at <= EARLY || "gone");
       },
     }),
   );
@@ -49,7 +50,7 @@ function ready() {
 }
 
 // canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
-test("a machine's words are told where all its run had read by then may be seen, and else as where it gave none", () => {
+test("a machine's words are told where all its run had read by then may be seen, and as where it gave none once some of it is gone", () => {
   const { work, hold, asked } = ready();
   const told = proposalsTold(hold, ctx, BESIDE);
   const held = { id: "WP-1", proposal: SAID, aside: ASIDE };
@@ -79,7 +80,7 @@ test("a machine's words are told where all its run had read by then may be seen,
   refusedWith(registerRunReads(work, { seen: () => () => true }), "run_reads_registered");
 });
 
-test("a proposal that is its words is none to whoever may not see what they rest on", () => {
+test("a proposal that is its words is none once something that they rest on is gone", () => {
   const { hold } = ready();
   const told = proposalsTold(hold, ctx, { whole: ["words", "claim"], beside: ["why"] });
   const asks = { proposal: { words: "Who paid?", why: "It isn't said." } };
@@ -90,11 +91,9 @@ test("a proposal that is its words is none to whoever may not see what they rest
   assert.equal(none(byAi(LATE), asks), asks, "an op that takes no free words has none to hide");
 });
 
-test("while nobody says what runs had read, no free word of a machine's is told", () => {
+test("while nobody says what runs had read, no open proposal of a machine's is told", () => {
   const hold = value(bindWorkPackage(kernel(), pkg("finds"), []));
-  assert.deepEqual(proposalsTold(hold, ctx, BESIDE)(byAi(EARLY), { proposal: { why: "So." } }), {
-    proposal: { why: "" },
-  });
+  assert.equal(proposalsTold(hold, ctx, BESIDE)(byAi(EARLY), { proposal: { why: "So." } }), null);
 });
 
 // canon:2fvj3r — Expunging

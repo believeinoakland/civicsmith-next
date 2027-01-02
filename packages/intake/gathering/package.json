@@ -30,6 +30,7 @@
     "@civicsmith/kernel-record": "workspace:*",
     "@civicsmith/kernel-scheduler": "workspace:*",
     "@civicsmith/kernel-store": "workspace:*",
+    "@civicsmith/kernel-work": "workspace:*",
     "@civicsmith/slice-looks": "workspace:*"
   },
   "devDependencies": {

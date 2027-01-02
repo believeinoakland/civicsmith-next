@@ -107,9 +107,9 @@ F2 The fee is $7 a day.`,
   assert.deepEqual(
     [whole, pair, part].map((job) => [job.version, pinOf(job, new Map())]),
     [
-      ["3", "1d896422e5d6b64629bb947ac6aec47a0835a2bb0d977b2758afee89a957081f"],
-      ["3", "7d2de43b67063da8534af04388b6989135a3f170e77c8a22d7cbe6f4b308f608"],
-      ["3", "e2cc43e775b0069cddc6be2d4ab7d4df8c7c2c7e8556b5c50900b6dc5c8acf33"],
+      ["4", "1d896422e5d6b64629bb947ac6aec47a0835a2bb0d977b2758afee89a957081f"],
+      ["4", "7d2de43b67063da8534af04388b6989135a3f170e77c8a22d7cbe6f4b308f608"],
+      ["4", "e2cc43e775b0069cddc6be2d4ab7d4df8c7c2c7e8556b5c50900b6dc5c8acf33"],
     ],
   );
 });

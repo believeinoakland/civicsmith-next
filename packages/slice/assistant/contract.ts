@@ -41,8 +41,10 @@
 // What a run was told of another it has read as well: with each turn of a conversation given back, all that the run
 // which said it had read; with a package's request, what it names; with each look that tells what another run proposed
 // (`proposalsTold` of `kernel/work`), all that the other had read by then. So a proposal rests on whatever its run had
-// read by the time it went out, however it came by that. One by an op whose words are the proposal itself (`free` of
-// `ToolGiven`) is counted to those alone who may see all of that (`runReads`).
+// read by the time it went out, however it came by that, and is told and counted to nobody from whom any of that is kept
+// (`runReads`). What is gone for everybody is kept from nobody who could see it as it went: it takes an AI's words alone,
+// and so a proposal that is its words (`free` of `ToolGiven`). Where nothing says who could see it, as of what was purged
+// and of a row or a question held no more, it counts as gone to the run's own member, and as kept from anybody else.
 //
 // Rule: what its member may no longer see. A run over a project ends as its member leaves the project, and they drive
 // it no further: an act that finds it open ends it so, and is refused `run_closed`. It stays theirs to read, take,
@@ -1376,11 +1378,13 @@ export const runOfRequest: Op<
  *  act that directed a fetch. */
 // canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
 export const runSeen: (assistant: Assistant) => ActReader = runSeenImpl;
-/** Takes the handle, and returns what says whether a call may see all that a run had read by an instant, and what it is
- *  over, for `kernel/work` (`registerRunReads`): a run by the name of its calls or by its id. It is not so of a document
- *  read in a file that gave way since, of what is gone, nor of a run of which it isn't known what it read, as one that
- *  came with a team's copy from before that travelled. To the run itself it is so while nothing it had read is gone or
- *  kept from its AI since. Asked in a look of another run's, it notes that this one was told. */
+/** Takes the handle, and returns what says how all that a run had read by an instant, and what it is over, stands to a
+ *  call, for `kernel/work` (`registerRunReads`): a run by the name of its calls or by its id. `"gone"`, where nothing of
+ *  it is kept from the call, of a document read in a file that gave way since, and of what is gone (rule: what a call may
+ *  see of a run). `false` too of a run of which it isn't known what it read, as one that came with a team's copy from
+ *  before that travelled. To the run itself it is `true` while nothing it had read is gone or kept from its AI since, and
+ *  else `"gone"`. Asked in a look of another run's, it notes that this one was told, where it answers `true`. Beside
+ *  that, whether a call sees what a run is over, which nothing is noted of. */
 // canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
 // canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
 export const runReads: (assistant: Assistant) => RunReads = runReadsImpl;

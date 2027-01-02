@@ -1,7 +1,7 @@
 // Content's tables, in the corpus. Every row about a document, or about an observation, names it in `document`, so that
 // a purge of it takes them all. What was marked, typed, attested and told is exported, and that an observation was
-// expunged for administrators alone; the places the feeds have reached never are. No table says who had a piece made,
-// when, or what cites it.
+// expunged for administrators alone; the places the feeds have reached never are. No table says which member had a piece
+// made, when, or what cites it; which runs proposed one is kept only until a member uses it.
 import {
   type AppendOnlyTable,
   declareTable,
@@ -63,6 +63,14 @@ export const STALE = table("stale", { key: ["document", "address"], mode: "mutab
   sql`CREATE TABLE ${t} (document TEXT NOT NULL, address TEXT NOT NULL, at TEXT NOT NULL, position INTEGER NOT NULL UNIQUE, PRIMARY KEY (document, address))`,
 ]);
 
+/** Each piece that the assistant made and no member has used since, once for each run that proposed it: by the run's id,
+ *  or its caller's name where it has none, and when it first did. Its rows go as a member marks, cites or attests it. One
+ *  without a row is told to whoever sees its document, so its rows travel with it: a copy without them would tell it. */
+// canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
+export const PROPOSED = table("proposed", { key: ["document", "address", "run"], mode: "mutable" }, (t) => [
+  sql`CREATE TABLE ${t} (document TEXT NOT NULL, address TEXT NOT NULL, run TEXT NOT NULL, at TEXT NOT NULL, PRIMARY KEY (document, address, run))`,
+]);
+
 /** Each typing: the piece it is, who typed it and when. Its words are the piece's. */
 // canon:yybfhc — A typing is authored text: its fidelity is undetermined and stated, and no machine's letter bounds it
 export const TYPING = table("typing", { key: ["document", "address"] }, (t) => [
@@ -119,6 +127,7 @@ export const REACHED = table("reached", { key: ["name"], ofNone: true, mode: "mu
 export const TABLES: readonly TableDeclaration[] = Object.freeze([
   PIECE,
   STALE,
+  PROPOSED,
   TYPING,
   ATTESTATION,
   ATTESTATION_STALE,

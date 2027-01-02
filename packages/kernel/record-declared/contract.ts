@@ -224,13 +224,21 @@ export type TypeSchema = {
 };
 
 /** A bundle type as its owner declares it: its name, the id kind its bundles are named by, and every schema version
- *  it has had, oldest first. A new version is added; an existing one is never changed. */
+ *  it has had, oldest first. A new version is added; an existing one is never changed.
+ *
+ *  `limit` is what it says of a team-wide bundle of the type that it is limited to projects:
+ *  - `"own_work"`: whose work the bundle is. Whoever sees the work of one of those projects sees it, one who only reads
+ *    that project's work (`Sight.readsOnly`) included.
+ *  - `"in_confidence"`: to whom it was confided. Only who has joined one of those projects sees it (`joinedOf` of
+ *    `kernel/ops`). */
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 // canon:w090xd — The catalog is added to, never changed in place
 export type BundleType = Branded<
   {
     readonly name: ObjectTypeName;
     readonly kind: IdKind<string>;
     readonly schemas: readonly TypeSchema[];
+    readonly limit: "own_work" | "in_confidence";
   },
   "BundleType"
 >;
@@ -242,8 +250,11 @@ export type StateUnlisted = "state_unlisted";
 /** Schema versions do not run 1, 2, 3 and so on without a gap. */
 export type SchemasOutOfOrder = "schemas_out_of_order";
 
-/** Takes a type's name, its id kind and its schema versions, and returns the bundle type, or refuses it. Pure: it
- *  registers nothing; the owner passes the result to `bindRecordPackage`. */
+/** Takes a type's name, its id kind, its schema versions and what a limit of its bundles says, and returns the bundle
+ *  type, or refuses it. A type that says nothing of its limits confides (`"in_confidence"`), so that one whose owner
+ *  forgets it is seen by too few and never by too many; only a type none of whose bundles is ever limited in confidence
+ *  says `"own_work"`. Pure: it registers nothing; the owner passes the result to `bindRecordPackage`. */
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export const declareBundleType: (
   name: ObjectTypeName,
   kind: IdKind<string>,
@@ -258,6 +269,7 @@ export const declareBundleType: (
       readonly lowest: string;
     };
   }[],
+  limit?: "own_work",
 ) => Outcome<BundleType, StateMalformed | StateUnlisted | SchemasOutOfOrder> = declareBundleTypeImpl;
 
 // ---- edges ----
@@ -754,8 +766,10 @@ export type RestrictionMisplaced = "restriction_misplaced";
 // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
 export type RestrictionMalformed = "restriction_malformed";
 /** A creation restricts its bundle to an id its caller's sight does not hold as a project it sees: a project it does
- *  not see (a skeleton included) or an id that is no project, which a narrower sight does not tell apart. Its creator
- *  could not read it. Or it names, as what it was captured from, an id that is no team-wide bundle its caller sees. */
+ *  not see (a skeleton included) or an id that is no project, which a narrower sight does not tell apart; or, where
+ *  the type's limits are a confidence, to a project it only reads (`Sight.readsOnly`) and to which nothing that the
+ *  bundle was captured from is limited. Its creator could not read it. Or it names, as what it was captured from, an id
+ *  that is no team-wide bundle its caller sees. */
 // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
 export type RestrictionUnseen = "restriction_unseen";
 /** A creation by a caller who sees every project restricts its bundle to an id the project reader names as no
@@ -1065,6 +1079,8 @@ export type DeclaredCheck = { readonly id: CheckId } & (
  *
  *  - `type`: the bundle type of that name, `null` for none. `schema`: that type's schema at the version stamped, `null`
  *    where it declares no such version.
+ *  - `ownWork`: the prefixes of the id kinds of which every type declared says that a limit tells whose work a bundle
+ *    is (`BundleType`). A limit of any other kind, one of which no type is declared included, is a confidence.
  *  - `edgeKind`: whether a kind of edge of that name is registered.
  *  - `rowKind`: the owner and the resolver of the registered row kind the id is of, `null` for an id of none. It asks
  *    the resolver nothing.
@@ -1083,6 +1099,7 @@ export type Declared = {
   readonly everyProject: EveryProjectReader | null;
   readonly use: UseReader | null;
   readonly type: (name: string) => DeclaredType | null;
+  readonly ownWork: readonly string[];
   readonly schema: (stamp: SchemaStamp) => TypeSchema | null;
   readonly edgeKind: (name: string) => boolean;
   readonly rowKind: (id: string) => { readonly owner: PackageName; readonly resolver: RowResolver } | null;

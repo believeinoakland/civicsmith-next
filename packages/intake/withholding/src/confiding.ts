@@ -21,11 +21,12 @@ import {
   fitLinks,
   originsDeclared,
 } from "@civicsmith/intake-review";
-import type { Id, JsonValue, Outcome } from "@civicsmith/kernel-grammar";
+import type { Id, Instant, JsonValue, Outcome } from "@civicsmith/kernel-grammar";
 import { type CallContext, call, type ItemOutcome } from "@civicsmith/kernel-ops";
 import { receiptsOf } from "@civicsmith/kernel-provenance";
 import { readBundle } from "@civicsmith/kernel-record";
-import { type Actor, sql, type Transaction } from "@civicsmith/kernel-store";
+import { type Actor, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
+import { proposalsTold } from "@civicsmith/kernel-work";
 import type * as C from "../contract.ts";
 import { limitedAmong, limitedWithin, reached, withAll } from "./made-from.ts";
 import { addressIn, factsOf, isSeen, isSession, State } from "./state.ts";
@@ -363,7 +364,7 @@ function keptTells(state: State, ctx: CallContext, document: Document): readonly
     // A file's receipt states how its archive was come by.
     setting: wasMadeInPerson(state, document),
     accounts: false,
-    reasons: seen.redacted !== null || isMarked(state, document) || isMatched(state, ctx, document),
+    reasons: seen.redacted !== null || isMarked(state, ctx, document) || isMatched(state, ctx, document),
     releases: true,
     container: arrivals.some((one) => one.came === "unpacked"),
     files:
@@ -379,11 +380,20 @@ const sourcesOf = (state: State, document: Document): readonly Document[] =>
   arrivalsOf(state.given.capturing, document).flatMap(({ came, from }) =>
     came === "unpacked" && from !== null ? [from] : [],
   );
-/** Whether a reason stands with a place flagged on a document or with a redaction of it. */
-const isMarked = (state: State, document: Document): boolean =>
-  state.rows(
-    sql`SELECT 1 AS one FROM ${CANDIDATE} WHERE document = ${document} UNION ALL SELECT 1 FROM ${REDACTION} WHERE document = ${document} AND state <> 'gone' LIMIT 1`,
-  ).length > 0;
+/** Whether a reason stands with a place flagged on a document or with a redaction of it. One that an AI flagged and no
+ *  member dealt with is none to a call that isn't told of it, or of its place alone (`redactionsOf`). */
+// canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
+function isMarked(state: State, ctx: CallContext, document: Document): boolean {
+  const told = proposalsTold(state.given.work, ctx, { whole: [], beside: [] });
+  const isTold = ({ by_actor, by_assistant, at, state: stands }: Row): boolean => {
+    const made = { by: String(by_actor), machine: by_assistant === 1, at: String(at) as Instant };
+    return stands === "open" ? told(made, { proposal: null }) !== null : stands !== "looked_at";
+  };
+  return (
+    state.rows(sql`SELECT * FROM ${CANDIDATE} WHERE document = ${document}`).some(isTold) ||
+    state.rows(sql`SELECT 1 FROM ${REDACTION} WHERE document = ${document} AND state <> 'gone' LIMIT 1`).length > 0
+  );
+}
 /** Whether a member said of a document that a posted copy matches it, which the edge to that copy gives the reason of. */
 function isMatched(state: State, ctx: CallContext, document: Document): boolean {
   const { edges } = must(readBundle(state.given.record, ctx, document), "a document's bundle");

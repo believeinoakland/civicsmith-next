@@ -12,26 +12,27 @@ import { PARTICIPANTS, PROJECTS } from "./tables.ts";
 const NOTHING: Sight = { projects: [], skeleton: [], administers: false };
 const EVERYTHING: Sight = { projects: "all", skeleton: [], administers: false };
 
-// The sight of a member's session.
+// The sight of a member's session. What administering adds is only read: it opens nothing limited to those projects.
 // canon:ckmj2n — The head computes a member's sight at the start of a call, and each scope applies it in its own SQL
 // canon:a1sssq — An invited member sees the skeleton; a joined one works
 // canon:cpep47 — Administrators and the founder see every discoverable project in full
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 // canon:w62e6h — Sight is never stale: removing a participant takes effect on their next call
 function memberSight(auth: Authority, member: Actor): Outcome<Sight, SightCode> {
   const standing = activeMember(auth, member);
   if (!standing.ok) return standing;
   const row = standing.value;
   const taking = auth.rows(sql`SELECT project, state FROM ${PARTICIPANTS} WHERE member = ${member} ORDER BY project`);
-  const projects = new Set(taking.filter((r) => r.state === "joined").map((r) => String(r.project)));
+  const joined = new Set(taking.filter((r) => r.state === "joined").map((r) => String(r.project)));
+  const projects = new Set(joined);
   if (row.administrator || row.founder)
     for (const r of auth.rows(sql`SELECT project FROM ${PROJECTS} WHERE sight = 'discoverable'`))
       projects.add(String(r.project));
   const skeleton = taking.map((r) => String(r.project)).filter((project) => !projects.has(project));
-  return accept({
-    projects: [...projects].sort() as Id<string>[],
-    skeleton: skeleton as Id<string>[],
-    administers: row.administrator,
-  });
+  const seen = [...projects].sort() as Id<string>[];
+  const readsOnly = seen.filter((project) => !joined.has(project));
+  const sight: Sight = { projects: seen, skeleton: skeleton as Id<string>[], administers: row.administrator };
+  return accept(readsOnly.length === 0 ? sight : { ...sight, readsOnly });
 }
 
 // canon:szpcqh — A member is never deleted

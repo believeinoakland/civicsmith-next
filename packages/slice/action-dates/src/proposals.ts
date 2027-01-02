@@ -287,6 +287,8 @@ const withoutSilent = (proposal: C.ActionProposal): C.ActionProposal =>
   proposal.propose === "layout"
     ? { ...proposal, claims: proposal.claims.map((one) => (one.note === "" ? { ...one, note: null } : one)) }
     : proposal;
+/** That a member took it up in an edit, as a call is told it that may not see what that names: no word of it is theirs. */
+const UNTOLD: Uptake<JsonValue> = { uptake: "own_words", content: null };
 /** What tells each proposal whose words are held, by its row, of one answer to a call: `null` where that may not be told of
  *  it, by the project of its run or since what the machine's words rest on is kept from the call and they are what is
  *  proposed; else as `proposalsTold` tells it, what a member left as it was in an edit being theirs only to whoever sees all
@@ -308,7 +310,7 @@ export function tellingTo(state: State, ctx: CallContext): (row: Row) => Held | 
     const made = row.made === null ? null : jsonOf<Uptake<JsonValue>>(row.made);
     if (made === null || !("content" in made)) return made;
     const named = [...namedBy(made.content as unknown as C.ActionProposal)];
-    return named.every((isSeenBy) => isSeenBy(eyes)) ? made : null;
+    return named.every((isSeenBy) => isSeenBy(eyes)) ? made : UNTOLD;
   };
   return (row) => {
     if (!isToldOf(ctx, row) || !knewEvent(row)) return null;

@@ -283,8 +283,8 @@ function begin(state: DurableObjectState, env: CasesEnv, given: Given) {
     hold: false as boolean | null | string,
     /** The kinds of lawful demand the team's jurisdiction lists. */
     demandKinds: ["records_act_order"] as readonly string[],
-    /** Whether a call may see all that the assistant's runs had read: none may until a test says so, as where nobody keeps
-     *  what they read. */
+    /** Whether a call may see all that the assistant's runs had read: none may until a test says so, as where something of
+     *  that is gone for everybody, so that what they propose is there without its words. */
     seesRuns: ((): boolean => false) as (ctx: CallContext) => boolean,
   };
   value(
@@ -386,7 +386,7 @@ function begin(state: DurableObjectState, env: CasesEnv, given: Given) {
   value(registerEveryProjectReader(record, authority.everyProject));
   const catalog = createItemCatalog();
   const work = createWork(randomness);
-  value(registerRunReads(work, { seen: (ctx) => () => here.seesRuns(ctx) }));
+  value(registerRunReads(work, { seen: (ctx) => () => here.seesRuns(ctx) || "gone" }));
   /** What packages asked to be done, in the order asked. */
   const requests: WorkRequest[] = [];
   value(

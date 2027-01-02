@@ -6,6 +6,7 @@ import type { CallContext, ForeignCode, OffendingItems } from "@civicsmith/kerne
 import { beginsWithAddress } from "@civicsmith/kernel-provenance";
 import { type Row, sql } from "@civicsmith/kernel-store";
 import {
+  type FreeWords,
   isMadeAbout,
   judgeUptake,
   newProposalId,
@@ -15,7 +16,9 @@ import {
   parseProposalsAsked,
   parseProposed,
   parseSettingAside,
+  proposalsTold,
   type SetAside,
+  type Uptake,
   type WorkProposalId,
   type WorkRequestId,
 } from "@civicsmith/kernel-work";
@@ -149,6 +152,26 @@ function seen(state: TimeState, ctx: CallContext, row: Row): boolean {
   return cited === null || !state.wentBefore(cited.document, row.made_at);
 }
 
+/** What is proposed in time has no words of the machine's own. */
+const NO_WORDS: FreeWords = { whole: [], beside: [] };
+/** That a member took one up, in whichever words. */
+const TAKEN: Uptake<JsonValue> = { uptake: "own_words", content: null };
+/** What is told of each held proposal of one answer beside the proposal itself: how it was set aside, or `null` where it
+ *  isn't there for the call. It is where the call may see what the proposal names, and of a machine's that no member took
+ *  up only where nothing is kept from it that the run had read, or it set that aside. Why another did is told only where
+ *  nothing is kept. */
+// canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+function toldTo(state: TimeState, ctx: CallContext): (row: Row) => { readonly aside: SetAside | null } | null {
+  const told = proposalsTold(state.work, ctx, NO_WORDS);
+  return (row) => {
+    if (!seen(state, ctx, row)) return null;
+    const made = { by: text(row.proposer), machine: Number(row.machine) === 1, at: text(row.made_at) as Instant };
+    const aside = row.aside_by === null ? null : (asideOf(row).aside ?? null);
+    return told(made, { proposal: null, aside }, row.uptake === null ? null : TAKEN);
+  };
+}
+
 /** The project that the assistant's run is over, kept with what it proposes there, since its words may tell of that
  *  project; `null` for a run over none, and for a member's own call. */
 // canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
@@ -214,8 +237,8 @@ function documentAttestation(
 /** By whom a proposal was sent, and the project it is held for. */
 const madeBy = (row: Row) => ({ by: text(row.proposer), project: textOrNull(row.project) });
 
-/** A page of the proposals not yet decided, or of those set aside, oldest first, each only where the call may see all
- *  it names. */
+/** A page of the proposals not yet decided, or of those set aside, oldest first, each only where it is there for the
+ *  call. */
 // canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 export async function openTimeProposalsRun(
@@ -226,10 +249,11 @@ export async function openTimeProposalsRun(
   const args = parseProposalsAsked(given);
   if (!args.ok) return args;
   const { request, after, limit, aside, about } = args.value;
+  const tells = toldTo(state, ctx);
   let position = 0;
   if (after !== null) {
-    const [row] = state.rows(sql`SELECT seq, proposal, project, made_at FROM ${PROPOSAL} WHERE id = ${after}`);
-    if (row === undefined || !seen(state, ctx, row)) return refuse("position_malformed");
+    const [row] = state.rows(sql`SELECT * FROM ${PROPOSAL} WHERE id = ${after}`);
+    if (row === undefined || tells(row) === null) return refuse("position_malformed");
     position = Number(row.seq);
   }
   const rows = state.rows(
@@ -239,7 +263,8 @@ export async function openTimeProposalsRun(
   for (const row of rows) {
     if (!isMadeAbout(state.work, ctx, madeBy(row), about)) continue;
     const held = json<TimeProposal>(row.proposal);
-    if (!seen(state, ctx, row)) continue;
+    const told = tells(row);
+    if (told === null) continue;
     if (items.length === limit) return accept({ items, next: items.at(-1)?.id ?? null });
     items.push({
       id: text(row.id) as WorkProposalId,
@@ -249,7 +274,7 @@ export async function openTimeProposalsRun(
       machine: Number(row.machine) === 1,
       at: text(row.made_at) as Instant,
       ...uncheckedOf(row),
-      ...(aside ? asideOf(row) : {}),
+      ...(told.aside === null || !aside ? {} : { ...asideOf(row), aside: told.aside }),
     });
   }
   return accept({ items, next: null });
@@ -296,12 +321,10 @@ export async function acceptTimeProposalRun(
   if (!args.ok) return args;
   if (!isMember(ctx)) return refuse("not_a_member");
   const read = () => {
-    const [row] = state.rows(
-      sql`SELECT proposal, project, uptake, made_at FROM ${PROPOSAL} WHERE id = ${args.value.proposal}`,
-    );
+    const [row] = state.rows(sql`SELECT * FROM ${PROPOSAL} WHERE id = ${args.value.proposal}`);
     if (row === undefined || row.uptake !== null) return refuse("proposal_unknown");
     const held = json<TimeProposal>(row.proposal);
-    if (!seen(state, ctx, row)) return refuse("proposal_unknown");
+    if (toldTo(state, ctx)(row) === null) return refuse("proposal_unknown");
     const uptake = judgeUptake(TIME_WORK_KIND, args.value.taken);
     if (!uptake.ok) return refuse(uptake.code as ForeignCode);
     const content = judged(state, ctx, uptake.value.uptake === "as_proposed" ? held : uptake.value.content);
@@ -422,7 +445,7 @@ export async function setAsideTimeProposalRun(
   if (!args.ok) return args;
   if (!isMember(ctx)) return refuse("not_a_member");
   if (args.value.reason !== null && beginsWithAddress(args.value.reason)) return refuse("text_malformed");
-  const [row] = state.rows(sql`SELECT proposal, project, made_at FROM ${PROPOSAL} WHERE id = ${args.value.proposal}`);
-  if (row === undefined || !seen(state, ctx, row)) return refuse("proposal_unknown");
+  const [row] = state.rows(sql`SELECT * FROM ${PROPOSAL} WHERE id = ${args.value.proposal}`);
+  if (row === undefined || toldTo(state, ctx)(row) === null) return refuse("proposal_unknown");
   return inTransaction(state, ctx, (tx) => putAside(state, tx, ctx, args.value));
 }

@@ -43,6 +43,7 @@ const HELD = {
     ]),
   ],
   readAt: Date.parse(AT),
+  isUnreadable: false,
   followed: {},
 };
 const said = (nth: number, by: "member" | "assistant", words: string) => ({ by, words, run: `RUN-${nth}` });

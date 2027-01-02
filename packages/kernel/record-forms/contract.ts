@@ -112,9 +112,12 @@ export type GivenFile =
  *
  *  A restricted bundle, such as the norm bundle of a policy captured from a hidden project's confidential material,
  *  which keeps that material's sight, is seen only by a caller whose sight holds one of those projects, or every
- *  project, and never by one from whom the material of any of them is kept away (`Sight.keptAway`); the creator must
- *  see each project it names. To any other caller it is answered exactly as an id not held, and is counted nowhere: in
- *  every read, its history and its dependents, the change feed read under a context, the flags and citations a write
+ *  project, and never by one from whom the material of any of them is kept away (`Sight.keptAway`). Where its type's
+ *  limits are a confidence (`BundleType.limit`), and they are unless the type says otherwise, a project opens it only
+ *  to who has joined it, and not to who only reads its work (`Sight.readsOnly`). The creator must see each project it
+ *  names, and have joined it where the limit is a confidence, unless what the bundle was captured from is limited to it
+ *  already. To any other caller it is answered exactly as an id not held, and is counted nowhere: in every read, its
+ *  history and its dependents, the change feed read under a context, the flags and citations a write
  *  names, the gate's reader and its checks (an edge naming it does not resolve, as one naming an id not held), `judge`,
  *  and the audit read under a context. Nor is a write refused on its account: a retirement whose only live citers the
  *  caller may not see is not refused (`RetirementCited`), and those citers are flagged instead. The restriction is kept

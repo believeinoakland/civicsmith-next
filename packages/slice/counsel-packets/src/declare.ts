@@ -64,19 +64,24 @@ export const PACKET_STATE = "prepared";
 export const PACKET_TYPE = must(parseObjectTypeName("counsel_packet"), "the type of a packet");
 export const COUNSEL_PACKETS_TYPES: readonly BundleType[] = Object.freeze([
   must(
-    declareBundleType(PACKET_TYPE, PACKET_ID, [
-      {
-        version: 1,
-        headings: [],
-        machine: {
-          states: [PACKET_STATE],
-          legacyStates: [],
-          transitions: [],
-          retired: [],
-          lowest: PACKET_STATE,
+    declareBundleType(
+      PACKET_TYPE,
+      PACKET_ID,
+      [
+        {
+          version: 1,
+          headings: [],
+          machine: {
+            states: [PACKET_STATE],
+            legacyStates: [],
+            transitions: [],
+            retired: [],
+            lowest: PACKET_STATE,
+          },
         },
-      },
-    ]),
+      ],
+      "own_work",
+    ),
     "the type of a packet",
   ),
 ]);

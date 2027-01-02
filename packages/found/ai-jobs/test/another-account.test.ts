@@ -81,7 +81,7 @@ Answer with one JSON object and nothing else, with exactly these fields:
   );
   assert.deepEqual(
     [job.version, pinOf(job, new Map())],
-    ["1", "c60279b5508fd6ad50c2f5e703a9adb353b78847954462d69bdaca1670f9012b"],
+    ["2", "c60279b5508fd6ad50c2f5e703a9adb353b78847954462d69bdaca1670f9012b"],
   );
 });
 

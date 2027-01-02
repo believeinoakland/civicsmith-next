@@ -99,7 +99,7 @@ export const Cases = casesObject({
         assert.deepEqual([await leftOut(run), await stillHas(run)], [1, false]);
         assert.ok(!JSON.stringify(await ordered(run)).includes(FEE), "nor is it there as the step begins anew");
       }
-      assert.equal(await isTold(ofPaper), false, "its own proposals are not given back to it");
+      assert.equal(await isTold(ofPaper), "gone", "its own words are not given back to it");
       // Nor is another run told what that one proposed.
       const ctx = await callOf(other);
       w.now.door.set(READS, () => {

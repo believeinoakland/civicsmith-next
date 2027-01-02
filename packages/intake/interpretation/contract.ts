@@ -165,6 +165,7 @@ import {
   stateReading as stateReadingImpl,
   withdrawStated as withdrawStatedImpl,
 } from "./src/ops.ts";
+import { daysFound as daysFoundImpl } from "./src/own-day.ts";
 import { readAsKind as readAsKindImpl } from "./src/reading.ts";
 import { INTERPRETATION_READINGS as INTERPRETATION_READINGSImpl } from "./src/readings.ts";
 import { interpretationRebuild as interpretationRebuildImpl } from "./src/rebuilding.ts";
@@ -250,11 +251,9 @@ export type InterpretationStart = {
  *  says, one part at a time of what one member asked for, so that a long request holds up no other. `part-again`
  *  interprets those that wait again by themselves; and it follows
  *  `useChangesAfter` of `intake/file-safety`: as a document comes into use, the interpreted agendas with a link to one
- *  of its addresses wait again. A part that somebody then opens, cites or asks for is `part-asked`'s. Each takes a
- *  claim before it begins, lands each kind of a part in a transaction of its own, and writes what completes it last. Where more is due than a batch, each takes first what serves an objective's open gap, then
+ *  of its addresses wait again. A part that somebody then opens, cites or asks for is `part-asked`'s. Where more is due than a batch, each takes first what serves an objective's open gap, then
  *  an aspiration in force (`registerAbove`), then what has waited longest; what has waited longer than a day goes
- *  before all three. No order holds between a part and a reading again that wait together: a part interpreted from the
- *  earlier reading waits again as the later one lands (`landKind`).
+ *  before all three.
  *
  *  Each run of a kind's reader is given to the log of looks in the transaction that lands what it found, under an
  *  `extraction`, at the meaning level, saying how the text stands (`TextLookStands` of `intake/text`), with the
@@ -433,8 +432,7 @@ export type ContentUnread = "no_reader" | "reader_failed" | "words_lacking" | "t
 /** Takes a document, a position (or `null`) and a limit, and answers what the reader of its kind found: the kind of
  *  document, the facts of the document whole and whether a machine read any of the text they rest on; why nothing was
  *  read, `null` where it was; whether the reader was given part of the text alone (`ofPart`), the rest being over what
- *  it takes, or on pages or in parts whose text is missing (`textLost`); and what it names, in the order read. None of
- *  it is a finding: a register is a reading. What `Named` leaves out is left out of the facts too, and the fact
+ *  it takes, or on pages or in parts whose text is missing (`textLost`); and what it names, in the order read. What `Named` leaves out is left out of the facts too, and the fact
  *  `leftOut` says which. Where the facts are more than one answer to the assistant holds, or, of a document that names
  *  anything, more than half of that, so that there is room for what it names, the longest are not given, on this page
  *  or any other, and the fact `notShown` names them: what they were read from is read by `readText` of `intake/text`. A
@@ -486,6 +484,17 @@ export const contentRead: (
   },
   DocumentUnknown | DocumentNotInUse | NoText | PositionMalformed
 > = contentReadImpl;
+
+/** Of each document given, in order, 200 at most, more being a defect that throws: the day that its kind's reader found, by
+ *  which a cited part's dates are drawn: a meeting's, of an agenda or minutes, or the one that a staff report bears.
+ *  `null` where there is none, the head of the text as shown doesn't give it, the text isn't read, or some of it is kept
+ *  from the call. It draws and keeps nothing. */
+// canon:f49wsh — A dated fact is drawn out only for a capture a member cites or requests
+export const daysFound: (
+  interpreting: Interpreting,
+  ctx: CallContext,
+  documents: readonly Id<string>[],
+) => readonly ({ readonly kind: "meeting" | "issued"; readonly day: string } | null)[] = daysFoundImpl;
 
 /** A document that names what was asked: the document, how much of it was read, `null` while it is being read for the
  *  first time; what it names, with whether a machine read that from a picture, and the first place; whether this copy
@@ -592,8 +601,7 @@ export const PART_ASK_ID: IdKind<"PART"> = PART_ASK_IDImpl;
  *  missing, or is the words read in a picture beside the text (`text_given_in_part`), what it found being given all the
  *  same; the document no longer has that place since it was read again (`place_gone`); the program ended at every try
  *  (`reader-ended`); or the code of the package that said so. One not done is tried again whenever somebody opens,
- *  cites or asks for the part again. While the document is out of use, or its text was not read, it waits, and until
- *  its first reading has ended all but its cells does, as while pages of it are being read again. */
+ *  cites or asks for the part again. While the document is out of use, or its text was not read, it waits. */
 // canon:ksyp4z — A reader that cannot run or finds nothing yields a failed reading, never an emptied document
 // canon:6wqsfr — "No reader exists" is recorded as a condition of its own, and never as a look that found nothing
 export type InterpretStands =
@@ -685,8 +693,7 @@ export const openPart: Op<
 > = openPartImpl;
 
 /** Takes a document, a part of it (the whole, where that is what is named) and what it is for, and asks for the part
- *  to be interpreted, as the member's act, answering it. A long part is interpreted in the background. Of a document
- *  still being read for the first time, all but its cells waits until that reading ends. Admitted to a session of a
+ *  to be interpreted, as the member's act, answering it. A long part is interpreted in the background. Admitted to a session of a
  *  member who holds contribute. Rung: reversible. */
 // canon:ekk9ac — What is interpreted in a document is what a member opens, cites or asks for, never everything up to a size
 // canon:2qbz34 — Interpretation of structured data is selective, and what is interpreted is stated on the document page
@@ -713,8 +720,7 @@ export const interpretPart: Op<
  *  Whoever records a citation keeps it as owed in the commit that records it, calls this after that commit, and calls
  *  again until it is answered, so none is lost with a call that was. Once answered, the interpreting is owed here, in
  *  this copy (`interpretationRebuild`): it waits while the document is held or not read, and goes on when that ends.
- *  Called again for the same finding and part it adds nothing, and has tried again what is `not_done`. A call made for
- *  a member who is away cites nothing, so one is a defect and throws. */
+ *  Called again for the same finding and part it adds nothing, and has tried again what is `not_done`. */
 // canon:ekk9ac — What is interpreted in a document is what a member opens, cites or asks for, never everything up to a size
 // canon:f49wsh — A dated fact is drawn out only for a capture a member cites or requests
 // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
@@ -1351,7 +1357,7 @@ export type StatesOfData = {
 
 /** Takes the handle, a context, and a document held, data described or a title, and returns, for each thing it
  *  measures, which other documents that the call may see hold the same data: the same thing measured (`DataMeasured`), of a period of
- *  the same days. Data whose measure or period isn't told is left out. It is worked out at each call and kept nowhere. More documents than one are asked of together, by `statesOfDocuments`.
+ *  the same days. Data whose measure or period isn't told is left out. It is worked out at each call and kept nowhere.
  *  The context is that of the member who asked, or who stands behind a
  *  request, away or not; one that sees every project speaks for no member, so it is a defect and throws. A document that
  *  they may not see is dropped before its text is read, it is counted or its date is asked, and nothing says that there is
@@ -1451,7 +1457,7 @@ export type ChangeShown = {
 export type AddressesDiffer = "addresses_differ";
 
 /** Takes two documents of one address, the earlier first, and answers what changed between them, worked out now and
- *  kept nowhere. Where nothing is certain it reports the difference rather than say there is none. Both must be in use.
+ *  kept nowhere. Both must be in use.
  *  The same bytes need no reading. One whose reading was refused whole, as a kind with no reader, and a public
  *  register's kept file are compared by their bytes alone, and the difference is told as one nobody could read; one
  *  being read again is compared by the reading held; and one never read to its end is refused until it is. Where either

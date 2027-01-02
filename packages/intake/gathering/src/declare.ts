@@ -56,6 +56,7 @@ export const GATHERING_PACKAGE: PackageDeclaration<CorpusScope> = Object.freeze(
       "kernel-record",
       "kernel-scheduler",
       "kernel-store",
+      "kernel-work",
       "intake-captured-files",
       "intake-capture",
       "intake-fetch",

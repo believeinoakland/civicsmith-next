@@ -101,22 +101,27 @@ export const REGISTER_IMPORTS_PACKAGE: PackageDeclaration<CorpusScope> = Object.
 
 const typeOf = (name: string, kind: IdKind<string>, on: string, off: string): BundleType =>
   must(
-    declareBundleType(name as ObjectTypeName, kind, [
-      {
-        version: 1,
-        headings: [],
-        machine: {
-          states: [off, on],
-          legacyStates: [],
-          transitions: [
-            { from: off, to: on, binds: true },
-            { from: on, to: off, binds: false },
-          ],
-          retired: [],
-          lowest: off,
+    declareBundleType(
+      name as ObjectTypeName,
+      kind,
+      [
+        {
+          version: 1,
+          headings: [],
+          machine: {
+            states: [off, on],
+            legacyStates: [],
+            transitions: [
+              { from: off, to: on, binds: true },
+              { from: on, to: off, binds: false },
+            ],
+            retired: [],
+            lowest: off,
+          },
         },
-      },
-    ]),
+      ],
+      "own_work",
+    ),
     `the bundle type ${name}`,
   );
 export const IMPORT_BUNDLE = typeOf("register_import", IMPORT_ID, "watched", "kept");

@@ -157,9 +157,12 @@ export class Kernel {
     return [...this.#takers].map(([owner, take]) => ({ owner, take }));
   }
 
-  /** What a call may see of what runs read: nothing, while nobody says. */
+  /** How what runs read stands to a call: as of runs of which nothing is known, while nobody says. */
   readsSeen(ctx: CallContext): ReturnType<RunReads["seen"]> {
     return this.#reads?.seen(ctx) ?? (() => false);
+  }
+  overSeen(ctx: CallContext): (by: string) => boolean {
+    return this.#reads?.overSeen?.(ctx) ?? (() => false);
   }
 
   // The call's sight is asked last, of a question it named itself, so it learns of no other.
@@ -293,6 +296,9 @@ export class Hold {
 
   readsSeen(ctx: CallContext): ReturnType<RunReads["seen"]> {
     return this.#kernel.readsSeen(ctx);
+  }
+  overSeen(ctx: CallContext): (by: string) => boolean {
+    return this.#kernel.overSeen(ctx);
   }
 
   registerForgetter(forget: WordsForgetter): Outcome<true, WordsForgetterRegistered> {

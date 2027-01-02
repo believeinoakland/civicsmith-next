@@ -855,12 +855,14 @@ export type ProjectsApart = {
  *  can't see. */
 export const APART_MAX: number = APART_MAXImpl;
 
-/** Takes projects and a sight, and answers those of them that whoever has it is in. One that is kept from them
- *  (`Sight.keptAway`) counts as none of theirs, nor does another that a document is limited to beside that one, since they
- *  don't see it. */
+/** Takes projects and a sight, and answers those of them that whoever has it is in. One that they only read
+ *  (`Sight.readsOnly`) counts as none of theirs, nor does one that is kept from them (`Sight.keptAway`), nor another that
+ *  a document is limited to beside that one, since they don't see it. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
-export const projectsIn: (of: ProjectsApart, sight: Pick<Sight, "projects" | "keptAway">) => readonly string[] =
-  projectsInImpl;
+export const projectsIn: (
+  of: ProjectsApart,
+  sight: Pick<Sight, "projects" | "keptAway" | "readsOnly">,
+) => readonly string[] = projectsInImpl;
 
 /** Takes the projects by which readers are told apart and those of them that one is in, in the same order, and answers
  *  which reading that one has: these, or, where they are past `APART_MAX` and not all, the first of them. */

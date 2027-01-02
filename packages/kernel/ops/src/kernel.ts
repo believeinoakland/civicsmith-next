@@ -199,7 +199,7 @@ function runOf({ class: callerClass, run }: ResolvedCaller): CallerRun | null {
   if (callerClass !== "assistant" || run === undefined || run === null) return null;
   const { context } = run;
   const over: RunSubject = context.kind === "record" ? { kind: "record" } : { kind: context.kind, item: context.item };
-  return Object.freeze({ id: run.id, context: Object.freeze(over) });
+  return Object.freeze({ id: run.id, context: Object.freeze(over), ...(run.of !== undefined && { of: run.of }) });
 }
 
 // A copy of the producer's sight that no package holding the context can change. A sight that breaks its type's
@@ -211,10 +211,18 @@ function frozenSight(sight: Sight): Sight {
   const overlaps = projects === "all" ? skeleton.length > 0 : skeleton.some((project) => projects.includes(project));
   if (overlaps) throw new TypeError("ops: a sight's skeleton shares a project with the projects it sees");
   const kept = sight.keptAway ?? [];
-  if (kept.length === 0) return Object.freeze({ projects, skeleton, administers: sight.administers });
-  if (projects === "all" || kept.some((project) => projects.includes(project)))
+  if (kept.length > 0 && (projects === "all" || kept.some((project) => projects.includes(project))))
     throw new TypeError("ops: a sight sees a project whose material is kept from its caller");
-  return Object.freeze({ projects, skeleton, administers: sight.administers, keptAway: Object.freeze([...kept]) });
+  const readsOnly = sight.readsOnly ?? [];
+  if (readsOnly.length > 0 && (projects === "all" || readsOnly.some((project) => !projects.includes(project))))
+    throw new TypeError("ops: a sight only reads a project that it doesn't see, or one of every project");
+  return Object.freeze({
+    projects,
+    skeleton,
+    administers: sight.administers,
+    ...(kept.length > 0 && { keptAway: Object.freeze([...kept]) }),
+    ...(readsOnly.length > 0 && { readsOnly: Object.freeze([...readsOnly]) }),
+  });
 }
 
 /** A package's hold at run time: the kernel, the package's name and the packages it depends on. */

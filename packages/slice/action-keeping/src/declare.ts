@@ -53,20 +53,25 @@ export const VERSION = 1;
 // canon:c9dcdt — State and its transitions are legal for the type
 export const ACTION_TYPES: readonly BundleType[] = Object.freeze([
   must(
-    declareBundleType(TYPE_NAME, ACTION_ID, [
-      {
-        version: VERSION,
-        headings: Object.values(SECTIONS),
-        machine: {
-          states: STATES,
-          legacyStates: [],
-          // An end is a member's own act; every other move may follow from what was recorded.
-          transitions: everyMove().map((move) => ({ ...move, binds: ended(move.to) })),
-          retired: [],
-          lowest: "planned",
+    declareBundleType(
+      TYPE_NAME,
+      ACTION_ID,
+      [
+        {
+          version: VERSION,
+          headings: Object.values(SECTIONS),
+          machine: {
+            states: STATES,
+            legacyStates: [],
+            // An end is a member's own act; every other move may follow from what was recorded.
+            transitions: everyMove().map((move) => ({ ...move, binds: ended(move.to) })),
+            retired: [],
+            lowest: "planned",
+          },
         },
-      },
-    ]),
+      ],
+      "own_work",
+    ),
     "the type of an action",
   ),
 ]);

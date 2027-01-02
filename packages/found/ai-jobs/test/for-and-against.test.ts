@@ -83,7 +83,7 @@ Answer with one JSON object and nothing else, with exactly these fields:
   const standing = new Map([["P4", { for: ["P4.1"], against: ["P4.2"] }]]);
   assert.deepEqual(
     [job.version, pinOf(job, standing)],
-    ["1", "532c3fd6adf78d8b018995f5c63fac86d9c5da3e2c582b0ae7901418b7b3e5e7"],
+    ["2", "532c3fd6adf78d8b018995f5c63fac86d9c5da3e2c582b0ae7901418b7b3e5e7"],
   );
 });
 

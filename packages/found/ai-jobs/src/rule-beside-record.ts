@@ -21,7 +21,7 @@ import { listed } from "./names.ts";
 import { type Near, nearestTo, stemsOf, withLeads } from "./nearest.ts";
 import { type Answer, AT_ONCE, answersOf, besideOf, inOneList, inParts, OF_A_PART } from "./parts.ts";
 
-const VERSION = "2";
+const VERSION = "3";
 
 const LABELS: readonly Stands[] = ["aligns", "diverges", "open"];
 const SET_BESIDE = "Set the one beside the other, for a member to go on from: this is a comparison and no finding.";

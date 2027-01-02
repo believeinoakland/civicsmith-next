@@ -34,18 +34,21 @@ const heldIn = (rows: readonly Row[]): readonly HeldEdge[] =>
     }),
   }));
 
-/** Every edge whose target meets the condition, held where the reach is and nowhere else. */
-const edgesWhere = (reach: Reach, target: Fragment, sight: Sight | null): readonly HeldEdge[] =>
+/** The condition on an edge's holder that any holder meets: the record's own read, which hides none. */
+const ANY_HOLDER = inSight([], null, "e.source");
+
+/** Every edge whose target and holder meet the conditions, held where the reach is and nowhere else. */
+const edgesWhere = (reach: Reach, target: Fragment, holders: Fragment): readonly HeldEdge[] =>
   heldIn(
     query(
       reach,
-      statement`SELECT e.*, r.projects AS restricted FROM ${EDGES} AS e LEFT JOIN ${RESTRICTIONS} AS r ON r.bundle = e.source AND ${STANDS} WHERE ${target} AND e.project IS ${reach.project} AND ${inSight(sight, "e.source")} ORDER BY e.source, e.position`,
+      statement`SELECT e.*, r.projects AS restricted FROM ${EDGES} AS e LEFT JOIN ${RESTRICTIONS} AS r ON r.bundle = e.source AND ${STANDS} WHERE ${target} AND e.project IS ${reach.project} AND ${holders} ORDER BY e.source, e.position`,
     ),
   );
 
 /** Every edge whose target the bundle is, held where the reach is and nowhere else. */
-export const edgesHere = (reach: Reach, bundle: string, sight: Sight | null): readonly HeldEdge[] =>
-  edgesWhere(reach, new Fragment(["e.target = ", ""], [bundle]), sight);
+const edgesHere = (reach: Reach, bundle: string, holders: Fragment): readonly HeldEdge[] =>
+  edgesWhere(reach, new Fragment(["e.target = ", ""], [bundle]), holders);
 
 /** How many targets one statement asks for. They are bound as one list, which the platform holds to 2 MB. */
 const TARGETS_AT_ONCE = 1_000;
@@ -57,7 +60,7 @@ export function edgesToAny(reaches: readonly Reach[], targets: readonly string[]
   for (let from = 0; from < each.length; from += TARGETS_AT_ONCE) {
     const list = JSON.stringify(each.slice(from, from + TARGETS_AT_ONCE));
     const among = new Fragment(["e.target IN (SELECT value FROM json_each(", "))"], [list]);
-    for (const reach of reaches) for (const edge of edgesWhere(reach, among, null)) held.push(edge);
+    for (const reach of reaches) for (const edge of edgesWhere(reach, among, ANY_HOLDER)) held.push(edge);
   }
   return held;
 }
@@ -66,12 +69,13 @@ export function edgesToAny(reaches: readonly Reach[], targets: readonly string[]
  *  holders in the sight given (`null` for every holder, the record's own read), the sight applied in each statement. */
 // canon:qa6me6 — An edge is written on the object that depends on its target
 export function edgesTo(kernel: Kernel, reach: Reach, bundle: string, sight: Sight | null): readonly HeldEdge[] {
-  const held: HeldEdge[] = [...edgesHere(reach, bundle, sight)];
+  const holders = inSight(kernel.declared.ownWork, sight, "e.source");
+  const held: HeldEdge[] = [...edgesHere(reach, bundle, holders)];
   for (const scope of TEAM_WIDE) {
     if (scope === reach.scope) continue;
     const store = kernel.handleOn(scope, null);
     if (store === null) continue;
-    held.push(...edgesHere({ store, scope, project: null, tx: null }, bundle, sight));
+    held.push(...edgesHere({ store, scope, project: null, tx: null }, bundle, holders));
   }
   return held;
 }
@@ -85,7 +89,7 @@ export const projectReaches = (kernel: Kernel, projects: readonly Id<string>[]):
 
 /** Every edge whose target the bundle is, held in the scopes of the projects given, whoever may see its holder. */
 const edgesInProjects = (kernel: Kernel, projects: readonly Id<string>[], bundle: string): readonly HeldEdge[] =>
-  projectReaches(kernel, projects).flatMap((reach) => edgesHere(reach, bundle, null));
+  projectReaches(kernel, projects).flatMap((reach) => edgesHere(reach, bundle, ANY_HOLDER));
 
 /** Every edge to a bundle kept where the reach is, from another bundle the sight holds, held in projects' scopes other
  *  than the reach's own. Nothing outside a project cites into it, so for a bundle kept in one there is none. A sight of

@@ -63,13 +63,18 @@ export const DETERMINATION_TYPE = nameOf("determination");
 const RECORDED = "recorded";
 const oneState = (name: ObjectTypeName, kind: typeof DETERMINATION_ID, parts: readonly Part[]) =>
   must(
-    declareBundleType(name, kind, [
-      {
-        version: 1,
-        headings: parts.map((part) => headings[part]),
-        machine: { states: [RECORDED], legacyStates: [], transitions: [], retired: [], lowest: RECORDED },
-      },
-    ]),
+    declareBundleType(
+      name,
+      kind,
+      [
+        {
+          version: 1,
+          headings: parts.map((part) => headings[part]),
+          machine: { states: [RECORDED], legacyStates: [], transitions: [], retired: [], lowest: RECORDED },
+        },
+      ],
+      "own_work",
+    ),
     `the type ${name}`,
   );
 const PARTS: Readonly<Record<string, readonly Part[]>> = Object.freeze({

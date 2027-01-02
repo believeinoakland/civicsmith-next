@@ -1,26 +1,29 @@
 // How a thing that a project's work names stands to a call, and whether everybody may see it.
 import { type Id, parseId } from "@civicsmith/kernel-grammar";
-import type { CallContext, Sight } from "@civicsmith/kernel-ops";
-import { focusOf, heldAndVisible, purgedBundle, type RecordHold, wholeRestriction } from "@civicsmith/kernel-record";
+import type { CallContext } from "@civicsmith/kernel-ops";
+import {
+  focusOf,
+  heldAndVisible,
+  limitLetsIn,
+  purgedBundle,
+  type RecordHold,
+  wholeRestriction,
+} from "@civicsmith/kernel-record";
 import { INQUIRY_ID, questionSeen as isQuestionTold, questionInRaisedWords } from "@civicsmith/slice-inquiry";
 import type * as C from "../contract.ts";
 import type { Eyes } from "./gate.ts";
 import { State } from "./state.ts";
 
-/** Whether the record tells nothing of a thing: a purge cleared it; or the record holds neither it nor that it was
- *  removed, as of a row, and in a copy put back of what a purge had cleared, since what a project names was held when it
- *  was named. */
+/** Whether nobody can say who could see a thing that is held no longer: a purge cleared it; the record holds neither it
+ *  nor that it was removed, as of a row, and in a copy put back of what a purge had cleared, since what a project names
+ *  was held when it was named; or it is a question, which but for a purge goes whole only with the AI's words that it
+ *  stood in, and its limit says nothing of who could be told those (`isKeptQuestion`). */
 // canon:arfayn — Purging one record item leaves its observations, withheld from every member
 function isUntold(record: RecordHold, thing: Id<string>): boolean {
-  if (purgedBundle(record, thing)) return true;
+  if (purgedBundle(record, thing) || parseId(INQUIRY_ID, thing).ok) return true;
   const focus = focusOf(record, thing);
   return !focus.ok && focus.code === "bundle_unknown";
 }
-
-/** Whether a sight holds a thing that was limited to these projects, as the record applies a limit. */
-const holds = ({ projects, keptAway = [] }: Sight, limitedTo: readonly Id<string>[]): boolean =>
-  projects === "all" ||
-  (limitedTo.some((one) => projects.includes(one)) && !limitedTo.some((one) => keptAway.includes(one)));
 
 /** A hold that reaches the shared record: one that no project has opened reaches no bundle, and any project's reaches
  *  the team-wide ones alike. */
@@ -43,7 +46,7 @@ export const thingsSeen: typeof C.thingsSeen = (stances, ctx, things) => {
     if (heldAndVisible(record, state.given.whole(), thing).ok) return "withheld";
     if (isUntold(record, thing)) return "untold";
     const limitedTo = wholeRestriction(record, thing);
-    return limitedTo === null || holds(ctx.sight, limitedTo) ? "gone" : "withheld";
+    return limitedTo === null || limitLetsIn(record, ctx.sight, thing, limitedTo) ? "gone" : "withheld";
   });
 };
 

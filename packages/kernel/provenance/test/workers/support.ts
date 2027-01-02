@@ -160,6 +160,8 @@ const CALLERS: Readonly<Record<string, ResolvedCaller>> = {
   ann: { caller: actor("ann"), class: "interface", actsFor: actor("ann"), session: "s-1" as SessionId },
   bo: { caller: actor("bo"), class: "interface", actsFor: actor("bo"), session: "s-2" as SessionId },
   cy: { caller: actor("cy"), class: "interface", actsFor: actor("cy"), session: "s-3" as SessionId },
+  // An administrator, who has joined Cy's project and only reads Ann's.
+  fay: { caller: actor("fay"), class: "interface", actsFor: actor("fay"), session: "s-4" as SessionId },
   // Ann, while she is away.
   away: { caller: actor("ann"), class: "interface", actsFor: actor("ann"), session: null, away: true },
   assistant: { caller: actor("ai-1"), class: "assistant", actsFor: actor("ann"), session: null },
@@ -173,11 +175,17 @@ const SIGHTS: Readonly<Record<string, Sight>> = {
   ann: { projects: [id("PRJ-2026-0001")], skeleton: [], administers: false },
   bo: { projects: [], skeleton: [], administers: false },
   cy: { projects: [id("PRJ-2026-0002")], skeleton: [], administers: false },
+  fay: {
+    projects: [id("PRJ-2026-0001"), id("PRJ-2026-0002")],
+    skeleton: [],
+    administers: true,
+    readsOnly: [id("PRJ-2026-0001")],
+  },
   run: { projects: [id("PRJ-2026-0001")], skeleton: [], administers: false, keptAway: [id("PRJ-2026-0002")] },
 };
 
 export type Contexts = Readonly<
-  Record<"ann" | "bo" | "cy" | "away" | "assistant" | "run" | "scheduler" | "operator", CallContext>
+  Record<"ann" | "bo" | "cy" | "fay" | "away" | "assistant" | "run" | "scheduler" | "operator", CallContext>
 >;
 
 /** Everything a case starts from. */

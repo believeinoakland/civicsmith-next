@@ -6,6 +6,7 @@ import type { Id, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, RunId } from "@civicsmith/kernel-ops";
 import type { ActReader } from "@civicsmith/kernel-provenance";
 import { type Actor, sql } from "@civicsmith/kernel-store";
+import { type FreeWords, proposalsTold } from "@civicsmith/kernel-work";
 import type * as C from "../contract.ts";
 import type { AnswerOf, ArgsOf } from "./declare.ts";
 import { sees } from "./entries.ts";
@@ -34,6 +35,20 @@ export function runsSeen(state: State, ctx: CallContext) {
   return (run: RunId): Actor | null => {
     if (!known.has(run)) known.set(run, state.runs?.(ctx, run)?.member ?? null);
     return known.get(run) ?? null;
+  };
+}
+/** A request has no words of a run's own. */
+const NO_WORDS: FreeWords = { whole: [], beside: [] };
+/** The member behind a run's request, where the request is there for the call: it may see the run, and nothing is kept from
+ *  it that the run had read as it asked, since what address it asked for may come of that. */
+// canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
+function askersSeen(state: State, ctx: CallContext) {
+  const memberOf = runsSeen(state, ctx);
+  const told = proposalsTold(state.given.work, ctx, NO_WORDS);
+  return ({ run, asked }: Request): Actor | null => {
+    const member = run === null ? null : memberOf(run);
+    if (run === null || member === null) return null;
+    return told({ by: run, machine: true, at: asked }, { proposal: null }) === null ? null : member;
   };
 }
 /** Whether a request stands paused: it is written so, or is one of those whose member `left`. */
@@ -127,7 +142,7 @@ export const ownRequests = (state: State): OwnRequests => {
 export function theirs(state: State, rows: Rows, ctx: CallContext, request: string): Request | null {
   const r = requestOf(rows, request);
   if (r === null) return null;
-  const member = r.by === "run" ? runsSeen(state, ctx)(r.run as RunId) : r.by === "member" ? r.member : null;
+  const member = r.by === "run" ? askersSeen(state, ctx)(r) : r.by === "member" ? r.member : null;
   return member === ctx.caller ? r : null;
 }
 /** A paused request that a call may be told of. */
@@ -180,7 +195,7 @@ export async function listRun(
   const member = isAssistant ? null : ctx.caller;
   const left = leftBehind(state, state.rows);
   const leftNow = JSON.stringify(left.map(({ request }) => request));
-  const memberOf = runsSeen(state, ctx);
+  const askerOf = askersSeen(state, ctx);
   const found = (before: number, most: number) =>
     requestsOf(
       state.rows(
@@ -198,7 +213,7 @@ export async function listRun(
   const told = (r: Request): C.CaptureRequest | null => {
     // That something of a document is outstanding is told to nobody who may not see it.
     if (which === "open" && r.state === "captured" && !isSeen(state, ctx, r.document ?? "")) return null;
-    if (r.by === "run") return isAssistant || memberOf(r.run as RunId) !== null ? tell(state, ctx, r) : null;
+    if (r.by === "run") return isAssistant || askerOf(r) !== null ? tell(state, ctx, r) : null;
     const paused = isPaused(r, left);
     if (r.member === ctx.caller) return tell(state, ctx, r, paused);
     return paused && isSeenPaused(state, ctx, r) ? tell(state, ctx, r, true) : null;

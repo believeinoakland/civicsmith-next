@@ -9,6 +9,7 @@ Item 1418, by [`norm-forms.md`](../../splits/norm-forms.md).
 - `substrate/norms` `Norm` -> `substrate/analysis`: `targetInText` is new and may be missing. Where a figure is held against a norm's target and it is `false`, that limit was typed and not found in the passage cited for it, and counts among what the result says wasn't found (`nkxdyawpv`).
 - `substrate/norms` `DetailPart`, `registerLimitReader`, `LimitReader` -> none: new. `substrate/policies` and `substrate/standards` name their target, and `app/plane` fills the slot, all here.
 - `substrate/norms` `normEvents` -> `substrate/analysis`, `substrate/obligations`: new. Of the ids it gives, those that `eventKnownAs` answers as the event the call reads are asked of `knownBy`, in place of every id told as that one (`nqc1my2ee`).
+- `substrate/organisations` `readLine` -> none: its comment alone. A bound of a line set by an event that was lost to the call has an empty `event` and no `at`, as the form allowed already; whoever reads lines was looked through, and none takes it for an id.
 - `substrate/organisations` `expunge` -> none: its comment alone, brought up to what the code does (`nd472nkfm`).
 - `substrate/people` `expungeOfPerson` -> none: its comment alone (`nqpvcpgcg`).
 - `substrate/obligation-forms` `Occurrence` -> none: its comment alone (`n47q82fds`, `nbgpdm772`).

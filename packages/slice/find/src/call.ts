@@ -116,7 +116,7 @@ export class Call {
     for (const place of projectPlaces(this.state)) {
       if (!holdsProject(sight, idOf(place))) continue;
       const read = projectedBundle(this.state.given.projector, placeOf(place), id);
-      if (read.ok && holdsLimited(sight, read.value.restrictedTo)) return read.value.version;
+      if (read.ok && holdsLimited(this.state, this.ctx, id, read.value.restrictedTo)) return read.value.version;
     }
     return null;
   }

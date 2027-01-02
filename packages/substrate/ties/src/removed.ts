@@ -15,8 +15,10 @@ import {
 } from "@civicsmith/kernel-passages";
 import { bundlesGaveWay } from "@civicsmith/kernel-record";
 import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
+import { proposalsTold } from "@civicsmith/kernel-work";
 import type { CitedPassage } from "@civicsmith/substrate-entities";
 import { mentionGone } from "./connections.ts";
+import { THEME_FREE_WORDS } from "./declare.ts";
 import { isGivenAll } from "./kept.ts";
 import { seesProject } from "./placed.ts";
 import { placedAt, type TiesState, text } from "./state.ts";
@@ -28,13 +30,24 @@ function gaveWayIn({ record }: TiesState, ctx: CallContext): string | null {
   return gaveWay.size === 0 ? null : canonicalJson([...gaveWay]);
 }
 
+/** What a machine's run had read by the instant at which it proposed a hunch, as what it takes to see a note: who proposed
+ *  it and when, which stay with the run though the hunch's row goes. No id begins as it does. */
+const readBy = (row: Row): Id<string> => canonicalJson([text(row.proposed_by), text(row.proposed_at)]) as Id<string>;
+// canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
+const seesRead = (state: TiesState, ctx: CallContext, read: string): boolean => {
+  const [by, at] = JSON.parse(read) as readonly [string, Instant];
+  return (
+    proposalsTold(state.work, ctx, THEME_FREE_WORDS)({ by, machine: true, at }, { proposal: { note: "" } }) !== null
+  );
+};
+
 /** An end may be anything the record or the registry holds, so ties' own sight judges it; or it is the project of a hunch
- *  that was set aside. */
+ *  that was set aside, or what its run had read. */
 const keeps = (state: TiesState): KeepsNotes => ({
   store: state.store,
   record: state.record,
   tables: EXPUNGED,
-  sees: (ctx, id) => seesProject(ctx, id) || state.sees(ctx, id),
+  sees: (ctx, id) => (id.startsWith("[") ? seesRead(state, ctx, id) : seesProject(ctx, id) || state.sees(ctx, id)),
 });
 
 const connectionsNoted = (of: unknown): NotePlace => ({ of: text(of) as Id<string>, field: "connections" });
@@ -122,12 +135,19 @@ export function choiceRemoved(
 }
 
 const membersNoted = (theme: unknown): NotePlace => ({ of: text(theme) as Id<string>, field: "members" });
-const placementRead = (row: Row): ReadThen => ({
-  readIn: [text(row.document) as Id<string>],
-  // canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
-  seenBy: row.standing === "member" || row.project === null ? [] : [text(row.project) as Id<string>],
-  at: placedAt(row),
-});
+/** A hunch that a member rejected is told of to those alone who were told of it. */
+const placementRead = (row: Row): ReadThen => {
+  const isHunch = row.standing !== "member";
+  return {
+    readIn: [text(row.document) as Id<string>],
+    seenBy: [
+      // canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
+      ...(isHunch && row.project !== null ? [text(row.project) as Id<string>] : []),
+      ...(isHunch && row.ended === "rejected" && Number(row.machine) === 1 ? [readBy(row)] : []),
+    ],
+    at: placedAt(row),
+  };
+};
 
 /** What the call is told went from what members placed in a theme, or took out of it, which `readTheme` lists too. A hunch
  *  that nobody took up or rejected goes untold. */
@@ -136,7 +156,7 @@ export function membersRemoved(state: TiesState, ctx: CallContext, theme: string
   const letters = gaveWayIn(state, ctx);
   if (letters === null) return [];
   const rows = state.rows(
-    sql`SELECT document, standing, project, placed_at, proposed_at FROM ${PLACEMENT} WHERE theme = ${theme} AND document IN (SELECT value FROM json_each(${letters})) AND (standing = 'member' OR ended = 'rejected' OR aside IS NOT NULL)`,
+    sql`SELECT * FROM ${PLACEMENT} WHERE theme = ${theme} AND document IN (SELECT value FROM json_each(${letters})) AND (standing = 'member' OR ended = 'rejected' OR aside IS NOT NULL)`,
   );
   const rests = rows.map(placementRead);
   return removedNotes(keeps(state), ctx, membersNoted(theme), { holds: "several", rests, about: "other" });

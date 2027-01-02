@@ -40,21 +40,26 @@ const HEADING: Heading = must(parseHeading("## Words"), "a heading");
 // canon:wv4anf — An action plan's states
 export const PLAN_TYPES: readonly BundleType[] = Object.freeze([
   must(
-    declareBundleType(TYPE, PLAN_ID, [
-      {
-        version: 1,
-        headings: [HEADING],
-        machine: {
-          states: [...new Set(Object.values(PLAN_MOVES).map(({ to }) => to))],
-          legacyStates: [],
-          transitions: Object.values(PLAN_MOVES).flatMap(({ from, to }) =>
-            (from ?? []).map((left) => ({ from: left, to, binds: true })),
-          ),
-          retired: [],
-          lowest: PLAN_MOVES.opened.to,
+    declareBundleType(
+      TYPE,
+      PLAN_ID,
+      [
+        {
+          version: 1,
+          headings: [HEADING],
+          machine: {
+            states: [...new Set(Object.values(PLAN_MOVES).map(({ to }) => to))],
+            legacyStates: [],
+            transitions: Object.values(PLAN_MOVES).flatMap(({ from, to }) =>
+              (from ?? []).map((left) => ({ from: left, to, binds: true })),
+            ),
+            retired: [],
+            lowest: PLAN_MOVES.opened.to,
+          },
         },
-      },
-    ]),
+      ],
+      "own_work",
+    ),
     "the type of a plan's bundle",
   ),
 ]);

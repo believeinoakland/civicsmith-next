@@ -405,7 +405,7 @@ test("an answer goes through every state of the table, with one tab and with two
   unread.is.readable = false;
   const blind = unread.tab();
   await blind.turn();
-  assert.deepEqual(blind.sees(), ["answer-device-unread", "asked-gone"]);
+  assert.deepEqual(blind.sees(), ["answer-device-unread"]);
   unread.is.readable = true;
   unread.begins("RUN-2", ENDED, [one("m2")]);
   await blind.keeper.follow("RUN-2");
@@ -479,7 +479,8 @@ test("an answer goes through every state of the table, with one tab and with two
   const over = elsewhere.begins("RUN-1", STOPPED);
   over.asked = null;
   const here = elsewhere.tab();
-  assert.deepEqual(here.sees(), ["answer-device-unread", "asked-gone"]);
+  // Before the device was read for the first time nothing is said of it.
+  assert.deepEqual(here.sees(), []);
   await here.turn();
   assert.deepEqual(here.sees(), ["answer-untold", "asked-gone"]);
   over.state = ENDED;

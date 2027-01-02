@@ -2639,6 +2639,9 @@ importers:
       '@civicsmith/kernel-store':
         specifier: workspace:*
         version: link:../../kernel/store
+      '@civicsmith/kernel-work':
+        specifier: workspace:*
+        version: link:../../kernel/work
       '@civicsmith/slice-looks':
         specifier: workspace:*
         version: link:../../slice/looks

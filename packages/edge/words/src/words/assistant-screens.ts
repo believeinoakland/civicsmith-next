@@ -36,6 +36,13 @@ export const ASSISTANT_SCREEN_WORDS = {
     en: "Set apart by the AI, as replaced or repeated by another sentence here:",
   },
   "screen.assistant.how-far-unsettled": { en: "How far this answers what you asked wasn't settled." },
+  // In its place where no page was read. What wasn't searched or counted stands beneath.
+  "screen.assistant.found-nothing": {
+    en: "Nothing was found in the text that was searched. That doesn't show that there is nothing.",
+  },
+  "screen.assistant.no-page-read": {
+    en: "No page was read for this, so nothing here answers it. That doesn't show that there is nothing.",
+  },
   "screen.assistant.nothing-found-for": { en: "No sentence here answers:" },
   "screen.assistant.ask-to-write": {
     en: "If you wanted something written, ask again and begin with what to do, such as “Write” or “Summarize”.",

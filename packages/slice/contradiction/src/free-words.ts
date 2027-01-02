@@ -1,6 +1,6 @@
 // Where a machine's own words stand in what it judged and recommended, and what is told, kept and removed of them: why it
 // judged a pair as it did, and why it recommended a respect, each beside what is proposed.
-import { canonicalJson } from "@civicsmith/kernel-grammar";
+import { canonicalJson, type JsonValue } from "@civicsmith/kernel-grammar";
 import { askHoldOf, type Row, type Statement, sql, type TableDeclaration } from "@civicsmith/kernel-store";
 import {
   askedToForget,
@@ -8,6 +8,7 @@ import {
   type MadeBy,
   proposalsTold,
   type SetAside,
+  type Uptake,
   type WordsForgetter,
   withoutFreeWords,
 } from "@civicsmith/kernel-work";
@@ -24,6 +25,8 @@ type Respects = { readonly respects: RecommendationShown["respects"] };
 // canon:3c03sk — Proposal
 const RAISED = freeWordsOf<{ readonly reason: string }>({ reason: "beside" });
 const RECOMMENDED = freeWordsOf<Respects>({ "respects.*.respect": null, "respects.*.reason": "beside" });
+/** That a member took from it, with none of its words. */
+const TAKEN: Uptake<JsonValue> = { uptake: "own_words", content: null };
 const ANY = { proposal: { reason: "any" } } as const;
 
 /** Whether what somebody sends may leave out why: a machine's may, and a member's never. */
@@ -36,7 +39,8 @@ export const mayGiveNone = (eyes: Eyes, reason: string): boolean => reason === "
 export type Tells = {
   /** Why a candidate was raised; to who may be told it, `null` once that was expunged. */
   readonly why: (one: Candidate) => string | null;
-  /** A recommendation's respects; and why it was set aside, which another isn't told who may not see all of that. */
+  /** The respects of a recommendation that is the call's to see (`seesRecommendation`); and why it was set aside, which
+   *  another isn't told who may not see all of that. */
   readonly recommended: (
     made: MadeBy,
     held: RecommendationShown["respects"],
@@ -56,7 +60,7 @@ export function tellingTo({ state, ctx }: Eyes): Tells {
     why: (one) => (sees(one) ? whyRaised(state, one) : ""),
     // What a member takes is the respect, in words of their own, and never the machine's: those stay the machine's.
     recommended: (made, respects, aside) => {
-      const told = recommended(made, { proposal: { respects }, aside });
+      const told = recommended(made, { proposal: { respects }, aside }, TAKEN);
       return told === null ? { respects: [], aside: null } : { respects: told.proposal.respects, aside: told.aside };
     },
   };

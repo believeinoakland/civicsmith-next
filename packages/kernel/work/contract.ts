@@ -27,20 +27,26 @@
 //
 // Rule: on what a machine's words rest. What a proposal names, cites and chooses goes by that alone, as above. Its free
 // words, those that are the AI's own, may draw on anything that its run had read by then, and so may why a member set it
-// aside, which may quote them, and which that member themselves is always told. So a package tells them to a call that
-// may see all of that, and to no other:
+// aside, which may quote them, and which that member themselves is always told. That it was proposed at all, its kind and
+// the papers it cites may tell of that too. So one that no member took up is there for a call that may see all of it, and
+// for no other:
 //
-//   the words are                 a call that may not see all of it
-//   beside what is proposed       is told the proposal with a text of nothing in their place
-//   the proposal itself           is told nothing: to it there is none, in a list, a count or an act
+//   of what its run had read      a call is told
+//   it may see all                the proposal as it is held
+//   something is kept from it     nothing: to it there is none, in a list, a count or an act. Only one that this member set
+//                                 aside themselves, or that somebody took up, stays, without the words;
+//                                 and of a flag in a document to be covered its place is told (`keptByReads`)
+//   nothing is kept from it,      the proposal with a text of nothing in place of the words beside it, and nothing where
+//   but something is gone         the words are the proposal
 //
-// Nothing beside says that words were left out. `proposalsTold` alone judges it, by what the package that keeps the runs says
-// (`registerRunReads`). What a member took up is theirs and stays, and only somebody who was told the words could take
+// Nothing beside says that words were left out, or that one was. `proposalsTold` alone judges it, by what the package that
+// keeps the runs says (`registerRunReads`). What a member took up is theirs and stays, and only somebody who was told the words could take
 // them up; of the proposal kept beside it, the words that they changed are still the AI's. Once a document is expunged,
 // or a file of it gives way, the free words go for good that any run which had read it proposed (`WordsForgetter`).
 //
 // A package that receives proposals does five things for it:
-//   1. it exports one constant, `FreeWords`, beside the op that proposes: one for each such op, made by `freeWordsOf`;
+//   1. it exports one constant, `FreeWords`, beside the op that proposes: one for each such op, made by `freeWordsOf`; an
+//      op that takes no free words has one too, with both lists empty, since its proposals are fenced alike;
 //   2. every read that tells a proposal, the list and each other, asks `proposalsTold` with that constant for one answer
 //      alone, after its own judging of what the proposal names; a position to read on from is judged likewise, or it
 //      would tell that something stands there; so are the acts that take one up and set one aside: what is taken up is
@@ -109,6 +115,7 @@ import { declareWorkKind as declareWorkKindImpl } from "./src/kinds.ts";
 import {
   askedToForget as askedToForgetImpl,
   freeWordsOf as freeWordsOfImpl,
+  keptByReads as keptByReadsImpl,
   proposalsTold as proposalsToldImpl,
   uptakeKept as uptakeKeptImpl,
   withoutFreeWords as withoutFreeWordsImpl,
@@ -324,29 +331,39 @@ export const freeWordsOf: <P, Ends extends string = never>(
 export type MadeBy = { readonly by: string; readonly machine: boolean; readonly at: Instant };
 
 /** How work learns what a machine's words rest on: takes a call's context, and returns what answers, for one answer to that
- *  call, whether it may see all that the run of that name had read by an instant, and what the run is over; `false` where
- *  that isn't known. */
+ *  call, how all that the run of that name had read by an instant, and what the run is over, stands to it:
+ *  - `true`: it may see all of it.
+ *  - `"gone"`: nothing of it is kept from the call, but something is there for nobody any more, as a paper expunged is that
+ *    it could see. It is answered only to a call that may know of that, since it tells that something went.
+ *  - `false`: something of it is kept from the call, whatever else is gone; or nothing is known of the run. */
 export type RunReads = {
-  readonly seen: (ctx: CallContext) => (made: Pick<MadeBy, "by" | "at">) => boolean;
+  readonly seen: (ctx: CallContext) => (made: Pick<MadeBy, "by" | "at">) => boolean | "gone";
+  /** Whether the call sees what the run of that name is over, also where what it had read isn't known; `false` where there
+   *  is no such run. Left out, it is `false` of every run. */
+  readonly overSeen?: (ctx: CallContext) => (by: string) => boolean;
 };
 /** What runs read is asked of somebody already. */
 export type RunReadsRegistered = "run_reads_registered";
 /** Takes the work kernel and how it is read what runs had read, and registers it; there is one, filled by the composition
- *  root at startup. Until it is, no free word of a machine's is told. */
+ *  root at startup. Until it is, nothing is known of any run: no open proposal of a machine's is told, but to the system's
+ *  own calls, and no free word of one. */
 export const registerRunReads: (work: WorkKernel, reads: RunReads) => Outcome<true, RunReadsRegistered> =
   registerRunReadsImpl;
 
 /** Takes a package's hold, the call's context and where the free words of one op's proposals stand, and returns what tells
  *  each proposal of one answer: made anew for the next, and before anything is waited for, since it asks of a run once.
  *  Given by what a proposal was made and what holds it, as an `OpenProposal` or any object with its `proposal` and, once
- *  it was set aside, its `aside`, it answers what the call is to be told of it. A member's, one that has no free words,
- *  and one whose run's reads the call may all see: the very same. Any other: `null` where something stands at a place of
- *  `whole`; else the same with a text of nothing at each place of `beside`, and with `null` for why another set it aside. A
- *  place that isn't there, or holds `null`, is passed over; one that holds no text is a defect of the constant, and
- *  throws. It judges nothing else: whether the call may see what the proposal names stays the package's to judge. Of one
- *  that a member took up it is given how (`taken`): what they took as proposed, and at each place what they left as it
- *  was, is theirs and is told as it is held; what they changed is judged. Why it had been set aside before is judged
- *  whichever way it was taken up.
+ *  it was set aside, its `aside`, it answers what the call is to be told of it. A member's, and one whose run's reads the
+ *  call may all see: the very same. One of whose run's reads something is kept from the call: `null`, unless a member took
+ *  it up or this caller set it aside. To the system's own calls (`scheduler`) nothing is kept from, so a run of which
+ *  nothing is known takes only the words. Any other that has no free words: the very same, but with `null` for why another
+ *  set it aside where something is kept from the call. Any other: `null` where
+ *  something stands at a place of `whole`; else the same with a text of nothing at each place of `beside`, and with `null`
+ *  for why another set it aside. A place that isn't there, or holds `null`, is passed over; one that holds no text is a
+ *  defect of the constant, and throws. It judges nothing else: whether the call may see what the proposal names stays the
+ *  package's to judge. Of one that a member took up it is given how (`taken`), or it would count as open: what they took
+ *  as proposed, and at each place what they left as it was, is theirs and is told as it is held; what they changed is
+ *  judged. Why it had been set aside before is judged whichever way it was taken up.
  *
  *  A run that is told the words of another by it has read what those rest on, and what it proposes then rests on that
  *  too: that is kept by the package that keeps the runs, and no package here does anything for it. */
@@ -361,6 +378,14 @@ export const proposalsTold: (
   held: T,
   taken?: Uptake<JsonValue> | null,
 ) => T | null = proposalsToldImpl;
+
+/** Takes a package's hold and the call's context, and returns what says of a proposal that `proposalsTold` keeps from the
+ *  call whether that is only for what its run had read: a machine's, of a run over something that the call sees. It is
+ *  for the one thing that may be told of such a proposal though no member took it up, where somebody could be hurt by not
+ *  knowing of it: the place of a flag in a document to be covered (`redactionsOf` of `intake/withholding`). */
+// canon:jxjkb9 — A machine may flag candidates for redaction; carrying it out and approving it are a member's acts
+// canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
+export const keptByReads: (hold: WorkHold, ctx: CallContext) => (made: MadeBy) => boolean = keptByReadsImpl;
 
 /** Takes a proposal as it is held, as `proposalsTold` told it to the member who takes it up, and how they do, and returns
  *  what the package keeps of that: the same; but of one taken as proposed by a member who wasn't told all its words, an

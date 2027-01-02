@@ -33,7 +33,7 @@ test("every table about a document goes with it, and no piece, typing, attestati
   );
   assert.deepEqual(
     namesOf(({ mode }) => mode === "mutable"),
-    ["reached", "stale"],
+    ["proposed", "reached", "stale"],
   );
 });
 

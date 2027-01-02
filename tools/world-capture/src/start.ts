@@ -180,6 +180,7 @@ export function startCaptureFamily(given: CaptureFamilyGiven): CaptureFamily {
       ...holds(GATHERING_PACKAGE),
       record: recordOf(GATHERING_PACKAGE, []),
       items: itemsOf(GATHERING_PACKAGE, GATHERING_ITEMS),
+      work: toWork(GATHERING_PACKAGE, []),
     }),
   );
   const reviewing = made(

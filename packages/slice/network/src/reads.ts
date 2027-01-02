@@ -1,7 +1,7 @@
 // What was opened, for whoever shows it, and what a case would open, for whoever is about to sign it.
 import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import { type Change, heldAndVisible, projectedBundle } from "@civicsmith/kernel-record";
+import { type Change, heldAndVisible, limitLetsIn, projectedBundle } from "@civicsmith/kernel-record";
 import { sql } from "@civicsmith/kernel-store";
 import { type SealWeek, weekOf } from "@civicsmith/slice-seal-format";
 import type { Network, OpeningMade, OpeningPosition, WeeksToOpen } from "../contract.ts";
@@ -63,12 +63,10 @@ const seesRecord = (kernel: Kernel, ctx: CallContext, project: Id<string>, recor
 
 // That a document was shared with more projects gives no line, so no week is told as waiting for it.
 const seesChange =
-  (ctx: CallContext) =>
-  ({ change, restrictedTo }: Change): boolean => {
-    if (change === "widened") return false;
-    const { projects } = ctx.sight;
-    return restrictedTo === null || projects === "all" || restrictedTo.some((one) => projects.includes(one));
-  };
+  (kernel: Kernel, ctx: CallContext) =>
+  ({ bundle, change, restrictedTo }: Change): boolean =>
+    change !== "widened" &&
+    (restrictedTo === null || limitLetsIn(kernel.start.record, ctx.sight, bundle, restrictedTo));
 
 /** Whether what is in the way of the weeks gathered is a focus not said. The projects unread since change nothing: but for
  *  that focus the week would have been sealed before. */
@@ -105,7 +103,7 @@ function oldestWaiting(kernel: Kernel, ctx: CallContext, project: Id<string>, la
     if (line !== undefined) waiting.push(text(line, "week") as SealWeek);
   }
   for (const feed of [projectFeed(project), ...teamFeeds]) {
-    const sees = seesChange(ctx);
+    const sees = seesChange(kernel, ctx);
     const first = firstChange(kernel, feed, (one) => weekOf(one.at) > closed && (feed.project !== null || sees(one)));
     if (first !== null) waiting.push(weekOf(first.at));
   }

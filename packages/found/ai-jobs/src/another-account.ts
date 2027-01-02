@@ -32,7 +32,7 @@ import {
 } from "./parts.ts";
 import { together } from "./together.ts";
 
-const VERSION = "1";
+const VERSION = "2";
 
 /** Those that an AI may give, in the words that were tried. The last two say that it isn't its to say, and a member is told that. */
 const OUTCOMES = ["answered", "not_in_record", "for_a_member", "for_the_evidence"] as const;

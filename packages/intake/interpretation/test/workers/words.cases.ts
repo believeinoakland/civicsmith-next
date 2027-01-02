@@ -49,7 +49,7 @@ export const Cases = casesObject({
       w.reads.seen =
         ({ caller }) =>
         () =>
-          caller !== "bo";
+          caller !== "bo" || "gone";
       const document = await read(w);
       const own = await propose(w, document, cleaned("Paving, as the letter says."));
       const quoted = await propose(w, document, PARTS);

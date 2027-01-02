@@ -110,8 +110,8 @@ export const aiResults: AnyScreen = defineScreen(resultsImpl);
  *  only while its page is the one in front of them. An answer is shown once Civicsmith's check has let it through, each
  *  sentence with what it rests on, with what was left out and why; under it, what Civicsmith itself states of each
  *  determination that bears on it, as that reads then, and never a word of the assistant's on whether a rule was
- *  followed; work that gave none is said to have given none; what was proposed, with the way to where it is held, or that no page takes it up yet, since
- *  nothing here takes up, concludes or sends anything; where it looked, with a way to make a search that brought
+ *  followed; work that gave none is said to have given none; what was proposed, with the way to where it is held, where that is known, or that no page
+ *  takes it up yet, since nothing here takes up, concludes or sends anything; where it looked, with a way to make a search that brought
  *  nothing in one's own browser; and what it cost, by who paid. Whether an answer was right may be said, and is never
  *  asked.
  *

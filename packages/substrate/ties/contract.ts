@@ -863,8 +863,10 @@ export type Theme = {
  *  never membership, never walked), the handle of whoever placed or proposed it, its note, when, and
  *  the proposal it was held as a hunch under (`null` where a member placed it with no hunch standing there for them). At
  *  one target one placement stands for a call: the membership; or where there is none the first hunch it may be told of,
- *  since one that the assistant proposed in a run over a project is told only to a call that sees that project, until a
- *  member takes it up. To any other call it is as one never made. */
+ *  since one that the assistant proposed is told only to a call that sees the project its run was over, and all that the
+ *  run had read by then ("on what a machine's words rest", `kernel/work`), until a member takes it up. To any other call
+ *  it is as one never made, and keeps nothing from being placed; but what was set aside stops a machine all the same
+ *  (`proposeForTheme`). */
 // canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
 // canon:k29zr9 — Placing material in a theme is an attributed member's act, graded as any connection is
 // canon:zkyqpz — A machine's proposed placement is a hunch until a member confirms it, never membership
@@ -929,8 +931,8 @@ export const placeInTheme: Op<
 export type ThemeProposal = { readonly theme: string; readonly target: CitedPassage; readonly note: string };
 
 /** Where a machine's own words stand in a placement it proposes (`FreeWords` of `kernel/work`, and the rule of its head):
- *  its note. The placement is told without it to a call that may not see all that its run had read, which finds no hunch
- *  by it either. */
+ *  its note. One that a member took up, or whose run had read something that is gone since, is told without it, and is
+ *  found by it no more. */
 // canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
 export const THEME_FREE_WORDS: FreeWords = THEME_FREE_WORDSImpl;
 
@@ -946,7 +948,8 @@ export const THEME_PLACEMENT_WORK: WorkKind<ThemeAsk, ThemeProposal> = THEME_PLA
  *  own new id, apart from membership, which a proposal never changes. Where a placement stands at the target for the
  *  call, it is answered as it is and nothing more is held. Where a member set aside or rejected one of the same place
  *  in the same text (`TextMarkReader`, read as it was set aside), in this document or in another that the call may see,
- *  it is refused, or each run would bring it back: it is proposed again only once the text differs, or in this document
+ *  it is refused, or each run would bring it back, to a machine also where it isn't told of that one (`Placement`), and
+ *  then nothing else of it is told: it is proposed again only once the text differs, or in this document
  *  never where nothing tells. For one in a document out of the call's sight nothing is refused, which would tell of it.
  *  A theme's test is never changed, so another test is another theme. A member may still place it, or take up the one
  *  set aside. The assistant's is of the project its run is over, or of none, and one of a project, set aside, bars that
@@ -1010,8 +1013,8 @@ export type OpenThemeProposal = OpenProposal<ThemeProposal> & { readonly themeNa
 /** Takes a request (or `null` for every one), the proposal to read after and a limit (at most 200), and answers a page
  *  of the proposed placements that stand as hunches, in whatever theme, or with `aside` of those that a member set aside
  *  or rejected, oldest first; by `about`, those alone of runs over projects or questions named. One in a document that
- *  the call may not see, or of a project it doesn't see, is neither listed nor counted, and of the open ones neither is
- *  one in whose place another stands for the call. A position is the id of a proposal that the call may be told of; any
+ *  the call may not see, or that it may not be told of (`Placement`), is neither listed nor counted, and of the open ones
+ *  neither is one in whose place another stands for the call. A position is the id of a proposal that the call may be told of; any
  *  other is `position_malformed`, a hidden one's as one never made. */
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 // canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides

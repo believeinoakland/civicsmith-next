@@ -7,6 +7,7 @@ import {
   freeWordsOf,
   type MadeBy,
   proposalsTold,
+  type Uptake,
   type WordsForgetter,
   withoutFreeWords,
 } from "@civicsmith/kernel-work";
@@ -86,6 +87,8 @@ export const withoutSilent = <T extends Noted>(content: T): T => ({
   unanswered: content.unanswered.filter((words) => words !== ""),
 });
 
+/** That a determination drew on one, which takes none of its words. */
+const UNTOLD: Uptake<JsonValue> = { uptake: "own_words", content: null };
 /** What tells each comparison of one answer to a call that may see all that it names: the AI's own words, and why another
  *  set it aside, only where the call may see all that its run had read. A determination that draws on one takes none of
  *  its words: what a member writes there is theirs, and what is held here stays the AI's. */
@@ -94,7 +97,8 @@ export type Tells = (kept: ComparisonKept) => ComparisonKept | null;
 export function tellingTo(state: State, ctx: CallContext): Tells {
   const told = proposalsTold(state.given.work, ctx, COMPARISON_FREE_WORDS);
   return (kept) => {
-    const one = told(kept, { proposal: kept.content as unknown as JsonValue, aside: kept.aside });
+    const held = { proposal: kept.content as unknown as JsonValue, aside: kept.aside };
+    const one = told(kept, held, kept.taken === null ? null : UNTOLD);
     if (one === null) return null;
     const content = one.proposal as unknown as ComparisonKept["content"];
     return { ...kept, content: withoutSilent(content), aside: one.aside };

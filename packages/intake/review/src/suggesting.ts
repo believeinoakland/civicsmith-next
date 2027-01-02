@@ -1,10 +1,10 @@
 // Suggestions that a held capture bears on a question (`state.ts`, table 2).
 import { documentsBrought, type InformationId, WORDS_MAX } from "@civicsmith/intake-capture";
-import { type Id, type Instant, sha256 } from "@civicsmith/kernel-grammar";
+import { type Id, type Instant, type JsonValue, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { despiteHoldWithWords, forgetsWords } from "@civicsmith/kernel-passages";
 import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
-import { proposalsTold, type WordsForgetter } from "@civicsmith/kernel-work";
+import { proposalsTold, type SetAside, type Uptake, type WordsForgetter } from "@civicsmith/kernel-work";
 import type * as C from "../contract.ts";
 import { PACKAGE_NAME, PRODUCED_BY, SUGGESTION_FREE_WORDS } from "./declare.ts";
 import { addressIn, factsOf, isSeen, isSession, runIn, State } from "./state.ts";
@@ -20,16 +20,34 @@ const suggestionOf = (row: Row): C.HeldSuggestion => ({
 });
 /** A suggestion as whoever makes it is answered: with whether a member took it up already. */
 const madeOf = (row: Row) => ({ ...suggestionOf(row), takenUp: row.state === "taken" });
-/** What tells each suggestion of one answer to a call: whole, or without its reason where the call may not see all that
- *  the run which made it had read. One of before its run was kept rests on what isn't known. */
+/** That a member took one up, whose reason stays the machine's: it isn't kept what of it they were told. */
+const TAKEN_UP: Uptake<JsonValue> = { uptake: "own_words", content: null };
+/** Whether the project that a suggestion's run was over, if any, is one that the call sees. */
+// canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
+const isOfSeen = ({ sight }: CallContext, { project }: Row): boolean =>
+  project === null || sight.projects === "all" || (sight.projects as readonly string[]).includes(String(project));
+
+type Told = { readonly row: Row; readonly isWhole: boolean };
+/** What tells each suggestion of one answer to a call: `null` where there is none to it, whole, or without its reason.
+ *  The project that its run was over is judged here, since its reason may tell of that; and what that run had read by
+ *  `proposalsTold`. One of before its run was kept rests on what isn't known. */
 // canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
-function toldTo(state: State, ctx: CallContext) {
+function toldTo(state: State, ctx: CallContext): (row: Row) => Told | null {
   const told = proposalsTold(state.given.work, ctx, SUGGESTION_FREE_WORDS);
-  return (row: Row): { readonly row: Row; readonly isWhole: boolean } => {
-    const held = { proposal: { reason: String(row.reason), connects: namedBy(row) } };
+  return (row) => {
+    if (!isOfSeen(ctx, row)) return null;
+    const dismissed = row.state === "dismissed" ? actOf(row.dismissed_by, row.dismissed_at) : null;
+    const held = {
+      proposal: { reason: String(row.reason), connects: namedBy(row) },
+      aside: dismissed === null ? null : ({ ...dismissed, reason: null } satisfies SetAside),
+    };
     const made = { by: String(row.run ?? ""), machine: true, at: String(row.at) as Instant };
-    const isWhole = told(made, held) === held;
-    return { row: isWhole ? row : { ...row, reason: "" }, isWhole };
+    const one = told(made, held, row.state === "taken" ? TAKEN_UP : null);
+    return one === null
+      ? null
+      : one === held
+        ? { row, isWhole: true }
+        : { row: { ...row, reason: "" }, isWhole: false };
   };
 }
 const namedBy = (row: Row): readonly string[] => JSON.parse(String(row.connects)) as string[];
@@ -38,16 +56,12 @@ const isNamed = (names: readonly string[], by: readonly Row[]): boolean => {
   const named = new Set(by.flatMap(namedBy));
   return names.every((one) => named.has(one));
 };
-/** Whether the call may be told of a suggestion, by the project its run was over: its reason may tell of that. */
-// canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
-const isToldOf = ({ sight }: CallContext, { project }: Row): boolean =>
-  project === null || sight.projects === "all" || (sight.projects as readonly string[]).includes(String(project));
-/** The suggestions of a pair that the call may be told of, the latest that ended first among those that did. */
-const ofPair = (tx: Transaction, ctx: CallContext, question: string, document: string): readonly Row[] =>
+/** The suggestions of a pair that count, as they are held, the latest that ended first among those that did. */
+const ofPair = (tx: Transaction, counts: (row: Row) => boolean, question: string, document: string): readonly Row[] =>
   runIn(
     tx,
     sql`SELECT * FROM ${SUGGESTION} WHERE question = ${question} AND document = ${document} ORDER BY coalesce(ended, 0) DESC, n DESC`,
-  ).filter((row) => isToldOf(ctx, row));
+  ).filter(counts);
 /** How many of the acts that dismissed some suggestions of a pair leave none of what they ended dismissed. */
 function actsUndone(tx: Transaction, dismissed: readonly Row[]): number {
   const acts = new Map(dismissed.map((row) => [JSON.stringify([row.dismissed_by, row.dismissed_at]), row]));
@@ -79,16 +93,18 @@ export async function suggestRun(state: State, ctx: CallContext, args: Asked) {
     const connects = [...new Set(args.connects.map((one) => one.trim()))];
     const isKept = (words: string) => isWords(words, WORDS_MAX) && addressIn(state, ctx, document, words) !== "cut";
     if (![...(reason === "" ? [] : [reason]), ...connects].every(isKept)) return refuse("words_malformed");
-    const before = ofPair(tx, ctx, question, document);
     const told = toldTo(state, ctx);
+    // What a member dismissed isn't suggested again for that this run isn't told of it: it learns that alone.
+    const isDismissed = (row: Row) => row.state === "dismissed" && isOfSeen(ctx, row);
+    const before = ofPair(tx, (row) => told(row) !== null || isDismissed(row), question, document);
     const run = ctx.run?.id ?? ctx.caller;
     const project = ctx.run?.context.kind === "project" ? ctx.run.context.item : null;
     const own = before.find((one) => one.state === "standing" && one.run === run);
-    if (own !== undefined) return accept(madeOf(told(own).row));
+    if (own !== undefined) return accept(madeOf(told(own)?.row ?? own));
     const ended = before.filter((one) => one.state !== "standing");
     const [latest] = ended;
     if (latest !== undefined && isNamed(connects, ended))
-      return latest.state === "taken" ? accept(madeOf(told(latest).row)) : refuse("suggestion_dismissed");
+      return latest.state === "taken" ? accept(madeOf(told(latest)?.row ?? latest)) : refuse("suggestion_dismissed");
     const drawn = new Uint8Array(32);
     state.given.randomness.fill(drawn);
     const [made] = runIn(
@@ -107,8 +123,8 @@ export async function suggestionsRun(state: State, ctx: CallContext, args: { rea
   if (unwanted !== undefined) return accept([]);
   const standing = state
     .rows(sql`SELECT * FROM ${SUGGESTION} WHERE question = ${args.question} AND state = 'standing' ORDER BY n`)
-    .filter((row) => isToldOf(ctx, row))
     .map(toldTo(state, ctx))
+    .filter((one) => one !== null)
     // One whose words the call isn't told says nothing that another could be left out for.
     .filter(
       ({ row }, at, all) =>
@@ -138,8 +154,8 @@ export async function dismissedRun(state: State, ctx: CallContext, args: { reado
     .rows(
       sql`SELECT * FROM ${SUGGESTION} WHERE question IN (SELECT value FROM json_each(${JSON.stringify(questions)})) AND (state = 'dismissed' OR (state = 'taken' AND taken_at IS NOT NULL)) ORDER BY n`,
     )
-    .filter((row) => isToldOf(ctx, row))
-    .map(toldTo(state, ctx));
+    .map(toldTo(state, ctx))
+    .filter((one) => one !== null);
   const ended = rows.flatMap(({ row }, at) =>
     rows
       .slice(0, at)
@@ -183,9 +199,10 @@ export async function answerRun(
       tx,
       sql`SELECT * FROM ${SUGGESTION} WHERE suggestion = ${args.suggestion} AND (state = 'standing' OR (state = 'dismissed' AND ${args.taken ? 1 : 0}))`,
     );
+    const told = toldTo(state, ctx);
     if (
       row === undefined ||
-      !isToldOf(ctx, row) ||
+      told(row) === null ||
       !isSeen(state, ctx, String(row.document)) ||
       !isQuestionSeen(state, ctx, String(row.question)) ||
       // One dismissed is told, and so taken up later, only while its document is held.
@@ -196,7 +213,7 @@ export async function answerRun(
     const how = args.taken ? "taken" : "dismissed";
     // Another run's that names nothing beyond what members have answered is nothing new to them, and ends with this
     // one: before it, so that this is the latest that ended.
-    const pair = ofPair(tx, ctx, String(row.question), String(row.document));
+    const pair = ofPair(tx, (one) => told(one) !== null, String(row.question), String(row.document));
     const others = pair.filter(
       (one) =>
         (one.state === "standing" || (isLater && one.state === "dismissed")) && one.suggestion !== row.suggestion,

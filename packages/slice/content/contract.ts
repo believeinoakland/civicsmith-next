@@ -96,7 +96,7 @@ import type {
   Randomness,
   Transaction,
 } from "@civicsmith/kernel-store";
-import type { DraftMark } from "@civicsmith/kernel-work";
+import type { DraftMark, FreeWords, WorkHold } from "@civicsmith/kernel-work";
 import type { Bound } from "@civicsmith/slice-basis";
 import type { TextOriginCheck } from "@civicsmith/substrate-policies";
 import type { Connection, Ties } from "@civicsmith/substrate-ties";
@@ -139,6 +139,7 @@ import {
   placeBounds as placeBoundsImpl,
 } from "./src/passages.ts";
 import { portionEarns as portionEarnsImpl } from "./src/portion.ts";
+import { CITABLE_FREE_WORDS as CITABLE_FREE_WORDSImpl } from "./src/proposed.ts";
 import { CONTENT_READINGS as CONTENT_READINGSImpl, contentRebuild as contentRebuildImpl } from "./src/readings.ts";
 import {
   contentNamed as contentNamedImpl,
@@ -164,7 +165,9 @@ import {
  *  Every row about a document names it, so a purge of the document takes them all, and nothing else removes a row but
  *  an expunging. Passages with the words kept of them, typings, attestations and observations are exported; every
  *  expunging of an observation is too, with its ground, whose act it was and whether a litigation hold covered it, for
- *  administrators only. No table says what cites a passage, or for what it was made. */
+ *  administrators only. Of a passage that the assistant marked and no member has used yet it is kept, and exported, which
+ *  runs did and when, so that a copy tells of it to no more than the team did. No table says what cites a passage, or for
+ *  what it was made. */
 // canon:kgdkx4 — The corpus: captures, their text and the text index, team-wide and append-only
 // canon:fycvfs — A project's interest in material is a property of the project
 // canon:ymz66d — Content is never rewritten, and is removed only when its record is purged
@@ -178,8 +181,8 @@ export const CONTENT_READINGS: OwnerReadings = CONTENT_READINGSImpl;
 export type Contents = Branded<object, "Contents">;
 
 /** What content is given at startup: its store handle; the handles of the team's review of captures, of what is
- *  withheld and removed, of file safety, text, acquisition, provenance and ties; its holds on ops and on the record,
- *  bound with `OBSERVATION`; the readers of the contribute capability, of a member's place in a project, of active
+ *  withheld and removed, of file safety, text, acquisition, provenance and ties; its holds on ops, on work, with no kind
+ *  of request, and on the record, bound with `OBSERVATION`; the readers of the contribute capability, of a member's place in a project, of active
  *  members and of a project's owners; the team's jurisdiction, in whose zone a member's dates are read; whether an
  *  active profile lists a kind of lawful demand; the packages that keep the ids of observations and must forget one
  *  that is expunged (`registerObservationForgetter`), none where that is left out; the clock and the randomness. */
@@ -193,6 +196,7 @@ export type ContentStart = {
   readonly acquiring: Acquiring;
   readonly provenance: Provenance;
   readonly ops: PackageOps;
+  readonly work: WorkHold;
   readonly record: RecordHold;
   readonly contribute: ContributeReader;
   readonly position: PositionReader;
@@ -373,7 +377,8 @@ export const registerRowPlaces: (contents: Contents, places: RowPlaces) => Outco
 
 /** Who first had a piece made: a member or the assistant, whether by marking the place or by citing it, which are not
  *  told apart; or this program, which makes the whole of an observation and nothing else. Nothing more is told of it
- *  anywhere: not the member's name, not when, not for what, nor that a citation needed it. */
+ *  anywhere but in an export, of a proposal still (`CONTENT_PACKAGE`): not the member's name, not when, not for what, nor
+ *  that a citation needed it. */
 // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
 // canon:2x4bv8 — Why the evidence is shared and the thinking is not
 // canon:jgrw4q — Content is team-wide; a project holds the content that bears on its objective by reference
@@ -543,9 +548,13 @@ export const readContent: Op<
 > = readContentImpl;
 
 /** Takes a document or an observation, a position (or `null`) and a limit, and answers the pieces made of it, in the
- *  document's order and then by address. Every piece is listed, whoever had it made: that a passage was marked is part
- *  of the shared record, and in whose work is told to nobody. The order says nothing of when. Admitted to a member's
- *  session and to the assistant. */
+ *  document's order and then by address. Every piece that a member marked, cited or attested is listed, and every one of
+ *  before it was kept which runs proposed one: that a passage was marked is part of the shared record, and in whose work
+ *  is told to nobody. One that runs of the assistant alone marked or cited is a proposal still, listed where the call may
+ *  be told that one of them made it (`proposalsTold` of `kernel/work`), and is else left out as if it weren't there, a
+ *  position at it refused; whoever has its address reads it all the same. The order says nothing of when. Admitted to a
+ *  member's session and to the assistant. */
+// canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
 // canon:jgrw4q — Content is team-wide; a project holds the content that bears on its objective by reference
 // canon:2x4bv8 — Why the evidence is shared and the thinking is not
 export const contentOfDocument: Op<
@@ -585,7 +594,9 @@ export const markCitable: Op<
 
 /** Takes the same from the assistant, on its own, and marks the place as `markCitable` does. A quote is required where
  *  the place has text, and is held to the document's words. A piece it is the first to have made is labeled the
- *  assistant's for good, whoever cites it later, and is a proposal: nothing rests on it until a member's leg cites it.
+ *  assistant's for good, whoever cites it later, and is a proposal: nothing rests on it until a member's leg cites it,
+ *  and until a member marks, cites or attests its place, it is listed and found as `contentOfDocument` says. A member who marks
+ *  the same place unaware of it is given that piece, labeled so.
  *  A place in a text kept inside the team, or whose words are of a wider place that is, is refused as `not_a_session`,
  *  since whether some words stand there would tell what does: a member marks it. Admitted to the assistant alone. */
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
@@ -599,6 +610,11 @@ export const proposeCitable: Op<
   ArgumentsMalformed | DocumentUnknown | NotCitableNow | PlaceRefused | QuoteAbsent | QuoteMissing | NotASession,
   "propose"
 > = proposeCitableImpl;
+
+/** Where the free words of a passage proposed stand, for the composition root to give with the op: nowhere, since its
+ *  words are held to the document's. */
+// canon:4dhsem — As it reads, the assistant proposes passages and connections, each tied to its exact quote
+export const CITABLE_FREE_WORDS: FreeWords = CITABLE_FREE_WORDSImpl;
 
 // ---- typing what a part says ----
 
@@ -1218,7 +1234,8 @@ export type ObservationWithdrawn = "observation_withdrawn";
 /** Takes the handle, the call's context, a document or an observation, and a place in it (`null` for the whole), and
  *  returns the piece there under the document's current reading, made if it was not; or refuses. A piece it makes is
  *  marked as made by the call's own, a member or the assistant, just as `markCitable` and `proposeCitable` mark theirs,
- *  so that nothing says that a citation needed it; in any other call it only finds one, and to need one made there is a
+ *  so that nothing says that a citation needed it, and one the assistant has made so is proposed as those are; in any other
+ *  call it only finds one, and to need one made there is a
  *  defect and throws. It waits for nothing but the cells of a register's kept file (`RowPlaces`). It is asked first,
  *  and the reference, by document and address, is written after, in whatever scope that lives: asked again it gives the
  *  same address, and a piece nothing came to cite is counted nowhere. */
@@ -1404,7 +1421,8 @@ export type CitedUnreadable = "cited_unreadable";
 
 /** Takes the handle, the call's context, what is sought, a position (or `null`) and a limit, and returns the pieces
  *  that meet all of it, by document and place, whatever the search asks: every machine-marked passage no leg cites,
- *  every stale piece, every region read below a cap. It makes nothing. It is for `slice/find`; what a document's text
+ *  every stale piece, every region read below a cap; but one that runs alone proposed only as `contentOfDocument` lists
+ *  it, a position at it refused alike. It makes nothing. It is for `slice/find`; what a document's text
  *  says is searched in the text index. */
 // canon:w5j55g — Search at content grain
 // canon:rg6180 — Content comes into being on the first reference to it; searching creates none

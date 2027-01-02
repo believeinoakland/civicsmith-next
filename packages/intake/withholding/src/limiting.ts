@@ -15,7 +15,7 @@ import {
 } from "@civicsmith/intake-capture";
 import { fitLinks } from "@civicsmith/intake-review";
 import type { Id, Outcome } from "@civicsmith/kernel-grammar";
-import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
+import { type CallContext, joinedOf, type OffendingItems } from "@civicsmith/kernel-ops";
 import { heldAndVisible, readBundle } from "@civicsmith/kernel-record";
 import type * as C from "../contract.ts";
 import { openAmong, reached, withAll } from "./made-from.ts";
@@ -156,11 +156,12 @@ const wasPublished = (state: State, document: Document): boolean =>
   );
 
 /** Why projects can't be limited to, judged before anything is asked of them, so that no answer says what rests on a
- *  document in a project that the call doesn't see. The record judges the rest. */
+ *  document in a project that the call hasn't joined. The record judges the rest. */
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 function projectsRefused(ctx: CallContext, projects: readonly Id<string>[]) {
   if (projects.length === 0 || new Set(projects).size < projects.length) return "restriction_malformed";
-  const { projects: seen } = ctx.sight;
-  return seen === "all" || projects.every((one) => seen.includes(one)) ? null : "restriction_unseen";
+  const joined = joinedOf(ctx.sight);
+  return joined === "all" || projects.every((one) => joined.includes(one)) ? null : "restriction_unseen";
 }
 
 /** Who else brought in a document, or one that it was cut or made from, as the caller may be told it. */

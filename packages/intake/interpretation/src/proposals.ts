@@ -4,7 +4,7 @@ import { canonicalExtent, extentCovers } from "@civicsmith/found-passages";
 import type { AsData } from "@civicsmith/intake-file-safety";
 import { ASSISTANT_READS } from "@civicsmith/intake-text";
 import { canonicalJson, type Id, type Instant, type JsonValue } from "@civicsmith/kernel-grammar";
-import type { CallContext } from "@civicsmith/kernel-ops";
+import { type CallContext, joinedOf } from "@civicsmith/kernel-ops";
 import { wholeRestriction } from "@civicsmith/kernel-record";
 import { arm } from "@civicsmith/kernel-scheduler";
 import { type Actor, type Row, sql } from "@civicsmith/kernel-store";
@@ -54,8 +54,8 @@ type Purpose = C.PartsToInterpret["for"];
 // ---- asking for one ----
 
 /** What a request concerns, by which whoever works on it knows over what: the project it is for; or, where its question
- *  and the document are both limited to projects, the first of the caller's that sees both; or else whichever of the two
- *  is limited, the question where neither is. */
+ *  and the document are both limited to projects, the first that the caller has joined and that sees both; or else
+ *  whichever of the two is limited, the question where neither is. */
 // canon:4d7cme — A run names its context: a question, a project, or the team's record alone
 function concernedBy(state: State, ctx: CallContext, { document, for: purpose }: C.ReadingWork): Id<string> {
   if (purpose?.project != null) return purpose.project;
@@ -65,8 +65,8 @@ function concernedBy(state: State, ctx: CallContext, { document, for: purpose }:
   const { record } = state.given;
   const [ofRead, ofQuestion] = [wholeRestriction(record, read), wholeRestriction(record, question)];
   if (ofRead === null) return question;
-  const { projects } = ctx.sight;
-  const both = ofQuestion?.filter((one) => ofRead.includes(one) && projects !== "all" && projects.includes(one)) ?? [];
+  const joined = joinedOf(ctx.sight);
+  const both = ofQuestion?.filter((one) => ofRead.includes(one) && joined !== "all" && joined.includes(one)) ?? [];
   return both[0] ?? read;
 }
 

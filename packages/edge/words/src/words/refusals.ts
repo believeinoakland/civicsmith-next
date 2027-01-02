@@ -962,7 +962,7 @@ export const REFUSALS = {
   ],
   project_absent: ["There is no such project that you can see.", "Choose one from your list of projects."],
   project_discoverable: [
-    "This project is listed, so administrators outside it can see it all.",
+    "This project is listed, so administrators outside it can see its work.",
     "One of its owners hides it first; then it can be marked a counsel matter.",
   ],
   request_absent: ["This member has no open request to join the project.", "Go back to the list of requests."],
@@ -1087,7 +1087,7 @@ export const REFUSALS = {
   release_unrestricted: ["This is already open to the whole team.", "There is nothing more to do."],
   restriction_malformed: ["It isn't clear which projects this should be limited to.", "Choose at least one project."],
   restriction_not_project: ["One of the projects named does not exist.", "Choose from your projects."],
-  restriction_unseen: ["One of the projects named is not one you can see.", "Choose from the projects you can see."],
+  restriction_unseen: ["You have not joined one of the projects named.", "Choose among the projects you have joined."],
   retirement_cited: [
     "Something still cites this, so it can't be retired.",
     "Change what cites it first. Each is named here.",
@@ -2613,7 +2613,7 @@ export const REFUSALS = {
     "Try again tomorrow, connect an account, or ask an administrator whether the team will pay for more.",
   ],
   limit_reached: [
-    "The account has reached its limit, and no other serves this.",
+    "A limit leaves the account no room for this, and no other serves it.",
     "Wait until the limit begins again, or, where it is one that the account's owner set, ask them to raise it.",
   ],
   login_not_callers: [

@@ -56,6 +56,10 @@ export function takenIn(
 /** A proposal as a call is told it, and, of one that was set aside, by whom, when and why. */
 export type Told = { readonly proposal: StatementProposal; readonly aside?: SetAside };
 
+/** That a member took it up, of whose edit the call isn't told: no word of it is theirs to this call, which is told of it
+ *  all the same. */
+const UNTOLD: Uptake<JsonValue> = { uptake: "own_words", content: null };
+
 /** Tells the proposals of one answer, or of one act's turn; it is made anew for the next, and after anything that is
  *  waited for. */
 export function tellingTo(state: ActsState, ctx: CallContext, sight: Sight): (row: Row | undefined) => Told | null {
@@ -64,7 +68,8 @@ export function tellingTo(state: ActsState, ctx: CallContext, sight: Sight): (ro
     const proposal = row === undefined ? null : proposedIn(ctx, sight, row);
     if (row === undefined || proposal === null) return null;
     const made = { by: text(row.proposer), machine: Number(row.machine) === 1, at: text(row.made_at) as Instant };
-    const taken = takenIn(row, (cites, at) => isGiven(sight, cites, at));
+    const isGivenTo = (cites: CitedPassage, at: Instant) => isGiven(sight, cites, at);
+    const taken = takenIn(row, isGivenTo) ?? (row.uptake == null ? null : UNTOLD);
     const aside = row.aside_by === null ? null : asideOf(row);
     const held = { proposal: proposal as unknown as JsonValue, ...(aside && { aside }) };
     return told(made, held, taken as unknown as Uptake<JsonValue> | null) as unknown as Told | null;

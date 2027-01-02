@@ -48,51 +48,51 @@ Beside the rules of the contract's head, four a change must keep:
 
 **Which place answers each fact.** Everything else asks there, and nothing keeps a second copy.
 
-| Fact                                                                 | Answered by                                                                                                        |
-| -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| does this call see this run, and as whom                             | `runFor`, `ownRun` (`src/runs.ts`)                                                                                 |
-| what kind of run it is                                               | `kindOf`, by `runKind` of `slice/run-kinds`                                                                        |
-| is it open, at work, this stretch's                                  | `Run.end`, `Run.work` with its `state` and `stretch`, read again in each transaction after anything was waited for |
-| may its AI still have what it is over                                | `barred`                                                                                                           |
-| is its member there                                                  | `attended`                                                                                                         |
-| what a use read, what a proposal names, and may this call see it     | `restsOf`, `seeing`, `counted` (`src/read.ts`)                                                                     |
-| may its AI have a document's words                                   | `aiMayHave`                                                                                                        |
-| was what a use read of a letter read in a file that gave way since   | `isOld`, by when it was read; `restsOf` says it of each use as `old` (`src/read.ts`)                               |
-| what had a run read by an instant, and may this call see it all      | `hadRead`, `isAllSeen` (`src/read.ts`), for `runReads`, `proposalsRead` and `counted`                              |
-| what was a run told of another run's words                           | `src/carried.ts`, kept as rows of `RESTS` that say so                                                              |
-| how much was spent, and what is left                                 | `spentBy`, `leftOf` (`src/spent.ts`); `spend` alone writes it                                                      |
-| where the words are                                                  | `src/words.ts`, one table                                                                                          |
-| which answer a mark is of                                            | `answerOf` (`src/runs.ts`)                                                                                         |
-| what is still to be told of an end                                   | `src/owed.ts`                                                                                                      |
-| what is asked, and why it can't be                                   | `judged` (`src/asking.ts`), for the quote, the start and what is handed over; the uses a run has now, `usesOf`     |
-| may a run be opened for a request, and which has it                  | `judged`, `goesOn`, `keptFor` (`src/handed.ts`), for the route, the judge and a reply                              |
-| may a turn said before be told                                       | `tellable` (`src/asking.ts`), asked anew at each step                                                              |
-| is what a member was shown still so                                  | `changedSince` (`src/quote.ts`)                                                                                    |
-| was an address shown                                                 | `addressStands` of `slice/run-web`                                                                                 |
-| who pays, and what it cost                                           | `slice/ai-use`, by the `act` of each answer (`ANSWER`), asked in one form (`useAsked`, `src/choosing.ts`)          |
-| what a refusal to choose makes of a run                              | `BECOMES`, by `chooses` (`src/choosing.ts`)                                                                        |
-| how a run is shown                                                   | `shownRun` (`src/shown.ts`), for every read and act that answers one                                               |
-| does a request of the worker's go on, and under what context         | `enters`, with `stillAt` again in each transaction (`src/entering.ts`)                                             |
-| which tools a run has, and what a use counts to                      | `toolsOf`, `countsTo` (`src/tools.ts`), for the desk, the gate and what is proposed                                |
-| what a run comes to, and in what form each step is answered          | `resultOf`, `formOf` (`src/composed.ts`)                                                                           |
-| what an answer is checked against                                    | `readSoFar` (`src/composed.ts`)                                                                                    |
-| what a call counts, and is one under way                             | `tells`, `silentFrom` (`src/calls.ts`)                                                                             |
-| has a capture the run asked for ended                                | `takeEnds`, `waitsFor` (`src/captures.ts`)                                                                         |
-| was a proposal sent before a stop held                               | `looksFor` (`src/sending.ts`), by every page of its owner's list and by whose it says each is                      |
-| what its member may still be told of an answer                       | `toldTo`, `askedTold` (`src/without.ts`)                                                                           |
-| which answer waits for a device, and what is given with its mark     | `progresses` (`src/progress.ts`)                                                                                   |
-| how the words of an answer go                                        | `letGo` (`src/answers.ts`) once nobody needs them; `removes` (`src/expunging.ts`) for good, with tombstones        |
-| may a run use a sign-in, and what opens it                           | `directed`, `openingAt` (`src/openings.ts`)                                                                        |
-| when is a run next moved that nobody else moves                      | `dueAt` (`src/tending.ts`)                                                                                         |
-| is anything still owed to others of a run, and when is it told again | `owing` (`src/owed.ts`)                                                                                            |
-| can a question's news still be read, and why not                     | `unread` (`src/standing.ts`)                                                                                       |
-| which account explores a question, and may it now                    | `choosesToExplore`, `explorerOf` (`src/choosing.ts`)                                                               |
-| how often was a run's AI measured to be wrong                        | `alarmsOf` (`src/finds.ts`)                                                                                        |
-| may a call see a find, and how it was judged                         | `findSeen` (`src/expunging.ts`), `wordsTold` (`src/finds.ts`)                                                      |
-| may a call remove a find's words                                     | `judge` (`src/expunging.ts`), by `restsFor` (`src/read.ts`) and `ownReason`                                        |
-| what is asked of an AI outside a run, and what came of it            | `asks` (`src/once.ts`), which judges once more, by the asking's `bars`, right before it goes                       |
-| what of a limited document, and which questions, a look may send     | `sentNow` (`src/looking.ts`); by no reader's word, since the scheduler's call sees everything                      |
-| what of several things that wait goes first                          | `inOrder` (`src/order.ts`)                                                                                         |
+| Fact                                                                  | Answered by                                                                                                        |
+| --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| does this call see this run, and as whom                              | `runFor`, `ownRun` (`src/runs.ts`)                                                                                 |
+| what kind of run it is                                                | `kindOf`, by `runKind` of `slice/run-kinds`                                                                        |
+| is it open, at work, this stretch's                                   | `Run.end`, `Run.work` with its `state` and `stretch`, read again in each transaction after anything was waited for |
+| may its AI still have what it is over                                 | `barred`                                                                                                           |
+| is its member there                                                   | `attended`                                                                                                         |
+| what a use read, what a proposal names, and may this call see it      | `restsOf`, `seeing`, `counted` (`src/read.ts`)                                                                     |
+| may its AI have a document's words                                    | `aiMayHave`                                                                                                        |
+| was what a use read of a letter read in a file that gave way since    | `isOld`, by when it was read; `restsOf` says it of each use as `old` (`src/read.ts`)                               |
+| what had a run read by an instant, and how does it stand to this call | `hadRead`, `standsAt` (`src/read.ts`), for `runReads`, `proposalsRead` and `counted`                               |
+| what was a run told of another run's words                            | `src/carried.ts`, kept as rows of `RESTS` that say so                                                              |
+| how much was spent, and what is left                                  | `spentBy`, `leftOf` (`src/spent.ts`); `spend` alone writes it                                                      |
+| where the words are                                                   | `src/words.ts`, one table                                                                                          |
+| which answer a mark is of                                             | `answerOf` (`src/runs.ts`)                                                                                         |
+| what is still to be told of an end                                    | `src/owed.ts`                                                                                                      |
+| what is asked, and why it can't be                                    | `judged` (`src/asking.ts`), for the quote, the start and what is handed over; the uses a run has now, `usesOf`     |
+| may a run be opened for a request, and which has it                   | `judged`, `goesOn`, `keptFor` (`src/handed.ts`), for the route, the judge and a reply                              |
+| may a turn said before be told                                        | `tellable` (`src/asking.ts`), asked anew at each step                                                              |
+| is what a member was shown still so                                   | `changedSince` (`src/quote.ts`)                                                                                    |
+| was an address shown                                                  | `addressStands` of `slice/run-web`                                                                                 |
+| who pays, and what it cost                                            | `slice/ai-use`, by the `act` of each answer (`ANSWER`), asked in one form (`useAsked`, `src/choosing.ts`)          |
+| what a refusal to choose makes of a run                               | `BECOMES`, by `chooses` (`src/choosing.ts`)                                                                        |
+| how a run is shown                                                    | `shownRun` (`src/shown.ts`), for every read and act that answers one                                               |
+| does a request of the worker's go on, and under what context          | `enters`, with `stillAt` again in each transaction (`src/entering.ts`)                                             |
+| which tools a run has, and what a use counts to                       | `toolsOf`, `countsTo` (`src/tools.ts`), for the desk, the gate and what is proposed                                |
+| what a run comes to, and in what form each step is answered           | `resultOf`, `formOf` (`src/composed.ts`)                                                                           |
+| what an answer is checked against                                     | `readSoFar` (`src/composed.ts`)                                                                                    |
+| what a call counts, and is one under way                              | `tells`, `silentFrom` (`src/calls.ts`)                                                                             |
+| has a capture the run asked for ended                                 | `takeEnds`, `waitsFor` (`src/captures.ts`)                                                                         |
+| was a proposal sent before a stop held                                | `looksFor` (`src/sending.ts`), by every page of its owner's list and by whose it says each is                      |
+| what its member may still be told of an answer                        | `toldTo`, `askedTold` (`src/without.ts`)                                                                           |
+| which answer waits for a device, and what is given with its mark      | `progresses` (`src/progress.ts`)                                                                                   |
+| how the words of an answer go                                         | `letGo` (`src/answers.ts`) once nobody needs them; `removes` (`src/expunging.ts`) for good, with tombstones        |
+| may a run use a sign-in, and what opens it                            | `directed`, `openingAt` (`src/openings.ts`)                                                                        |
+| when is a run next moved that nobody else moves                       | `dueAt` (`src/tending.ts`)                                                                                         |
+| is anything still owed to others of a run, and when is it told again  | `owing` (`src/owed.ts`)                                                                                            |
+| can a question's news still be read, and why not                      | `unread` (`src/standing.ts`)                                                                                       |
+| which account explores a question, and may it now                     | `choosesToExplore`, `explorerOf` (`src/choosing.ts`)                                                               |
+| how often was a run's AI measured to be wrong                         | `alarmsOf` (`src/finds.ts`)                                                                                        |
+| may a call see a find, and how it was judged                          | `findSeen` (`src/expunging.ts`), `wordsTold` (`src/finds.ts`)                                                      |
+| may a call remove a find's words                                      | `judge` (`src/expunging.ts`), by `restsFor` (`src/read.ts`) and `ownReason`                                        |
+| what is asked of an AI outside a run, and what came of it             | `asks` (`src/once.ts`), which judges once more, by the asking's `bars`, right before it goes                       |
+| what of a limited document, and which questions, a look may send      | `sentNow` (`src/looking.ts`); by no reader's word, since the scheduler's call sees everything                      |
+| what of several things that wait goes first                           | `inOrder` (`src/order.ts`)                                                                                         |
 
 **What goes through states.** A run: the contract's head (rule: how a run stands), as data `MOVES` of `src/moves.ts`, where `move` alone writes its state and its end; a caller writes beside it, in the same transaction, what else the event brings, and then has `carryOn` tell the rest. What a refusal to choose becomes, a call and a use against a bound, proposing, and a run's words: the head too. The others:
 

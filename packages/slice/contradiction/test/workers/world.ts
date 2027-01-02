@@ -306,6 +306,8 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     ownMatters: new Set<string>([MINE]),
     /** Who may not see all that the assistant's runs had read. */
     blind: new Set<string>(),
+    /** Those to whom something is gone that they had read, and nothing is kept. */
+    bereft: new Set<string>(),
     /** The projects hidden now, and when each was last made so. */
     hidden: new Map<string, string>([[MINE, new Date(START).toISOString()]]),
     /** When a project now discoverable was last hidden. */
@@ -495,7 +497,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
       seen:
         ({ caller }) =>
         () =>
-          !here.blind.has(caller),
+          !here.blind.has(caller) && (here.bereft.has(caller) ? "gone" : true),
     }),
   );
   const requests: WorkRequest[] = [];
@@ -743,6 +745,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
       acquiring,
       provenance,
       ops: holdOf(CONTENT_PACKAGE),
+      work: workOf(CONTENT_PACKAGE, []),
       record: corpus(CONTENT_PACKAGE, [OBSERVATION]),
       contribute,
       position,

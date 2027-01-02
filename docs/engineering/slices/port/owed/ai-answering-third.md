@@ -73,3 +73,25 @@ How far an answer goes is no longer said by the AI. It says, for each part of th
 3. "May be only proposed" goes to a reader only where the near line is the heading of the same item; "may be rows joined" only where each part has a figure at its end.
 4. Told beside the count, and not in it: whether a part said to be open is answered by a needed line, and how far down the first needed line stands. To take either into the mark is Bob's.
 5. The set's keys are mended by somebody else, in the store.
+
+## 4. The trial with the stronger model
+
+2 January 2027: `claude-opus-5-6` was asked the same questions on the program as pull request 1426 had mended it, and every answer was read beside its papers by somebody who had no part in it. **It was right in all but one, and misled in none.** That one said that nothing was found where a paper tells: the page wasn't in any message.
+
+**What it shows**
+- **Not like for like.** The cheap model had the program of before the mends. Of its faults more than half were ours and are mended; where the rest lies, in the model or in the words and the search of then, can't be told apart.
+- **The search is now the weakest link,** and no stronger model mends it, since it reads the same pages.
+- The stronger model named fewer lines, marked no false difference, and had no reply cut or sent back.
+- When to call it: [the flow](ai-flow.md), §2.
+
+**Still to mend, in this order.** None loosens a check. The first three go into item 1426, the others are pieces 1 and 2 of [the flow](ai-flow.md), §5.
+1. **Each paper that bears the question's names gets its nearest page before any paper gets more than some eight** (`inOrder` and what fills the message, `slice/assistant`, `searching.ts`). Two long papers could fill the message while a third with the same names had no page in it.
+2. **The second look begins with papers that bear the names and were hardly read,** three pages in a row at least, before gaps in papers read at length and before papers on other matters that the AI's new words bring up (`readsOn`, `searching-further.ts`).
+3. **A number that stands on nearly every page of a paper counts for it once,** not for each page. *Likely a cause, not proved.*
+4. **Where a part is open or nothing was found, up to three papers that bear the names and were hardly read are named,** each with how many of its pages were read, and "Read on".
+5. **Two amounts of one kind for one part, and no mark:** "Two amounts stand here for this." No claim that they clash.
+6. **A line that was wholly replaced says "This held before",** and not "Read this with it". The AI says which of the lines under "with" it is: one more field, so the words go through a search for faults first.
+7. **Beyond four lines beneath one,** the rest folds.
+8. **A heading of several columns still melts into one line,** and where struck-out words still read as though they stood, they wait for their own look (§1, points 7 and 8). Neither made this trial's answers wrong.
+
+The trial isn't run again for these (item [1414](../../../../harvest/rulings/1414.md)). The packages' ordinary tests hold them, without an AI.

@@ -273,8 +273,9 @@ export function hearGone(state: HeldState, ctx: CallContext): boolean {
   });
   return true;
 }
-/** Removes what is here of one document expunged where it was filed, on its ground and in its member's name; or, where a
- *  litigation hold placed since stops that, asks again a day later. */
+/** Removes what is here of one document expunged where it was filed, on its ground and in its member's name: for good or
+ *  into a locked copy, as the document went. Where that can't be told, as the holds can't be asked, it asks again a day
+ *  later. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 export async function forgetNext(state: HeldState, ctx: CallContext): Promise<boolean> {
   const row = state.row(sql`SELECT * FROM ${GONE} WHERE due <= ${state.now()} ORDER BY due LIMIT 1`);

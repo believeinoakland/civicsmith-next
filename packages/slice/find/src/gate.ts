@@ -1,7 +1,8 @@
 // The one way a call reaches the index: a statement over it is made here from the call's sight, which the statement
 // itself carries, and one that does not carry it throws and reads nothing.
 import type { Id } from "@civicsmith/kernel-grammar";
-import type { CallContext, Sight } from "@civicsmith/kernel-ops";
+import { type CallContext, joinedOf, type Sight } from "@civicsmith/kernel-ops";
+import { kindsOfOwnWork, limitLetsIn } from "@civicsmith/kernel-record";
 import { type Row, type SqlValue, type Statement, sql, type TableDeclaration } from "@civicsmith/kernel-store";
 import type { FindState } from "./state.ts";
 import { written } from "./values.ts";
@@ -64,14 +65,15 @@ const statementOf = ({ text, parts }: Fragment): Statement =>
 
 // ---- the sight ----
 
-/** Whether a sight holds what is limited to projects, `null` for what is not. */
+/** Whether a call's sight holds a bundle that is limited to projects, `null` for none, as the record judges a limit. */
 // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
 // canon:c93069 — A project's "no AI" covers what is its own; material it shares follows the team's setting
-export function holdsLimited(sight: Sight, limited: readonly Id<string>[] | null): boolean {
-  if (limited === null || sight.projects === "all") return true;
-  const { projects, keptAway = [] } = sight;
-  return limited.some((one) => projects.includes(one)) && !limited.some((one) => keptAway.includes(one));
-}
+export const holdsLimited = (
+  state: FindState,
+  { sight }: CallContext,
+  id: Id<string>,
+  limited: readonly Id<string>[] | null,
+): boolean => limited === null || limitLetsIn(state.given.record, sight, id, limited);
 export const holdsProject = (sight: Sight, project: Id<string> | null): boolean =>
   project === null || sight.projects === "all" || sight.projects.includes(project);
 
@@ -109,18 +111,27 @@ export function gated(
     made.add(one);
     return one;
   };
-  const inSight = (limited: Fragment): Fragment =>
-    fragment`(${every} = 1 OR ${limited} IS NULL OR (EXISTS (SELECT 1 FROM json_each(${limited}) AS l WHERE l.value IN (SELECT value FROM json_each(${seen}))) AND NOT EXISTS (SELECT 1 FROM json_each(${limited}) AS l WHERE l.value IN (SELECT value FROM json_each(${kept})))))`;
+  // Whom a limit lets in: of a project's own work, whoever sees the project; of what is confided to it, as every document
+  // is, whoever joined it. The two are one for a call that has joined all it sees.
+  const joined = joinedOf(sight);
+  const confided = written(joined === "all" ? [] : joined);
+  const ownWork = (sight.readsOnly ?? []).length === 0 ? null : written(kindsOfOwnWork(state.given.record));
+  const letIn = (id: Fragment): Fragment =>
+    ownWork === null
+      ? fragment`${seen}`
+      : fragment`CASE WHEN substr(${id}, 1, instr(${id}, '-') - 1) IN (SELECT value FROM json_each(${ownWork})) THEN ${seen} ELSE ${confided} END`;
+  const inSight = (id: Fragment, limited: Fragment): Fragment =>
+    fragment`(${every} = 1 OR ${limited} IS NULL OR (EXISTS (SELECT 1 FROM json_each(${limited}) AS l WHERE l.value IN (SELECT value FROM json_each(${letIn(id)}))) AND NOT EXISTS (SELECT 1 FROM json_each(${limited}) AS l WHERE l.value IN (SELECT value FROM json_each(${kept})))))`;
   const isCurrent = (id: Fragment): Fragment =>
     since.stale === null ? fragment`0 = 1` : fragment`${id} NOT IN (SELECT value FROM json_each(${since.stale}))`;
   const statement = build({
     documents: () =>
       gate(
-        fragment`(d.judged = 1 AND ((${isCurrent(fragment`d.document`)} AND ${inSight(fragment`d.limited`)}) OR d.document IN (SELECT value FROM json_each(${since.opened}))))`,
+        fragment`(d.judged = 1 AND ((${isCurrent(fragment`d.document`)} AND ${inSight(fragment`d.document`, fragment`d.limited`)}) OR d.document IN (SELECT value FROM json_each(${since.opened}))))`,
       ),
     items: () =>
       gate(
-        fragment`(${isCurrent(fragment`i.item`)} AND (i.project IS NULL OR ${every} = 1 OR i.project IN (SELECT value FROM json_each(${seen}))) AND ${inSight(fragment`i.limited`)})`,
+        fragment`(${isCurrent(fragment`i.item`)} AND (i.project IS NULL OR ${every} = 1 OR i.project IN (SELECT value FROM json_each(${seen}))) AND ${inSight(fragment`i.item`, fragment`i.limited`)})`,
       ),
   });
   const text = statement.text.join("?");

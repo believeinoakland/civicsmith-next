@@ -17,8 +17,8 @@
 // may not see, and of the other side nothing (`unseenConflicts`, the marks `unseen` and `found_wrong_unseen`, and
 // `conflictsToDisclose` for whoever publishes). A member's private matter is a hidden project like any other.
 //
-// A machine's own words, why it judged a pair so or recommended a respect, are told only to a call that may see all that
-// its run had read (rule: on what a machine's words rest, `kernel/work`). To any other a text of nothing stands there, as
+// A machine's own words, why it judged a pair so or recommended a respect, are told only to a call that may see all its
+// run had read (rule: `kernel/work`), and so is a recommendation no member took up. To any other stands no text, as
 // where the machine gave none; and `null` for why a recommendation was set aside, but to whoever wrote that. Once
 // something the run had read is expunged, those words and that reason go as it did; all else stays.
 //
@@ -1120,8 +1120,8 @@ export const takenUpAs: (
 
 /** Takes the hold, the open transaction, the call's context, a new proposal's id, the request it answers, or `null`, a
  *  candidate, and for each respect one sentence of reason, or nothing from a machine; and holds them until a member
- *  decides, marked as the machine's or the member's who sent them; or refuses. The same respects again are held once, the
- *  first proposal answered. It is no act on the candidate, opens it to none and is in no feed. */
+ *  decides, marked as the machine's or the member's who sent them; or refuses. Of the same respects that first is
+ *  answered which it is told of or, to a machine, was set aside. It is no act, opens it to none and is in no feed. */
 // canon:74bbh4 — The machine recommends only which coordinates may differ
 export const holdRecommendation: (
   acting: CandidatesHold,

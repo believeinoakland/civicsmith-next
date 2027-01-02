@@ -9,7 +9,7 @@ import {
   type SchemaStamp,
   type Sha256Hex,
 } from "@civicsmith/kernel-grammar";
-import type { CallerClass, Sight } from "@civicsmith/kernel-ops";
+import { type CallerClass, joinedOf, type Sight } from "@civicsmith/kernel-ops";
 import {
   type Actor,
   type PackageName,
@@ -23,7 +23,7 @@ import {
   type Transaction,
 } from "@civicsmith/kernel-store";
 import type { BundleView, Edge, EdgeKind, EdgeStatus, HeldFile, StateName, VersionKey, Writer } from "../contract.ts";
-import type { Place } from "./kernel.ts";
+import type { Kernel, Place } from "./kernel.ts";
 import { BUNDLES, DELETIONS, RELEASES, RESTRICTIONS, TEXTS, VERSIONS } from "./tables.ts";
 
 /** The path of a bundle's document. */
@@ -281,17 +281,24 @@ export type BundleColumn = "f.bundle" | "b.id" | "e.source";
 
 /** The condition, for a statement's `WHERE`, that a team-wide bundle named by the column is in the sight given: no
  *  restriction holds it, or its restriction was released, or the sight holds every project, or one of its projects and
- *  keeps none of them away. A
- *  `null` sight is the record's own read, which every bundle is in. Applied in the statement itself, so a page, its
- *  limit and its offset count only what the caller may see. */
+ *  keeps none of them away. A project that the sight only reads opens the bundles alone whose id has one of the prefixes
+ *  given, those of own work (`Declared.ownWork`): any other's restriction is a confidence. A `null` sight is the record's
+ *  own read, which every bundle is in, whatever the prefixes. Applied in the statement itself, so a page, its limit and
+ *  its offset count only what the caller may see. */
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 // canon:ckmj2n — The head computes a member's sight at the start of a call, and each scope applies it in its own SQL
 // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
 // canon:c93069 — A project's "no AI" covers what is its own; material it shares follows the team's setting
-export function inSight(sight: Sight | null, column: BundleColumn): Fragment {
+export function inSight(ownWork: readonly string[], sight: Sight | null, column: BundleColumn): Fragment {
   const { every, seen } = seenBy(sight);
+  const reads = fragment`j.value IN (SELECT value FROM json_each(${seen}))`;
+  const lets =
+    sight === null || (sight.readsOnly ?? []).length === 0
+      ? reads
+      : fragment`(j.value IN (SELECT value FROM json_each(${JSON.stringify(joinedOf(sight))})) OR (substr(r.bundle, 1, instr(r.bundle, '-') - 1) IN (SELECT value FROM json_each(${JSON.stringify(ownWork)})) AND ${reads}))`;
   const kept = JSON.stringify(sight?.keptAway ?? []);
   const bundle = new Fragment([column], []);
-  return fragment`(${every} = 1 OR NOT EXISTS (SELECT 1 FROM ${RESTRICTIONS} AS r WHERE r.bundle = ${bundle} AND ${STANDS} AND (NOT EXISTS (SELECT 1 FROM json_each(r.projects) AS j WHERE j.value IN (SELECT value FROM json_each(${seen}))) OR EXISTS (SELECT 1 FROM json_each(r.projects) AS j WHERE j.value IN (SELECT value FROM json_each(${kept}))))))`;
+  return fragment`(${every} = 1 OR NOT EXISTS (SELECT 1 FROM ${RESTRICTIONS} AS r WHERE r.bundle = ${bundle} AND ${STANDS} AND (NOT EXISTS (SELECT 1 FROM json_each(r.projects) AS j WHERE ${lets}) OR EXISTS (SELECT 1 FROM json_each(r.projects) AS j WHERE j.value IN (SELECT value FROM json_each(${kept}))))))`;
 }
 
 /** Whether the sight holds every project, as a statement binds it, and the projects of any other. */
@@ -394,20 +401,46 @@ export function viewOf(reach: Reach, bundle: BundleRow, version: VersionRow, sig
   });
 }
 
+/** Whether a caller of that sight sees the scope that a place is: the project it is on, or a team-wide one (`null`),
+ *  which every caller sees. It says nothing of any one bundle there, which `visible` judges. A project the caller sees
+ *  only as a skeleton is out of sight here: the record holds no skeleton material. */
+// canon:ckmj2n — The head computes a member's sight at the start of a call, and each scope applies it in its own SQL
+export const seesScope = ({ projects }: Sight, project: string | null): boolean =>
+  projects === "all" || project === null || projects.includes(project as Id<string>);
+
+/** Whether a limit of a bundle with that id says whose work it is, and not to whom it was confided: every type declared
+ *  of its kind says so. One of a kind that no type is of confides. */
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
+export function isOwnWork(kernel: Kernel, bundle: string): boolean {
+  const end = bundle.indexOf("-");
+  return end > 0 && kernel.declared.ownWork.includes(bundle.slice(0, end));
+}
+
+/** Whether a sight lets in who holds it where that bundle is limited to those projects: it holds one of them, in which,
+ *  where the limit is a confidence, the caller takes part and doesn't only read; and the material of none is kept away
+ *  from it. */
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
+// canon:c93069 — A project's "no AI" covers what is its own; material it shares follows the team's setting
+export function letsIn(kernel: Kernel, sight: Sight, bundle: string, to: readonly string[]): boolean {
+  if (sight.projects === "all") return true;
+  const opens = isOwnWork(kernel, bundle) ? sight.projects : joinedOf(sight);
+  const kept = sight.keptAway ?? [];
+  const named = (projects: readonly string[]): boolean => to.some((one) => projects.includes(one));
+  return (opens === "all" || named(opens)) && !named(kept);
+}
+
+/** To which projects a bundle is limited, `null` for none. */
+export type Limit = { readonly bundle: string; readonly to: readonly string[] | null };
+
 /** Whether a caller of that sight may see a bundle recorded under the project (`null` for team-wide material, which
- *  every caller sees, unless its sight is restricted to named projects and not released: then only a caller who sees
- *  one of them, and from whom the material of none is kept away). A project the caller sees only as a skeleton is out
- *  of sight here: the record holds no skeleton material. Used for one bundle at a time; a page applies `inSight` in its
- *  statement. */
+ *  every caller sees, unless it is limited to named projects and not released: then only a caller whom its limit lets
+ *  in). Used for one bundle at a time; a page applies `inSight` in its statement. */
 // canon:ckmj2n — The head computes a member's sight at the start of a call, and each scope applies it in its own SQL
 // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
-// canon:c93069 — A project's "no AI" covers what is its own; material it shares follows the team's setting
-export function visible(sight: Sight, project: string | null, restrictedTo: readonly string[] | null = null): boolean {
-  if (sight.projects === "all") return true;
-  const seen = sight.projects;
-  if (project !== null) return seen.includes(project as Id<string>);
-  if (restrictedTo === null) return true;
-  const kept = sight.keptAway ?? [];
-  const named = (projects: readonly string[]): boolean => restrictedTo.some((one) => projects.includes(one));
-  return named(seen) && !named(kept);
-}
+export const visible = (kernel: Kernel, sight: Sight, project: string | null, { bundle, to }: Limit): boolean =>
+  seesScope(sight, project) && (project !== null || to === null || letsIn(kernel, sight, bundle, to));
+
+/** The same of a bundle where the reach is, by the limit it has there now, or had as a gated deletion removed it. */
+// canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
+export const seesAt = (kernel: Kernel, reach: Reach, sight: Sight, bundle: string): boolean =>
+  visible(kernel, sight, reach.project, { bundle, to: restrictionOf(reach, bundle) });

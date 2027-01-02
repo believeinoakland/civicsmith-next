@@ -295,7 +295,7 @@ export async function startBeneath(state: DurableObjectState, env: CasesEnv, { a
     left: new Set<string>(),
     /** Whether a litigation hold stands, on everything or on one project; `null` where that cannot be told. */
     hold: false as boolean | null | string,
-    /** Who may not see all that the assistant's runs had read. */
+    /** Who may not see all that the assistant's runs had read: something of it is gone. */
     blind: new Set<string>(),
     /** The archives that the record says some bytes were cut from, by their documents, and the bytes of each. */
     archives: new Map<Sha256Hex, readonly Id<string>[]>(),
@@ -502,7 +502,7 @@ export async function startBeneath(state: DurableObjectState, env: CasesEnv, { a
       seen:
         ({ caller }) =>
         () =>
-          !here.blind.has(caller),
+          !here.blind.has(caller) || "gone",
     }),
   );
   const requests: WorkRequest[] = [];
@@ -761,6 +761,7 @@ export async function startBeneath(state: DurableObjectState, env: CasesEnv, { a
       acquiring,
       provenance,
       ops: holdOf(CONTENT_PACKAGE),
+      work: workOf(CONTENT_PACKAGE, []),
       record: corpus(CONTENT_PACKAGE, [OBSERVATION]),
       contribute,
       position,

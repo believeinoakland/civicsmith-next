@@ -46,6 +46,8 @@ What packages declare as the record starts, the words a declaration and the reco
 
 **Limiting a bundle afterward** is refused while something outside the projects named cites it. `seenOutside` is the one judge of whether a bundle is seen from outside them, and `citedOutside` says which bundles cite something from there, scope by scope; both are offered to what judges how a package's own facts rest on the documents.
 
+**What a restriction says** is its type's to declare (`declareBundleType` of `kernel/record-declared`): to whom the bundle was confided, unless the type says `"own_work"`, whose work it is. Who only reads a project (`Sight.readsOnly`) sees its own work and nothing confided to it. `letsIn` of `src/rows.ts` judges one bundle, and `inSight` is the same in a statement; `visible` takes the restriction and never goes without, and `seesScope` asks of a scope alone. `limitLetsIn` and `kindsOfOwnWork` offer it to a package that judges by a restriction it kept.
+
 **A restriction is widened, never narrowed** (`widenRestriction`, `src/widen.ts`): by whom the release judge lets, or, for a bundle made of others, as far as each of those is seen (`follows`). It writes a new row with the whole list and what was added; `STANDS` of `src/rows.ts` is the one condition that says which row counts, for every read. No history and no feed read under a context tells of a widening to whoever sees none of the projects it added.
 
 **What is asked of a passage** is `kernel/passages`', which stands above and asks the record by the items of its contract alone: `openVersionReader`, `seenOutside` and `citedOutside`.

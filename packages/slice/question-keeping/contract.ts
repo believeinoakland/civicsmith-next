@@ -674,8 +674,8 @@ export const targetsSeen: (
  *  sight. */
 // canon:wtjztg — The evidence stays shared, with named exceptions
 export const targetLimit: (held: HeldQuestions, target: LegTarget) => TargetLimit = targetLimitImpl;
-/** Takes a call's context and to whom something is limited, and returns whether the call may see it: it sees one of the
- *  projects, and no call sees what was purged. */
+/** Takes a call's context and to whom something is limited, and returns whether the call may see it, as of a confidence:
+ *  its caller has joined one of the projects, and no call sees what was purged. */
 // canon:wtjztg — The evidence stays shared, with named exceptions
 export const limitSeen: (ctx: CallContext, limited: TargetLimit) => boolean = limitSeenImpl;
 /** Takes the projects something is limited to, or `null`, and to whom another thing is limited, and returns whether

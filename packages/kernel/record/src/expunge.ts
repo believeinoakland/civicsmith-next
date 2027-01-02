@@ -40,11 +40,10 @@ import {
   namesBundle,
   query,
   type Reach,
-  restrictionOf,
+  seesAt,
   textOf,
   type VersionRow,
   versionRows,
-  visible,
 } from "./rows.ts";
 import { ADDRESSINGS, ANNOTATIONS, TEXTS, VERSIONS } from "./tables.ts";
 import { expungedIn, followedIn, wholeExpungingIn } from "./tombstones.ts";
@@ -84,7 +83,7 @@ export function expungeable(
   bundle: Id<string>,
   act: Act | null,
 ): Outcome<Act, BundleUnknown | TypeNotOwned | ExpungingUnauthored | EditionsStand> {
-  if (!visible(ctx.sight, reach.project, restrictionOf(reach, bundle))) return refuse("bundle_unknown");
+  if (!seesAt(hold.kernel, reach, ctx.sight, bundle)) return refuse("bundle_unknown");
   return expungeableUnseen(hold, reach, bundle, act);
 }
 
@@ -233,7 +232,8 @@ export const expungedAt = (given: RecordHold, bundle: Id<string>): Instant | nul
 // canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export function expungedSeen(given: RecordHold, ctx: CallContext, bundle: Id<string>): Instant | null {
-  const gone = expungedIn(readReaches(Hold.of(given)), bundle);
-  if (gone === null || !visible(ctx.sight, gone.reach.project, restrictionOf(gone.reach, bundle))) return null;
+  const hold = Hold.of(given);
+  const gone = expungedIn(readReaches(hold), bundle);
+  if (gone === null || !seesAt(hold.kernel, gone.reach, ctx.sight, bundle)) return null;
   return gone.at;
 }

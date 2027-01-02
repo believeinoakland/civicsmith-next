@@ -145,7 +145,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.assistant.estimate": { en: "What it may cost" },
   "screen.assistant.finds": { en: "What exploring found for this question" },
   "screen.assistant.finds-more": { en: "There are more than these. The newest are shown." },
-  "screen.assistant.finds-none": { en: "Exploring has found nothing for this question." },
+  "screen.assistant.finds-none": { en: "Exploring has found nothing that you can see for this question." },
   "screen.assistant.finds-says": {
     en: "The assistant found these unasked. How each bears on the question is its own judgment: a hint, and no grade.",
   },
@@ -205,6 +205,10 @@ const INSIDE_SCREEN_WORDS = {
     en: "Nor were documents limited to another project, or kept away from AI.",
   },
   "screen.assistant.looked": { en: "What it searched, and where it looked" },
+  // Behind it stands what it worked over.
+  "screen.assistant.looks-by-words": {
+    en: "The log of searches shows you nothing of it. What it looks for by words in what your team holds is never put there. It worked over:",
+  },
   "screen.assistant.looks-more": { en: "It looked in more places than these." },
   "screen.assistant.may-do": { en: "What it may do, and how much" },
   "screen.assistant.minutes": { en: "{count} minutes" },
@@ -241,7 +245,7 @@ const INSIDE_SCREEN_WORDS = {
   },
   "screen.assistant.payer-hidden": { en: "paid by an account you can't see" },
   "screen.assistant.proposed": { en: "What it proposed." },
-  "screen.assistant.proposed-none": { en: "It proposed nothing." },
+  "screen.assistant.proposed-none": { en: "It made no proposal that you can see." },
   "screen.assistant.proposed-says": { en: "What becomes of each is for a member to decide." },
   "screen.assistant.read": { en: "Find what is worth citing" },
   "screen.assistant.read-means": {
@@ -265,7 +269,7 @@ const INSIDE_SCREEN_WORDS = {
     en: "This AI searches the web by a search of its own. What that keeps of a search is for its provider to say: its terms are listed with it, on",
   },
   "screen.assistant.searches-kept": {
-    en: "Each search it makes in what your team holds is kept in your team's log of searches.",
+    en: "Where it looks for what your documents say of one person, body or place is kept in your team's log of searches. What it looks for by words in what your team holds isn't put there.",
   },
   "screen.assistant.searches-maybe-itself": {
     en: "If this AI has a search of its own, it uses that, and its provider's terms say what is kept. They are listed on",
@@ -320,7 +324,9 @@ const INSIDE_SCREEN_WORDS = {
   "screen.assistant.until-anew": {
     en: "Just now no account can be settled on for it, or it can't be read whether your team's material is kept away from AI. It is tried again every minute, and goes on by itself.",
   },
-  "screen.assistant.until-limit": { en: "The account it works on has reached a limit, or used up its free amount." },
+  "screen.assistant.until-limit": {
+    en: "A limit leaves the account it works on no room, or its free amount is used up.",
+  },
   "screen.assistant.until-room": {
     en: "What is left within the limit is taken by other work. It is tried again every minute, and goes on by itself.",
   },
@@ -343,7 +349,9 @@ const INSIDE_SCREEN_WORDS = {
   "screen.assistant.was-right": { en: "It was right" },
   "screen.assistant.was-wrong": { en: "It was wrong" },
   "screen.assistant.where-looked": { en: "Show where it looked" },
-  "screen.assistant.where-looked-means": { en: "Shows each place the assistant looked for this, and what came of it." },
+  "screen.assistant.where-looked-means": {
+    en: "Shows what you may see of this work in your team's log of searches.",
+  },
   "screen.assistant.which-account": { en: "The account:" },
   "screen.assistant.which-limit": { en: "The limit:" },
   "screen.assistant.without": { en: "Go on without AI" },
@@ -701,7 +709,7 @@ const INSIDE_SCREEN_WORDS = {
     protected: true,
   },
   "screen.add.account-apart-project": {
-    en: "Your account isn't filed for the project or the question you came from. It goes into your team's record by itself, and the whole team can see it, unless you keep it to that project below.",
+    en: "Your account isn't filed for the project or the question you came from. It goes into your team's record by itself, and the whole team can see it, unless you have joined that project and keep it to that below.",
     protected: true,
   },
   "screen.add.account-is": {
@@ -785,11 +793,15 @@ const INSIDE_SCREEN_WORDS = {
   "screen.add.heading": { en: "Add to the record" },
   "screen.add.keep": { en: "Keep it to this project" },
   "screen.add.keep-account": {
-    en: "Unless you tick this, the whole team can see your account. If you do, the administrators and the founder can still see it, unless the project is hidden. You can open it to the team later.",
+    en: "Unless you tick this, the whole team can see your account. If you do, only members of the project can see it here, not an administrator or the founder who hasn't joined. You can open it to the team later.",
     protected: true,
   },
   "screen.add.keep-file": {
-    en: "For something given to you in confidence. Unless you tick this, the whole team can see the file. If you do, the administrators and the founder can still see it, unless the project is hidden. You can share it with more projects, or open it to the team, later.",
+    en: "For something given to you in confidence. Unless you tick this, the whole team can see the file. If you do, only members of the project can see it here, not an administrator or the founder who hasn't joined. You can share it with more projects, or open it to the team, later.",
+    protected: true,
+  },
+  "screen.add.keep-not-in": {
+    en: "You haven't joined this project, so you can't keep this to it: the whole team will see what you add. Join the project first if it has to stay there.",
     protected: true,
   },
   "screen.add.kept-since": { en: "Kept since" },
@@ -3147,6 +3159,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.document.flag-needs-why": {
     en: "No explanation is shown for this place. Type why it is covered first, below, and press again.",
   },
+  "screen.document.flagged-again": { en: "Look at this place again before it goes out." },
   "screen.document.from-machine": { en: "first proposed by the assistant" },
   "screen.document.genuine-again": {
     en: "It is said again on the page of whoever gave the document. Where nobody has said yet who gave it, that comes first.",
@@ -3213,17 +3226,17 @@ const INSIDE_SCREEN_WORDS = {
     en: "It came from a public address, or was published at one, so it can't be kept to certain projects.",
   },
   "screen.document.limit-says": {
-    en: "From then on only members of the project you came from would see it, and the administrators and the founder, unless the project is hidden. Others on your team may have read it already.",
+    en: "From then on only members of the project you came from would see it here, not an administrator or the founder who hasn't joined. Others on your team may have read it already.",
   },
   "screen.document.limit-size": { en: "What was measured is" },
   "screen.document.limit-to": { en: "Keep it to some projects" },
   "screen.document.limit-to-means": { en: "Lets you pick the projects, before anything is done." },
   "screen.document.limit-to-says": {
-    en: "From then on only members of the projects you pick would see it, and the administrators and the founder, unless the project is hidden. Others on your team may have read it already.",
+    en: "From then on only members of the projects you pick would see it here, not an administrator or the founder who has joined none of them. Others on your team may have read it already.",
   },
   "screen.document.limit-which": { en: "Projects to keep it to" },
   "screen.document.limited": {
-    en: "It is kept to certain projects, and only whoever can see into one of them can see it. Those you can see:",
+    en: "It is kept to certain projects, and only members of one of them can see it here. Those you can see:",
     protected: true,
   },
   "screen.document.limited-cite": { en: "Not everybody may see this document" },
@@ -3232,7 +3245,7 @@ const INSIDE_SCREEN_WORDS = {
   },
   "screen.document.limited-nobody-named": { en: "none that you can see" },
   "screen.document.limited-says": {
-    en: "Whoever can see into none of its projects can't open it. Where something they can see rests on it, they are told only that something is withheld.",
+    en: "Whoever has joined none of its projects can't open it here, administrators and the founder included. Where something they can see rests on it, they are told only that something is withheld. What a member wrote of it in a project's own work stays for whoever reads that work.",
     protected: true,
   },
   "screen.document.lines-after": { en: "The line after" },
@@ -3315,7 +3328,9 @@ const INSIDE_SCREEN_WORDS = {
   "screen.document.machine-read-says": {
     en: "A machine read these words from a picture of the page. Check them against the page before you rely on them.",
   },
-  "screen.document.mark-first": { en: "No passage there is marked yet. Mark one on the document's own page first." },
+  "screen.document.mark-first": {
+    en: "No passage there is marked yet, as far as you can see. Mark one on the document's own page first.",
+  },
   "screen.document.marked-says": {
     en: "Words that only one of the copies has here are marked. The earlier copy stands first.",
   },
@@ -3487,7 +3502,7 @@ const INSIDE_SCREEN_WORDS = {
     en: "because what stands at this place was not read, or could not be made out, when the passage was marked",
   },
   "screen.document.passages": { en: "Passages marked to be cited" },
-  "screen.document.passages-none": { en: "No passage of it is marked yet." },
+  "screen.document.passages-none": { en: "No passage of it is marked yet, as far as you can see." },
   "screen.document.passages-say": {
     en: "Who marked a passage, and for what, is not told. The letter is the most that a citation of it can claim.",
   },
@@ -3977,7 +3992,7 @@ const INSIDE_SCREEN_WORDS = {
   },
   "screen.contradiction.no-version-on-page": { en: "No accepted version is on this page of the list." },
   "screen.contradiction.no-words": { en: "because its words could not be given" },
-  "screen.contradiction.nobody-looked": { en: "Nobody has looked into this." },
+  "screen.contradiction.nobody-looked": { en: "Nobody has looked into this, as far as you can see." },
   "screen.contradiction.none-named": { en: "No contradiction is named in this address." },
   "screen.contradiction.not-found": {
     en: "Your project is told of no such contradiction. It may have ended, or be further down the list.",
@@ -5720,7 +5735,7 @@ const INSIDE_SCREEN_WORDS = {
     en: "None of the projects looked through so far has those words in its name. Go on to the next page.",
   },
   "screen.projects.listed-none-such": { en: "None of these projects has those words in its name." },
-  "screen.projects.listed-whole": { en: "You see all of it. Its owners decide who joins." },
+  "screen.projects.listed-whole": { en: "You can read its work. Its owners decide who joins." },
   "screen.projects.may-not-start": {
     en: "Your team's administrators choose who may start projects. If you have a problem to bring, ask one of them.",
   },
@@ -9228,7 +9243,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.standard.proposed": { en: "Proposed" },
   "screen.standard.proposed-for": { en: "Made for" },
   "screen.standard.proposed-for-none": { en: "No project" },
-  "screen.standard.proposed-none": { en: "Nothing is proposed here." },
+  "screen.standard.proposed-none": { en: "Nothing is proposed here that you can see." },
   "screen.standard.provision": { en: "provision {path}" },
   "screen.standard.provision-withdrawn": {
     en: "because the entry of this provision was withdrawn, so the record doesn't tell what the rule says under that number.",
@@ -10365,7 +10380,9 @@ const INSIDE_SCREEN_WORDS = {
   "screen.ai.keep-no-more": { en: "Let AI read it again" },
   "screen.ai.keep-part": { en: "Keep material away from AI" },
   "screen.ai.keep-project-says": { en: "You can keep what belongs to this project away from every AI." },
-  "screen.ai.keep-shared": { en: "What the project shares with others follows your team's setting." },
+  "screen.ai.keep-shared": {
+    en: "What the project shares with others, and every case it has published, follows your team's setting.",
+  },
   "screen.ai.keep-team-says": {
     en: "You can keep all of your team's material away from every AI. Nobody can then use the assistant, whoever pays for it.",
   },
@@ -11159,8 +11176,6 @@ const INSIDE_SCREEN_WORDS = {
   "screen.test-ai.unsealed": { en: "These results can't be sent." },
   "screen.test-ai.untested": { en: "Not tested" },
   "screen.test-ai.what": { en: "The AI to test" },
-  "screen.test-ai.with-key": { en: "Does its address ask for a key?" },
-  "screen.test-ai.with-key-needed": { en: "Choose whether its address asks for a key first." },
   "screen.test-ai.without": { en: "Passed without:" },
   "screen.test-ai.would-cost": { en: "This test would cost about" },
   "screen.test-ai.yours": { en: "The AIs your team added" },
@@ -13654,7 +13669,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.matter.take-out": { en: "Take out" },
   "screen.matter.take-out-means": { en: "Takes it out of this form. Nothing is removed from the record." },
   "screen.matter.no-passage-marked": {
-    en: "No passage of this document is marked yet. Mark one on the document's own page.",
+    en: "No passage of this document is marked yet, as far as you can see. Mark one on the document's own page.",
   },
   "screen.matter.mark-another": { en: "Open the document in another tab to mark a passage" },
   "screen.matter.mark-another-says": {

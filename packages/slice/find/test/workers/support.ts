@@ -190,6 +190,7 @@ export const pkg = (name: string) => value(parsePackageName(`@civicsmith/${name}
 const NOTE = value(declareIdKind("NOTE", "opaque", null, false));
 const JOT = value(declareIdKind("JOT", "opaque", null, false));
 const LOOSE = value(declareIdKind("LOOSE", "opaque", null, false));
+const DEED = value(declareIdKind("DEED", "opaque", null, false));
 const machine = {
   states: ["draft", "verified", "retired"],
   legacyStates: [],
@@ -200,17 +201,20 @@ const machine = {
   retired: ["retired"],
   lowest: "draft",
 };
-const typeOf = (name: string, kind: typeof NOTE | typeof JOT | typeof LOOSE) =>
+const typeOf = (name: string, kind: typeof NOTE | typeof JOT | typeof LOOSE | typeof DEED, limit?: "own_work") =>
   value(
     declareBundleType(
       name as ObjectTypeName,
       kind as never,
       [{ version: 1, headings: ["## Body" as Heading], machine }] as never,
+      limit,
     ),
   );
 /** A note the whole team sees unless it is limited; and one nobody declared to a search. */
 const NOTES = typeOf("note", NOTE);
 const LOOSE_NOTES = typeOf("loose_note", LOOSE);
+/** A project's own work, whose limit says whose it is, and confides nothing. */
+const DEEDS = typeOf("deed", DEED, "own_work");
 /** A note kept in a project. */
 const JOTS = typeOf("jot", JOT);
 
@@ -224,7 +228,7 @@ const ABOVE: PackageDeclaration<"corpus"> = {
   name: pkg("slice-above"),
   scope: "corpus",
   tables: [],
-  idKinds: [NOTE, LOOSE],
+  idKinds: [NOTE, LOOSE, DEED],
   dependsOn: BELOW,
 };
 const JOTTING: PackageDeclaration<"project"> = {
@@ -245,18 +249,21 @@ const session = (name: string): ResolvedCaller => ({
   session: `s-${name}` as SessionId,
 });
 
-/** Two projects: ann works in both, bo in the first, cy in the second alone. */
+/** Two projects: ann works in both, bo in the first, cy in the second alone; dee works in the first too, and only reads
+ *  the second, as an administrator does. */
 export const TIPS = id("PROJ-aaaaaaaaaaaaaaaaaaaaaaaaaa");
 export const DUES = id("PROJ-bbbbbbbbbbbbbbbbbbbbbbbbbb");
 const SIGHTS: Readonly<Record<string, Sight>> = {
   ann: { projects: [TIPS, DUES], skeleton: [], administers: false },
   bo: { projects: [TIPS], skeleton: [], administers: false },
   cy: { projects: [DUES], skeleton: [], administers: false },
+  dee: { projects: [TIPS, DUES], readsOnly: [DUES], skeleton: [], administers: true },
 };
 const CALLERS: Readonly<Record<string, ResolvedCaller>> = {
   ann: session("ann"),
   bo: session("bo"),
   cy: session("cy"),
+  dee: session("dee"),
   run: {
     caller: actor("ai-1"),
     class: "assistant",
@@ -269,7 +276,7 @@ const CALLERS: Readonly<Record<string, ResolvedCaller>> = {
   operator: { caller: actor("operator"), class: "operator", actsFor: null, session: null },
   scheduler: { caller: actor("scheduler"), class: "scheduler", actsFor: null, session: null },
 };
-export type CallerName = "bare" | "ann" | "bo" | "cy" | "run" | "away" | "scheduler" | "operator";
+export type CallerName = "bare" | "ann" | "bo" | "cy" | "dee" | "run" | "away" | "scheduler" | "operator";
 
 // ---- the workers ----
 
@@ -332,6 +339,8 @@ export type Options = {
   readonly ocr?: ReturnType<typeof fakeOcr>;
   /** Whether the slots of focus and marks are left unfilled. */
   readonly bare?: true;
+  /** Whether a search is told of a project's own work that is limited to it, `deed`. */
+  readonly deeds?: true;
   /** What is done before find is started, as a dimension registered with a name it cannot have. */
   readonly before?: (dimensions: ReturnType<typeof createDimensions>) => void;
 };
@@ -440,7 +449,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
   const activeMember = (member: string) => CALLERS[member]?.class === "interface";
 
   // The registries the documents' package leans on: entities, ties and time, over the dimensions they declare.
-  const aboveRecord = corpus(ABOVE, [NOTES, LOOSE_NOTES]);
+  const aboveRecord = corpus(ABOVE, [NOTES, LOOSE_NOTES, DEEDS]);
   value(registerRestrictionJudge(aboveRecord, "note" as ObjectTypeName, () => true));
   const jotRecord = value(bindRecordPackage(record, scopes.project, JOTTING, [JOTS]));
   const jurisdiction = () => ({ view, conflicts: [] });
@@ -706,6 +715,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     acquiring,
     provenance,
     ops: holdOf(CONTENT_PACKAGE),
+    work: value(bindWorkPackage(work, CONTENT_PACKAGE.name, [])),
     record: corpus(CONTENT_PACKAGE, [OBSERVATION]),
     contribute,
     position,
@@ -767,7 +777,8 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
   };
   const finding = value(startFind(start));
   value(registerTeamText(finding, observationText(contents)));
-  for (const type of ["note", "jot"]) value(registerTeamText(finding, noteText(type)));
+  for (const type of ["note", "jot", ...(options.deeds === true ? ["deed"] : [])])
+    value(registerTeamText(finding, noteText(type)));
   if (options.bare !== true) {
     const paged = <T>(all: readonly T[], after: string | null, limit: number) => {
       const from = Number(after ?? 0);

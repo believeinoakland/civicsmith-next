@@ -753,6 +753,7 @@ export async function startBeneath(state: DurableObjectState, env: CasesEnv, { a
       acquiring,
       provenance,
       ops: holdOf(CONTENT_PACKAGE),
+      work: workOf(CONTENT_PACKAGE, []),
       record: corpus(CONTENT_PACKAGE, [OBSERVATION]),
       contribute,
       position,

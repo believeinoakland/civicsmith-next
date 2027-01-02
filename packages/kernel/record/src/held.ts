@@ -6,7 +6,7 @@ import type { HeldBundle, HeldRow, IdUnknown, RecordHold, UsesUnreadable } from 
 import { Hold, type Kernel } from "./kernel.ts";
 import { accept, refuse } from "./outcome.ts";
 import { rowSeen } from "./row-kinds.ts";
-import { type BundleRow, bundleRow, type Reach, restrictionOf, versionRow, visible } from "./rows.ts";
+import { type BundleRow, bundleRow, type Reach, seesAt, seesScope, versionRow } from "./rows.ts";
 import { heldFor } from "./use.ts";
 import { readReach, readReaches, writerReader } from "./write.ts";
 
@@ -21,10 +21,10 @@ type Seen = { readonly reach: Reach; readonly row: BundleRow };
 export function bundleSeen(hold: Hold, sight: Sight | null, id: string): Seen | null {
   if (readReach(hold) === null) return null;
   for (const reach of readReaches(hold)) {
-    if (sight !== null && !visible(sight, reach.project)) continue;
+    if (sight !== null && !seesScope(sight, reach.project)) continue;
     const row = bundleRow(reach, id);
     if (row === null) continue;
-    if (sight !== null && !visible(sight, reach.project, restrictionOf(reach, id))) return null;
+    if (sight !== null && !seesAt(hold.kernel, reach, sight, id)) return null;
     return { reach, row };
   }
   return null;

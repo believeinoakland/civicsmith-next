@@ -36,11 +36,12 @@ import {
   restrictionIn,
   restrictionOf,
   STANDS,
+  seesAt,
+  seesScope,
   shownTo,
   statement,
   textOf,
   versionRows,
-  visible,
   type WriterReader,
   widenedInSight,
 } from "./rows.ts";
@@ -133,7 +134,7 @@ export function bundleHistory(
   const { reach, versions } = found;
   // A restricted bundle's history, a deleted one's included, is seen as the bundle was.
   // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
-  if (!visible(ctx.sight, reach.project, restrictionOf(reach, bundle))) return refuse("bundle_unknown");
+  if (!seesAt(hold.kernel, reach, ctx.sight, bundle)) return refuse("bundle_unknown");
   const [removed] = query(
     reach,
     sql`SELECT * FROM ${DELETIONS} WHERE bundle = ${bundle} AND project IS ${reach.project}`,
@@ -210,7 +211,7 @@ function historyHeld(
 ): { readonly reach: Reach; readonly versions: ReturnType<typeof versionRows> } | null {
   if (readReach(hold) === null) return null;
   for (const reach of readReaches(hold)) {
-    if (!visible(sight, reach.project)) continue;
+    if (!seesScope(sight, reach.project)) continue;
     const versions = versionRows(reach, bundle, writerReader(hold.kernel));
     if (versions.length > 0 || deleted(reach, bundle)) return { reach, versions };
   }
@@ -274,7 +275,7 @@ export function dependentsOf(
   if (own === null || seen(hold, ctx, bundle) === null) return refuse("bundle_unknown");
   return accept(
     edgesTo(hold.kernel, own, bundle, ctx.sight)
-      .filter((held) => visible(ctx.sight, held.project))
+      .filter((held) => seesScope(ctx.sight, held.project))
       .map((held) => held.derived),
   );
 }
@@ -360,13 +361,13 @@ export function changesAfter(
   const hold = Hold.of(given);
   const reach = readReach(hold);
   const size = pageOf(limit);
-  if (reach === null || size === 0 || !visible(ctx.sight, reach.project)) return { changes: [], next: after };
+  if (reach === null || size === 0 || !seesScope(ctx.sight, reach.project)) return { changes: [], next: after };
   const key = feedKey(reach);
   if (key === null) return { changes: [], next: after };
   const from = after === null ? 0 : (readPosition(key, after) ?? 0);
   const rows = query(
     reach,
-    statement`SELECT f.*, r.projects AS restricted FROM ${FEED} AS f LEFT JOIN ${RESTRICTIONS} AS r ON r.bundle = f.bundle AND ${STANDS} WHERE f.position > ${from} AND f.project IS ${reach.project} AND ${inSight(ctx.sight, "f.bundle")} AND ${widenedInSight(ctx.sight)} ORDER BY f.position LIMIT ${size}`,
+    statement`SELECT f.*, r.projects AS restricted FROM ${FEED} AS f LEFT JOIN ${RESTRICTIONS} AS r ON r.bundle = f.bundle AND ${STANDS} WHERE f.position > ${from} AND f.project IS ${reach.project} AND ${inSight(hold.kernel.declared.ownWork, ctx.sight, "f.bundle")} AND ${widenedInSight(ctx.sight)} ORDER BY f.position LIMIT ${size}`,
   );
   const writerOf = writerReader(hold.kernel);
   const changes = rows.map((row) =>

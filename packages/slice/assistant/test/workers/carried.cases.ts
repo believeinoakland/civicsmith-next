@@ -81,8 +81,8 @@ export const Cases = casesObject({
         [true, true],
       ],
     );
-    assert.deepEqual(await both(bearer), [true, false], "nor is its AI given back what it may no longer have");
-    // One that is the AI's own words is counted to those alone who may see what they rest on.
+    assert.deepEqual(await both(bearer), [true, "gone"], "nor is its AI given back what it may no longer have");
+    // One is counted to those alone who may see all that its run had read, whether or not it is the AI's own words.
     const { given } = own;
     const proposed = async (who: Who, free: { whole: readonly string[]; beside: readonly string[] }) => {
       const tools = given.tools.map((tool) =>
@@ -96,7 +96,7 @@ export const Cases = casesObject({
     const whole = { whole: ["guide"], beside: [] };
     assert.deepEqual(await proposed("ann", whole), 1);
     assert.deepEqual(await proposed("bo", whole), 0);
-    assert.deepEqual(await proposed("bo", { whole: [], beside: ["why"] }), 1);
+    assert.deepEqual(await proposed("bo", { whole: [], beside: ["why"] }), 0);
 
     await w.done("ann", openToTeam, { documents: [second], reason: "It may be told." } as never);
     assert.deepEqual(await both("bo"), [true, true], "they come back once it is opened");
@@ -193,7 +193,7 @@ export const Cases = casesObject({
       const { bearer } = held(run) as unknown as { readonly bearer: Who };
       holds = turned;
       await w.done("ann", expungeDocument, { document, ...WHY });
-      assert.deepEqual([await sees("ann", run), await sees(bearer, run)], [false, false]);
+      assert.deepEqual([await sees("ann", run), await sees(bearer, run)], ["gone", "gone"]);
       const on = [from, "confidential", "ann"];
       const every = [
         ["ai-1", ...on],
@@ -234,7 +234,7 @@ export const Cases = casesObject({
     w.clock.advance(MINUTE);
     const since = await begin();
     await reads(since, letter);
-    assert.deepEqual([await sees("ann", before), await sees("ann", since)], [false, true]);
+    assert.deepEqual([await sees("ann", before), await sees("ann", since)], ["gone", true]);
     await w.settle();
     assert.deepEqual(asked, ["ai-1", before]);
   },

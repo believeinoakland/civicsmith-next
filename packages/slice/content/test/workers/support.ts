@@ -104,7 +104,7 @@ import {
   registerHoldCheck,
   transact,
 } from "@civicsmith/kernel-store";
-import { bindWorkPackage, createWork, registerRoute } from "@civicsmith/kernel-work";
+import { bindWorkPackage, createWork, registerRoute, registerRunReads } from "@civicsmith/kernel-work";
 import { LOOKS_PACKAGE, startLooks } from "@civicsmith/slice-looks";
 import { ENTITIES_PACKAGE, registerPassageJudge, startEntities } from "@civicsmith/substrate-entities";
 import { keptTexts, NORMS_PACKAGE, type Norms, openNorms } from "@civicsmith/substrate-norms";
@@ -208,10 +208,17 @@ const CALLERS: Readonly<Record<string, ResolvedCaller>> = {
     session: null,
     run: { id: "RUN-1" as RunId, context: { kind: "project", item: TIPS } },
   },
+  other: {
+    caller: actor("ai-2"),
+    class: "assistant",
+    actsFor: actor("ann"),
+    session: null,
+    run: { id: "RUN-2" as RunId, context: { kind: "project", item: TIPS } },
+  },
   away: { caller: actor("ann"), class: "interface", actsFor: actor("ann"), session: null, away: true },
   scheduler: { caller: actor("scheduler"), class: "scheduler", actsFor: null, session: null },
 };
-export type CallerName = "ann" | "bo" | "cy" | "run" | "away" | "scheduler";
+export type CallerName = "ann" | "bo" | "cy" | "run" | "other" | "away" | "scheduler";
 
 // ---- the workers ----
 
@@ -299,7 +306,13 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
   const ops = createOps<string, string>(clock);
   const holdOf = (declaration: PackageDeclaration) => value(bindOpsPackage(ops, declaration));
   const above = holdOf(ABOVE);
-  const here = { idle: new Set<string>(), left: new Set<string>(), hold: false as boolean | null };
+  const here = {
+    idle: new Set<string>(),
+    left: new Set<string>(),
+    hold: false as boolean | null,
+    /** Each caller with a run that had read something kept from them, as "bo RUN-1". */
+    blind: new Set<string>(),
+  };
   value(registerHoldCheck(store, async () => here.hold));
   const credentials = value(
     startCredentials(
@@ -413,6 +426,14 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
   );
   const traverse = value(startTraverse(holdOf(TRAVERSE_PACKAGE), dimensionsReader(dimensions)));
   const work = createWork(randomness);
+  value(
+    registerRunReads(work, {
+      seen:
+        ({ caller }) =>
+        ({ by }) =>
+          !here.blind.has(`${caller} ${by}`),
+    }),
+  );
   value(
     registerRoute(work, {
       route: "member",
@@ -657,6 +678,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     acquiring,
     provenance,
     ops: holdOf(CONTENT_PACKAGE),
+    work: value(bindWorkPackage(work, CONTENT_PACKAGE.name, [])),
     record: corpus(CONTENT_PACKAGE, [OBSERVATION]),
     contribute,
     position,

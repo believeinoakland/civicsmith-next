@@ -990,7 +990,9 @@ export const documentStanding: Op<
 export type SuggestionId = Branded<string, "SuggestionId">;
 
 /** One machine's suggestion that a held capture bears on a question: labeled as machine work, with its reason, a text of
- *  nothing where the machine gave none or the call may not see all that it had read. */
+ *  nothing where the machine gave none, or where something that it had read is gone. To a call that may not see all that
+ *  it had read there is none, unless a member took it up, which is told without the reason (`proposalsTold` of
+ *  `kernel/work`). */
 // canon:sywts2 — The machine may suggest that a held capture bears on a member's work, only under six guards
 export type HeldSuggestion = {
   readonly suggestion: SuggestionId;
@@ -1016,7 +1018,8 @@ export type SuggestionDismissed = "suggestion_dismissed";
  *  Given again by one run for the same document and question while its suggestion stands, whatever then connects them,
  *  it answers the suggestion held and makes no second; another run's that stands, or another member's, is no answer,
  *  and one of this run's own is made beside it. One made in a run over a project is told, and answered, only by a call
- *  that sees that project; to any other call it is as one never made. `reason` may be a text of nothing. Admitted to the
+ *  that sees that project, and that may be told of it as a proposal; to any other call it is as one never made. It keeps
+ *  nothing from being suggested anew, but where it was dismissed and the call sees its project. `reason` may be a text of nothing. Admitted to the
  *  assistant, for what its run may see. */
 // canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
 // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant

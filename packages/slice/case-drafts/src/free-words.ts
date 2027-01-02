@@ -39,6 +39,9 @@ export const DRAFTING_FREE_WORDS: typeof C.DRAFTING_FREE_WORDS = freeWordsOf<C.D
 });
 
 const AS_THEIRS: Uptake<JsonValue> = { uptake: "as_proposed" };
+/** How flags are handed to `proposalsTold`, as words of which none is a member's: an owner is asked about each open one
+ *  before they publish, so whoever may see the account is told of it, without why. Nobody takes one up. */
+const UNTOLD: Uptake<JsonValue> = { uptake: "own_words", content: null };
 
 /** Whether a member who takes a proposal up leaves every word of it as it was. */
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
@@ -48,8 +51,8 @@ export function leavesWords(proposed: C.Drafting, taken: Uptake<C.Drafting>): bo
 }
 
 /** What tells each proposal of one answer to a call that may see all it cites, `null` where its sentences rest on more than
- *  the call may see. Whoever is told sentences is told them whole, so what a member takes up holds no word that they
- *  weren't told, and is kept as they took it. */
+ *  the call may see; a flag is told without why then. Whoever is told sentences is told them whole, so what a member takes
+ *  up holds no word that they weren't told, and is kept as they took it. */
 // canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
 export type Tells = (held: Held) => Held | null;
 export function tellingTo({ state }: Shelf, ctx: CallContext): Tells {
@@ -57,7 +60,8 @@ export function tellingTo({ state }: Shelf, ctx: CallContext): Tells {
   return (held) => {
     // What a hold kept as somebody removed it is as gone to whoever may not see all that it rests on.
     if (held.isLeft && told(held, ANY_WORDS) !== ANY_WORDS) return null;
-    const one = told(held, { proposal: plain(held.proposal), aside: held.aside }, held.theirs ? AS_THEIRS : null);
+    const taken = held.theirs ? AS_THEIRS : held.proposal.is === "flags" ? UNTOLD : null;
+    const one = told(held, { proposal: plain(held.proposal), aside: held.aside }, taken);
     return one === null ? null : { ...held, proposal: one.proposal as unknown as C.Drafting, aside: one.aside };
   };
 }

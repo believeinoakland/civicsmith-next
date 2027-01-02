@@ -30,10 +30,14 @@
 //                                       one approved or gone stays as it is
 //
 // 3. A flagged place, in `CANDIDATE.state`.
-//      none               -> open       `flagForRedaction`: none at a place that stands open, nor, by a machine, at one that
-//                                       a member took or passed over
+//      none               -> open       `flagForRedaction`: none at a place that stands open by a member or this caller,
+//                                       nor, by a machine, at one that a member took, or passed over for that kind
 //      open               -> taken      `redactDocument` removes that very place
-//      open               -> passed     `passOverCandidates`
+//      passed             -> taken      the same
+//      open               -> passed     `passOverCandidates`, of each kind that the member was shown at that place, where
+//                                       they are told of the flag
+//      none               -> looked_at  the same, of a place told alone, once for each kind of the flags there that are kept
+//                                       from the member: it says that they looked, to them alone, and stops nobody
 //      any                -> the same   a machine's reason goes (`forgetFlagWords`), and the place stays
 //      any                -> none       the document is expunged, or a passage goes from it
 //

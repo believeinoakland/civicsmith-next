@@ -27,7 +27,7 @@ import { answersOf, besideOf, inOneList } from "./parts.ts";
 /** Another with any change of these words or of a check. Of the rules that it is asked under too, where their holder changes which
  *  ones those are. */
 // It is made another too whenever a rule of `exchangeTold` of `fleet/agent` changes: that is in no other version.
-const VERSION = "3";
+const VERSION = "4";
 
 const askedOf = (question: string, former: string): string => `A member asks of the team's papers:
 ${question}

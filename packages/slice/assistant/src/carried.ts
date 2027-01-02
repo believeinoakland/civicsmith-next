@@ -13,18 +13,19 @@ import type * as C from "../contract.ts";
 import {
   type Had,
   hadRead,
-  isAllSeen,
+  isKnown,
   lostFrom,
   mayStillHave,
   type ReadRow,
   rest,
   restAs,
   rowsRead,
+  standsAt,
   wordsOfRows,
 } from "./read.ts";
-import { type Run, runAt, runKept } from "./runs.ts";
+import { overSeen, type Run, runAt, runKept } from "./runs.ts";
 import { State } from "./state.ts";
-import { ANSWER, RESTS, RUN } from "./tables.ts";
+import { RUN } from "./tables.ts";
 import { proposes, toolNamed, workOf } from "./tools.ts";
 import { isObject, type Json } from "./values.ts";
 import type { Words } from "./words.ts";
@@ -115,35 +116,37 @@ function runNamed(state: State, by: string): Run | null {
   const [row] = state.rows(sql`SELECT n FROM ${RUN} WHERE run = ${by} OR caller = ${by} ORDER BY n DESC LIMIT 1`);
   return row === undefined ? null : runAt(state, Number(row.n));
 }
-/** Whether it is known what a run read: of one that came with a team's copy taken before that travelled, nothing says. */
-const isKnown = (state: State, { n }: Run): boolean =>
-  state.rows(sql`SELECT n FROM ${ANSWER} WHERE n = ${n} UNION ALL SELECT n FROM ${RESTS} WHERE n = ${n} LIMIT 1`)
-    .length > 0;
 
 export const runReads: typeof C.runReads = (assistant) => {
   const state = State.of(assistant);
   return {
     seen(ctx) {
-      type Judged = { readonly run: Run; readonly had: Pick<Had, "unseen" | "old"> } | null;
+      type Judged = { readonly run: Run; readonly had: Omit<Had, "rows"> } | null;
       const runs = new Map<string, Judged>();
       const judge = (by: string): Judged => {
         const run = runNamed(state, by);
         if (run === null || !isKnown(state, run)) return null;
-        // A run sees what it proposed itself, or it would take that for not held; but nothing goes to an AI of what it may
-        // no longer have.
+        // A run sees what it proposed itself, or it would take that for not held; but no words go to an AI that rest on
+        // what it may no longer have, which is as gone to it.
         const isOwn = ctx.run !== null && ctx.run.id === run.run;
-        return { run, had: isOwn ? { unseen: null, old: lostFrom(state, run) } : hadRead(state, ctx, run) };
+        const had = isOwn ? { unseen: null, gone: lostFrom(state, run), old: null } : hadRead(state, ctx, run);
+        return { run, had };
       };
       return ({ by, at }) => {
         const known = runs.get(by);
         const judged = known === undefined ? judge(by) : known;
         runs.set(by, judged);
-        if (judged === null || !isAllSeen(judged.had, at)) return false;
+        const stands = judged !== null && standsAt(judged.had, at);
+        if (judged === null || stands !== true) return stands;
         const told = ctx.run === null || ctx.run.id === judged.run.run ? undefined : state.told.get(ctx.run.id);
         const before = told?.of.get(judged.run.n);
         if (before === undefined || before < at) told?.of.set(judged.run.n, at);
         return true;
       };
+    },
+    overSeen: (ctx) => (by) => {
+      const run = runNamed(state, by);
+      return run !== null && overSeen(state, ctx, run.over) === "seen";
     },
   };
 };

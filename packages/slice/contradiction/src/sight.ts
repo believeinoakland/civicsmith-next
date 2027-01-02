@@ -8,6 +8,7 @@ import type { Id, JsonValue } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { dependentsOf, heldAndVisible, wholeRestriction } from "@civicsmith/kernel-record";
 import { type Actor, sql } from "@civicsmith/kernel-store";
+import { type FreeWords, type MadeBy, proposalsTold } from "@civicsmith/kernel-work";
 import { type VersionStanding, versionStanding } from "@civicsmith/slice-citing";
 import { type Content, contentNamed, type WordsAbsent } from "@civicsmith/slice-content";
 import { projectsDrawing, type Question, type QuestionId, questionOf } from "@civicsmith/slice-inquiry";
@@ -56,6 +57,9 @@ function digitsOf(figure: Figure): string {
 /** How far an amount is followed to the passage it was read from. */
 const SOURCES_MOST = 32;
 
+/** Of whether a proposal is there for a call, whatever it says. */
+const NO_WORDS: FreeWords = { whole: [], beside: [] };
+
 export class Eyes {
   readonly state: ContradictionState;
   readonly ctx: CallContext;
@@ -64,6 +68,7 @@ export class Eyes {
   readonly #without: ReadonlySet<string>;
   #whole: Eyes | null = null;
   #truth: Eyes | null = null;
+  #told: ReturnType<typeof proposalsTold> | null = null;
 
   /** With `forAnyone`, a text is kept that would be from any caller, though this one is given it. `without` are things
    *  taken for ones that the call may not see. */
@@ -135,6 +140,13 @@ export class Eyes {
       const held = this.state.given.position(this.ctx, project as Id<string>);
       return held === "joined" || held === "owner";
     });
+  }
+
+  /** Whether what was proposed so, and nobody took up or set aside, is there for the call. */
+  // canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
+  isTold(made: MadeBy): boolean {
+    this.#told ??= proposalsTold(this.state.given.work, this.ctx, NO_WORDS);
+    return this.#told(made, { proposal: null }) !== null;
   }
 
   question(id: string): Question | null {

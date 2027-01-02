@@ -77,7 +77,11 @@ const withSubjects = <T>(ask: Ask<T>, says: (answer: T) => readonly ReadOfIt[]):
     ({ given, each: [called] }) => ({ ...given, called }),
   );
 
-function asks(document: string, memory: Memory, now: () => number): { readonly [K in keyof Reads]?: Ask<Reads[K]> } {
+function asks(
+  { subject: document, within }: { readonly subject: string; readonly within: string | null },
+  memory: Memory,
+  now: () => number,
+): { readonly [K in keyof Reads]?: Ask<Reads[K]> } {
   const { open, finds, passage, stating } = memory;
   const isSubject = finds !== null && SUBJECTS.includes(finds.for);
   const marked = (one: string, name: ListName) =>
@@ -116,7 +120,7 @@ function asks(document: string, memory: Memory, now: () => number): { readonly [
     ),
     looked: lookedThrough(document),
     askedWork: askAsked({ kind: "document", id: document }, memory.askedWork),
-    ...((memory.confiding === "share" || memory.confiding === "limit") && {
+    ...((memory.confiding === "share" || memory.confiding === "limit" || (within !== null && isProject(within))) && {
       ownProjects: look(OPS.ownProjects, {}),
     }),
     ...(memory.confiding === "share" && {
@@ -383,8 +387,8 @@ export const document: Screen<Reads, Memory> = {
               },
         ],
   memory: BEGINS,
-  asks: ({ subject }, memory, _me, _beside, now) =>
-    (subject === null ? {} : asks(subject, memory, now)) as { readonly [K in keyof Reads]: Ask<Reads[K]> },
+  asks: ({ subject, within }, memory, _me, _beside, now) =>
+    (subject === null ? {} : asks({ subject, within }, memory, now)) as { readonly [K in keyof Reads]: Ask<Reads[K]> },
   draw: (view) => {
     if (view.address.subject === null)
       return together(

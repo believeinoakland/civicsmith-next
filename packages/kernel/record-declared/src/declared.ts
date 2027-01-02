@@ -43,6 +43,15 @@ const typesIn = (kernel: Kernel): ReadonlyMap<string, DeclaredType> =>
     ]),
   );
 
+/** The prefixes of the id kinds whose limit says whose work a bundle is. A kind that several types share is among them
+ *  only where each of its types says so. */
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
+function ownWorkIn(kernel: Kernel): readonly string[] {
+  const types = [...kernel.types.values()].map(({ type }) => type);
+  const confided = new Set(types.filter(({ limit }) => limit !== "own_work").map(({ kind }) => kind.prefix));
+  return Object.freeze([...new Set(types.map(({ kind }) => kind.prefix))].filter((prefix) => !confided.has(prefix)));
+}
+
 /** What the kernel holds as its startup ends, as the record is told of it. */
 function answered(kernel: Kernel): Declared {
   const types = typesIn(kernel);
@@ -52,6 +61,7 @@ function answered(kernel: Kernel): Declared {
     everyProject: kernel.everyProjectReader,
     use: kernel.useReader,
     type: (name) => types.get(name) ?? null,
+    ownWork: ownWorkIn(kernel),
     schema: (stamp) => types.get(stamp.type)?.type.schemas.find(({ version }) => version === stamp.version) ?? null,
     edgeKind: (name) => kernel.edgeKinds.has(name),
     rowKind: (id) => {

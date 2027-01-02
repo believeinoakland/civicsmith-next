@@ -87,7 +87,13 @@ import {
   type Transaction,
   transact,
 } from "@civicsmith/kernel-store";
-import { bindWorkPackage, createWork, type WorkRequestId } from "@civicsmith/kernel-work";
+import {
+  bindWorkPackage,
+  createWork,
+  type RunReads,
+  registerRunReads,
+  type WorkRequestId,
+} from "@civicsmith/kernel-work";
 import {
   type CitedPassage,
   createEntity,
@@ -292,6 +298,8 @@ export type World = {
   readonly clock: TestClock;
   readonly store: Store;
   readonly time: Time;
+  /** How what runs had read stands to a call: everything seen, until a case says otherwise. */
+  readonly reads: { seen: RunReads["seen"] };
   readonly entities: Entities;
   readonly caller: PackageOps;
   readonly reader: DimensionsReader;
@@ -420,6 +428,8 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     ),
   );
   const work = createWork(randomness);
+  const reads: World["reads"] = { seen: () => () => true };
+  value(registerRunReads(work, { seen: (of) => reads.seen(of) }));
   const timeStart: TimeStart = {
     store: timeStore,
     ops: value(bindOpsPackage(ops, TIME_PACKAGE)),
@@ -466,6 +476,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
   return {
     clock,
     time,
+    reads,
     entities,
     caller,
     reader,

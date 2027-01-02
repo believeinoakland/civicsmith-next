@@ -275,9 +275,21 @@ export function moneyOf({ amount, currency }: Money, language: string): string {
     return `${amount} ${currency}`;
   }
 }
-/** A range of money. */
-export const moneySpan = ({ low, high }: { readonly low: Money; readonly high: Money }, language: string): string =>
-  low.amount === high.amount ? moneyOf(low, language) : `${moneyOf(low, language)}–${moneyOf(high, language)}`;
+/** Money that nobody spent, as the member's language writes it: to the cent, or, below one unit, to two digits that count. */
+function aboutOf({ amount, currency }: Money, language: string): string {
+  const size = Number(amount);
+  const finer = size > 0 && size < 1 ? { maximumFractionDigits: 1 - Math.floor(Math.log10(size)) } : {};
+  try {
+    return new Intl.NumberFormat(language, { style: "currency", currency, ...finer }).format(amount as `${number}`);
+  } catch {
+    return `${amount} ${currency}`;
+  }
+}
+/** A range of money that was estimated, or is typical. */
+export function moneySpan({ low, high }: { readonly low: Money; readonly high: Money }, language: string): string {
+  const [from, to] = [aboutOf(low, language), aboutOf(high, language)];
+  return from === to ? from : `${from}–${to}`;
+}
 
 const AMOUNTS = {
   money: "screen.ai.amount-money",

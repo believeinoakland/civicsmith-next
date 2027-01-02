@@ -35,22 +35,27 @@ const TYPE = must(parseObjectTypeName("follow"), "a follow's type");
 const WHY = { standing: "It was set going.", stopped: "It was stopped." } as const;
 
 export const FOLLOW_BUNDLE: BundleType = must(
-  declareBundleType(TYPE, FOLLOW_ID, [
-    {
-      version: 1,
-      headings: [],
-      machine: {
-        states: ["stopped", "standing"],
-        legacyStates: [],
-        transitions: [
-          { from: "stopped", to: "standing", binds: true },
-          { from: "standing", to: "stopped", binds: false },
-        ],
-        retired: [],
-        lowest: "stopped",
+  declareBundleType(
+    TYPE,
+    FOLLOW_ID,
+    [
+      {
+        version: 1,
+        headings: [],
+        machine: {
+          states: ["stopped", "standing"],
+          legacyStates: [],
+          transitions: [
+            { from: "stopped", to: "standing", binds: true },
+            { from: "standing", to: "stopped", binds: false },
+          ],
+          retired: [],
+          lowest: "stopped",
+        },
       },
-    },
-  ]),
+    ],
+    "own_work",
+  ),
   "the bundle type of a follow",
 );
 

@@ -225,16 +225,17 @@ export type SightCode = SightMemberAbsent | SightMemberInactive | KeepAwayUnread
 /** What starting authority gives the composition root: its hold, and the sight producer to register with ops. The
  *  producer gives a member, in their own session or away, the projects the member has joined or owns, and whether the
  *  member administers, refusing one deactivated and a handle no member holds; an administrator's or the founder's sight
- *  also holds every discoverable project; an assistant's credential sees at most one project, the one its run is over,
- *  and that only while the member it acts for has joined it and it is not kept from AI, and nothing limited to that
- *  project and to another that is; one whose run is over a question, one that has no run, and one minted for the team
- *  (acting for no member, its `actsFor` `null`) see no project, and so reach only the team-wide record that no project
- *  fences; none carries a skeleton or administers, whatever its member does; a caller with no credential sees no
- *  project; the scheduler's class sees every project, hidden ones included, with no skeleton, and does not administer;
- *  the operator's class sees every project, with no skeleton, and does not administer, its custodial acts being
- *  admitted by class. The skeleton list holds the projects the member is invited to and has not joined, and none
- *  already in the projects list. Every assistant is refused while the team is kept from AI, and while what is kept away
- *  has no reader or cannot be read. Sight is read from the record as it stands when the call starts. */
+ *  also holds every discoverable project, those of them that they haven't joined as only read (`readsOnly`); an
+ *  assistant's credential sees at most one project, the one its run is over, and that only while the member it acts for
+ *  has joined it and it is not kept from AI, and nothing limited to that project and to another that is; one whose run
+ *  is over a question, one that has no run, and one minted for the team (acting for no member, its `actsFor` `null`)
+ *  see no project, and so reach only the team-wide record that no project fences; none carries a skeleton or
+ *  administers, whatever its member does; a caller with no credential sees no project; the scheduler's class sees every
+ *  project, hidden ones included, with no skeleton, and does not administer; the operator's class sees every project,
+ *  with no skeleton, and does not administer, its custodial acts being admitted by class. The skeleton list holds the
+ *  projects the member is invited to and has not joined, and none already in the projects list. Every assistant is
+ *  refused while the team is kept from AI, and while what is kept away has no reader or cannot be read. Sight is read
+ *  from the record as it stands when the call starts. */
 // canon:ckmj2n — The head computes a member's sight at the start of a call, and each scope applies it in its own SQL
 // canon:a1sssq — An invited member sees the skeleton; a joined one works
 // canon:cpep47 — Administrators and the founder see every discoverable project in full
@@ -668,7 +669,7 @@ export const reactivateProject: Op<
 /** What a project declares is already so; nothing was written. */
 export type MarkUnchanged = "mark_unchanged";
 
-/** The project is discoverable, so administrators outside it see it in full; its owners set it hidden before it is
+/** The project is discoverable, so administrators outside it see its work; its owners set it hidden before it is
  *  marked a counsel matter. */
 // canon:k8qf1p — A counsel matter is a project of its own, seen only by its members, never published or used as evidence
 // canon:cpep47 — Administrators and the founder see every discoverable project in full
@@ -768,7 +769,7 @@ export type ProjectMarks = {
   readonly history: readonly (CounselMatterEntry | KindsOfWorkEntry | StakeEntry)[];
 };
 
-/** Takes a project, and answers its marks to a caller who sees it in full: a joined participant, an administrator or
+/** Takes a project, and answers its marks to a caller who sees its work: a joined participant, an administrator or
  *  the founder where it is discoverable, and an assistant whose run is over it. Admitted to a member's session and to
  *  the assistant's class, which is told a project outside its sight is absent. */
 // canon:1fheh6 — A project's declared kind of work shapes what the assistant suggests and nothing else
@@ -1146,7 +1147,8 @@ export type ProjectStanding = {
 
 /** Takes a project, and answers the caller's standing in it, or refuses as for an id naming nothing when the caller
  *  cannot see it. A caller that is not a member's session is placed by its sight: joined in a project it sees in full,
- *  invited in its skeleton, uninvited to the classes that see every project; it holds no owner's act. Every package that acts on a project asks this before its own checks. Admitted to every class. */
+ *  uninvited in one that it only reads, invited in its skeleton, uninvited to the classes that see every project; it
+ *  holds no owner's act. Every package that acts on a project asks this before its own checks. Admitted to every class. */
 // canon:9vkpjy — Every act on a project checks the actor's own position
 // canon:yw3b6b — A hidden project answers as an id that names nothing
 export const projectStanding: Op<

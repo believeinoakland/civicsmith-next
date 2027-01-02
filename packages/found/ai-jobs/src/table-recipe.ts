@@ -27,7 +27,7 @@ import { sentencesOf } from "./sentences.ts";
 import { tableOf } from "./table.ts";
 import { unaskedOf } from "./unasked.ts";
 
-const VERSION = "4";
+const VERSION = "5";
 
 /** What an AI is told that a recipe is made of. */
 const PAGE = [

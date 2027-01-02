@@ -2,23 +2,26 @@
 // readings that some projects make, and which of these a sight has. A duty's recorded changes and a calculation's
 // going stale are both told so.
 import type { Id } from "@civicsmith/kernel-grammar";
-import type { Sight } from "@civicsmith/kernel-ops";
+import { joinedOf, type Sight } from "@civicsmith/kernel-ops";
 import type { ProjectsApart } from "../contract.ts";
 
 /** How many projects are told apart one by one: each more doubles the readings. */
 export const APART_MAX = 4;
 
-/** The projects that a sight is in, as whoever has it reads the documents limited to them. */
+/** The projects that a sight is in, as whoever has it reads the documents limited to them: none that it only reads. */
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export function projectsIn(
   { projects, joint = [] }: ProjectsApart,
-  { projects: sees, keptAway = [] }: Pick<Sight, "projects" | "keptAway">,
+  sight: Pick<Sight, "projects" | "keptAway" | "readsOnly">,
 ): readonly string[] {
-  if (sees === "all") return projects;
+  const joined = joinedOf({ skeleton: [], administers: false, ...sight });
+  if (joined === "all") return projects;
+  const { keptAway = [] } = sight;
   const isKept = (project: string) => keptAway.includes(project as Id<string>);
   return projects.filter(
     (one) =>
-      sees.includes(one as Id<string>) &&
+      joined.includes(one as Id<string>) &&
       !isKept(one) &&
       !joint.some((limit) => limit.includes(one) && limit.some(isKept)),
   );

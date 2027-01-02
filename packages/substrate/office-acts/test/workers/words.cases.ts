@@ -85,7 +85,7 @@ export const Cases = casesObject({
     w.fakes.seen =
       ({ caller }) =>
       () =>
-        caller !== w.ctx.ada.caller;
+        caller !== w.ctx.ada.caller || "gone";
     const one = await propose(w, proposed(of, document, "One."));
     const two = await propose(w, proposed(of, document, "Two."));
     const open = async (ctx: CallContext) => told(w, ctx, false);
@@ -131,7 +131,7 @@ export const Cases = casesObject({
     w.fakes.seen =
       ({ caller }) =>
       () =>
-        caller !== w.ctx.ada.caller;
+        caller !== w.ctx.ada.caller || "gone";
     const address = "https://example.org says why.";
     const made = [
       await propose(w, proposed(of, document, "One.", address)),
@@ -173,6 +173,7 @@ export const Cases = casesObject({
       const w = await world(s);
       const { act: of, document } = await used(w);
       const limited = captured(w, true);
+      // From all but Ann something is kept: of what was taken up they are told still, though they may not see how.
       w.fakes.seen =
         ({ caller }) =>
         () =>

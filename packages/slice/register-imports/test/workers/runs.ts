@@ -14,19 +14,24 @@ import {
 import { actor, value, type World } from "@civicsmith/world";
 import { REGISTER_IMPORTS_PACKAGE, REGISTER_WORK } from "../../contract.ts";
 
-type Runs = { readonly work: WorkKernel; seesAll: (caller: CallContext["caller"]) => boolean };
+type Runs = {
+  readonly work: WorkKernel;
+  seesAll: (caller: CallContext["caller"]) => boolean;
+  /** From whom something that the runs had read is kept; whoever else may not see all of it finds it gone. */
+  isKeptFrom: (caller: CallContext["caller"]) => boolean;
+};
 const held = new WeakMap<World, Runs>();
 export function runsOf(w: World): Runs {
   const known = held.get(w);
   if (known !== undefined) return known;
-  const runs: Runs = { work: createWork(w.randomness), seesAll: () => true };
+  const runs: Runs = { work: createWork(w.randomness), seesAll: () => true, isKeptFrom: () => false };
   held.set(w, runs);
   value(
     registerRunReads(runs.work, {
       seen:
         ({ caller }) =>
         () =>
-          runs.seesAll(caller),
+          !runs.isKeptFrom(caller) && (runs.seesAll(caller) || "gone"),
     }),
   );
   value(

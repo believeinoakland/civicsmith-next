@@ -18,9 +18,9 @@ const WITH: { readonly [part: string]: readonly string[] } = {
   ...{ any: ["always"], take: ["of"], result: ["group"], sort: ["order"], order: ["sort"], most: ["sort", "order"] },
 };
 /** Names by which a field turns round the answers that stand within it. */
-const TURNS = /^(?:not|neither|nor|exclude|excluding|excluded|except|unless|without)$/;
+const TURNS = /^(?:not|neither|nor|exclude|excluding|excluded|except|unless|without)(?:conditions?|filters?|groups?)?$/;
 /** Names by which one of the conditions within it is enough, where those of "always" must all hold. */
-const ENOUGH = /^(?:or|either|anyof|oneof)$/;
+const ENOUGH = /^(?:or|either|anyof|oneof)(?:conditions?|filters?|groups?)?$/;
 /** Names of what may stand beside a whole recipe and is none of it. */
 const ASIDE = /^(?:summary|description|thinking|confidence|title|question|answer|table|id)$/;
 /** The first such word of a remark on an order. */
@@ -39,6 +39,23 @@ const AGAIN: ReadonlyMap<JsonValue | undefined, RegExp> = new Map([
   ["list", /^(?:(?:every|each|all|rows?|kept|as|it|stands|they|stand) ?)+$/],
   ["names", /^(?:(?:every|each|all|different|distinct|unique|names?|words?|once|in) ?)+$/],
 ]);
+
+/** A name as `found/ai-exchange` compares it: without case, spaces, marks or brackets. */
+const bare = (name: string): string => name.toLowerCase().replace(/[\s_\-."'`‘’[\]()*]+/g, "");
+/** The parts whose answers stand within a field, as far in as `found/ai-exchange` takes them: two steps, through lists and fields,
+ *  each by its name in any spelling, or by an id beside its answer. */
+function partsIn(value: JsonValue, parts: readonly string[], steps = 2): readonly string[] {
+  if (steps === 0 || typeof value !== "object" || value === null) return [];
+  const partOf = (name: JsonValue | undefined): string | undefined =>
+    typeof name === "string" ? parts.find((part) => bare(part) === bare(name)) : undefined;
+  if (isFields(value))
+    return Object.entries(value).flatMap(([name, one]) => partOf(name) ?? partsIn(one, parts, steps - 1));
+  return value.flatMap((one) => {
+    if (!isFields(one)) return [];
+    const own = ["id", "item", "row", "passage"].map((key) => partOf(one[key])).find((part) => part !== undefined);
+    return own ?? partsIn(one, parts, steps - 1);
+  });
+}
 
 const isNothing = (value: JsonValue): boolean =>
   isNone(value) || (typeof value === "object" && value !== null && Object.keys(value).length === 0);
@@ -96,7 +113,8 @@ export const unaskedOf =
     }
     const own = name.toLowerCase().replace(/[\s_-]+/g, "");
     if (isAround) {
-      const within = isFields(value) ? parts.filter((part) => Object.hasOwn(value, part)) : [];
+      const found = new Set(partsIn(value, parts));
+      const within = parts.filter((part) => found.has(part));
       if (ENOUGH.test(own) && within.includes("always")) return back("any");
       if (!TURNS.test(own)) return [];
       return back(...(within.length > 0 ? within : ["always"]));
@@ -106,6 +124,10 @@ export const unaskedOf =
       (own.startsWith(part) && isRemark(own.slice(part.length))) ||
       (own.endsWith(part) && isRemark(own.slice(0, -part.length)));
     if (typeof value === "string" && parts.some(isOfPart)) return [];
+    // "or" and "not" as the whole of a text say how the conditions beside them are meant, whatever the field is called.
+    const says = typeof value === "string" ? bare(value) : "";
+    if (ENOUGH.test(says)) return back("any");
+    if (TURNS.test(says)) return back("always");
     if (isNothing(value) || isRemark(own) || (ASIDE.test(own) && !isFields(value))) return [];
     const part = own === "limit" ? (isFields(value) ? "result" : "most") : MEANS.get(own);
     if (part === undefined) {

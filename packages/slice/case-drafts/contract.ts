@@ -1120,8 +1120,8 @@ export const openDraftings: Op<
 > = openDraftingsImpl;
 
 /** No proposal of that id is in the project; it is taken up, or set aside where the act is to set it aside, or its words
- *  were expunged; or the caller may not see all it names, or all that a machine's sentences rest on; or, to be taken up, it is `flags`, which a member answers by
- *  changing the sentence. */
+ *  were expunged; or the caller may not see all it names, or all that a machine's sentences rest on; or, to be taken up, it
+ *  is `flags`, which a member answers by changing the sentence. */
 export type DraftingUnknown = "drafting_unknown";
 
 /** Takes a proposal of words, set aside or not, how it is taken up and the stamp of the part it is for, and writes that part: as

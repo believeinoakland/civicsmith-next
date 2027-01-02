@@ -3,8 +3,15 @@
 // transaction makes one of its own, since all may have changed.
 import { documentsGone } from "@civicsmith/intake-withholding";
 import { compareInstants, type Id, type Instant } from "@civicsmith/kernel-grammar";
-import type { CallContext } from "@civicsmith/kernel-ops";
-import { bundleHeld, bundleHistory, heldAndVisible, purgedBundle, wholeRestriction } from "@civicsmith/kernel-record";
+import { type CallContext, joinedOf, type Sight } from "@civicsmith/kernel-ops";
+import {
+  bundleHeld,
+  bundleHistory,
+  heldAndVisible,
+  limitLetsIn,
+  purgedBundle,
+  wholeRestriction,
+} from "@civicsmith/kernel-record";
 import { type Row, sql, type TableDeclaration, type Transaction } from "@civicsmith/kernel-store";
 import { contentNamed, type PieceNamed } from "@civicsmith/slice-content";
 import { entitySeen } from "@civicsmith/substrate-entities";
@@ -97,8 +104,8 @@ export class Look {
     return { ...here, held: "bundle", limited: project === null ? null : [[project]] };
   }
   /** To whom a row is limited, which its owner tells only by how it stands for whoever sees none of some projects: each
-   *  project that is enough by itself; and, where none the caller sees is, the fewest of theirs that together are. One
-   *  of which that can't be told is limited to nobody. */
+   *  project that is enough by itself; and, where none the caller sees is, the fewest of theirs that together are, of
+   *  those they have joined where these are enough. One of which that can't be told is limited to nobody. */
   #rowLimit(id: string): Limited {
     const { everyProject, stands } = this.state.given;
     const projects = everyProject() as readonly Id<string>[];
@@ -108,9 +115,10 @@ export class Look {
     if (none !== "hidden") return null;
     const enough = (some: ReadonlySet<string>) => outside(projects.filter((one) => !some.has(one))) !== "hidden";
     const alone = projects.filter((one) => enough(new Set([one])));
-    const { projects: sight } = this.ctx.sight;
-    const own = new Set<string>(sight === "all" ? projects : sight);
-    if (alone.some((one) => own.has(one)) || !enough(own)) return alone.map((one) => [one]);
+    const own = [joinedOf(this.ctx.sight), this.ctx.sight.projects]
+      .map((some) => new Set<string>(some === "all" ? projects : some))
+      .find(enough);
+    if (own === undefined || alone.some((one) => own.has(one))) return alone.map((one) => [one]);
     for (const one of [...own]) if (enough(new Set([...own].filter((other) => other !== one)))) own.delete(one);
     return [...alone.map((one) => [one]), [...own]];
   }
@@ -139,14 +147,21 @@ export class Look {
     // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
     if (at !== undefined && id.startsWith("EVT-") && !knewEvent(this.ctx, named, at)) return false;
     if (heldAndVisible(record, this.ctx, named).ok) return true;
-    if (held === "row") return !heldAndVisible(record, whole(), named).ok && this.#passes(limited);
+    if (held === "row")
+      return !heldAndVisible(record, whole(), named).ok && this.#passes(limited, joinedOf(this.ctx.sight));
     if (bundleHeld(record, named) || isPurged(this.state, id)) return false;
     const restricted = wholeRestriction(record, named);
-    return this.#passes(limited) && this.#passes(restricted === null ? null : restricted.map((one) => [one]));
+    // What was of a project goes by who sees that project, and to whom it was limited besides, by what the record says.
+    return (
+      this.#passes(limited, this.ctx.sight.projects) &&
+      (restricted === null || limitLetsIn(record, this.ctx.sight, named, restricted))
+    );
   }
-  #passes(limited: Limited): boolean {
+  /** Whether projects of the call's are enough: all those it sees, or those it has joined, for a row, which may rest on
+   *  what is limited in confidence. */
+  #passes(limited: Limited, projects: Sight["projects"]): boolean {
     if (limited === null || limited === "purged") return limited === null;
-    const { keptAway = [], projects } = this.ctx.sight;
+    const { keptAway = [] } = this.ctx.sight;
     if (projects === "all") return true;
     const sight: readonly string[] = projects;
     // What is kept from a caller is out of their sight whatever else they see, wherever it is among those named.

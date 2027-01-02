@@ -74,7 +74,14 @@ import {
   type Store,
   transact,
 } from "@civicsmith/kernel-store";
-import { bindWorkPackage, createWork, registerRoute, type WorkRequest } from "@civicsmith/kernel-work";
+import {
+  bindWorkPackage,
+  createWork,
+  type RunReads,
+  registerRoute,
+  registerRunReads,
+  type WorkRequest,
+} from "@civicsmith/kernel-work";
 import { createEntity, declareRelation, ENTITIES_PACKAGE, startEntities } from "@civicsmith/substrate-entities";
 import {
   adoptBiasSet,
@@ -223,6 +230,8 @@ export type World = {
   readonly store: Store;
   readonly start: BiasStart;
   readonly bias: Bias;
+  /** How what runs had read stands to a call: everything seen, until a case says otherwise. */
+  readonly reads: { seen: RunReads["seen"] };
   readonly scheduler: Scheduler;
   readonly caller: PackageOps;
   readonly record: RecordHold;
@@ -336,6 +345,8 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     ),
   );
   const work = createWork(randomness);
+  const reads: World["reads"] = { seen: () => () => true };
+  value(registerRunReads(work, { seen: (of) => reads.seen(of) }));
   const requests: WorkRequest[] = [];
   value(
     registerRoute(work, {
@@ -426,6 +437,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     store,
     start,
     bias,
+    reads,
     scheduler,
     caller,
     record,

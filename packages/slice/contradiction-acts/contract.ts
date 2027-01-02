@@ -649,8 +649,9 @@ export const mayHandOver: (
   asked: { readonly pairs: readonly PairAsked[] } | { readonly candidate: string },
 ) => Promise<boolean> = mayHandOverImpl;
 /** Takes a recommendation, and holds it on its candidate until a member decides, marked as the machine's. The same
- *  respects recommended again for one candidate are held once; where a member recommended them, or has decided on them,
- *  the assistant is answered `null`, since nothing is held of it. The assistant's is held only where its AI has
+ *  respects recommended again for one candidate are held once, of those that the call is told of; where a member
+ *  recommended them, or has decided on them, and the call is told of it, or set them aside, told or not, the assistant is
+ *  answered `null`, since nothing is held of it. The assistant's is held only where its AI has
  *  passed the test for it. */
 // canon:74bbh4 — The machine recommends only which coordinates may differ
 // canon:fz5105 — Nothing the assistant sends becomes record state until a member acts
@@ -1116,7 +1117,7 @@ export const contradictionOf: (
 
 /** What an item about a candidate says: that two things may conflict; that it could not be told; that two things the
  *  team holds conflict and are to be resolved; that no difference was found between two projects' conclusions; or, of
- *  what the machine raised, that no member has acted on it. */
+ *  what the machine raised, that it waits for a member, where the call is told of no member's act on it. */
 export type CandidateCode = "may_conflict" | "cannot_tell" | "to_resolve" | "no_difference_found" | "no_member_acted";
 
 /** The kinds of item this package puts before members, for the composition root to bind to the catalog. Each names only

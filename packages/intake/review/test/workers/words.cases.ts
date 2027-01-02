@@ -15,13 +15,13 @@ import { actor, type Who, world } from "./world.ts";
 
 export const Cases = casesObject({
   // canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
-  "why a machine suggests something is told to whoever may see all that its run had read, and the suggestion to everyone":
+  "why a machine suggests something is told to whoever may see all that its run had read, and not once some of that is gone":
     async (state, env) => {
       const w = await world(state, env);
       w.reads.seen =
         ({ caller }) =>
         () =>
-          caller !== "bo";
+          caller !== "bo" || "gone";
       const [document, other, question] = [
         await w.bring("ann", "a lease"),
         await w.bring("ann", "a map"),
@@ -61,7 +61,7 @@ export const Cases = casesObject({
     w.reads.seen =
       ({ caller }) =>
       ({ at }) =>
-        caller !== "ann" || at > early;
+        caller !== "ann" || at > early || "gone";
     const reasons = async (who: Who) => (await w.done(who, heldSuggestions, { question })).map((one) => one.reason);
     assert.deepEqual(await reasons("ann"), ["", "Both name the lessee."]);
     assert.deepEqual(await reasons("bo"), ["From the hidden letter."]);

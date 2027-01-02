@@ -179,17 +179,6 @@ function running(view: Testing, own: OwnAi, currency: string): View {
   const { memory, remember, liking, readings } = view;
   const { parts } = memory;
   if (parts.length === 0) return choosing(view);
-  const mayTakeKey = field({
-    name: "with-key",
-    label: "screen.test-ai.with-key",
-    takes: {
-      one: [
-        { value: "yes", words: said("screen.test-ai.takes-key-yes") },
-        { value: "no", words: said("screen.test-ai.takes-key-no") },
-      ],
-    },
-    choices: "plain",
-  });
   return form(
     layout(
       "small",
@@ -222,8 +211,10 @@ function running(view: Testing, own: OwnAi, currency: string): View {
       takes: "line",
       most: 20,
     }),
-    own.takesKey ? null : mayTakeKey,
-    layout("stack", layout("small", said("screen.test-ai.key-told")), limitsTold(KEYHOLDER_LIMITS)),
+    // Whether its address asks for a key was said as the AI was added, for good.
+    own.takesKey
+      ? layout("stack", layout("small", said("screen.test-ai.key-told")), limitsTold(KEYHOLDER_LIMITS))
+      : null,
     field({
       name: "named",
       label: "screen.test-ai.named",
@@ -238,19 +229,16 @@ function running(view: Testing, own: OwnAi, currency: string): View {
         reason: "none",
         password: true,
         label: "screen.test-ai.run",
-        args: ({ typed, chosen, password }) => {
+        args: ({ typed, password }) => {
           const ceiling = typed("ceiling").trim();
           if (!CEILING.test(ceiling)) return missing("screen.test-ai.ceiling-needed");
-          const asks = chosen("with-key");
-          if (!own.takesKey && asks === null) return missing("screen.test-ai.with-key-needed");
-          const withKey = own.takesKey || asks === "yes";
           return {
             ai: own.ai,
             parts,
-            withKey,
+            withKey: own.takesKey,
             ceiling: { amount: ceiling, currency },
             named: typed("named").trim() || null,
-            limitsTold: withKey ? KEYHOLDER_LIMITS : [],
+            limitsTold: own.takesKey ? KEYHOLDER_LIMITS : [],
             password,
           };
         },

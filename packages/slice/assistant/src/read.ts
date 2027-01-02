@@ -8,10 +8,11 @@
 import type { Bound } from "@civicsmith/fleet-agent";
 import { documentFacts, INFORMATION_ID } from "@civicsmith/intake-capture";
 import { type Id, type Instant, parseId } from "@civicsmith/kernel-grammar";
-import type { CallContext, OpName, RunId, Sight } from "@civicsmith/kernel-ops";
+import { type CallContext, type OpName, type RunId, type Sight, sightWithin } from "@civicsmith/kernel-ops";
 import { readBefore } from "@civicsmith/kernel-passages";
 import { bundleHeld, heldAndVisible, originalsOf, wholeRestriction } from "@civicsmith/kernel-record";
 import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
+import type { RunReads } from "@civicsmith/kernel-work";
 import type { ReadInRun } from "@civicsmith/slice-answer-check";
 import { INQUIRY_ID } from "@civicsmith/slice-inquiry";
 import { gate, type ThingSeen, tellsOfSource, thingsSeen } from "@civicsmith/slice-project-stances";
@@ -158,27 +159,47 @@ export function readingsOf(
  *  scheduler's own does, from which no words of an AI's are kept, in the call's sight; and of `slice/steps` itself, since
  *  the record, whose owner it is, may be asking. */
 // canon:emcsgr — Who sees a step on questions, a step in a project, and a step for the team
-const stepStands = (state: State, ctx: CallContext, step: Id<string>): boolean =>
-  ctx.class !== "stranger" && stepOf(state.given.steps, { ...ctx, class: "scheduler" } as CallContext, step).ok;
+function stepStands(state: State, ctx: CallContext, step: Id<string>): ThingSeen {
+  const isThere = (sight: Sight): boolean =>
+    stepOf(state.given.steps, { ...ctx, class: "scheduler", sight } as CallContext, step).ok;
+  if (ctx.class !== "stranger" && isThere(ctx.sight)) return "seen";
+  // Of a step that is gone nothing says who could see it.
+  return isThere({ projects: "all", skeleton: [], administers: false }) ? "withheld" : "untold";
+}
+/** How a question stands to a call, by the record alone. One is held no more only where it stood in an AI's words, which
+ *  went with something that these rested on, or where it was purged: and nothing says then who could be told of it. The
+ *  projects it was limited to don't, since it may have been kept from a member of them by its words. */
+// canon:2fvj3r — Expunging
+const questionStands = ({ given: { record } }: State, ctx: CallContext, question: Id<string>): ThingSeen =>
+  heldAndVisible(record, ctx, question).ok ? "seen" : bundleHeld(record, question) ? "withheld" : "untold";
 
-/** Judges, for one call and one run, whether it may see what some words are of. What it asked once it doesn't ask again,
- *  so it lives no longer than the answer it is made for. */
+/** How what was read stands to a call: `true` where it may see all of it; `"gone"` where nothing of it is kept from the
+ *  call, and something is there for nobody any more; and `false` where something is kept from it. */
+export type Stands = ReturnType<ReturnType<RunReads["seen"]>>;
+const least = (all: readonly Stands[]): Stands => !all.includes(false) && (all.includes("gone") ? "gone" : true);
+
+/** Judges, for one call and one run, whether it may see all that some words are of. */
 // canon:ehs7m7 — A member who has left a project still gets the answer of a run they started there, without anything that rests on the project's documents
 export function seeing(state: State, ctx: CallContext, run: Run): (of: WordsOf | undefined) => boolean {
+  const stands = standingTo(state, ctx, run);
+  return (of) => stands(of) === true;
+}
+/** Judges, for one call and one run, how what some words are of stands to it. What it asked once it doesn't ask again, so
+ *  it lives no longer than the answer it is made for. */
+function standingTo(state: State, ctx: CallContext, run: Run): (of: WordsOf | undefined) => Stands {
   const { stances } = state.given;
   /** How each thing stands, and not yet whether it may be told, which hangs on what it stands among. */
   const known = new Map<string, ThingSeen>();
   const projects = new Map<string, "seen" | "opened" | null>();
-  let over: boolean | null = null;
+  let over: Stands | null = null;
   const standing = (ids: readonly Id<string>[]): readonly (ThingSeen | undefined)[] => {
     // A question is judged by the record alone. What an AI's words for it rest on stands among the run's own rows
     // (`carried.ts`); and who is told those words is asked of what runs had read, which is what is judged here, so that
     // a run which read a question it had raised itself would ask without end.
     for (const id of ids) {
       if (known.has(id)) continue;
-      if (parseId(INQUIRY_ID, id).ok)
-        known.set(id, heldAndVisible(state.given.record, ctx, id).ok ? "seen" : "withheld");
-      else if (parseId(STEP_ID, id).ok) known.set(id, stepStands(state, ctx, id) ? "seen" : "withheld");
+      if (parseId(INQUIRY_ID, id).ok) known.set(id, questionStands(state, ctx, id));
+      else if (parseId(STEP_ID, id).ok) known.set(id, stepStands(state, ctx, id));
     }
     const asked = ids.filter((id) => !known.has(id));
     if (asked.length > 0)
@@ -189,8 +210,21 @@ export function seeing(state: State, ctx: CallContext, run: Run): (of: WordsOf |
   // as it went sees what rests on it. Of anything else gone it can't be told whether it was held as it was read, when
   // its words may stand here; and a document whose words were read stands among the documents.
   // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
-  const isTold = (thing: Id<string>, stands: ThingSeen | undefined): boolean =>
-    stands === "seen" || (stands === "gone" && parseId(INFORMATION_ID, thing).ok);
+  const thingStands = (thing: Id<string>, stands: ThingSeen | undefined): Stands =>
+    (stands === "gone" && parseId(INFORMATION_ID, thing).ok) || standsAs(stands);
+  // Of what was purged, and of a row or a question that nobody has any more, nothing says who could see it. So that it
+  // went is told to the run's own member alone, who would else lose what their run proposed; to anybody else it is as what
+  // is hidden.
+  // canon:arfayn — Purging one record item leaves its observations, withheld from every member
+  const standsAs = (stands: ThingSeen | undefined): Stands =>
+    stands === "seen" || ((stands === "gone" || (stands === "untold" && ctx.caller === run.member)) && "gone");
+  /** What the run is over. A question that the record shows, and whose words the call may not be told, is kept from it. */
+  const overStands = (): Stands => {
+    if (overSeen(state, ctx, run.over) === "seen") return true;
+    if (run.over.kind !== "question") return false;
+    const [stands] = standing([run.over.item]);
+    return stands !== "seen" && standsAs(stands);
+  };
   const workSeen = ({ project, what }: WordsOf["work"][number]): boolean => {
     if (!projects.has(project)) {
       const answered = gate(stances, ctx, project);
@@ -201,15 +235,15 @@ export function seeing(state: State, ctx: CallContext, run: Run): (of: WordsOf |
   };
   return (of) => {
     if (of === undefined || of.documents.length + of.things.length + of.work.length === 0) {
-      over ??= overSeen(state, ctx, run.over) === "seen";
+      over ??= overStands();
       return over;
     }
     const stand = standing([...of.documents, ...of.things]);
-    return (
-      of.documents.every((_, at) => stand[at] === "seen") &&
-      of.things.every((thing, at) => isTold(thing, stand[of.documents.length + at])) &&
-      of.work.every(workSeen)
-    );
+    return least([
+      ...of.documents.map((_, at) => standsAs(stand[at])),
+      ...of.things.map((thing, at) => thingStands(thing, stand[of.documents.length + at])),
+      ...of.work.map(workSeen),
+    ]);
   };
 }
 
@@ -218,30 +252,39 @@ export function seeing(state: State, ctx: CallContext, run: Run): (of: WordsOf |
 export const isWorkOpen = ({ sight: { projects } }: CallContext, { work }: Pick<WordsOf, "work">): boolean =>
   work.every(({ project }) => projects === "all" || (projects as readonly string[]).includes(project));
 
-/** All that a run had read, as one call may see it: from which instant on it had read something that the call may not see,
- *  the blank one where that is what the run is over; and from which something in a file that gave way since. `null` for
- *  none. */
-export type Had = { readonly rows: readonly ReadRow[]; readonly unseen: string | null; readonly old: string | null };
+/** All that a run had read, as one call may see it: from which instant on it had read something that is kept from the call,
+ *  and something that is gone, either the blank one where that is what the run is over; and from which something in a file
+ *  that gave way since. `null` for none. */
+export type Had = {
+  readonly rows: readonly ReadRow[];
+  readonly unseen: string | null;
+  readonly gone: string | null;
+  readonly old: string | null;
+};
 const firstOf = (rows: readonly ReadRow[]): string | null =>
   rows.reduce<string | null>((first, { at }) => (first === null || at < first ? at : first), null);
 // canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
 export function hadRead(state: State, ctx: CallContext, run: Run): Had {
   const rows = rowsRead(state, run);
-  const sees = seeing(state, ctx, run);
-  const isSeen = (of: WordsOf): boolean => sees(of) && isWorkOpen(ctx, of);
+  const stands = standingTo(state, ctx, run);
+  const inSight = (of: WordsOf): Stands => isWorkOpen(ctx, of) && stands(of);
   const { project } = run;
-  const isOverSeen = sees(undefined) && (project === null || isWorkOpen(ctx, { work: [{ project, what: project }] }));
+  const over = (project === null || isWorkOpen(ctx, { work: [{ project, what: project }] })) && stands(undefined);
   // Asked once of all, and one by one only where something isn't seen.
-  const unseen = !isOverSeen
-    ? ""
-    : rows.length === 0 || isSeen(wordsOfRows(rows))
-      ? null
-      : firstOf(rows.filter((row) => !isSeen(wordsOfRows([row]))));
-  return { rows, unseen, old: firstOf(rows.filter(isOldRow(state))) };
+  const isAll = over === false || rows.length === 0 || inSight(wordsOfRows(rows)) === true;
+  const first = (is: Stands): string | null =>
+    over === is ? "" : isAll ? null : firstOf(rows.filter((row) => inSight(wordsOfRows([row])) === is));
+  return { rows, unseen: first(false), gone: first("gone"), old: firstOf(rows.filter(isOldRow(state))) };
 }
-/** Whether nothing that a run had read by an instant is out of the call's sight, or was read in a file that gave way. */
-export const isAllSeen = ({ unseen, old }: Pick<Had, "unseen" | "old">, at: string): boolean =>
-  (unseen === null || at < unseen) && (old === null || at < old);
+/** How all that a run had read by an instant stands to the call. What was read in a file that gave way is gone. */
+export const standsAt = ({ unseen, gone, old }: Omit<Had, "rows">, at: string): Stands => {
+  const isBy = (from: string | null): boolean => from !== null && from <= at;
+  return !isBy(unseen) && (isBy(gone) || isBy(old) ? "gone" : true);
+};
+/** Whether it is known what a run read: of one that came with a team's copy taken before that travelled, nothing says. */
+export const isKnown = (state: State, { n }: Pick<Run, "n">): boolean =>
+  state.rows(sql`SELECT n FROM ${ANSWER} WHERE n = ${n} UNION ALL SELECT n FROM ${RESTS} WHERE n = ${n} LIMIT 1`)
+    .length > 0;
 /** From which instant on a run had read something that its AI may not have any more: gone, limited since, kept from AI, or
  *  read in a file that gave way. No row's owner is asked, since it may be that owner who asks here (`runReads`). */
 // canon:hjk254 — The assistant never reads material under a keep-away limit
@@ -302,13 +345,15 @@ export function counted(state: State, ctx: CallContext, run: Run, answer: number
   const unseen = new Set(uses.map(({ id }) => asText(id)).filter((id) => !sees(read.get(id))));
   const old = new Set(uses.map(({ id }) => asText(id)).filter((id) => read.get(id)?.old === true));
   const looks = uses.filter((row) => row.use === "read" && !unseen.has(asText(row.id)));
-  // A proposal that is an AI's own words is none to whoever may not see all that these rest on.
-  let had: Had | null = null;
+  // A proposal is none to whoever something is kept from that its run had read; and one that is an AI's own words is none
+  // to anybody once some of that is gone. It is not known here which a member took up, so those are judged alike.
+  let had: Had | null | undefined;
   const isTold = (row: Row): boolean => {
+    if (had === undefined) had = isKnown(state, run) ? hadRead(state, ctx, run) : null;
+    const stands = had !== null && standsAt(had, asText(row.at));
+    if (stands !== "gone") return stands;
     const tool = toolNamed(state.given.tools, asText(row.op));
-    if (tool === null || !proposes(tool) || (tool.proposes.free?.whole.length ?? 0) === 0) return true;
-    had ??= hadRead(state, ctx, run);
-    return isAllSeen(had, asText(row.at));
+    return tool === null || !proposes(tool) || (tool.proposes.free?.whole.length ?? 0) === 0;
   };
   const proposals = state
     .rows(
@@ -359,14 +404,16 @@ export function aiMayHave(
   return may;
 }
 
-/** The call as a run over that project alone sees: its own, where it is a run's; and else as its run would. */
+/** The call as a run over that project alone sees: its own, where it is a run's; and else as its run would, which has
+ *  the project whether or not the call sees it. One that the call only reads is only read still. */
 // canon:4d7cme — A run names its context: a question, a project, or the team's record alone
 function asRun(state: State, ctx: CallContext, { project }: Pick<Run, "project">): CallContext {
   if (ctx.run !== null) return ctx;
   const { projects } = ctx.sight;
   const others = projects === "all" ? [] : projects.filter((one) => one !== project);
   const keptAway = others.filter((one) => !state.given.materialForAi([one]).ok);
-  const sight: Sight = { projects: project === null ? [] : [project], skeleton: [], administers: false, keptAway };
+  const named = project === null ? [] : [project];
+  const sight: Sight = { ...sightWithin(ctx.sight, named), projects: named, keptAway };
   return { ...ctx, sight } as CallContext;
 }
 /** Judges whether a run's AI may have, as things stand now, what some words are of, each of them among `all`: what it

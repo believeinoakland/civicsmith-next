@@ -23,6 +23,10 @@ export const PROJECT_PAGE_SCREEN_WORDS = {
   "screen.project.left-no-measure": {
     en: "It had no measure of success when it was closed, so nothing was kept of what was still missing.",
   },
+  "screen.project.only-read": {
+    en: "You haven't joined this project. You can read its work, but not what is kept to its members alone. To see that, or to act on it, join first.",
+    protected: true,
+  },
   "screen.project.worked": { en: "Worked out for this project" },
   "screen.project.worked-accepted": { en: "Accepted" },
   "screen.project.worked-none": {

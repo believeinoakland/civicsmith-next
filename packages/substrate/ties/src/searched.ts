@@ -23,7 +23,7 @@ import { connectionOf, KINDS, seenBy, testimony } from "./connections.ts";
 import { toldTo } from "./kept.ts";
 import { citesOf } from "./neighbours.ts";
 import { accept, must } from "./outcome.ts";
-import { standingFor, wordsTold } from "./placed.ts";
+import { standingFor, type Tells, telling } from "./placed.ts";
 import { boundIn, uncheckedParts } from "./shapes.ts";
 import { placedAt, type Standing, type TiesState, text } from "./state.ts";
 import { CONNECTION, PLACEMENT, THEME } from "./tables.ts";
@@ -275,13 +275,13 @@ class Look {
     const statement = (from: string) =>
       sql`SELECT * FROM (SELECT *, iif(standing = 'member', theme || ':' || target_key, proposal) AS key FROM ${PLACEMENT} WHERE standing = ${member ? "member" : "hunch"} AND ended IS NULL AND (${documents} IS NULL OR document IN (SELECT value FROM json_each(${documents})))) WHERE key > ${from} ORDER BY key, seq DESC LIMIT ${BATCH}`;
     const stands = this.#state.standing();
-    const told = wordsTold(this.#state, this.#ctx);
+    const tells = telling(this.#state, this.#ctx);
     for (const row of this.#rows(after, statement)) {
       if (!this.#state.sees(this.#ctx, text(row.document), this.#seen)) continue;
       if (!stands(text(row.document), placedAt(row))) continue;
-      if (!member && !this.#isStanding(row, stands)) continue;
+      if (!member && !this.#isStanding(row, stands, tells)) continue;
       const by = text(member ? row.placed_by : row.proposed_by) as Actor;
-      const note = member ? row.note : told(row).proposal_note;
+      const note = member ? row.note : tells(row)?.proposal_note;
       const notes = note === null || note === undefined || note === "" ? [] : [text(note)];
       const grade = member ? testimony(by) : null;
       yield this.#searched(type, text(row.key), {
@@ -303,13 +303,13 @@ class Look {
 
   /** Whether a hunch is the placement that stands for the call at its target. */
   // canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
-  #isStanding(hunch: Row, stands: Standing): boolean {
+  #isStanding(hunch: Row, stands: Standing, tells: Tells): boolean {
     const rows = this.#state
       .rows(
         sql`SELECT * FROM ${PLACEMENT} WHERE theme = ${text(hunch.theme)} AND target_key = ${text(hunch.target_key)} AND ended IS NULL ORDER BY seq`,
       )
       .filter((row) => stands(text(row.document), placedAt(row)));
-    return standingFor(this.#ctx, rows)[0]?.seq === hunch.seq;
+    return standingFor(tells, rows)[0]?.seq === hunch.seq;
   }
 
   /** Every citation of a document that a record of ties makes and the call may see, but a derived connection's, which
@@ -329,7 +329,7 @@ class Look {
     const placed = this.#state
       .rows(sql`SELECT * FROM ${PLACEMENT} WHERE document = ${document} AND ended IS NULL ORDER BY seq`)
       .filter((row) => stands(document, placedAt(row)));
-    for (const row of standingFor(this.#ctx, placed)) {
+    for (const row of standingFor(telling(this.#state, this.#ctx), placed)) {
       const passage = JSON.parse(text(row.target)) as CitedPassage;
       if (row.standing === "member")
         yield recorded("theme_placement", `${text(row.theme)}:${text(row.target_key)}`, passage, text(row.placed_by));

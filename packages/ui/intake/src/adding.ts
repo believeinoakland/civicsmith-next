@@ -191,17 +191,22 @@ export function purposeOf(view: Adding, { chosen }: Pick<Given, "chosen">): { [K
 /** The question chosen in `whichQuestion`, `null` for none. */
 export const questionChosen = (which: string | null): string | null => (which === NO_QUESTION ? null : which);
 
-/** Whether what is added is kept to the project it is added for: a box, where there is one. */
+/** Whether what is added is kept to the project it is added for: a box, where there is one. Who hasn't joined it may not
+ *  do that, as an administrator who only reads it, and is told so in its place. */
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export const keptToProject = (view: Adding, means: "screen.add.keep-file" | "screen.add.keep-account"): View | null =>
   openedFrom(view.address).project === null
     ? null
-    : field({
-        name: named(view, "keep"),
-        label: "screen.add.who-sees",
-        takes: { any: [{ value: "keep", words: said("screen.add.keep"), means }] },
-        choices: "plain",
-      });
+    : isOutside(view)
+      ? layout("note", said("screen.add.keep-not-in"))
+      : field({
+          name: named(view, "keep"),
+          label: "screen.add.who-sees",
+          takes: { any: [{ value: "keep", words: said("screen.add.keep"), means }] },
+          choices: "plain",
+        });
+const isOutside = ({ readings: { project } }: Adding): boolean =>
+  project?.is === "read" && (project.value.position === "uninvited" || project.value.position === "invited");
 export const isKept = (view: Adding, { ticked }: Pick<Given, "ticked">): boolean =>
   ticked(named(view, "keep")).length > 0;
 

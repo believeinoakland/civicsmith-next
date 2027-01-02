@@ -44,7 +44,7 @@ export const Cases = casesObject({
       w.reads.seen =
         ({ caller }) =>
         () =>
-          caller !== "bo";
+          caller !== "bo" || "gone";
       const doc = captured(w);
       const held = await norm(w, {}, doc);
       await portion(w, held, "1");

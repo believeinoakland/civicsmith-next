@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { Id, JsonValue } from "@civicsmith/kernel-grammar";
-import { type Known, named, namedInPublic, type Way } from "../src/named.ts";
+import { type Known, named, namedInImported, type Way } from "../src/named.ts";
 
 const id = (text: string) => text as Id<string>;
 const [HELD, OPEN, LIMITED, BOTH, LATE] = [
@@ -74,6 +74,15 @@ test("so are words that name such a paper outright; a norm's are of each project
 });
 
 // canon:98qhc1 — Opened to the team, a hidden project's thinking is not public, and a source the case withholds stays withheld whichever option is chosen
-test("what is published is of no project's own, whatever a paper that it names was limited to", () => {
-  assert.deepEqual(namedInPublic(KNOWN)({}, [HELD, LIMITED]), { documents: [HELD], things: [], work: [] });
+test("what came published from elsewhere is of no project's own, whatever a paper that it names was limited to", () => {
+  assert.deepEqual(namedInImported(KNOWN)({}, [HELD, LIMITED]), { documents: [HELD], things: [], work: [] });
+});
+
+// canon:98qhc1 — Opened to the team, a hidden project's thinking is not public, and a source the case withholds stays withheld whichever option is chosen
+test("a question that a case from elsewhere names is no thing that the record is asked of, as it is in any other answer", () => {
+  const QUESTION = id("INQ-2026-aaaaaaaaaaaaaaaa");
+  const known: Known = { ...KNOWN, isHeld: (one) => one === HELD || one === QUESTION };
+  const edition = { findings: [{ question: QUESTION }], documents: [HELD] };
+  assert.deepEqual(named(known)({}, edition), { documents: [HELD], things: [QUESTION], work: [] });
+  assert.deepEqual(namedInImported(known)({}, edition), { documents: [HELD], things: [], work: [] });
 });

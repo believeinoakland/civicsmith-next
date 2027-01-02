@@ -1,7 +1,7 @@
 // An event as each reader reads its day: by the attestation that governs among those they see, which for some is another
 // than in the whole record. The overdue scan keeps what each of them goes by (`src/observed.ts`).
 import { canonicalJson, type Id, type JsonValue } from "@civicsmith/kernel-grammar";
-import type { CallContext, Sight } from "@civicsmith/kernel-ops";
+import { type CallContext, type Sight, sightWithin } from "@civicsmith/kernel-ops";
 import {
   type Attestation,
   type Event,
@@ -21,8 +21,9 @@ export type DayRead = {
   readonly ctx: CallContext;
 };
 
+/** The call over those of its projects, a project that it only reads being so still, with these kept away from it. */
 const as = (ctx: CallContext, projects: readonly Id<string>[], keptAway: readonly Id<string>[]): CallContext => {
-  const sight: Sight = { projects, skeleton: [], administers: false, ...(keptAway.length > 0 && { keptAway }) };
+  const sight: Sight = { ...sightWithin(ctx.sight, projects), ...(keptAway.length > 0 && { keptAway }) };
   return { ...ctx, sight } as unknown as CallContext;
 };
 

@@ -36,13 +36,13 @@ const finds = (w: World, text: string, ctx: CallContext) =>
 
 export const Cases = casesObject({
   // canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
-  "a machine's note is told, and found by, by whoever may see all that its run had read, and the hunch by everyone":
+  "a machine's note is told, and found by, by whoever may see all that its run had read, and not once some of that is gone":
     async (s) => {
       const w = await world(s);
       w.reads.seen =
         ({ caller }) =>
         () =>
-          caller !== "bo";
+          caller !== "bo" || "gone";
       const theme = await themed(w);
       const document = capture(w);
       const target = onPage(document, 1);

@@ -304,8 +304,10 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     parted: new Set<string>(),
     /** The question the run of the caller `asking` is over. */
     question: null as string | null,
-    /** Who may not see all that the assistant's runs had read. */
+    /** Who may not see all that the assistant's runs had read: something of it is gone. */
     blind: new Set<string>(),
+    /** From whom something of it is kept. */
+    keptFrom: new Set<string>(),
   };
   value(
     registerHoldCheck(store, async (target) =>
@@ -457,7 +459,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
       seen:
         ({ caller }) =>
         () =>
-          !here.blind.has(caller),
+          !here.keptFrom.has(caller) && (!here.blind.has(caller) || "gone"),
     }),
   );
   const requests: WorkRequest[] = [];
@@ -705,6 +707,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
       acquiring,
       provenance,
       ops: holdOf(CONTENT_PACKAGE),
+      work: workOf(CONTENT_PACKAGE, []),
       record: corpus(CONTENT_PACKAGE, [OBSERVATION]),
       contribute,
       position,

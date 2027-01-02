@@ -16,10 +16,11 @@ import {
   query,
   type Reach,
   restrictionOf,
+  seesAt,
+  seesScope,
   shownTo,
   statement,
   versionRow,
-  visible,
 } from "./rows.ts";
 import { BUNDLES } from "./tables.ts";
 import { ownContext, readerFor, subjectOf, textReader, writerReader } from "./write.ts";
@@ -57,10 +58,10 @@ export async function auditPage(
   // canon:ckmj2n — The head computes a member's sight at the start of a call, and each scope applies it in its own SQL
   // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
   for (const reach of placesOf(kernel, projects)) {
-    if (!visible(ctx.sight, reach.project)) continue;
+    if (!seesScope(ctx.sight, reach.project)) continue;
     const [counted] = query(
       reach,
-      statement`SELECT count(*) AS held FROM ${BUNDLES} AS b WHERE b.project IS ${reach.project} AND ${inSight(ctx.sight, "b.id")}`,
+      statement`SELECT count(*) AS held FROM ${BUNDLES} AS b WHERE b.project IS ${reach.project} AND ${inSight(kernel.declared.ownWork, ctx.sight, "b.id")}`,
     );
     const held = Number(counted?.held ?? 0);
     if (skip >= held) {
@@ -73,7 +74,7 @@ export async function auditPage(
     }
     const rows = bundleRows(
       reach,
-      statement`SELECT b.* FROM ${BUNDLES} AS b WHERE b.project IS ${reach.project} AND ${inSight(ctx.sight, "b.id")} ORDER BY b.id LIMIT ${left} OFFSET ${skip}`,
+      statement`SELECT b.* FROM ${BUNDLES} AS b WHERE b.project IS ${reach.project} AND ${inSight(kernel.declared.ownWork, ctx.sight, "b.id")} ORDER BY b.id LIMIT ${left} OFFSET ${skip}`,
     );
     if (skip + rows.length < held) more = true;
     skip = 0;
@@ -88,8 +89,8 @@ export async function auditPage(
 }
 
 /** The bundle's live row where the reach is, held now and in the context's sight, or `null`. */
-function heldNow(reach: Reach, ctx: CallContext, id: string): BundleRow | null {
-  return visible(ctx.sight, reach.project, restrictionOf(reach, id)) ? bundleRow(reach, id) : null;
+function heldNow(kernel: Kernel, reach: Reach, ctx: CallContext, id: string): BundleRow | null {
+  return seesAt(kernel, reach, ctx.sight, id) ? bundleRow(reach, id) : null;
 }
 
 // Runs every check that applies over one held bundle, as its live version holds it. The checks wait for the bytes
@@ -103,9 +104,9 @@ async function auditOne(
   probe: BytesProbe,
   ctx: CallContext,
 ): Promise<readonly AuditFinding[]> {
-  for (let row = heldNow(reach, ctx, id); row !== null; ) {
+  for (let row = heldNow(kernel, reach, ctx, id); row !== null; ) {
     const found = await judgeHeld(kernel, reach, row, probe, ctx);
-    const now = heldNow(reach, ctx, id);
+    const now = heldNow(kernel, reach, ctx, id);
     if (now !== null && now.version === row.version) {
       const bundle = now.id;
       const restrictedTo = shownTo(ctx.sight, restrictionOf(reach, id));

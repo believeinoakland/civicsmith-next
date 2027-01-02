@@ -1244,7 +1244,7 @@ export type RemovedElsewhere = {
 /** Takes provenance's handle, the call's context and a document, and returns the removals from other homes of the bytes
  *  that document was a home of then and holds still, the first first, as the context may be told of them: none of a
  *  document it may not see; on the confidential ground, only one from a document that was open to the team, or limited
- *  to projects of which the context sees one, and none of the latter to a call from which some project's material is
+ *  to projects of which the caller has joined one, and none of the latter to a call from which some project's material is
  *  kept away; on the other three grounds, each. Bytes homed after a removal are not told of it. A document that holds
  *  the bytes otherwise, as an archive holds its files, is not a home of them, and nothing is said of it here. Which of
  *  those who see the document may act on it, and so are told, is the caller's to say. A team's copy put back tells of

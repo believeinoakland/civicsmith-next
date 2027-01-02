@@ -12,7 +12,7 @@ import {
   type Outcome,
   type Sha256Hex,
 } from "@civicsmith/kernel-grammar";
-import type { CallContext } from "@civicsmith/kernel-ops";
+import { type CallContext, joinedOf } from "@civicsmith/kernel-ops";
 import { type Fetch, type Receipt, recordReceipt, registerBytes } from "@civicsmith/kernel-provenance";
 import { focusOf, heldAndVisible } from "@civicsmith/kernel-record";
 import { type Actor, allocateId, sql, type Transaction } from "@civicsmith/kernel-store";
@@ -61,7 +61,8 @@ export function isPurposeKnown(state: State, ctx: CallContext, { question, proje
   return projects === "all" ? (state.given.everyProject() as Limits).includes(project) : projects.includes(project);
 }
 
-/** Why the projects named can't limit what the call brings, as the record would say it, or `null`. In a call of no
+/** Why the projects named can't limit what the call brings, as the record would say it, or `null`. The caller must have
+ *  joined each, since a document's limit is a confidence, which one that they only read opens to nobody. In a call of no
  *  member's own, which sees every project, the member behind it must have joined each, and so there must be one. */
 export function limitRefused(
   state: State,
@@ -71,8 +72,8 @@ export function limitRefused(
 ): Exclude<C.LimitRefused, C.PublicNotLimited> | null {
   const isNamed = projects.every((one) => typeof one === "string" && one !== "" && one.trim() === one);
   if (projects.length === 0 || !isNamed || new Set(projects).size !== projects.length) return "restriction_malformed";
-  const { projects: seen } = ctx.sight;
-  if (seen !== "all") return projects.every((one) => seen.includes(one)) ? null : "restriction_unseen";
+  const joined = joinedOf(ctx.sight);
+  if (joined !== "all") return projects.every((one) => joined.includes(one)) ? null : "restriction_unseen";
   const every = state.given.everyProject() as Limits;
   if (!projects.every((one) => every.includes(one))) return "restriction_not_project";
   return member !== null && projects.every((one) => state.given.joined(one, member)) ? null : "restriction_unseen";

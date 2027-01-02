@@ -4,7 +4,7 @@
 import type { DateTime } from "@civicsmith/found-civil-time";
 import type { Grade } from "@civicsmith/kernel-dimension";
 import { canonicalJson, type Id, type JsonValue, parseId, type Refused } from "@civicsmith/kernel-grammar";
-import type { CallContext, OffendingItems, Sight } from "@civicsmith/kernel-ops";
+import { type CallContext, joinedOf, type OffendingItems, type Sight } from "@civicsmith/kernel-ops";
 import { focusOf, purgedBundle, wholeRestriction } from "@civicsmith/kernel-record";
 import { type Actor, allocateId, sql, type Transaction } from "@civicsmith/kernel-store";
 import { type CitedPassage, type EntityId, entityOf, type UncheckedBound } from "@civicsmith/substrate-entities";
@@ -1348,9 +1348,13 @@ export const limitedToOf = (state: TimeState, id: string, tx: Transaction | null
     return to === null ? [] : [to];
   });
 
-/** Whether a sight lets in who holds it where a document is limited to those projects. */
-const letsIn = ({ projects, keptAway = [] }: Sight, to: readonly Id<string>[]): boolean =>
-  projects === "all" || (to.some((one) => projects.includes(one)) && !to.some((one) => keptAway.includes(one)));
+/** Whether a sight lets in who holds it where a document is limited to those projects: whoever has joined one of them. */
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
+function letsIn(sight: Sight, to: readonly Id<string>[]): boolean {
+  const joined = joinedOf(sight);
+  const { keptAway = [] } = sight;
+  return joined === "all" || (to.some((one) => joined.includes(one)) && !to.some((one) => keptAway.includes(one)));
+}
 
 type Limits = { readonly [document: string]: readonly Id<string>[] | null };
 

@@ -1,5 +1,5 @@
-// Telling a machine's proposal: its free words, and why another member set it aside, only to a call that may see all that
-// the run which proposed it had read by then.
+// Telling a machine's proposal: that there is one, its free words, and why another member set it aside, only to a call
+// that may see all that the run which proposed it had read by then.
 // canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
 import { canonicalJson, type JsonValue } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
@@ -86,17 +86,31 @@ export function proposalsTold(
   const kernel = Hold.of(hold);
   let seen: ReturnType<RunReads["seen"]> | null = null;
   return ({ by, machine, at: made }, held, taken = null) => {
-    if (!machine || free.whole.length + free.beside.length === 0) return held;
+    if (!machine) return held;
     seen ??= kernel.readsSeen(ctx);
-    if (seen({ by, at: made })) return held;
-    const proposal = withoutFreeWords(free, held.proposal, taken);
-    if (proposal === null) return null;
-    const told = { ...held, proposal };
+    const reads = seen({ by, at: made });
+    if (reads === true) return held;
+    // Nothing is kept from the system's own calls: to them `false` says only that nothing is known of the run, and a job
+    // that goes over what is open would else lose it. An open proposal is told to nobody else from whom something is kept.
+    // Whoever set it aside was told it once, and its going would tell them that something is hidden.
+    const isKept = reads === false && ctx.class !== "scheduler";
+    const isAnybodys = taken !== null || held.aside?.by === ctx.caller;
+    if (isKept && !isAnybodys) return null;
     // Whoever set it aside knows what they wrote: their own reason, gone, would tell them that something is hidden.
-    if (held.aside == null || held.aside.by === ctx.caller) return told;
-    return { ...told, aside: { ...held.aside, reason: null } };
+    const silent = (told: typeof held): typeof held =>
+      held.aside == null || held.aside.by === ctx.caller ? told : { ...told, aside: { ...held.aside, reason: null } };
+    // With no words of the AI's own nothing goes with what is gone; from whom something is kept, another's reason is.
+    if (free.whole.length + free.beside.length === 0) return isKept ? silent(held) : held;
+    const proposal = withoutFreeWords(free, held.proposal, taken);
+    return proposal === null ? null : silent({ ...held, proposal });
   };
 }
+
+export const keptByReads: typeof C.keptByReads = (hold, ctx) => {
+  const kernel = Hold.of(hold);
+  const [isOverSeen, seen] = [kernel.overSeen(ctx), kernel.readsSeen(ctx)];
+  return ({ by, machine, at: made }) => machine && isOverSeen(by) && seen({ by, at: made }) === false;
+};
 
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 export const askedToForget: typeof C.askedToForget = ({ ground, follows }, over = { form: "whole" }) => ({

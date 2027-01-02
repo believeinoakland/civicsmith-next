@@ -458,7 +458,7 @@ export const ITEMS = {
     says: {
       may_conflict: "These two may contradict each other.",
       cannot_tell: "It can't be told whether these two contradict each other.",
-      no_member_acted: "Machine work: no member has looked at it yet.",
+      no_member_acted: "Machine work: it waits for a member.",
     },
   },
   member_leads: {
@@ -472,7 +472,7 @@ export const ITEMS = {
     name: "Civicsmith found a contradiction in your team's record",
     says: {
       to_resolve: "Your team holds two things that contradict each other. It has to be settled.",
-      no_member_acted: "Machine work: no member has looked at it yet.",
+      no_member_acted: "Machine work: it waits for a member.",
     },
   },
   member_duties: {

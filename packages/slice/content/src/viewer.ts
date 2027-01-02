@@ -14,7 +14,9 @@ import { type Row, sql } from "@civicsmith/kernel-store";
 import type { ObservationId, UseLimit } from "../contract.ts";
 import { OBSERVATION_ID } from "./ids.ts";
 import { accept, refuse } from "./outcome.ts";
+import type { Piece } from "./pieces.ts";
 import { keyOf, NO_FACTS } from "./places.ts";
+import { telling } from "./proposed.ts";
 import { ROWS_CHAIN, registerFacts } from "./registers.ts";
 import type { ContentState } from "./state.ts";
 import { OBSERVED, OBSERVED_WITHDRAWN } from "./tables.ts";
@@ -99,6 +101,7 @@ export class Viewer {
   readonly #holders = new Map<string, Holder | null>();
   readonly #current = new Map<string, Current | null>();
   #kept: ReturnType<typeof keptFrom> | null = null;
+  #tells: ReturnType<typeof telling> | null = null;
 
   constructor(state: ContentState, ctx: CallContext) {
     this.state = state;
@@ -142,6 +145,13 @@ export class Viewer {
   keptIn(document: Id<string>): ReturnType<ReturnType<typeof keptFrom>> {
     this.#kept ??= keptFrom(this.state.given.text, this.ctx);
     return this.#kept(document);
+  }
+
+  /** Whether the call is told of a piece in a list, a search or a position: see `telling`. Asked last, once what holds
+   *  the piece is seen, since a run that is told of another's proposal has read what that one had. */
+  isTold(piece: Piece): boolean {
+    this.#tells ??= telling(this.state, this.ctx);
+    return this.#tells(piece);
   }
 
   /** How a document's own file stands for use now, `null` where it has none. */

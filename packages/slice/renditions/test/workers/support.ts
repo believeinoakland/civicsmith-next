@@ -629,6 +629,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     acquiring,
     provenance,
     ops: holdOf(CONTENT_PACKAGE),
+    work: value(bindWorkPackage(work, CONTENT_PACKAGE.name, [])),
     record: corpus(CONTENT_PACKAGE, [OBSERVATION]),
     contribute,
     activeMember: (member: string) => activeMember(member) && !here.left.has(member),
