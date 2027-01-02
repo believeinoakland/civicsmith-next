@@ -377,7 +377,8 @@ export const registerRowPlaces: (contents: Contents, places: RowPlaces) => Outco
 
 /** Who first had a piece made: a member or the assistant, whether by marking the place or by citing it, which are not
  *  told apart; or this program, which makes the whole of an observation and nothing else. Nothing more is told of it
- *  anywhere: not the member's name, not when, not for what, nor that a citation needed it. */
+ *  anywhere but in an export, of a proposal still (`CONTENT_PACKAGE`): not the member's name, not when, not for what, nor
+ *  that a citation needed it. */
 // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
 // canon:2x4bv8 — Why the evidence is shared and the thinking is not
 // canon:jgrw4q — Content is team-wide; a project holds the content that bears on its objective by reference

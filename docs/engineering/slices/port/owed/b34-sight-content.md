@@ -4,8 +4,8 @@ Ruling 1423; what it means for a member stands in the pull request's description
 
 ## For the canon
 
-- The new rule of `ai-sight.md`, fold 1 (*What an AI makes is shown only to whoever may see all that it rests on*): so also for a passage that runs alone marked or cited, until a member marks, cites or attests it.
-- `jgrw4q`: a passage that no member has used yet is a proposal, and isn't team-wide before that.
+- The new rule of `ai-sight.md`, fold 1 (*What an AI makes is shown only to whoever may see all that it rests on*): so also for a passage that runs alone marked or cited, until a member marks, cites or attests its place.
+- `2x4bv8`, `jgrw4q`: each gets Arch's clause, *but for a passage that an AI marked and no member has used yet: it is told, and counted, only to whoever may see all that its run had read*.
 
 ## Must act
 
