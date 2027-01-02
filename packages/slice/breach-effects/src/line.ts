@@ -11,7 +11,15 @@ import { type DeterminationInLine, determinationLine, determinationStands } from
 import { thingsSeen } from "@civicsmith/slice-project-stances";
 import { type EntityId } from "@civicsmith/substrate-entities";
 import { officeReadAs } from "@civicsmith/substrate-organisations";
-import { type EventId, eventListed, eventOf, eventWithdrawn, knownBy, knownByEach } from "@civicsmith/substrate-time";
+import {
+  type EventId,
+  eventListed,
+  eventLost,
+  eventOf,
+  eventWithdrawn,
+  knownBy,
+  knownByEach,
+} from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import type { Eyes } from "./eyes.ts";
 import { type ConsequenceKept, partsRecordedOn, replacedBy } from "./kept.ts";
@@ -49,9 +57,9 @@ export function eventNow(state: State, event: string): EventId {
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export const isWithdrawn = (state: State, ctx: CallContext, event: string): boolean =>
   withdrawnAt(state, ctx, event) !== null;
-/** Since when, as the contract's `eventWithdrawnAt` says. Where another event was joined into the one that the call had lost,
- *  the id names that other to the call, so what it had of the one is told by the whole record: of the papers by which that
- *  was known by this id, those that the call sees, or could see as they went. */
+/** Since when, as the contract's `eventWithdrawnAt` says. Where another event was joined into the one that the call had lost
+ *  (`eventLost`), the id names that other to the call, so when that was withdrawn is told by the whole record: of the papers
+ *  by which the one was known by this id, those that the call sees, or could see as they went. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export function withdrawnAt(
   { given: { time, whole, stances } }: State,
@@ -70,6 +78,7 @@ export function withdrawnAt(
     // Each paper that was withdrawn is removed by now too.
     return last(knownByEach(time, ctx, id, null).map(({ withdrawn }) => withdrawn));
   }
+  if (eventLost(time, ctx, id, null) === null) return lost;
   const isCalls = (documents: readonly Id<string>[]): boolean =>
     thingsSeen(stances, ctx, documents).every((one) => one === "seen" || one === "gone");
   const its = knownByEach(time, whole(), id, null).filter(({ documents }) => isCalls(documents));
