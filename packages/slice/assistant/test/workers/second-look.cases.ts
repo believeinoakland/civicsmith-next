@@ -63,6 +63,7 @@ export const Cases = casesObject({
       ...{ counted: null, mayBeMore: false },
       ...{ words: [...OWN, { says: "fee", byAi: true }], read: { pages: 2, papers: 2 } },
       ...{ days: [], withoutDay: null, also: [], with: [], first: [], isOpenUntold: false },
+      ...{ replaced: [], twoAmounts: [], heads: [] },
       notRead: {
         ...{ pages: 0, isMore: false, isCut: false, unsearched: [], withoutText: null },
         ...{ isBeside: false, isAllSearchable: true },

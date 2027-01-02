@@ -116,15 +116,29 @@ function notUnderChosen({ heads = [] }: PickedFrom, picks: readonly MemberPick[]
   return new Set(chosen === undefined ? [] : heads.flatMap(({ at }) => at.filter((one) => !chosen.at.includes(one))));
 }
 const answersPart = ({ parts = [] }: PickedFrom, at: number): boolean => parts.some(({ lines }) => lines.includes(at));
-/** With which of the lines left out one goes, the first of them, or `null` where it stays. One that answers stays, and so does one that
- *  another line which stands needs; but one that was replaced is never there without all that may have replaced it. */
-function goneWith(from: PickedFrom, at: number, left: ReadonlySet<number>): number | null {
-  if (answersPart(from, at)) return null;
-  const replacing = (from.replaced ?? []).filter((one) => one.at === at).map(({ by }) => by);
-  const needing = (from.with ?? []).filter(({ needs }) => needs.includes(at)).map((one) => [one.at]);
-  const above = replacing.length > 0 ? replacing : needing;
-  const isGone = above.length > 0 && above.every((all) => all.some((one) => left.has(one)));
-  return isGone ? Math.min(...above.flat().filter((one) => left.has(one))) : null;
+/** Which lines go along with those left out, each with the first of these that it goes with: as `wentAlong` of `slice/answer-check` has
+ *  it, whose lists of words no browser is to load for it. One that answers stays, and so does one that another line which stands needs;
+ *  but one that was replaced is never there without all that may have replaced it. */
+function goneWith(from: PickedFrom, left: ReadonlySet<number>): ReadonlyMap<number, number> {
+  const went = new Map([...left].map((at) => [at, at]));
+  const aboveOf = (at: number): readonly number[] => {
+    const replacing = (from.replaced ?? []).flatMap((one) => (one.at === at ? [one.by] : []));
+    const needing = (from.with ?? []).flatMap(({ at: above, needs }) => (needs.includes(at) ? [above] : []));
+    const isOld = replacing.length > 0 && replacing.every((by) => by.some((one) => went.has(one)));
+    const isAlone = needing.length > 0 && needing.every((one) => went.has(one));
+    return [...(isOld ? replacing.flat() : []), ...(isAlone ? needing : [])].flatMap((one) => went.get(one) ?? []);
+  };
+  const others = [...from.lines.keys()].filter((at) => !left.has(at) && !answersPart(from, at));
+  // Each that goes may take others along.
+  for (let more = true; more; ) {
+    const next = others.flatMap((at) => {
+      const above = went.has(at) ? [] : aboveOf(at);
+      return above.length === 0 ? [] : [[at, Math.min(...above)] as const];
+    });
+    for (const [at, above] of next) went.set(at, above);
+    more = next.length > 0;
+  }
+  return went;
 }
 
 /** An answer as its member leaves it. Of a pick that isn't known, or whose line, lines, part or number aren't here, nothing comes. With
@@ -135,10 +149,11 @@ export function adjusted(from: PickedFrom, picks: readonly MemberPick[]): Adjust
   const byNumber = notUnderChosen(from, picks);
   const left = new Set([...byOwn, ...byNumber]);
   const putIn = new Set([...placesOf(from, picks, "put_in")].filter((at) => has(from.first, at) && !left.has(at)));
+  const along = goneWith(from, left);
   const lines = from.lines.map((_, at): Adjusted["lines"][number] => {
     if (left.has(at)) return { stands: "left_out", byMember: byOwn.has(at), goneWith: null };
     if (putIn.has(at)) return { stands: "put_in", byMember: true, goneWith: null };
-    const gone = goneWith(from, at, left);
+    const gone = along.get(at) ?? null;
     return { stands: gone === null ? "as_it_came" : "gone", byMember: false, goneWith: gone };
   });
   const stands = (at: number): boolean => lines[at]?.stands === "as_it_came" || lines[at]?.stands === "put_in";
