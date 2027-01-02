@@ -28,6 +28,7 @@ import {
 } from "./src/kernel.ts";
 import { onceInCall as onceInCallImpl } from "./src/once.ts";
 import { shapes as shapesImpl } from "./src/shapes.ts";
+import { joinedOf as joinedOfImpl, sightWithin as sightWithinImpl } from "./src/sight.ts";
 
 // ---- caller classes ----
 
@@ -64,15 +65,19 @@ export type CallerClass = InterfaceClass | AssistantClass | StrangerClass | Sche
 /** Every project, as a caller who sees the whole record sees it. */
 export type AllProjects = "all";
 
-/** What a caller may see: the projects they participate in (or every project); the projects they are invited to and
+/** What a caller may see: the projects whose work they see (or every project); the projects they are invited to and
  *  have not joined, which they see only as a skeleton; and whether they administer. `skeleton` shares no project with
  *  `projects`, and is empty when `projects` is every project. `keptAway` holds the projects whose material the caller
  *  may never read whatever else it sees: material limited to several projects, one of them among these, is out of its
  *  sight though it sees another. It is absent where nothing is kept so, shares no project with `projects`, and is
- *  absent when `projects` is every project. Computed once at the start of a call and carried with it; each scope
- *  applies it in its own statements against the project recorded on each bundle. A scope that holds skeleton material
- *  shows only that material for a skeleton project; every other scope treats one as out of sight. A producer's sight
- *  that breaks these promises is a defect: admission throws. */
+ *  absent when `projects` is every project. `readsOnly` holds those of `projects` in which the caller takes no part: it
+ *  reads their work, and they open nothing to it that is limited in confidence to projects. It is absent where there
+ *  are none, names no project that `projects` doesn't hold, and is absent when `projects` is every project. A sight
+ *  without it says that the caller takes part in all that it sees, so a limit in confidence is judged by `joinedOf`,
+ *  and a narrower sight is made by `sightWithin`, which keeps it. Computed once at the start of a call and carried with
+ *  it; each scope applies it in its own statements against the project recorded on each bundle. A scope that holds
+ *  skeleton material shows only that material for a skeleton project; every other scope treats one as out of sight. A
+ *  producer's sight that breaks these promises is a defect: admission throws. */
 // canon:ckmj2n — The head computes a member's sight at the start of a call, and each scope applies it in its own SQL
 // canon:220rgy — The authority kernel produces the caller's sight as a value that travels with the call
 // canon:hjk254 — The assistant never reads material under a keep-away limit
@@ -81,7 +86,20 @@ export type Sight = {
   readonly skeleton: readonly Id<string>[];
   readonly administers: boolean;
   readonly keptAway?: readonly Id<string>[];
+  readonly readsOnly?: readonly Id<string>[];
 };
+
+/** Takes a sight, and answers the projects in it in which its caller takes part, the only ones that open to it what is
+ *  limited in confidence to projects: `projects` without `readsOnly`, and every project where it sees every one. What
+ *  is kept away from it (`keptAway`) is not judged here. */
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
+export const joinedOf: (sight: Sight) => AllProjects | readonly Id<string>[] = joinedOfImpl;
+
+/** Takes a sight and some projects, and answers that sight over those of its projects alone that are named, with no
+ *  skeleton and not administering: a project that it only reads is only read still, and what is kept away stays so. Of
+ *  a sight of every project it holds the projects named, as given. */
+// canon:ckmj2n — The head computes a member's sight at the start of a call, and each scope applies it in its own SQL
+export const sightWithin: (sight: Sight, projects: readonly Id<string>[]) => Sight = sightWithinImpl;
 
 /** A run's id, as its credential's owner names it. */
 export type RunId = Branded<string, "RunId">;
@@ -92,8 +110,14 @@ export type RunId = Branded<string, "RunId">;
 export type RunSubject =
   { readonly kind: "question" | "project"; readonly item: Id<string> } | { readonly kind: "record" };
 
-/** The run an AI credential is for: its id, and what it is over. */
-export type CallerRun = { readonly id: RunId; readonly context: RunSubject };
+/** The run an AI credential is for: its id, and what it is over; and `of`, whose AI works on it: the member's, the
+ *  project's or the team's, by whose account serves the step. `of` is absent where whoever resolves the credential
+ *  doesn't say, as none does yet. */
+export type CallerRun = {
+  readonly id: RunId;
+  readonly context: RunSubject;
+  readonly of?: "member" | "project" | "team";
+};
 
 /** Who is asking: the named caller whose act the call is, its class, and the sight it carries. Made only by
  *  `admitCaller`, so a package holding one holds an admitted caller; a package acting for a call passes it on as it is.
