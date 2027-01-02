@@ -1,2 +1,4 @@
 # Arch #49, 2 January 2027, 15:16 UTC; governs over the papers here
 kernel/credentials: yes, `serves(run, of)` beside an unchanged `issue`. The blind reader holds it against this: absent is the narrowest sight; a change of payer clears or replaces the earlier value before the next call is made, never after; a run begun anew starts without one.
+
+15:21, on for-arch.md's six: 1 yes, in the same commit. 2 yes: nobody has chosen under the narrower promise while nothing is installed; words where it is chosen, one look before the merge that this is still so. 3 is Bob's (q9p4atv8k on 72kdx3): the kernel part is built meanwhile, not merged. 4 yes, Port's, right after T, and it may not be forgotten: until then the page of a project says that its case drafts are open to its members alone. 5 yes: administrators who haven't joined lose interviews and shared notes. 6 as it is, and the page says whose AI reads. All by item 1442: the kernel's commits first.
