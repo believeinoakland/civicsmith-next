@@ -19,32 +19,29 @@ const documents = record("Documents named one by one.", {
   in: literal("documents"),
   documents: list("Their ids.", text("A document's id."), { most: DOCUMENTS_NAMED_MAX }),
 });
-const selection = record("A selection a member holds; the assistant holds none.", {
-  in: literal("selection"),
-  selection: text("Its id."),
-});
 const whole_ = record("The whole record.", {
   in: literal("whole"),
   from: orNull(text("The id of the project whose selection was left; null for none.")),
 });
-const within = either("Where to look.", [focus, whole_, documents, selection]);
-const changed = record("What changed after an instant.", {
-  only: literal("changed_since"),
-  since: text("The instant, as 2026-12-31T00:00:00Z."),
-});
-const watched = record("What the caller watches: nothing, for the assistant.", { only: literal("watched") });
-const marked = [
-  record("What anyone flagged for a second look.", { only: literal("flagged") }),
-  record("What awaits a member's review.", { only: literal("awaiting_review") }),
-];
-const narrowed = (...to: readonly ArgumentShape[]) => orNull(either("What it is narrowed to; null for nothing.", to));
-/** The search, which takes a selection and what is watched too: an assistant has neither, so it isn't told of them. */
+const within = either("Where to look.", [focus, whole_, documents]);
+/** What narrows a look. Each also takes what its caller watches, and a selection as its place: an assistant has neither, so it
+ *  isn't told of them. */
+const only = orNull(
+  either("What it is narrowed to; null for nothing.", [
+    record("What changed after an instant.", {
+      only: literal("changed_since"),
+      since: text("The instant, as 2026-12-31T00:00:00Z."),
+    }),
+    record("What anyone flagged for a second look.", { only: literal("flagged") }),
+    record("What awaits a member's review.", { only: literal("awaiting_review") }),
+  ]),
+);
 const ask = record("The search.", {
   query: text(
     `At most ${QUERY_MAX} characters. Words side by side are all wanted; AND, OR, NOT in capitals; "a phrase"; prefix*; NEAR(a b, 5); -excluded; field:value, field:>value, field:a..b by the vocabulary; text:word for the team's own notes alone; sort:field.`,
   ),
-  within: either("Where to look.", [focus, whole_, documents]),
-  only: narrowed(changed, ...marked),
+  within,
+  only,
   lanes: orNull(list("The lanes to look in.", text("A lane's name, by the vocabulary."), {})),
   on: orNull(
     record("Local days, both included, in which a dimension's record must hold or have happened.", {
@@ -97,7 +94,7 @@ export const BROWSE_USE = use(
       list("The kinds to list; null for all.", text("document, subject, or a type of the team's items."), {}),
     ),
     within,
-    only: narrowed(changed, watched, ...marked),
+    only,
     order: orNull(
       record("The order.", {
         by: oneOf("The column.", ["changed", "name", "kind", "state"]),
@@ -113,7 +110,7 @@ export const FIND_IN_THIS_USE = use(
   "What to find, where, and which page.",
   {
     ask: record("What to find.", {
-      within: either("Where to look, never the whole record.", [focus, documents, selection]),
+      within: either("Where to look, never the whole record.", [focus, documents]),
       kinds: list(
         "The kinds to find.",
         oneOf("A kind.", ["people", "money", "dates", "requirements", "events", "term"]),
