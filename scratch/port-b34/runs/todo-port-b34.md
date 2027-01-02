@@ -11,3 +11,6 @@
 - 00:30 1418 reader: NOT SOUND (two weight 4: read-found.md A, B); lost-rests merged (31721af2bf). MENDER 3 going in the joint; THEN a narrow reader of its commits (new), then main+1399, due.mjs, types, line to Arch, list.
 - B2 part 4 READ (4e4be0fa97; reader's mend read by coordinator). plain.md's builder going: claude/sm-b34-cases on B3's head 15e3ba15f.
 - S READ: READY (paper-read.md governs); two branches, one landing. Waits for Arch's answers; Port to be asked for 6 arguments.
+- S part 1 builder going: claude/sm-b34-limits (B3 + 1418). Port asked for own_work in six. Arch told.
+- 00:35 PORT #51: YES to own_work in its six (one argument each, nothing else); land S after P1 (and P2 if that is on main first); look at each kind, and tell Port if one of filings or breach-effects can carry a confidence. 1399 in about two hours (02:30).
+- 00:35 ARCH #46's last: all six of S yes (b34-s/arch-answers.md); unit 9 out. ARCH #47 follows: find by list_sessions; tell 1418's head and groups, it may run half. S: all parts free to build; after part 1's ops types: parts 2 and 3 side by side.
