@@ -29,7 +29,7 @@ export const Cases = casesObject({
       w.reads.seen =
         ({ caller }) =>
         () =>
-          caller !== "bo";
+          caller !== "bo" || "gone";
       const doc = document(w);
       const [pat, office] = [await entity(w, "person", "Pat Lee"), await entity(w, "office", "Town Clerk")];
       const person = await propose(w, { person: { label: "Jo Park", passage: onPage(doc) } });

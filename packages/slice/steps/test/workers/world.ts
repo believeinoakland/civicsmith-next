@@ -304,7 +304,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     parted: new Set<string>(),
     /** The question the run of the caller `asking` is over. */
     question: null as string | null,
-    /** Who may not see all that the assistant's runs had read. */
+    /** Who may not see all that the assistant's runs had read: something of it is gone. */
     blind: new Set<string>(),
   };
   value(
@@ -457,7 +457,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
       seen:
         ({ caller }) =>
         () =>
-          !here.blind.has(caller),
+          !here.blind.has(caller) || "gone",
     }),
   );
   const requests: WorkRequest[] = [];

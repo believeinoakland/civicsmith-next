@@ -177,7 +177,7 @@ export function kernel(state: DurableObjectState, env: CasesEnv) {
     /** Whether a litigation hold stands: over everything, or over the one thing whose id is given; `null` where that
      *  can't be told. */
     hold: false as boolean | null | string,
-    /** Who may not see all that the assistant's runs had read. */
+    /** Who may not see all that the assistant's runs had read: something of it is gone. */
     blind: new Set<string>(),
     demandKinds: ["records_act_order"] as readonly string[],
     /** The zone the team's days are read in. */
@@ -269,7 +269,7 @@ export function kernel(state: DurableObjectState, env: CasesEnv) {
       seen:
         ({ caller }) =>
         () =>
-          !here.blind.has(caller),
+          !here.blind.has(caller) || "gone",
     }),
   );
   /** What packages asked to be done, in the order asked. */
