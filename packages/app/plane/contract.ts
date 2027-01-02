@@ -301,8 +301,7 @@ export type FileAskedOf = {
   readonly my_lawyers_file: { readonly file: string; readonly part: number };
 };
 
-/** The kinds of file that are given, in the order above. The two for a lawyer aren't among them yet, and
- *  asked for they answer `path_unknown`. */
+/** The kinds of file that are given, in the order above. */
 // canon:m99y27 — A source's records leave the team only in a complete copy, locked with the passphrases of the members who may see them
 export const FILE_KINDS: readonly (keyof FileAskedOf)[] = FILE_KINDSImpl;
 

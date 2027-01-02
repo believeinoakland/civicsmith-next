@@ -7,7 +7,7 @@ import { readingsUnready, sourcesUnready } from "@civicsmith/slice-export";
 import { RESTORE_PACKAGE, restoreUnready } from "@civicsmith/slice-restore";
 import { bodiesAbove } from "@civicsmith/substrate-norm-binding";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { FILE_KINDS, type FileAskedOf, type Installed, PATHS } from "../../contract.ts";
+import { type FileAskedOf, type Installed, PATHS } from "../../contract.ts";
 import { compose } from "../../src/compose.ts";
 import { answer, publicFile } from "../../src/door.ts";
 import { Strangers } from "../../src/strangers.ts";
@@ -85,9 +85,11 @@ export const Cases = casesObject({
       picture: [{ item: "x", place: {} }, { document }],
       copy: [{ item: "x", copy: "x" }, { document }],
       imported_edition: [{ imported: "x" }, { imported: "x", edition: "1" }, { imported: "x", edition: 0 }],
-      // They aren't among `FILE_KINDS`, so that nothing is read of what is asked.
-      lawyers_file: [],
-      my_lawyers_file: [],
+      lawyers_file: [{ part: 1 }, { taking: "x" }, { taking: "x", part: 0 }, { taking: "x", part: "1" }],
+      my_lawyers_file: [
+        { taking: "x", part: 1 },
+        { file: "x", part: 1.5 },
+      ],
     };
     for (const [kind, each] of Object.entries(lacking))
       for (const one of each) assert.deepEqual(await refusal(await fileOf(ask, kind, one)), malformed, kind);
@@ -174,7 +176,9 @@ export const Cases = casesObject({
 
     // canon:19f91f — Packages return codes; words are bound only at the edge, and a refusal is a code, never an exception
     const whole = { document, file: null };
-    const unknown: { readonly [Kind in keyof FileAskedOf]: readonly [FileAskedOf[Kind], string] } = {
+    // The two for a lawyer, which need the interface's files, are asked for in lawyers-file.cases.ts.
+    type Kinds = Omit<FileAskedOf, "lawyers_file" | "my_lawyers_file">;
+    const unknown: { readonly [Kind in keyof Kinds]: readonly [Kinds[Kind], string] } = {
       original: [{ ...whole, confirmed: ["own_device"] }, "document_unknown"],
       safe_view: [whole, "document_unknown"],
       safe_copy: [whole, "document_unknown"],
@@ -182,11 +186,8 @@ export const Cases = casesObject({
       picture: [{ document, place: null }, "document_unknown"],
       copy: [{ document, copy: "0".repeat(64) }, "document_unknown"],
       imported_edition: [{ imported: "IMPT-none", edition: 1 }, "import_unknown"],
-      lawyers_file: [{ taking: "LTAKE-none", part: 1 }, "taking_unknown"],
-      my_lawyers_file: [{ file: "LTAKE-none", part: 1 }, "own_file_unknown"],
     };
-    for (const kind of FILE_KINDS) {
-      const [one, code] = unknown[kind];
+    for (const [kind, [one, code]] of Object.entries(unknown)) {
       assert.deepEqual(await refusal(await fileOf(ask, kind, one, { cookie })), [200, code], kind);
     }
 

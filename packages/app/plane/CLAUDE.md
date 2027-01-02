@@ -56,7 +56,7 @@ A kind of work that members ask for has a row in `src/asked.ts`, and one that no
 
 An op that the assistant may use, or a kind of work, a field or an act of it: `src/tools.ts` and `src/assisting.ts`. One that only looks stands under each part that needs it (`LOOKS_OF`), and since all of a part's looks are told to the AI at every call, measure what they tell against the bound stated there: a new one mostly takes the place of another.
 
-A kind of file (`FileAskedOf`) is given once `FILE_KINDS` of `src/paths.ts` names it. The two for a lawyer are built and not named there yet: the comment beside the list says more. A refusal of either is a page in words, made by `src/file-refused.ts`.
+A kind of file (`FileAskedOf`) is given once `FILE_KINDS` of `src/paths.ts` names it. A refusal of either of the two for a lawyer is a page in words, made by `src/file-refused.ts`.
 
 A start that refuses stops the program, saying which package refused and with which code. `test/names.test.ts` fails while a package with code is not started. It does not see a slot that nobody fills, or one that takes several and was given too few (a lane of the timeline, a text for the search): read what the package's contract says the composition root gives and is given.
 

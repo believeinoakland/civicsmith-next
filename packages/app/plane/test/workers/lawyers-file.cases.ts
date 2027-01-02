@@ -1,5 +1,5 @@
 // A hold's locked copies taken out for a lawyer, over every package for real: two members, a day between, and one part as
-// the door would give it out, which stays shut.
+// the door gives it out.
 import assert from "node:assert/strict";
 import { partLocks } from "@civicsmith/found-part-locks";
 import { sha256 } from "@civicsmith/kernel-grammar";
@@ -80,11 +80,12 @@ export const Cases = casesObject({
       try {
         const [asker, administrator] = [await enter("bo"), await enter("fay")];
         const asked = { taking, part: 1 };
-        // canon:m99y27 — A source's records leave the team only in a complete copy, locked with the passphrases of the members who may see them
-        // Once `slice/held-copies` tells the members who may see a source, this answers the file.
-        const address = `${HOME}${PATHS.files}/lawyers_file?asked=${encodeURIComponent(JSON.stringify(asked))}`;
-        const shut = await asks(new Request(address, { headers: { cookie: asker } }));
-        assert.deepEqual(await refusal(shut), [404, "path_unknown"]);
+        const fileOf = (kind: string, one: object, cookie: string) =>
+          asks(
+            new Request(`${HOME}${PATHS.files}/${kind}?asked=${encodeURIComponent(JSON.stringify(one))}`, {
+              headers: { cookie },
+            }),
+          );
 
         const opens = async (cookie: string) => {
           const ctx = await admitCaller(instance.ops, cookie.slice(cookie.indexOf("=") + 1));
@@ -109,7 +110,37 @@ export const Cases = casesObject({
         const [seen] = (await does<{ takings: readonly Taking[] }>("locked_copies_under_way", {}, administrator))
           .takings;
         const [{ at: _, ...download } = {}, ...more] = (seen?.downloads ?? []) as { at?: string }[];
-        assert.deepEqual([download, more], [{ by: "bo", part: 1, fingerprint: sha256(file) }, []]);
+        // Fay can't see the hold, so she isn't told which part it was.
+        assert.deepEqual([download, more], [{ by: "bo", part: null, fingerprint: sha256(file) }, []]);
+
+        // Over the door: to save, as it is, and each time another file.
+        const given = await fileOf("lawyers_file", asked, asker);
+        assert.deepEqual(
+          ["content-type", "content-disposition", "cache-control", "content-length"].map((one) =>
+            given.headers.get(one),
+          ),
+          [
+            "application/octet-stream",
+            "attachment; filename*=UTF-8''lawyers-file-part-1.html",
+            "no-store, no-transform",
+            null,
+          ],
+        );
+        const sent = sha256(new Uint8Array(await given.arrayBuffer()));
+        const after = (await does<{ takings: readonly Taking[] }>("locked_copies_under_way", {}, administrator))
+          .takings[0]?.downloads as readonly { readonly fingerprint: string }[];
+        assert.deepEqual([after.length, after[1]?.fingerprint, sent === sha256(file)], [2, sent, false]);
+
+        const refusals = [
+          ["lawyers_file", asked, administrator, "not_yours_to_download"],
+          ["lawyers_file", { taking, part: 2 }, asker, "file_part_unknown"],
+          ["lawyers_file", asked, "", "not_a_session"],
+          // canon:m99y27 — A source's records leave the team only in a complete copy, locked with the passphrases of the members who may see them
+          ["my_lawyers_file", { file: taking, part: 1 }, asker, "own_file_unknown"],
+        ] as const;
+        for (const [kind, one, cookie, code] of refusals)
+          assert.deepEqual(await refusal(await fileOf(kind, one, cookie)), [200, code]);
+        assert.equal(await downloads(), 2);
       } finally {
         Date.now = now;
       }
