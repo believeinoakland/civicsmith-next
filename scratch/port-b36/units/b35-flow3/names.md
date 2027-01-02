@@ -13,7 +13,7 @@
 For builder B
 1. A pick "same"/"differ" names ALL lines of the group of `differ`, or of both lists of the pair (`two.flat()`), in any order. Fewer do nothing.
 2. `put_in` works only on a line in `first`.
-3. A replaced line goes with ANY line of its `by` that is left out (the contract: never shown without all of `by`), not with the last one.
+3. A replaced line goes with ANY line of its `by` that is left out (the contract: never shown without all of `by`), not with the last one; and a line that goes along takes along what was only to be read with it. `goneWith` is always a line that was left out itself.
 4. Without a pick show what came, never `adjusted(from, [])`.
 5. `asRead` must map `parts[].lines`, `twoAmounts`, `heads[].at`, `replaced`, `counted.at` by `now` too, or the picks fall on wrong lines. searched.ts is piece 2's: look what it maps when it is merged.
 6. In an older answer without `parts`, `open` comes from `notAnswered` and `isOpenUntold`, and `answered` does nothing.
