@@ -256,12 +256,12 @@ export type CitedStandard = {
 };
 
 /** One occurrence of an obligation a leg rests on: the duty in words, who owes it and to whom, the day it is due as held,
- *  past or not (`null` where undetermined, the passage cited was found not to give it, or it never fell due: its law or
- *  order ended first, or its event was canceled), and the case's documents that hold its rule and starting date.
+ *  past or not (`null` where undetermined, its passage was found not to give it, or it never fell due: its law or
+ *  order ended first, or its event was canceled), and the case's documents that hold its rule and start.
  *  `ended`: its law or order ended first, so `due` is `null`: the last day in force, a local YYYY-MM-DD, `exact`,
- *  or the latest it may be; and the case's documents that show it, none where what does isn't in the case, which then
- *  names it as left out. Absent where it didn't end first, or that may not be told. `forbidden`: what `owedBy` may not
- *  do, never owed; `due` is `null`. */
+ *  or the latest it may be; and the case's documents that show it, none where it names what does as left out. Absent
+ *  where it didn't, or that may not be told. `forbidden`: what `owedBy` may not do, never owed: `due` is `null`; `setOff`:
+ *  what sets it off. */
 // canon:xpbt1b — What would fall due after its source ended is no longer owed
 // canon:78563s — The complete edition has no length limit and is ordered so a reader can stop early
 export type CitedOccurrence = {
@@ -271,7 +271,7 @@ export type CitedOccurrence = {
   readonly due: DateTime | null;
   readonly heldIn: readonly Sha256Hex[];
   readonly ended?: { readonly lastDay: string; readonly exact: boolean; readonly shownIn: readonly Sha256Hex[] };
-  readonly forbidden?: true;
+  readonly forbidden?: { readonly setOff: string };
 };
 
 /** A derived connection a leg rests on: its two ends by name, the relationship in words, who asserts it and in what

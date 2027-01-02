@@ -23,10 +23,16 @@ import { daysGiven } from "@civicsmith/slice-norm-answers";
 import { entityOf } from "@civicsmith/substrate-entities";
 import { type BindingBasis, binds } from "@civicsmith/substrate-norm-binding";
 import { NORM_ID, type Norm, type NormId, normDocuments, normOf, portionOf } from "@civicsmith/substrate-norms";
-import { dutyEnded, type Obligation, obligationOf, obligationRests } from "@civicsmith/substrate-obligations";
+import {
+  dutyEnded,
+  type Obligation,
+  type OccurrenceRead,
+  obligationOf,
+  obligationRests,
+} from "@civicsmith/substrate-obligations";
 import { datedFactOf, dateGiven, type Event, eventListed, isDayUnfound } from "@civicsmith/substrate-time";
 import { boundOver, type Span, turnsOn } from "./bound.ts";
-import { dueTo, dutyApart, endedStated, endOwn, setRunning } from "./ended.ts";
+import { dueTo, dutyApart, endedStated, endKey, endOwn, setRunning } from "./ended.ts";
 import { eventApartKept } from "./event-apart.ts";
 import type { At } from "./legs.ts";
 import type { Making, Stated } from "./making.ts";
@@ -48,6 +54,7 @@ import {
   NAMING,
   PAIRED_BY,
   PUT_OFF,
+  SETS_OFF,
   UNDATED,
   UNDOCUMENTED,
   UNTOLD_HERE,
@@ -329,6 +336,7 @@ export async function occurrenceStated(
   if (by.kind === "event") making.eventsBehind.add(by.ref);
   if (match?.event != null) making.eventsBehind.add(match.event);
   const ended = own === null ? {} : endedStated(making, at, own, held.fields.source);
+  const forbidden = isForbidden ? { setOff: setOffSaid(making, target, at, read.value) } : null;
   return {
     duty,
     owedBy,
@@ -336,8 +344,33 @@ export async function occurrenceStated(
     due: stated,
     heldIn,
     ...ended,
-    ...(isForbidden && { forbidden: true }),
+    ...(forbidden !== null && { forbidden }),
   };
+}
+
+/** What sets off what an office may not do: the day that its own words or a recurrence give, or the event, by its kind, its
+ *  day and the bodies it concerns, and that it was canceled or put off, where it was. An event that the project's own papers
+ *  tell is stated by these, beside the conflict with a record not shown where another paper tells it otherwise, unless the
+ *  end of its law or its day is in such a conflict already (`endOwn`). */
+// canon:8ghvb1 — Undetermined is a first-class answer
+// canon:w6sevv — A conflict with a hidden project that remains at publication is stated and highlighted, never naming it
+function setOffSaid(
+  making: Making,
+  target: Of<"occurrence">,
+  at: At,
+  { occurrence: { trigger: by }, trigger: ground }: OccurrenceRead,
+): string {
+  if (by.kind !== "event") return (by.when === null ? null : daySaid(making, by.when)) ?? SETS_OFF.untold;
+  const { state, project, endsApart } = making;
+  const isOfProject = eventListed(state.given.time, ownSightOfRules(state, project), by.ref as Id<string>) !== null;
+  const event = eventSaid(making, by.ref, at, isOfProject);
+  if (event === null) return SETS_OFF.untold;
+  const isHeld = (ground?.passages ?? []).length > 0;
+  const standing = isHeld ? event.words : SETS_OFF.undocumented(event.words);
+  const words = event.isUnheld ? SETS_OFF.unheld(event.words) : standing;
+  const isSaid = endsApart.some(({ key, question }) => key === endKey(target) && question === at.question);
+  if (isOfProject && !isSaid) eventApartKept(making, at, { obligation: target.obligation, event: by.ref }, words);
+  return words;
 }
 
 // ---- a derived connection ----
@@ -516,7 +549,10 @@ export function derivedMark(
     const due = by === null || ended || !held.ok ? null : dueTo(state, own, held.value.fields, by);
     // The form before says nothing of an event nor of a day it was due.
     const its = by === null ? [] : [set && [set.status, set.putOff, set.when, ...dayUnfound(set)], due];
-    return marked([dutyStands(obligation), over, ...its]);
+    // Of what an office may not do the case says whom that event concerns, too.
+    const isForbidden = held.ok && held.value.fields.modality === "prohibition";
+    const concerned = set !== null && isForbidden ? [set.concerns] : [];
+    return marked([dutyStands(obligation), over, ...its, ...concerned]);
   }
   const { read } = connectionOf(state, project, target);
   if (!read.ok) return read.code === "connection_underived" ? marked(null) : null;

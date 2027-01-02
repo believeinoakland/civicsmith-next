@@ -604,7 +604,13 @@ function reading(document: CaseDocument) {
         duty,
         owedBy,
         ...(owedTo === null ? [] : [owedTo]),
-        ...(forbidden ? [say("label.forbidden", { by: owedBy, duty })] : []),
+        ...(forbidden
+          ? [
+              say("label.forbidden", { by: owedBy, duty }),
+              forbidden.setOff,
+              say("label.forbidden_set_off", { what: forbidden.setOff }),
+            ]
+          : []),
         ...(dated === null ? [] : [dated]),
       ];
     }

@@ -220,6 +220,7 @@ export type FixedLabel =
   | "forbidden_toward"
   | "forbidden_ended"
   | "forbidden_ended_latest"
+  | "forbidden_set_off"
   | "further_findings"
   | "grade"
   | "grade_against_bar"

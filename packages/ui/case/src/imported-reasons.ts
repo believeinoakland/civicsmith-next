@@ -105,6 +105,7 @@ function onWhat({ states: leg, finding, calculates, materials }: ImportedReason)
       return [
         line(together(said("screen.published.forbidden-to"), space, called(owedBy)), called(duty)),
         owedTo === null ? null : together(said("screen.published.forbidden-toward"), space, called(owedTo)),
+        together(said("screen.published.forbidden-set-off"), space, written(forbidden.setOff)),
         ended === undefined ? null : endSaid(ended, materials.first, "screen.published.forbidden-ended"),
       ];
     return [
@@ -114,6 +115,7 @@ function onWhat({ states: leg, finding, calculates, materials }: ImportedReason)
         owedTo === null ? null : together(said("screen.published.owed-to"), space, called(owedTo)),
         due === null ? null : together(said("screen.published.fell-due"), space, worldTime(due)),
       ),
+      due === null && ended === undefined ? said("screen.published.due-none") : null,
       ended === undefined ? null : endSaid(ended, materials.first, "screen.published.due-ended"),
     ];
   }
@@ -136,7 +138,7 @@ function reasonRow(view: ImportedView, one: ImportedReason): View {
   const states: States = one.states;
   const [what, ...more] = onWhat(one);
   // What is forbidden is never due.
-  const isForbidden = "occurrence" in states && states.occurrence.forbidden === true;
+  const isForbidden = "occurrence" in states && states.occurrence.forbidden !== undefined;
   const icon = isForbidden ? ICONS.standard : ICONS[states.target.kind];
   const { all, first } = one.materials;
   return row({

@@ -1000,6 +1000,9 @@ export const OUTSIDE_SCREEN_WORDS = {
     en: "It isn't stated what would overturn this finding. It was published without that by",
   },
   "screen.published.fell-due": { en: "Due" },
+  "screen.published.due-none": {
+    en: "No day is given on which it was due: none could be determined, or it never fell due.",
+  },
   "screen.published.due-ended": {
     en: "The law or the order behind it ended on {day}, before this fell due, so it was no longer owed.",
   },
@@ -1008,6 +1011,7 @@ export const OUTSIDE_SCREEN_WORDS = {
   },
   "screen.published.forbidden-to": { en: "Forbidden to" },
   "screen.published.forbidden-toward": { en: "That it isn't done is owed to" },
+  "screen.published.forbidden-set-off": { en: "What sets it off:" },
   "screen.published.forbidden-ended": {
     en: "The law or the order behind it ended on {day}, so it was forbidden no more.",
   },

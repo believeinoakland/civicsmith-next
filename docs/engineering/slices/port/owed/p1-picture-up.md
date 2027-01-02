@@ -9,7 +9,8 @@
 - `slice/case-document` `CarriedSide` -> none: `beneathNotInText` may be left out; `slice/case-checks` gives it, and `ui/published` and `ui/case` say it here.
 - `slice/case-drafts` `DraftWords` -> none: its comment, on email addresses among `offices`.
 - `slice/case-judging` `CheckFault`, `RecordCheck` -> none: `said` is there for two checks more, and `ui/case` says it here; a comment.
-- `slice/case-words` * -> none: three keys more, said by `slice/case-document` here; four sentences changed, which `ui/published` says alike here.
+- `slice/case-facts` `CitedOccurrence` -> none: `forbidden` is new, and absent of any duty; `slice/case-checks` gives it, and `slice/case-document`, `ui/published`, `ui/case` and `tool/case-checker` say it here.
+- `slice/case-words` * -> none: eight keys more, said by `slice/case-document` here; four sentences changed, which `ui/published` says alike here.
 - `slice/contradiction` * -> none: `beneathNotInText` may be left out; `slice/case-checks` and `ui/case` take it here. The rest is comments.
 - `slice/contradiction-acts` `Pair`, `KeyReport` -> none: `yearUnfound` may be left out, and no screen shows a pair of amounts yet.
 - `slice/determinations` * -> none: `determinationJudged` is new, asked by `slice/success-records` and `slice/filing-facts` here; `act_gone` among `because`, as above; `beginDetermination` is reversible; before any screen joins events, `ActShown` may say `withdrawn` with no `event`, which `slice/success-records`, `slice/filing-facts`, `slice/filings`, `ui/matter` and `ui/projects` read so here. The rest is comments.

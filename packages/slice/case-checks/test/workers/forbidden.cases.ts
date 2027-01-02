@@ -1,12 +1,14 @@
 // What a case says of what an office may not do, where a finding cites it by a day: that it is forbidden to the office, and
-// never that somebody owes it or that it was due; and that its law ended, where it did.
+// never that somebody owes it or that it was due; what sets that off; and that its law ended, where it did.
 import assert from "node:assert/strict";
 import { readCaseDocument, writeCaseDocument } from "@civicsmith/slice-case-document";
 import type { ChainFinding } from "@civicsmith/slice-case-facts";
 import { drawCaseId } from "@civicsmith/slice-publication";
 import { createEntity } from "@civicsmith/substrate-entities";
+import { holdEventFound, setStatus } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { SECOND, value } from "@civicsmith/world";
+import { capture } from "@civicsmith/world/intake-capture";
 import { paragraph } from "@civicsmith/world/slice-content";
 import { publicationOf } from "@civicsmith/world/slice-publication";
 import { dutyOf, occurrenceOf } from "./matched-duty.ts";
@@ -49,12 +51,13 @@ export const Cases = casesObject({
     const document = made.document ?? assert.fail(wants(made).join(", "));
     const heldIn = [document.materials[0]?.sha256];
     const its = { duty: "Close a pier by night", owedBy: "Port Office", owedTo: "Harbor Board", due: null, heldIn };
+    const forbidden = { setOff: "2026-11-01" };
     const [chained = assert.fail("no finding")] = document.chain;
     assert.deepEqual(
       chained.legs.map((leg) => (leg as OnDuty).occurrence),
       [
-        { ...its, forbidden: true },
-        { ...its, forbidden: true, ended: { lastDay: "2026-11-15", exact: true, shownIn: heldIn } },
+        { ...its, forbidden },
+        { ...its, forbidden, ended: { lastDay: "2026-11-15", exact: true, shownIn: heldIn } },
       ],
     );
 
@@ -64,20 +67,56 @@ export const Cases = casesObject({
       [
         "Forbidden to Port Office: Close a pier by night",
         "That it isn't done is owed to Harbor Board",
+        "What sets it off: 2026-11-01",
         "The law or the order behind it ended on 2026-11-15, so it was forbidden no more.",
       ].map(count),
-      [2, 2, 1],
+      [2, 2, 2, 1],
     );
     for (const never of ["Owed by", "No day is given on which it was due", "before this fell due"])
       assert.equal(count(never), 0, never);
 
     // It reads back as it was written, and with a day on which it was due it is no case.
     const read = readCaseDocument(text);
-    assert.ok(read.ok && (read.value.chain[0]?.legs[0] as OnDuty).occurrence.forbidden === true);
+    assert.ok(read.ok && (read.value.chain[0]?.legs[0] as OnDuty).occurrence.forbidden?.setOff === forbidden.setOff);
     const [first = assert.fail("no leg"), ...rest] = chained.legs as readonly OnDuty[];
     const legs = [{ ...first, occurrence: { ...first.occurrence, due: day("2026-12-01") } }, ...rest];
     const wrong = readCaseDocument(writeCaseDocument({ ...document, chain: [{ ...chained, legs }] }));
     assert.ok(!wrong.ok && wrong.code === "case_malformed");
     assert.equal(wrong.at, "chain[0].legs[0].occurrence.due");
+  },
+
+  // canon:0sqc31 — Nothing is owed for a meeting that did not happen
+  "what sets off what an office may not do is told, and that it was canceled": async (state, env) => {
+    const w = world(state, env);
+    const { entity: port } = await w.done("ann", createEntity, { kind: "office", label: "Port Office", aliases: [] });
+    const { document: code, norm } = await normOf(w, {});
+    const { document } = await capture(w, "https://port.example.gov/visit", "The piers were inspected.\n\nVisit.");
+    const passage = { document, extent: paragraph(0) };
+    const { id: event } = await w.done("ann", holdEventFound, {
+      ...{ kind: "inspection", status: "scheduled", passage, directness: "direct" },
+      date: { passage, kind: "meeting", value: day("2026-11-01"), method: "read" },
+      ...{ where: null, concerns: [port], within: null },
+    } as never);
+    const obligation = await dutyOf(w, port, norm, {
+      ...{ modality: "prohibition", source: { kind: "norm", norm, path: null } },
+      performance: { act: "Close a pier by night", moneyFacts: [], reaches: [] },
+      trigger: { kind: "event", eventKind: "inspection", entity: port },
+    });
+    const target = { kind: "occurrence", obligation, occurrence: await occurrenceOf(w, obligation) };
+    const draft = await drafted(w, [await finding(w, [{ target } as never])], [code, document]);
+    const said = async () => {
+      await w.pass(SECOND);
+      const made = await composed(w, draft);
+      const [leg = assert.fail(wants(made).join(", "))] = made.evidence.facts.chain?.[0]?.legs ?? [];
+      const { due, forbidden } = (leg as OnDuty).occurrence;
+      return [due, forbidden?.setOff];
+    };
+    assert.deepEqual(await said(), [null, "an inspection of 2026-11-01, concerning Port Office"]);
+    const attestation = { testimony: { basis: "It was called off." } };
+    await w.done("ann", setStatus, { event, status: "canceled", attestation } as never);
+    assert.deepEqual(await said(), [
+      null,
+      "an inspection on a day not known, concerning Port Office, canceled, and so it isn't known to have been set off",
+    ]);
   },
 });

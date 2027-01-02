@@ -740,6 +740,7 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
   "label.owed": "Owed by {by} to {to}",
   "label.forbidden": "Forbidden to {by}: {duty}",
   "label.forbidden_toward": "That it isn't done is owed to {to}",
+  "label.forbidden_set_off": "What sets it off: {what}",
   "label.forbidden_ended": "The law or the order behind it ended on {day}, so it was forbidden no more.",
   "label.forbidden_ended_latest":
     "The law or the order behind it ended on {day} at the latest, so it was forbidden no more.",

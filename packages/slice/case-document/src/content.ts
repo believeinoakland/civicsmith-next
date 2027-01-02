@@ -816,6 +816,7 @@ function restsOn(teller: Teller, leg: CaseLeg): { readonly target: string; reado
         list([
           ...(forbidden ? [] : [say("label.owed", { by, to: to ?? say("label.not_stated") })]),
           ...(forbidden && to !== null ? [say("label.forbidden_toward", { to })] : []),
+          ...(forbidden ? [say("label.forbidden_set_off", { what: forbidden.setOff })] : []),
           ...(due === null ? [] : [due]),
           ...(shown.length === 0 ? [] : [say("label.ended_shown", { documents: teller.documents(shown) })]),
           heldIn(occurrence.heldIn),

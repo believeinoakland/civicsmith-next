@@ -337,7 +337,10 @@ function legCut(leg: Leg, unlooked: ReadonlySet<string>): Leg {
       return ended?.shownIn.some((document) => unlooked.has(String(document))) ? { ...leg, occurrence } : leg;
     const none = { duty: NOTHING_GIVEN, owedBy: NOTHING_GIVEN, owedTo: owedTo === null ? null : NOTHING_GIVEN };
     // That it is a prohibition names nobody, and without it the copy would say that somebody owes it.
-    return { ...leg, occurrence: { ...none, due: null, heldIn, ...(forbidden && { forbidden }) } };
+    return {
+      ...leg,
+      occurrence: { ...none, due: null, heldIn, ...(forbidden && { forbidden: { setOff: NOTHING_GIVEN } }) },
+    };
   }
   if ("connection" in leg) {
     const { heldIn } = leg.connection;

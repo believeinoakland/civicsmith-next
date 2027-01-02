@@ -109,6 +109,7 @@ function restsOn(
         is: line(named("screen.published.forbidden-to", called(owedBy)), called(duty)),
         more: [
           owedTo === null ? null : named("screen.published.forbidden-toward", called(owedTo)),
+          named("screen.published.forbidden-set-off", written(forbidden.setOff)),
           ...(ended === undefined ? [] : endedSaid(facts, ended, "screen.published.forbidden-ended")),
         ],
       };
@@ -121,6 +122,7 @@ function restsOn(
           owedTo === null ? null : named("screen.published.owed-to", called(owedTo)),
           due === null ? null : named("screen.published.fell-due", worldTime(due)),
         ),
+        due === null && ended === undefined ? said("screen.published.due-none") : null,
         ...(ended === undefined ? [] : endedSaid(facts, ended, "screen.published.due-ended")),
       ],
     };
