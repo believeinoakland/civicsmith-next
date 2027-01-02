@@ -13,6 +13,7 @@ import type { ScreenWord } from "./outside/screens.ts";
 export const TAKING_SCREEN_WORDS = {
   "screen.hold.take": { en: "Locked copies for a lawyer" },
   "screen.hold.take-a-download": { en: "A download" },
+  "screen.hold.take-a-file": { en: "A locked file for a lawyer" },
   "screen.hold.take-a-request": { en: "The request for locked copies" },
   "screen.hold.take-agree": { en: "Agree to this, as an administrator" },
   "screen.hold.take-agreed": { en: "Agreed to" },
@@ -133,7 +134,7 @@ export const TAKING_SCREEN_WORDS = {
     protected: true,
   },
   "screen.hold.take-told": {
-    en: "Whoever asked, whoever placed the hold and every administrator are told at each step, and each of them can stop it.",
+    en: "Whoever asked, whoever placed the hold and every administrator are told at each step, and each of them can stop it. If that leaves nobody but whoever asked and whoever agreed, or nobody who has been one of them for 30 days, every member is told once it is agreed to: that a file for a lawyer is being made and when it can be downloaded, but not by whom, why or for which dispute.",
     protected: true,
   },
   "screen.hold.take-unfinished": {

@@ -3,7 +3,7 @@
 import { partLocks } from "@civicsmith/found-part-locks";
 import { inboxLocked } from "@civicsmith/intake-inbox";
 import { sourcesLocked } from "@civicsmith/intake-sources";
-import type { Id, Sha256Hex } from "@civicsmith/kernel-grammar";
+import type { Id, Instant, Sha256Hex } from "@civicsmith/kernel-grammar";
 import {
   type Actor,
   askHoldOf,
@@ -175,6 +175,13 @@ const SAID = new WeakMap<World, Map<string, number>>();
 export const saysSize = (w: World, digest: string, size: number): void =>
   void SAID.set(w, (SAID.get(w) ?? new Map<string, number>()).set(digest, size));
 
+/** Since when members are ones and administer, where it isn't for long. */
+const BEGAN = new WeakMap<World, Map<string, number>>();
+export const began = (w: World, name: string, at: number): void =>
+  void BEGAN.set(w, (BEGAN.get(w) ?? new Map<string, number>()).set(name, at));
+const sinceOf = (w: World, name: string): Instant =>
+  new Date(BEGAN.get(w)?.get(name) ?? Date.UTC(2000, 0, 1)).toISOString() as Instant;
+
 export const heldCopiesOf = starter("slice-held-copies", (w) => {
   const own = w.holds(HELD_COPIES_PACKAGE);
   const holds = holdsOf(w);
@@ -206,6 +213,8 @@ export const heldCopiesOf = starter("slice-held-copies", (w) => {
       custody: alikeOf(w).custody,
       activeMember: w.authority.activeMember,
       activeMembers: () => [...w.here.members].flatMap(([name, { active }]) => (active ? [name as Actor] : [])).sort(),
+      memberSince: (name) => (w.here.members.has(name) ? sinceOf(w, name) : null),
+      administratorSince: (name) => (w.here.members.get(name)?.administers ? sinceOf(w, name) : null),
       demandKinds: w.demandKinds,
       zone: () => "America/Halifax",
       clock: w.clock,

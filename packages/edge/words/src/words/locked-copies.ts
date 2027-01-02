@@ -24,7 +24,7 @@ export const LOCKED_COPIES_ACTS = {
 export const LOCKED_COPIES_WARNED_ACTS = {
   agree_to_locked_copies: [
     "Agree that they are taken out",
-    "Every locked copy made since the day the hold was placed goes into one locked file for a lawyer. Nobody chooses among them, and some may have nothing to do with the dispute. The file may leave out what tells who a source is. Whoever asked can download it 24 hours from now, for 7 days. Until they have, it can still be stopped. Every administrator and whoever placed the hold are told.",
+    "Every locked copy made since the day the hold was placed goes into one locked file for a lawyer. Nobody chooses among them, and some may have nothing to do with the dispute. The file may leave out what tells who a source is. Whoever asked can download it 24 hours from now, for 7 days. Until they have, it can still be stopped. Every administrator and whoever placed the hold are told. If that leaves nobody but the two of you, or nobody who has been one of them for 30 days, every member of your team is told that a file for a lawyer is being made and when it can be downloaded, but not by whom, why or for which dispute.",
   ],
   make_my_lawyers_file: [
     "Make my own file for the lawyer",
@@ -106,6 +106,10 @@ export const LOCKED_COPIES_ITEMS = {
       copies_downloaded:
         "{by} downloaded locked copies of a litigation hold, for a lawyer. If that isn't right, you can stop any further download, but not call back this one.",
       copies_stopped: "{by} stopped the taking out of a litigation hold's locked copies for a lawyer.",
+      copies_for_team:
+        "A locked file is being made for a lawyer, for a legal dispute. It can be downloaded from {from} to {until}, unless it is stopped. You can't stop it from here, so if you didn't expect this, talk about it in your team.",
+      copies_for_team_stopped:
+        "The locked file for a lawyer that was to be downloaded from {from} to {until} was stopped. If any of it was downloaded before, that isn't called back.",
     },
   },
   own_lawyers_file: {

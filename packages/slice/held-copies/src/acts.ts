@@ -12,7 +12,7 @@ import type * as C from "../contract.ts";
 import { type ArgsOf, TAKING_ID } from "./declare.ts";
 import { factsOf, hasPart, holdSeen, shown, shownNow, takingFor } from "./sight.ts";
 import { add, deed, runIn, type State, sessionRefused } from "./state.ts";
-import { type Facts, goesOn, type Held, mayStop, standsNow, takingsHeld } from "./states.ts";
+import { type Facts, goesOn, type Held, isTeamTold, mayStop, standsNow, takingsHeld } from "./states.ts";
 import { LOCK, REASON, TAKING } from "./tables.ts";
 import { accept, lineOf, must, refuse } from "./values.ts";
 
@@ -145,7 +145,8 @@ export async function agreeRun(state: State, ctx: CallContext, args: ArgsOf<type
     if (lock === null) return refuse("part_lock_malformed");
     const { taking, hold } = held;
     runIn(tx, sql`INSERT INTO ${LOCK} (taking, hold, lock) VALUES (${taking}, ${hold}, ${lock})`);
-    deed(state, tx, ctx, held, "agreed", { from: takenFrom(state, held.placedAt) });
+    const forTeam = isTeamTold(state, held, ctx.caller);
+    deed(state, tx, ctx, held, "agreed", { from: takenFrom(state, held.placedAt), forTeam });
     return accept({ taking: shown(state, ctx, heldNow(state, taking), facts) });
   });
 }
@@ -162,7 +163,8 @@ export async function stopRun(state: State, ctx: CallContext, args: ArgsOf<typeo
     if (held === null) return refuse("taking_unknown");
     if (!hasPart(ctx, held)) return refuse("not_yours_to_stop");
     if (!mayStop(standsNow(state, held, UNASKED).stands)) return refuse("taking_over");
-    deed(state, tx, ctx, held, "stopped");
+    const { agreed } = held;
+    deed(state, tx, ctx, held, "stopped", { forTeam: agreed !== null && isTeamTold(state, held, agreed.by) });
     return accept({ taking: shown(state, ctx, heldNow(state, held.taking), UNASKED) });
   });
 }

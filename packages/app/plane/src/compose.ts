@@ -183,6 +183,7 @@ import {
   activeMemberReader,
   activeMembersReader,
   administratorBallotsReader,
+  administratorSinceReader,
   COVER_GIVEN_ITEMS,
   contributeReader,
   coverReader,
@@ -2773,6 +2774,8 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       holdFor: holdSeenBy(ops, away, litigation),
       asMember: memberAway(ops, away),
       activeMembers: activeMembersReader(members),
+      memberSince: memberSinceReader(members),
+      administratorSince: administratorSinceReader(members),
     }),
   );
   const dates = kept(

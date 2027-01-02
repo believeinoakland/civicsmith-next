@@ -25,10 +25,12 @@ const ASKED_FOR = 14 * DAY;
 // canon:yeq2a5 — `slice/held-copies`: a litigation hold's locked copies, taken out for a lawyer
 export const WAITS = 24 * HOUR;
 export const OPEN_FOR = 7 * DAY;
+/** How long before an asking somebody must have begun to be one who is told, for it to count that they are. */
+const KNOWN_FOR = 30 * DAY;
 
 /** What a member did with a taking. */
 export type Did = "asked" | "agreed" | "downloaded" | "stopped";
-export type Deed = C.DoneBy & { readonly act: string; readonly did: Did };
+export type Deed = C.DoneBy & { readonly act: string; readonly did: Did; readonly forTeam: boolean };
 /** A taking as its rows have it, whoever asks. */
 export type Held = {
   readonly taking: C.TakingId;
@@ -69,7 +71,10 @@ export function takingsHeld(state: State, { taking, hold }: { taking?: string; h
       placedAt: String(row.placed_at) as Instant,
       reason: textOf(row.words),
       lock: textOf(row.its_lock),
-      deeds: deeds.map((deed) => ({ ...doneOf(deed), act: String(deed.act), did: String(deed.did) as Did })),
+      deeds: deeds.map((deed) => ({
+        ...{ ...doneOf(deed), act: String(deed.act), did: String(deed.did) as Did },
+        forTeam: Number(deed.for_team) === 1,
+      })),
       downloads: deeds
         .filter(({ did }) => did === "downloaded")
         .map((one) => ({
@@ -123,3 +128,16 @@ export const goesOn = (stands: C.TakingStands): boolean =>
 /** Whether it can be stopped: one that is suspended too, since its time runs on meanwhile, and it might else be open at the
  *  very instant at which the one that it lacked is back. */
 export const mayStop = (stands: C.TakingStands): boolean => goesOn(stands) || stands === "suspended";
+
+/** Whether every member is told of a taking, since of those who are told of its steps nobody is left but who asked and who
+ *  agrees: the contract's rule "when every member is told". It is asked anew at each look, by who is there now and was
+ *  there long before the asking: so nobody who joins turns it, and somebody who leaves does. */
+// canon:y830vm — An administrator's powers beyond membership, and nothing else
+export function isTeamTold({ given }: State, { asked, placedBy }: Held, agreedBy: Actor): boolean {
+  const isLong = (at: Instant | null) => at !== null && Date.parse(at) <= Date.parse(asked.at) - KNOWN_FOR;
+  const placer = [placedBy].filter((one) => given.activeMember(one) && isLong(given.memberSince(one)));
+  const administrators = given.custody().administrators.filter((one) => isLong(given.administratorSince(one)));
+  const known = [...new Set([...placer, ...administrators])];
+  // Where neither of the two is among them, one alone may be behind both.
+  return known.length < 2 || known.every((one) => one === asked.by || one === agreedBy);
+}

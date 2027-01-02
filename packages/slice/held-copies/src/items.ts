@@ -1,10 +1,11 @@
 // What members are told of a taking: a To-do for the administrators who can agree, and a Status for each step to everyone
 // who has a part in it. Each is worked out at every reading, under the caller's own sight.
-import type { Id, Instant } from "@civicsmith/kernel-grammar";
+import { type Id, type Instant, instantAt } from "@civicsmith/kernel-grammar";
 import { declareItemKind, type Item, type ItemProducerSpec } from "@civicsmith/kernel-notice";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { Actor } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
+import { dayOf } from "./acts.ts";
 import {
   agreeToLockedCopies,
   makeMyLawyersFile,
@@ -17,7 +18,17 @@ import {
 import { mayStopOwn, type OwnDid, ownOf, ownStands } from "./own.ts";
 import { factsOf, hasPart, holdSeen, ownFacts, projectOf } from "./sight.ts";
 import type { State } from "./state.ts";
-import { type Did, type Held, mayStop, standsNow, takingsHeld } from "./states.ts";
+import {
+  type Did,
+  type Held,
+  isTeamTold,
+  mayStop,
+  OPEN_FOR,
+  standsByTime,
+  standsNow,
+  takingsHeld,
+  WAITS,
+} from "./states.ts";
 import { accept, must } from "./values.ts";
 
 const base = { owner: PACKAGE_NAME, aboutBody: false, machineWork: false } as const;
@@ -38,7 +49,14 @@ const TOLD = must(
     ...base,
     name: "locked_copies_told",
     id: "held-copies-2",
-    says: ["copies_asked", "copies_agreed", "copies_downloaded", "copies_stopped"],
+    says: [
+      "copies_asked",
+      "copies_agreed",
+      "copies_downloaded",
+      "copies_stopped",
+      "copies_for_team",
+      "copies_for_team_stopped",
+    ],
     class: "status",
   }),
   "the kind of item for a step of a taking",
@@ -124,7 +142,7 @@ async function told(state: State, ctx: CallContext): Promise<readonly Raised[]> 
   const all = await Promise.all(
     mine.map(async (held) => ({ held, on: mayStop(standsNow(state, held, await factsOf(state, held)).stands) })),
   );
-  return all.flatMap(({ held, on }) => {
+  const steps = all.flatMap(({ held, on }) => {
     const look = { op: openTakings, on: null } as const;
     const members = [...new Set<Actor>([held.placedBy, held.asked.by])].sort();
     return held.deeds.map(({ act, did, by, at }): Raised => {
@@ -143,6 +161,43 @@ async function told(state: State, ctx: CallContext): Promise<readonly Raised[]> 
       };
       return { at, item };
     });
+  });
+  return [...steps, ...toTeam(state, ctx)];
+}
+
+/** To every other member, where nobody would be told but who asked and who agreed: that a file for a lawyer is being made,
+ *  and when it can be downloaded; and that it was stopped. By whom, why and for which dispute isn't said, nor how often it
+ *  was downloaded, and that to who may see the hold too; what it is about has an id that names nothing to anybody. Once an
+ *  act was written while it was so, it stays told. */
+// canon:yw3b6b — A hidden project answers as an id that names nothing
+function toTeam(state: State, ctx: CallContext): readonly Raised[] {
+  const since = ctx.class === "interface" ? state.given.memberSince(ctx.caller) : null;
+  if (since === null) return [];
+  return takingsHeld(state).flatMap((held) => {
+    const { agreed, stopped, deeds } = held;
+    const made = deeds.find(({ did }) => did === "agreed");
+    if (agreed === null || made === undefined || hasPart(ctx, held)) return [];
+    const isOn = mayStop(standsByTime(state, held).stands);
+    if (!deeds.some(({ forTeam }) => forTeam) && !(isOn && isTeamTold(state, held, agreed.by))) return [];
+    const opens = Date.parse(agreed.at) + WAITS;
+    // Whoever joined once its time was over isn't told of it.
+    if (Date.parse(since) >= opens + OPEN_FOR) return [];
+    const day = (at: number) => dayOf(state, instantAt(at, "millisecond"));
+    const thing = { kind: "lawyers_file", id: made.act } as const;
+    const raised = (key: string, code: C.CopiesToldCode, at: Instant): Raised => {
+      const said = { code, values: { from: day(opens), until: day(opens + OPEN_FOR) } } as const;
+      const item: Item<C.CopiesToldCode> = {
+        ...{ kind: TOLD, key, subject: { ...thing, title: null }, instances: [], case: null },
+        ...{ basis: { rests: [thing], derivation: null }, summary: said, detail: said },
+        ...{ door: [{ op: openTakings, on: null }], options: [], raised: { at }, deadline: null },
+        addressed: "all_who_see",
+      };
+      return { at, item };
+    };
+    return [
+      raised(`${made.act}.team`, "copies_for_team", agreed.at),
+      ...(stopped === null ? [] : [raised(`${made.act}.team-stopped`, "copies_for_team_stopped", stopped.at)]),
+    ];
   });
 }
 

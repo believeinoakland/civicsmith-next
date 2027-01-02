@@ -24,7 +24,7 @@
 // | every administrator, seeing the hold or not | yes, and a To-do to agree, unless they asked | yes | yes |
 // | whoever asked | yes | yes | yes |
 // | any other member who may see the hold | no | yes | no |
-// | any other member | no | no, nor that there is a hold, but for what the rule on a member's own file tells them | no |
+// | any other member | no | no, nor that there is a hold, but for what the next rule and the rule on a member's own file tell them | no |
 //
 // None of them is told, by any answer, how much there is, of what, whose or by whom it was removed, or whether anything
 // stayed out: every answer is the same where there is nothing at all. Only in the sealed file are any of these told. One
@@ -32,8 +32,34 @@
 // more than one part holds. To whoever may not see it, a download doesn't say which part it was.
 
 //
-// One thing is told beside: that something stayed out which tells of a source, to each member who may see that, by the next
-// rule but one. One who has a part in the taking is told it as any other member is, of what they may see and no more.
+// One thing is told beside: that something stayed out which tells of a source, to each member who may see that, by the rule
+// on a member's own file. One who has a part in the taking is told it as any other member is, of what they may see and no more.
+
+// Rule: when every member is told. Two accounts may be one person's. So where, of those who are told of each step, nobody is
+// left but who asked and who agreed, every other active member is told that a file for a lawyer is being made, from which day
+// to which it can be downloaded, and, if it was, that it was stopped (`copies_for_team`, `copies_for_team_stopped`).
+//
+// | Counted as told, if they are so now | And so for 30 days before the asking |
+// |---|---|
+// | whoever placed the hold, an active member | since they joined the team |
+// | each administrator | since they were last made one |
+//
+// Every member is told where fewer than two are counted, as one person may be behind both acts, or where nobody is but the
+// two whose acts they were.
+//
+// It is asked from the agreement on, at each look until the 7 days are over, and not at the asking: who agrees isn't known by
+// then, nor when the file can be downloaded, and nothing can be for a day after. So whoever joins or is made an administrator
+// shortly before the asking, or after it, doesn't keep it from the others; and as the last of those counted goes, every
+// member is told from then on, with what is left of the time. Where it was so at the agreement, a download or a stop, it
+// stays told, whoever comes back; else only while it is so. Whoever joined once the time was over isn't told.
+//
+// It says nothing of who asked or agreed, why, or for which dispute, to one who may see the hold either. Nor that the file was
+// downloaded: how many parts were would tell how much is locked. That it is told at all shows one who knows this rule that
+// nobody else of long standing administers the team, or placed the hold; whoever administers can be read in the members'
+// list. Who has a part reads the steps themselves, and isn't told this beside.
+//
+// It gives nobody a part. In such a taking so nobody can stop it but the two, and an administrator made since; any other
+// member can only speak up, or, where they may release the hold, end it by that.
 
 // Rule: how a taking stands.
 //
@@ -142,8 +168,10 @@ import type { Branded, Id, IdKind, Instant, Outcome, Sha256Hex } from "@civicsmi
 import type {
   ActiveMemberReader,
   ActiveMembersReader,
+  AdministratorSinceReader,
   CustodyReader,
   DemandKindUnlisted,
+  MemberSinceReader,
 } from "@civicsmith/kernel-members";
 import type { ItemHold, ItemKind } from "@civicsmith/kernel-notice";
 import type { CallContext, DryRunMismatch, Op, OpNameTaken, OpNotOwned, PackageOps } from "@civicsmith/kernel-ops";
@@ -234,7 +262,7 @@ export type HeldFiles = {
  *  document and what a member may see of a source; `linked`, what people offers so, by which it is told who reads a link;
  *  the files; `holdFor`, a hold as a member would see it in a session of their own, or `null`; `asMember`, the context of
  *  a member who is away, by which it is asked what they may see and nothing else, `null` for one who isn't admitted; who
- *  administers and who is active; the kinds of lawful demand that the team's jurisdiction lists; the
+ *  administers and who is active, and since when each member is one and administers; the kinds of lawful demand that the team's jurisdiction lists; the
  *  zone the team is in, `null` where none is stated, and days are then those of UTC; the clock and the randomness. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 export type HeldCopiesStart = {
@@ -254,6 +282,8 @@ export type HeldCopiesStart = {
   readonly custody: CustodyReader;
   readonly activeMember: ActiveMemberReader;
   readonly activeMembers: ActiveMembersReader;
+  readonly memberSince: MemberSinceReader;
+  readonly administratorSince: AdministratorSinceReader;
   readonly demandKinds: DemandKindReader;
   readonly zone: () => string | null;
   readonly clock: Clock;
@@ -636,9 +666,16 @@ export const gaveWhole: (
 
 /** What the To-do says: that somebody asks an administrator to agree. The value: `by`, who asks. */
 export type CopiesWantedCode = "copies_wanted";
-/** What a Status says: that the copies were asked for, agreed to, downloaded, or stopped. The value: `by`, whose act it
- *  was. */
-export type CopiesToldCode = "copies_asked" | "copies_agreed" | "copies_downloaded" | "copies_stopped";
+/** What a Status says: that the copies were asked for, agreed to, downloaded, or stopped, with the value `by`, whose act it
+ *  was. And to every other member, where the rule on that has it: that a file is being made, and that it was stopped, with
+ *  the values `from` and `until`, the days from which and to which it can be downloaded. */
+export type CopiesToldCode =
+  | "copies_asked"
+  | "copies_agreed"
+  | "copies_downloaded"
+  | "copies_stopped"
+  | "copies_for_team"
+  | "copies_for_team_stopped";
 
 /** What a Status says to one member alone of a file of their own: that a file was made for a lawyer from which something
  *  that they may see stayed out, so that they can hand it over themselves; that they made one, downloaded it, or stopped
@@ -652,6 +689,9 @@ export type OwnFileToldCode = "own_file_offered" | "own_file_made" | "own_file_d
  *  was too, so that an act made in somebody's name is seen by them. Each has the taking as its subject, leads to stopping
  *  it while it can be stopped, and stands under the hold's project only where the reader may see the hold and name the
  *  project: to any other it says only that it is for a legal dispute.
+ *
+ *  A Status of the same kind to every other member (rule: when every member is told), which names neither the taking nor
+ *  the hold, and stands under no project.
  *
  *  And a Status to a member of their own file, and of each step of it, for nobody else (rule: a member's own file). */
 // canon:y830vm — An administrator's powers beyond membership, and nothing else

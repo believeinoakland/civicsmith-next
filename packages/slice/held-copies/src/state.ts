@@ -65,20 +65,24 @@ export function drawnAct(state: State): string {
   return `held-copies.${[...bytes].map((one) => one.toString(16).padStart(2, "0")).join("")}`;
 }
 /** Writes one act on a taking, and answers its id: from when on copies are taken stands with an agreement, which part it
- *  was with a download. */
+ *  was with a download, and with each from the agreement on whether every member was told. */
 export function deed(
   state: State,
   tx: Transaction,
   ctx: CallContext,
   of: { readonly taking: string; readonly hold: string },
   did: Did,
-  { from = null, part = null }: { readonly from?: Instant | null; readonly part?: number | null } = {},
+  {
+    from = null,
+    part = null,
+    forTeam = false,
+  }: { readonly from?: Instant | null; readonly part?: number | null; readonly forTeam?: boolean } = {},
 ): string {
   const act = drawnAct(state);
   const { taking, hold } = of;
   add(tx, DEED, {
     ...{ act, taking, hold, did },
-    ...{ by_actor: ctx.caller, at: state.instant(), from_at: from, part },
+    ...{ by_actor: ctx.caller, at: state.instant(), from_at: from, part, for_team: forTeam ? 1 : 0 },
   });
   return act;
 }
