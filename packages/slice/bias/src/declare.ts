@@ -54,19 +54,26 @@ const BINDING: readonly C.SetState[] = ["adopted", "retired"];
 
 // canon:8ja166 — A bias set moves only along its permitted states
 export const BIAS_BUNDLE: BundleType = must(
-  declareBundleType(BIAS_TYPE, BIAS_SET_ID, [
-    {
-      version: 1,
-      headings: [],
-      machine: {
-        states: SET_STATES,
-        legacyStates: [],
-        transitions: SET_STATES.flatMap((from) => MOVES[from].map((to) => ({ from, to, binds: BINDING.includes(to) }))),
-        retired: ["retired"],
-        lowest: "draft",
+  declareBundleType(
+    BIAS_TYPE,
+    BIAS_SET_ID,
+    [
+      {
+        version: 1,
+        headings: [],
+        machine: {
+          states: SET_STATES,
+          legacyStates: [],
+          transitions: SET_STATES.flatMap((from) =>
+            MOVES[from].map((to) => ({ from, to, binds: BINDING.includes(to) })),
+          ),
+          retired: ["retired"],
+          lowest: "draft",
+        },
       },
-    },
-  ]),
+    ],
+    "own_work",
+  ),
   "the bundle type",
 );
 
