@@ -26,7 +26,7 @@ import {
   type ViewPart,
   written,
 } from "@civicsmith/ui-shell";
-import { askWhereItIs } from "./calculation-asking.ts";
+import { askWhereItIs, focusSent, whoReads } from "./calculation-asking.ts";
 import { dataFields, dataGiven, UNITS } from "./calculation-data.ts";
 import { at, line, sourceIn } from "./calculation-fields.ts";
 import {
@@ -561,9 +561,12 @@ export function askedFor(view: CalculationView, from: From, given: Given): Asked
     methodNote: typed("note") || null,
     evidenceOf: again?.evidenceOf ?? [],
     // canon:j5jjrt — Calculations, tables, frozen sets, draws and workbooks are records of the team, with the project they were made in as focus
-    focus: again?.focus ?? ("money" in from ? (from.focus as Calculation["focus"]) : null),
+    focus: focusOf(view, from),
   };
 }
+/** The project that what the form comes to is made in. */
+const focusOf = (view: CalculationView, from: From): Calculation["focus"] =>
+  focusSent(view, standingOf(from)?.focus ?? ("money" in from ? (from.focus as Calculation["focus"]) : null));
 /** What a trial takes of it: all but what is only written beside a result. */
 export const trialOf = ({
   methodNote: _,
@@ -689,7 +692,7 @@ export function workOut(
   );
 }
 /** Creating the calculation that the form comes to, with how the member worked it out. */
-function creating(view: CalculationView, from: From): readonly View[] {
+function creating(view: CalculationView, from: From): readonly ViewPart[] {
   const { memory, remember, go } = view;
   const options = {
     label: "screen.calculation.work",
@@ -707,6 +710,7 @@ function creating(view: CalculationView, from: From): readonly View[] {
       takes: "lines",
       ownWords: true,
     }),
+    whoReads(focusOf(view, from)),
     layout(
       "acts",
       act(OPS.createCalculation, {

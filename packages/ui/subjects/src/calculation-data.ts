@@ -22,6 +22,7 @@ import {
   type ViewPart,
   written,
 } from "@civicsmith/ui-shell";
+import { isOut } from "./calculation-asking.ts";
 import { at, line, sourceIn } from "./calculation-fields.ts";
 import { type CalculationView, cleared, opens } from "./calculation-page.ts";
 import { OPS } from "./ops.ts";
@@ -279,6 +280,11 @@ export const dataOn = (view: CalculationView, table: Table, document: Reading<He
         layout("note", resolutionSaid(table)),
         sourceDateSaid(table),
         table.unordered === null || table.sourceDate !== null ? null : note("screen.calculation.source-date-orders"),
-        layout("acts", opens(view, "data", "screen.calculation.data-open")),
-        view.memory.form === "data" ? sayData(view, table) : null,
+        // Said in no other project's name: the act finds the table by its own.
+        isOut(view, table.focus)
+          ? note("screen.calculation.data-not-joined")
+          : together(
+              layout("acts", opens(view, "data", "screen.calculation.data-open")),
+              view.memory.form === "data" ? sayData(view, table) : null,
+            ),
       );

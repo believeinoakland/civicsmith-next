@@ -23,6 +23,7 @@ import {
   type ViewPart,
 } from "@civicsmith/ui-shell";
 import { askCells, type CellAt, cellNamed, columnNamed, type WithCells } from "./acts-cells.ts";
+import { focusSent } from "./calculation-asking.ts";
 import { cellSaid } from "./calculation-draw.ts";
 import type { CalculationView } from "./calculation-page.ts";
 import { daysSaid } from "./calculation-tables.ts";
@@ -152,7 +153,7 @@ export const lacksSaid = (one: {
 
 /** Whether it would read the same now, with the way to make it anew by the same asking. */
 function standsSaid(
-  { go }: CalculationView,
+  view: CalculationView,
   { focus }: Table,
   { of: _, undated: __, canceled: ___, unlinked: ____, ...asked }: OfUses,
   stands: Reading<ActsMore["stands"]> | undefined,
@@ -168,8 +169,8 @@ function standsSaid(
       act(OPS.freezeUses, {
         key: "again",
         label: "screen.calculation.acts-again",
-        args: () => ({ ...asked, focus }),
-        then: ({ written: { table } }) => go(tableAt(table.key)),
+        args: () => ({ ...asked, focus: focusSent(view, focus) }),
+        then: ({ written: { table } }) => view.go(tableAt(table.key)),
       }),
     ),
   );

@@ -50,6 +50,10 @@ export const FIGURE_SCREEN_WORDS = {
     en: "because it could not be read just now whether the words cited for this amount give it",
   },
   "screen.money.parted-by": { en: "Parted from it by {member}" },
+  "screen.money.start-who-sees": {
+    en: "Every member can read a trail: its name, your reasons, and its figures as far as they may see them. This project isn't named to whoever can't see it.",
+    protected: true,
+  },
   "screen.money.sum-not-found": {
     en: "{count} of the figures counted here, or the figures they were read from, weren't found as entered in the words cited for them. The result rests on what members entered.",
   },
