@@ -2,7 +2,6 @@
 # put `canon show <key> --full` into now/ first. NUMBER is the ruling's.
 import json,os,glob
 B=os.path.dirname(os.path.abspath(__file__))+'/'; NUMBER='1428'
-LABEL=False  # True once a prohibition has a label of its own in a case (open.md, 8): then run again, and close n631f75tw
 def body(k):
     return '\n'.join(l[4:] if l.startswith('  | ') else '' for l in open(B+'now/'+k+'.txt').read().split('\n') if l.startswith('  |')).strip()
 def drafted(folder,k):
@@ -88,7 +87,7 @@ o=rep(body('s4een1'),"two offices of one name read alike in public, and nothing 
 e=rep(body('78563s'),"quoted with their location;","quoted with their location, and each one by which a rule was judged named by its page, with the exact place for a checker beneath it;")
 u=rep(body('bas156'),"by the address that the case gives of it, and the day on which the team took it in;","by the address that the case gives of it, and when the team took it in, within a sentence by the day, by UTC, which it says;")
 u=rep(u,"\n\n**It must never show or do:**","""
-- Each day written out, within a sentence too, such as September 3, 2026; the signed text holds it as 2026-09-03.
+- Each day written out, within a sentence too, such as September 3, 2026; the signed text holds it as 2026-09-03, and so does the page where it names an event that a finding rests on.
 - A passage by which a rule was judged by its page, with the exact place beneath it.
 - Of a paper for which no day counts, that no day is given here as its own, and never that it has none.
 - Beside an amount in a contradiction, that it, or the figure it rests on, wasn't found in the words cited for it.
@@ -97,16 +96,21 @@ u=rep(u,"\n\n**It must never show or do:**","""
 w=rep(body('1xppq4'),"- What is marked as fact and what as opinion, in every part a member writes.","""- To an owner alone: what keeps a rule out, with the way to the paper, the rule or the act where it is seen to; and that the office judged has another of its name.
 - What may be cited, each by what it is of: a calculation by its question, a search by its words, or that it has none here, and why.
 - What is marked as fact and what as opinion, in every part a member writes.""")
-q=rep(on1418('tkkqcg'),"and no plan is told that it was kept.","and no plan is told that it was kept. Of an event that a member matched to one, a published case says that the member set it beside the prohibition, which doesn't show whether it was kept.")
-q=rep(q,"; and a published case says of it who owes it and when it is due.)", "; and a case that cites one by a day doesn't say what set it off.)" if LABEL else "; and a case that cites one by a day still writes \"Owed by\" before the office that it binds, and doesn't say what set it off.)")
-q=rep(q,"which doesn't show whether it was kept.","which doesn't show whether it was kept; and where a case cites one by a day, it says that it is a prohibition, and gives no day on which it was due.")
-fold('fold-case.json',"how days, places and papers read in a published case, what it says of an event matched to a prohibition, and what its owners read as they prepare it",
- {"s4een1":[],"78563s":[],"bas156":[],"1xppq4":[],"tkkqcg":[]},
+q=rep(on1418('tkkqcg')," (Not built yet: a phase of a plan can still be made to wait until it is met or overdue, which never comes; and a published case says of it who owes it and when it is due.)"," No page offers one for a phase of a plan to wait for. A published case that cites one by a day says that the act is forbidden to the office, and what set that off: the day, or the event, with that it was canceled or put off. It never says that somebody owes it or that it was due. Of an event that the project's own papers don't tell, it says no more than that there is one.")
+z=body('xpbt1b')+"""
+
+Where the law or the order behind a prohibition ended first, the case says that the act was forbidden no more. Of a duty that has no day it says that none is given, and why that may be.
+
+Where a member said that an exception held with a duty, or with a prohibition, excused it, a case that cites it says so beside it: that a member of the team says it, with the exception's words and the document it is cited from, or that no document of the case shows the exception. The day on which a duty was due stays. Where something that not everyone in the project may see tells otherwise whether it was excused, the case says that a record not shown is in conflict. A case prepared before is void once a member matches the exception, or takes that back. (Not built yet: that the match moved to another exception, or was taken back where the law had ended first, is found only once the case is judged again; and where a review copy covers a duty, since nobody has looked its document through, the reader is told that no day could be determined, or that it never fell due.)"""
+fold('fold-case.json',"how days, places and papers read in a published case, what it says of a prohibition and of an exception, and what its owners read as they prepare it",
+ {"s4een1":[],"78563s":[],"bas156":[],"1xppq4":[],"tkkqcg":[],
+  "xpbt1b":[{"package":"ui/published","asks":"Where a review copy covers a duty, don't say that no day could be determined, or that it never fell due (due-none in restsOn of src/findings.ts): the day is covered."}]},
  [('s4een1',o,"Two offices of one name read alike in public, and the owners weren't told as they signed.",[]),
   ('78563s',e,"A program's numbers stood in a reader's sentence.",[]),
   ('bas156',u,"A page said of a paper that it gives no day, though nobody had pointed at one, and an evening in California read as the next day.",[]),
   ('1xppq4',w,"Two searches or calculations couldn't be told apart as one was picked.",[]),
-  ('tkkqcg',q,"A case that cites such a match said that the event met the prohibition, though nothing shows whether it was kept. Written on the text of item 1418.",[])])
+  ('tkkqcg',q,"A case said of a prohibition that an office owed it, and on what day it was due. Written on the text of item 1418.",[]),
+  ('xpbt1b',z,"A case said that an office owed something, or was forbidden it, where a member had said that an exception excused it.",['qv9g37'])])
 
 # ---- e-mail addresses. fold-mail.json stands on the canon of 2 January 2027. into-1411.json is never folded: its three bodies
 # take the place of f1411's own, since P1 is folded before them.

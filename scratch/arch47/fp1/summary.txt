@@ -1,4 +1,8 @@
-docs/engineering/slices/SUMMARY.md, line numbers as on claude/br-p1-u7 8fb5a4af8f, which changed 41 and 161 itself. Find each by its words; go from the last to the first. The line of index.txt goes into HARVEST-MAP.md in the order of its number. 1418's summary.txt touches 123, 124, 139 and 148 and goes first; its addition to 139 stands elsewhere in that line.
+docs/engineering/slices/SUMMARY.md, line numbers as on claude/br-p1-u7 577d836cbc, which changed 41 and 161 itself. Find each by its words; go from the last to the first. The line of index.txt goes into HARVEST-MAP.md in the order of its number. 1418's summary.txt touches 123, 124, 139 and 148 and goes first; its addition to 139 stands elsewhere in that line.
+
+After 1418's summary.txt is in, in its new point "**What must not be done.**" (behind line 148):
+   Old:    "A published case still says who owes it."
+   New:    "A published case says that the act is forbidden to the office, and what set that off. Where a member said that an exception excused a duty or a prohibition, a case that cites it says so *(sessions' decisions)*."
 
 0. Line 161, "**Home addresses in a published document.**": mended in P1 itself (9fae208b00). f1411's two changes of this line (its notes.md, "Index and summary") stay as they are.
 

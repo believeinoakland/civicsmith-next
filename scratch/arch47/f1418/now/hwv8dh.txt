@@ -9,9 +9,11 @@ hwv8dh  rule · settled   Two events joined by mistake are parted again by a mem
   overlay: hy0e10 The record
   see → rxzg3q An event's "when" is derived from its governing attestation, rebuilt with every change to its attestations, and refused when stale
   see → aef3q8 What sets off a cascade
+  see ← w6sevv A conflict with a hidden project that remains at publication is stated and highlighted, never naming it
   see ← qd3qzv An event recorded by mistake is withdrawn by a member, with a reason, and can be brought back
   see ← v2vz12 Ending is a member's act, refused unless every breach pursued is shown put right and the consequences read addressed, or there was no breach
   see ← 8vc2p7 Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  see ← wg1gr8 The timeline of the case's findings is fixed at signing, and keeps what they did apart from what we did
   see ← m8t6ry What the team's record holds on a question counts, whether or not a member cited it
   group sxxs0r What an event holds:  An event's parts, its closed list of kinds, how its "when" is derived, and what an event never is.
   last change: c9ky71tk3 2027-01-01 (delegated) Harvest map §6 item 1395: to whom is told what was kept of an event before it was joined to another, as built in the pull request of that item. Technical readings of sessions under Bob's delegation; none of it his words.

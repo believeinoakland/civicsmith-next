@@ -1,23 +1,17 @@
 # P1 at f702af736b, held against its description (29 rulings), folds.md and closes.md, by reading alone
 Lines are those of f702af736b, under packages/. Weight as Port counts it, 5 the heaviest. Read: the whole change of src, contracts and words against main (d7a096b356) with 1418 as of c07a8d5b03 taken out; the tests weren't read, and nothing was run.
 
-## The flaws, as they stand at 8fb5a4af8f (read: each of its sentences, and who draws it)
+## The flaws, as they stand at 577d836cbc (read: each of its sentences, and who draws it)
 1. **Met.** Whoever looks a document through for a case or a docket, and whoever signs an entry, reads that email addresses in documents aren't looked for (edge/words src/words/screens.ts:11652, docket-told-screens.ts:13, 17 and 25, acts.ts:1920). `screen.case.home-say` stands wherever the document isn't known to be public (ui/case src/case-home.ts:370), also above "Nothing was found."
 2. **Met.** docs/engineering/slices/SUMMARY.md:161.
-3. **Met** on claude/p52-scratch 1c787c067a: rulings 7 and 23, the count, the weight of beginning a determination, and a paragraph on prohibitions. But see 8 for `n631f75tw`.
+3. **Met** on claude/p52-scratch: rulings 7 and 23, and the weight of beginning a determination. See 9.
 4. **Was no flaw; its mend is taken back** in 8fb5a4af8f. The public page says it in the sentence right behind (`screen.published.rule-teams_word-handed`).
 5. ui/matter src/making-from.ts:42, weight 2, on main too: neither side of a contradiction from which a determination is begun says that its amount, or the figure beneath, wasn't found. In the `owes` of `s9p9w3`.
 6. **Met.** `office_alike` no longer sends an owner to record a number (edge/words codes/slice-case-checks.ts:348). That no page records one stays: the third report of `ndr52tnr3`.
-7. **dea28f5295 is right.** Of an event that a member matched to a prohibition a case says "was matched to" and "A member set this event beside it, which doesn't show whether it was kept." (slice/case-checks src/cited.ts:398, src/said.ts:115), and no longer that the event met it. That an event was canceled or put off isn't lost: its own words say it (`eventSaid`). The one case that names the old words is of a duty (test/workers/legs.cases.ts:296) and stands; no case has a prohibition.
-8. **8fb5a4af8f: `n631f75tw` is met in part, and what stays is untrue. Weight 4, of a government.** Of a prohibition that a case cites by a day:
-   - True now: "{act} (what it may not do, by a prohibition)", and no due day. "It" stands before the office is named, so it is less than clear.
-   - **Untrue:** "Owed by {office} to {...}" (slice/case-words src/words.ts:740) and "Owed by" on the public page (ui/published src/findings.ts, `screen.published.owed-by`). Nobody owes what is forbidden (`tkkqcg`).
-   - **Misleading, in the signed text:** "No day is given on which it was due: none could be determined, or it never fell due." (:746) reads as if the team had failed to find one.
-   - **Untrue, where its law ended first:** "... before this fell due, so it was no longer owed." (:742 to 744, and on the public page).
-   - Not told at all: what set it off, which the notice asks for.
-   **The mend:** a field of `CitedOccurrence`, such as `isForbidden`, left out of any other. With it "Forbidden to {office}", no line on a day, and "The law or the order behind it ended on {day}, so it was forbidden no more." The words in brackets then go from the act. What changes: slice/case-facts (the type; its contract has 2 bytes left, so shorten a comment), slice/case-checks (gives it), slice/case-words (the fixed words), slice/case-document (the shape, the signed text and what it bears out), ui/published and edge/words (the page), tool/case-checker (the specification).
-   **Their suites:** by the build cache's own list (`beneathOf`; main with 1418 set beside the head with 1418, and beside that with the field) 59 packages are due in P1 anyway, and the field adds one: slice/case-facts itself. So it is cheapest now, and before a first case is signed, since it changes the form.
-   Smaller, if it waits: neutral words in slice/case-words and edge/words alone, both due: "It binds {by}" in place of "Owed by {by}". Then `n631f75tw` stays open for the rest.
+7. **Prohibitions (`n631f75tw`): met whole.** "Forbidden to {office}: {the act}", what sets it off, and no line on a day; never "owed" or "due", in the signed text, on the public page, on another team's case and in a review copy's file. A text with both `forbidden` and a day due is refused (slice/case-document src/document-shape.ts). What sets it off goes by the project's own papers: of an event that they don't tell, the same words whoever prepares the case, so that they tell nobody who sees more. That an event was matched to one is said nowhere any more, since by item 1418 none can be cited so.
+   **Exceptions (`nkvjrn8kb`): met.** "A member of the team says that an exception excused this: ...", with its document, or that none shows it; the member isn't named. A hidden paper that tells otherwise is stated as a record not shown.
+8. **To mend, weight 2, new since 4b0caa997c. ui/published src/findings.ts:133 (`due-none`), untrue to a reader of a review copy.** Where nobody has looked a duty's document through, the copy covers the duty and takes its day out (slice/case-checks src/copied.ts `legCut`, `due: null`). The page then says "No day is given on which it was due: none could be determined, or it never fell due.", though the record has the day and it is only covered. Before, it said nothing. No published case is touched. Mend: don't say it where `duty` is covered, by how those words begin, as ui/case does for a rule's. In the `owes` of `xpbt1b` until then.
+9. **The description, weight 1:** its head says thirty notices, and it closes thirty-one (closes.md has it right). Ruling 16, "Days on the public page are written out": an event named in what a finding rests on keeps 2026-11-01, as in "What sets it off: an inspection of 2026-11-01", and as a connection's always did.
 
 No test holds an old sentence by its words; those that name these ids (ui/case, ui/published, slice/case-checks) go by the id. No id was added or taken away.
 
@@ -36,4 +30,4 @@ Rests on Port's readers, and wasn't followed here step by step: the order of que
 `tnxf4b`, `0rc6yv`, `21ce86`, `25jh66`, `5zc3q9`, `krxpqp`, `wj58gn`, `k8jkfx`, `g13t55`, `c3fsvd`, `fef1ad`. The others that folds.md names as read and unchanged weren't read again.
 
 ## Stays open
-`nb37g643z`, `nv8hqpgxx`, `ng976mh7s`, `n9kwmdb60`, `n83s5dtva` (its second part), `nvmz6sak3`, `ndr52tnr3` (its third report), `ngjvy04w3`, `nayna2wx2`, `nh4ty6q9h`; and older requirements on `nh6ewp`, `7tkt9r`, `wg6dga`, `rh116q`, `8g2s0y` and `dwfzth`, of which P1 meets nothing.
+`nb37g643z`, `nv8hqpgxx`, `ng976mh7s`, `n9kwmdb60`, `n83s5dtva` (its second part), `nvmz6sak3`, `ndr52tnr3` (its third report), `ngjvy04w3`, `nayna2wx2`, `nh4ty6q9h`, `n2wjpvba6`; and older requirements on `nh6ewp`, `7tkt9r`, `wg6dga`, `rh116q`, `8g2s0y` and `dwfzth`, of which P1 meets nothing.
