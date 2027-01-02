@@ -114,6 +114,7 @@ import { declareWorkKind as declareWorkKindImpl } from "./src/kinds.ts";
 import {
   askedToForget as askedToForgetImpl,
   freeWordsOf as freeWordsOfImpl,
+  keptByReads as keptByReadsImpl,
   proposalsTold as proposalsToldImpl,
   uptakeKept as uptakeKeptImpl,
   withoutFreeWords as withoutFreeWordsImpl,
@@ -336,6 +337,9 @@ export type MadeBy = { readonly by: string; readonly machine: boolean; readonly 
  *  - `false`: something of it is kept from the call, whatever else is gone; or nothing is known of the run. */
 export type RunReads = {
   readonly seen: (ctx: CallContext) => (made: Pick<MadeBy, "by" | "at">) => boolean | "gone";
+  /** Whether the call sees what the run of that name is over; `false` too where nothing is known of the run. Left out, it
+   *  is so of every run. */
+  readonly overSeen?: (ctx: CallContext) => (by: string) => boolean;
 };
 /** What runs read is asked of somebody already. */
 export type RunReadsRegistered = "run_reads_registered";
@@ -351,7 +355,8 @@ export const registerRunReads: (work: WorkKernel, reads: RunReads) => Outcome<tr
  *  it was set aside, its `aside`, it answers what the call is to be told of it. A member's, and one whose run's reads the
  *  call may all see: the very same. One of whose run's reads something is kept from the call: `null`, unless a member took
  *  it up or this caller set it aside. To the system's own calls (`scheduler`) nothing is kept from, so a run of which
- *  nothing is known takes only the words. Any other that has no free words: the very same. Any other: `null` where
+ *  nothing is known takes only the words. Any other that has no free words: the very same, but with `null` for why another
+ *  set it aside where something is kept from the call. Any other: `null` where
  *  something stands at a place of `whole`; else the same with a text of nothing at each place of `beside`, and with `null`
  *  for why another set it aside. A place that isn't there, or holds `null`, is passed over; one that holds no text is a
  *  defect of the constant, and throws. It judges nothing else: whether the call may see what the proposal names stays the
@@ -372,6 +377,14 @@ export const proposalsTold: (
   held: T,
   taken?: Uptake<JsonValue> | null,
 ) => T | null = proposalsToldImpl;
+
+/** Takes a package's hold and the call's context, and returns what says of a proposal that `proposalsTold` keeps from the
+ *  call whether that is only for what its run had read: a machine's, of a run over something that the call sees. It is
+ *  for the one thing that may be told of such a proposal though no member took it up, where somebody could be hurt by not
+ *  knowing of it: the place of a flag in a document to be covered (`redactionsOf` of `intake/withholding`). */
+// canon:jxjkb9 — A machine may flag candidates for redaction; carrying it out and approving it are a member's acts
+// canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
+export const keptByReads: (hold: WorkHold, ctx: CallContext) => (made: MadeBy) => boolean = keptByReadsImpl;
 
 /** Takes a proposal as it is held, as `proposalsTold` told it to the member who takes it up, and how they do, and returns
  *  what the package keeps of that: the same; but of one taken as proposed by a member who wasn't told all its words, an

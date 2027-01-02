@@ -161,6 +161,9 @@ export class Kernel {
   readsSeen(ctx: CallContext): ReturnType<RunReads["seen"]> {
     return this.#reads?.seen(ctx) ?? (() => false);
   }
+  overSeen(ctx: CallContext): (by: string) => boolean {
+    return this.#reads?.overSeen?.(ctx) ?? (() => false);
+  }
 
   // The call's sight is asked last, of a question it named itself, so it learns of no other.
   // canon:yw3b6b — A hidden project answers as an id that names nothing
@@ -293,6 +296,9 @@ export class Hold {
 
   readsSeen(ctx: CallContext): ReturnType<RunReads["seen"]> {
     return this.#kernel.readsSeen(ctx);
+  }
+  overSeen(ctx: CallContext): (by: string) => boolean {
+    return this.#kernel.overSeen(ctx);
   }
 
   registerForgetter(forget: WordsForgetter): Outcome<true, WordsForgetterRegistered> {

@@ -96,15 +96,21 @@ export function proposalsTold(
     const isKept = reads === false && ctx.class !== "scheduler";
     const isAnybodys = taken !== null || held.aside?.by === ctx.caller;
     if (isKept && !isAnybodys) return null;
-    if (free.whole.length + free.beside.length === 0) return held;
-    const proposal = withoutFreeWords(free, held.proposal, taken);
-    if (proposal === null) return null;
-    const told = { ...held, proposal };
     // Whoever set it aside knows what they wrote: their own reason, gone, would tell them that something is hidden.
-    if (held.aside == null || held.aside.by === ctx.caller) return told;
-    return { ...told, aside: { ...held.aside, reason: null } };
+    const silent = (told: typeof held): typeof held =>
+      held.aside == null || held.aside.by === ctx.caller ? told : { ...told, aside: { ...held.aside, reason: null } };
+    // With no words of the AI's own nothing goes with what is gone; from whom something is kept, another's reason is.
+    if (free.whole.length + free.beside.length === 0) return isKept ? silent(held) : held;
+    const proposal = withoutFreeWords(free, held.proposal, taken);
+    return proposal === null ? null : silent({ ...held, proposal });
   };
 }
+
+export const keptByReads: typeof C.keptByReads = (hold, ctx) => {
+  const kernel = Hold.of(hold);
+  const [isOverSeen, seen] = [kernel.overSeen(ctx), kernel.readsSeen(ctx)];
+  return ({ by, machine, at: made }) => machine && isOverSeen(by) && seen({ by, at: made }) === false;
+};
 
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 export const askedToForget: typeof C.askedToForget = ({ ground, follows }, over = { form: "whole" }) => ({
