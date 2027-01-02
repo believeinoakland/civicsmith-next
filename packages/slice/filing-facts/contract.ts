@@ -85,9 +85,21 @@
 // calculation are told (`FILINGS_ITEMS` of `slice/filings`).
 //
 // Not found: a number said by no number, as by "both", or got by taking one from another, as from "12 of 14"; one that a
-// sentence quotes, or writes out in another language than English; one in a sentence that cites nothing; what an exhibit
-// shows; and a column whose heading doesn't say that it is about people, as "R" over B and W: it isn't seen.
+// sentence quotes, or writes out in another language than English; one in a sentence that cites nothing; one that stands as the
+// number of a list's item; what a document sent along says; and a column whose heading doesn't say that it is about people,
+// as "R" over B and W: it isn't seen.
 // canon:rh116q — Outside the team, a group of fewer than ten people is given as "fewer than ten"
+//
+// Rule: a list of people by race and the like. A document that wasn't public (`wasPublic`) is one by either: the heading of
+// a column of a table that this call sees declared from it says so (`personHeading`); or a member said of it, as a photo,
+// that it lists private persons (`photoSaid`). A heading is a guess from a few words, as where "Race" stands over a contest
+// of an election, and counts here as it does for a small number: so whoever tells of it says what it goes by, and a member may
+// say that it lists nobody where a heading alone tells it and no value read beneath one names a race, a sex or the like
+// (`columnRead`). A value is judged by the words that a heading is: a code or a number names nothing, as "1", "W" or an age,
+// and a contest called "Mayoral race" does. Not found: a
+// list that nobody declared, and a scan; a column whose heading doesn't say so; and a table declared where the call may not
+// see it, of which nothing is said, not even that something is withheld, since that would tell of it.
+// canon:wg6dga — Outside the team, a person's race, ethnicity, sex, age or the like in a comparison is given only anonymized, as aggregated figures, or both, but for a person whom a case names with a reason
 //
 // Rule: how a blank is filled. From the record, the profile or the team. The venue is that of whom the action speaks to (`kindForOffice` of
 // `slice/action`); one that the profile can't know, or that can't be told to be the one, is `undetermined`. The record fills one by itself
@@ -178,7 +190,7 @@ import {
   stakeDeclared as stakeDeclaredImpl,
   stampFor as stampForImpl,
 } from "./src/disclosures.ts";
-import { checked as checkedImpl, primaryOf as primaryOfImpl } from "./src/evidence.ts";
+import { checked as checkedImpl, primaryOf as primaryOfImpl, smallCounts as smallCountsImpl } from "./src/evidence.ts";
 import {
   exhibitsFor as exhibitsForImpl,
   exhibitsSeen as exhibitsSeenImpl,
@@ -210,6 +222,7 @@ import {
   sightOn as sightOnImpl,
   sightOnNone as sightOnNoneImpl,
 } from "./src/sight.ts";
+import { columnRead as columnReadImpl, listsPeople as listsPeopleImpl } from "./src/small-counts.ts";
 import { startFilingFacts as startFilingFactsImpl } from "./src/start.ts";
 import { readAnew as readAnewImpl, sessionRefused as sessionRefusedImpl } from "./src/state.ts";
 import {
@@ -237,7 +250,8 @@ export type FilingFacts = Branded<object, "FilingFacts">;
 
 /** What it is given at startup: its holds on ops and the record; the handles it reads by, that on sources telling whether a
  *  giver may be named outside (`source_unnamed`), of whom nothing is told without it, and that on renditions which documents
- *  were public, none without it; the active profiles read as one;
+ *  were public, none without it; `tableColumns`, each column of every table declared from a document that a
+ *  call sees, none without it; the active profiles read as one;
  *  authority's readers; the reader of a member's cover; the team's jurisdiction, in whose zone a day is read; the context
  *  of the scheduler's own calls, which sees every project and is shown to nobody; and the clock. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
@@ -264,6 +278,7 @@ export type FilingFactsStart = {
   readonly analysis: Analysis;
   readonly likeCases: LikeCases;
   readonly renditions?: Renditions;
+  readonly tableColumns?: (ctx: CallContext, document: Id<string>) => readonly ColumnDeclared[];
   readonly obligations: Obligations;
   readonly entities: Entities;
   readonly organisations: Organisations;
@@ -624,14 +639,16 @@ export type FaultShown = {
   readonly said: string | null;
 };
 /** A sentence to check: its words with the blanks filled, how it is stated, and what it cites; and words that whoever asks
- *  takes as shown (`shown`), by which nothing is borne out, and which `lacks` passes over. */
+ *  takes as shown (`shown`), by which nothing is borne out, and which `lacks` passes over; and that it only asks somebody for
+ *  something (`asks`), however it is stated, so that `lacks` is told of it as of one of fact. */
 export type SentenceAsked = {
   readonly words: string;
   readonly as: StatedAs;
   readonly cites: readonly Cited[];
   readonly shown?: readonly string[];
+  readonly asks?: true;
 };
-/** What the check finds of a sentence, as far as the call may see what it cites; `lacks`, of one of fact, the first figure,
+/** What the check finds of a sentence, as far as the call may see what it cites; `lacks`, of one of fact or that asks, the first figure,
  *  day, name or quotation in it that is neither in what it cites nor in what is taken as shown, `null` for none and of any
  *  other; `smallCount`, however it is stated, the first number from one to nine in it, as it says it, where no text may say
  *  one on what it cites, `null` for none (rule: a small number of people); `whole`, whether the call may see all that it
@@ -657,6 +674,16 @@ export const checked: (
   language: string,
   told?: { readonly unreadIn: "facts" | "all" },
 ) => Promise<readonly SentenceChecked[]> = checkedImpl;
+/** Takes texts that are parts of one thing and name nothing that bears each of them out, as the words of a packet, and all
+ *  that the thing is about; and returns of each the first number from one to nine in it, as it says it, where beneath any of
+ *  that the call sees a calculation by which no text may say one (rule: a small number of people), and `null` for every
+ *  other. It tells nothing of what the call doesn't see, nor that there is something. */
+// canon:rh116q — Outside the team, a group of fewer than ten people is given as "fewer than ten"
+export const smallCounts: (
+  sight: Sight,
+  texts: readonly string[],
+  over: { readonly cites: readonly CiteHeld[]; readonly questions: readonly Id<string>[] },
+) => Promise<readonly (string | null)[]> = smallCountsImpl;
 /** The part of a language's tag by which its lists are found. */
 export const primaryOf: (language: string) => string = primaryOfImpl;
 
@@ -755,6 +782,26 @@ export const exhibitsFor: (
   readonly standard: VenueStandard | null;
   readonly withheld: boolean;
 } = exhibitsForImpl;
+/** A column of a table declared from a document: what names it alone for as long as that table stands (`key`); its heading;
+ *  and, read only when asked, the different values beneath it that aren't empty, in their order, as many as were read, or
+ *  `null` where none can be. */
+export type ColumnDeclared = {
+  readonly key: string;
+  readonly heading: string;
+  readonly values: () => Promise<readonly string[] | null>;
+};
+/** What says that a document lists people so: whether a member did, of a photo (`marked`), and each column whose heading does. */
+export type ListTold = { readonly marked: boolean; readonly columns: readonly ColumnDeclared[] };
+/** Whether a document that the call of the sight sees lists people by race, ethnicity, sex, age or the like, and isn't known
+ *  to have been public: `false` for one that was, what says so where something does, and `null` where nothing does, as of most
+ *  (rule: a list of people by race and the like). At once. */
+// canon:wg6dga — Outside the team, a person's race, ethnicity, sex, age or the like in a comparison is given only anonymized, as aggregated figures, or both, but for a person whom a case names with a reason
+export const listsPeople: (sight: Sight, document: Id<string>) => ListTold | false | null = listsPeopleImpl;
+/** What stands beneath a column: the first few of its values, and whether any that was read names a race, a sex or the like
+ *  itself (`named`, rule: a list of people by race and the like). */
+export type ColumnRead = { readonly first: readonly string[]; readonly named: boolean };
+/** Reads that of a column of `ListTold`; `null` where no value is there, or none can be read. */
+export const columnRead: (sight: Sight, column: ColumnDeclared) => Promise<ColumnRead | null> = columnReadImpl;
 /** By what a piece is known: two that are alike are one. */
 export const pieceKey: (piece: PieceNamed) => string = pieceKeyImpl;
 /** The pieces that the action of the sight rests on and that its sentences cite, named by the determinations and the

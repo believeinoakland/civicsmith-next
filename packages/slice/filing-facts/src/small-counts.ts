@@ -2,12 +2,15 @@
 // that isn't known to have been public: no sentence that leaves the team and rests on one says a number under ten. Which
 // columns a calculation goes by is told by `whatItTells` of `substrate/like-cases`, and no recipe is followed a second time
 // for that. It is asked what is known, and never which numbers it gives: whatever can't be told counts as one that may.
+// And whether a document is itself such a list, which is told only where something says so.
 import { personHeading } from "@civicsmith/found-jurisdictions";
 import type { Id } from "@civicsmith/kernel-grammar";
-import { wasPublic } from "@civicsmith/slice-renditions";
+import { photoSaid, wasPublic } from "@civicsmith/slice-renditions";
 import { calculationForCase, gradeFactsOf } from "@civicsmith/substrate-analysis";
 import { whatItTells } from "@civicsmith/substrate-like-cases";
-import type { Eyes } from "./sight.ts";
+import type * as C from "../contract.ts";
+import { Eyes } from "./sight.ts";
+import type { State } from "./state.ts";
 
 type Calculation = Id<"CALC">;
 
@@ -47,3 +50,30 @@ export function tellsOfFew(eyes: Eyes, id: Calculation): "none" | "may" | "unsee
   );
   return rests.length > 0 && isPublic ? "none" : "may";
 }
+
+/** What tells whether words read as a fact of a person, as race, sex or age is; of a view with no list of such words, none. */
+function factReader(state: State): (words: string) => boolean {
+  const reads = personHeading(state.given.profiles().view);
+  return (words) => ["fact", "both"].includes(reads?.(words) ?? "");
+}
+/** By the headings of the tables that this call alone sees, so that one declared in a hidden project is told by nothing. */
+// canon:wg6dga — Outside the team, a person's race, ethnicity, sex, age or the like in a comparison is given only anonymized, as aggregated figures, or both, but for a person whom a case names with a reason
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export const listsPeople: typeof C.listsPeople = (sight, document) => {
+  const { state, ctx } = Eyes.of(sight);
+  const { renditions, tableColumns } = state.given;
+  if (renditions !== undefined && wasPublic(renditions, document)) return false;
+  const all = tableColumns?.(ctx, document) ?? [];
+  const isFact = all.length === 0 ? () => false : factReader(state);
+  const columns = all.filter(({ heading }) => isFact(heading));
+  const marked = renditions !== undefined && photoSaid(renditions, document).lists === true;
+  return marked || columns.length > 0 ? { marked, columns } : null;
+};
+/** How many values of a column are shown. */
+const FIRST = 5;
+/** A value is read as a heading is, since a heading may be the value itself, as "Hispanic" over yes and no. */
+export const columnRead: typeof C.columnRead = async (sight, { values }) => {
+  const all = (await values()) ?? [];
+  if (all.length === 0) return null;
+  return { first: all.slice(0, FIRST), named: all.some(factReader(Eyes.of(sight).state)) };
+};

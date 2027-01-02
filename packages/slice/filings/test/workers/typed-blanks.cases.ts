@@ -6,8 +6,7 @@ import { actionOf } from "@civicsmith/slice-action-keeping";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { value } from "@civicsmith/world";
 import { oneOfEach } from "@civicsmith/world-actions/cases";
-import { beforeApproving } from "../../contract.ts";
-import { prepare, revise } from "./saying.ts";
+import { approving, prepare, revise } from "./saying.ts";
 import { actionsOf, opened, words, world, wrote } from "./world.ts";
 
 export const Cases = casesObject({
@@ -36,7 +35,7 @@ export const Cases = casesObject({
       const { text, ...first } = await prepare(w, action, letter);
       const read = ({ sentences }: Pick<typeof first, "sentences">) => sentences.map((one) => one.words);
       const asked = async () =>
-        (await w.done("ann", beforeApproving, { text })).stays.map(({ sentence, missing }) => [sentence, missing]);
+        (await approving(w, text, "ann")).stays.map(({ sentence, missing }) => [sentence, missing]);
       const byRule = "We ask by P.E.B.L. § 21.";
       assert.deepEqual(read(first), [byRule, "We wait for their answer: 2027-01-15."]);
       assert.deepEqual(await asked(), []);

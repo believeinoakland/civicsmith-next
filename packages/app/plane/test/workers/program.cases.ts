@@ -472,7 +472,14 @@ export const Cases = casesObject({
         ...{ namesBallot: false, answerBy: null, given: null },
       },
     });
-    await does("approve_text", { text: text.text, seen: text.seen, credit: { level: "team" }, stays: [] });
+    await does("approve_text", {
+      text: text.text,
+      seen: text.seen,
+      credit: { level: "team" },
+      stays: [],
+      details: [],
+      listsNobody: [],
+    });
     await does("record_text_sent", {
       ...{ text: text.text, version: 1, document: letter.document },
       sent: {

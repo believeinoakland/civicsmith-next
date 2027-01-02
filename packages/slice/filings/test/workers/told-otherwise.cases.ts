@@ -12,9 +12,9 @@ import { paragraph } from "@civicsmith/world/slice-content";
 import { lawsOf, normsOf } from "@civicsmith/world/substrate-policies";
 import { oneOfEach } from "@civicsmith/world-actions/cases";
 import { judged, officeOf, ruleOf } from "@civicsmith/world-determinations/cases";
-import { type BlankName, beforeApproving, FILINGS_PACKAGE } from "../../contract.ts";
+import { type BlankName, FILINGS_PACKAGE, readOutgoing } from "../../contract.ts";
 import { carrying, mark, statementsOpened } from "./cited.ts";
-import { approve, prepare, readAs, send } from "./saying.ts";
+import { approve, approving, prepare, readAs, send } from "./saying.ts";
 import { factsOf, opened, world } from "./world.ts";
 
 const ENDED = "2026-04-01";
@@ -41,7 +41,7 @@ async function repealedUnseen(w: World, citation: string, norm: string): Promise
   await w.settle();
   return [String(by), document];
 }
-const before = (w: World, text: string, who: Who) => w.done(who, beforeApproving, { text });
+const before = (w: World, text: string, who: Who) => approving(w, text, who);
 const told = async (w: World, text: string, who: Who = "ann") => (await before(w, text, who)).otherwise;
 
 export const Cases = casesObject({
@@ -58,14 +58,20 @@ export const Cases = casesObject({
       const { text: silent } = await prepare(w, action, "Please answer us.");
       const page = async () => [await before(w, text, "bo"), await readAs(w, text, "bo")] as const;
       const was = await page();
-      assert.deepEqual(was[0], { refusedFor: [], stays: [], otherwise: [] });
+      assert.deepEqual(was[0], { refusedFor: [], stays: [], details: [], lists: [], otherwise: [] });
       assert.deepEqual(await before(w, text, "ann"), was[0]);
 
       const hidden = await repealedUnseen(w, "Order 1", one.norm);
       const [rule] = await told(w, text);
       assert.ok(rule !== undefined);
       assert.deepEqual([rule.norm, rule.portion], [one.norm, null]);
-      assert.deepEqual(await before(w, text, "ann"), { refusedFor: [], stays: [], otherwise: [rule] });
+      assert.deepEqual(await before(w, text, "ann"), {
+        refusedFor: [],
+        stays: [],
+        details: [],
+        lists: [],
+        otherwise: [rule],
+      });
       assert.deepEqual(await page(), was, "to one who may not see it all reads as it did");
       assert.deepEqual(await told(w, silent), [], "a letter that speaks of no rule");
 
@@ -79,7 +85,8 @@ export const Cases = casesObject({
         assert.deepEqual(w.keeps(FILINGS_PACKAGE, thing), []);
       }
       await send(w, text, 1, (await bring(w, mine.approval.file?.words ?? "")).document);
-      assert.deepEqual(await told(w, text), []);
+      // Of one that was sent nobody is told what an approval would meet.
+      assert.equal((await w.done("ann", readOutgoing, { text, version: null })).approving, null);
     },
 
   // canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to

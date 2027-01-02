@@ -1,10 +1,10 @@
 // Preparing, reading and approving a text as a member does, by the ops alone.
 import assert from "node:assert/strict";
-import type { ActionId } from "@civicsmith/slice-action";
+import type { ActionId, Reason } from "@civicsmith/slice-action";
 import { value, type Who, type World } from "@civicsmith/world";
 import {
   approveText,
-  beforeApproving,
+  type BeforeApproving,
   beforePreparing,
   type OutgoingShown,
   prepareText,
@@ -47,29 +47,39 @@ export async function revise(w: World, text: string, now: string, { who = "ann",
   const given = more.fills?.act === undefined ? null : await givenTo(w, action, purpose, who);
   return (await w.done(who, reviseText, { text, seen, states: says(now, { given, ...more }) })).text;
 }
+/** What a member is told before they approve the latest version of a text that isn't sent, as its page reads it. */
+export const approving = async (w: World, text: string, who: Who = "ann"): Promise<BeforeApproving> =>
+  (await w.done(who, readOutgoing, { text, version: null })).approving ?? assert.fail("a text that nobody approves");
 /** A reason for each sentence that an approver is asked about and gave none for yet. */
 export async function staying(w: World, text: string, who: Who = "ann") {
-  const { stays } = await w.done(who, beforeApproving, { text });
+  const { stays } = await approving(w, text, who);
   const why = { words: "We know it from our own work.", drafted: null };
   return stays.flatMap(({ sentence, said }) => (said === null ? [{ sentence, why }] : []));
 }
-export async function approve(w: World, text: string, who: Who = "ann") {
+/** Each detail that an approver is asked about, left in. */
+export const leaving = async (w: World, text: string, who: Who = "ann") =>
+  (await approving(w, text, who)).details.map(({ words: told, document }) => ({ words: told, document, stays: true }));
+type Nobody = readonly { readonly document: string; readonly why: Reason }[];
+export async function approve(w: World, text: string, who: Who = "ann", listsNobody: Nobody = []) {
   const stays = await staying(w, text, who);
+  const details = await leaving(w, text, who);
   const { seen } = await readAs(w, text, who);
-  return w.done(who, approveText, { text, seen, credit: { level: "team" }, stays });
+  return w.done(who, approveText, { text, seen, credit: { level: "team" }, stays, details, listsNobody });
 }
 /** What a member is told would refuse their approval, checked against what the act itself answers: the first of it. */
-export async function refusals(w: World, text: string, who: Who = "ann") {
-  const { refusedFor } = await w.done(who, beforeApproving, { text });
+export async function refusals(w: World, text: string, who: Who = "ann", listsNobody: Nobody = []) {
+  const { refusedFor } = await approving(w, text, who);
   const { seen } = await readAs(w, text, who);
   const stays = await staying(w, text, who);
-  const answer = await w.ask(who, approveText, { text, seen, credit: { level: "team" }, stays });
+  const details = await leaving(w, text, who);
+  const answer = await w.ask(who, approveText, { text, seen, credit: { level: "team" }, stays, details, listsNobody });
   const [first] = refusedFor;
   assert.equal(answer.ok ? undefined : answer.code, first?.code);
   if (!answer.ok && first !== undefined) {
     const facts = ("facts" in answer ? answer.facts : []) as readonly { name: string; value: unknown }[];
     const named = (name: string) => (facts ?? []).filter((one) => one.name === name).map((one) => one.value);
     assert.deepEqual([named("sentence"), named("blank")], [first.sentences, first.blanks]);
+    if (first.documents !== undefined) assert.deepEqual("items" in answer && answer.items, first.documents);
   }
   return refusedFor;
 }

@@ -7,9 +7,9 @@ import { DUES, value, type Who } from "@civicsmith/world";
 import { stateInCase } from "@civicsmith/world/stated-cases";
 import { entity } from "@civicsmith/world/substrate-entities";
 import { oneOfEach } from "@civicsmith/world-actions/cases";
-import { beforeApproving, FILINGS_PACKAGE, type SentenceMark } from "../../contract.ts";
+import { FILINGS_PACKAGE, type SentenceMark } from "../../contract.ts";
 import { carrying, findingOf, mark, statementsOpened } from "./cited.ts";
-import { approve, prepare, readAs, revise } from "./saying.ts";
+import { approve, approving, prepare, readAs, revise } from "./saying.ts";
 import { actionsOf, opened, words, world, wrote } from "./world.ts";
 
 export const Cases = casesObject({
@@ -85,7 +85,7 @@ export const Cases = casesObject({
       assert.equal(shown.sentences[0]?.words, "We write of 2026-05-01.");
       // That it cites nothing is told, and no word of it as one that something would have to hold.
       assert.deepEqual(shown.sentences[0]?.faults, [{ code: "sentence_unsupported", said: null }]);
-      const asked = async () => (await w.done("ann", beforeApproving, { text })).stays.map(({ sentence }) => sentence);
+      const asked = async () => (await approving(w, text, "ann")).stays.map(({ sentence }) => sentence);
       const typed = ["We heard of it on 2026-05-01.", "It cost $90,000."];
       assert.deepEqual(await asked(), typed);
       const { approval } = await approve(w, text);

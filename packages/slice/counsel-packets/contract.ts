@@ -60,6 +60,15 @@
 // it. Civicsmith's own statement, in the matters or in a blank of a briefing, is nobody's words here. The statement that the team is challenged
 // for is given as it was said, is told as that and never as what the team says now, and isn't looked through.
 //
+// Rule: a small number of people. A packet's documents go whole. The reason, a theory and its remedy, and a briefing in the
+// member's own words, by a template of the team's own or in what a member wrote that fills a blank, say no number from one
+// to nine where a calculation that the call sees beneath any matter of the packet, or beneath a finding that a statement
+// challenged rests on, goes by people's race, ethnicity, sex, age or the like over a list that isn't known to have been
+// public, or that can't be told (the rule of that name of `slice/filing-facts`). Nothing in a packet says which matter bears
+// a number out, so one that counts something else is refused there too. It is asked as a version is made and as its file is taken out, each time
+// of who does that. Not found: what such a one may not see beneath, a stake, and what was said as a statement challenged.
+// canon:rh116q — Outside the team, a group of fewer than ten people is given as "fewer than ten"
+//
 // Rule: how a proposed theory stands.
 //
 // | It is | Moved by | It comes to |
@@ -539,6 +548,11 @@ export type PacketShown = {
 // canon:c02xkd — A member's own words never say whether an office or an official followed a rule
 // canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to
 export type WordsAccuse = "words_accuse";
+/** Words of a member's own say a number from one to nine over such a count (rule: a small number of people); facts name the
+ *  `field` and the `number`. They say "fewer than ten", give a wider group, leave the number out and name the document, which
+ *  goes whole, or count in a list that was public. */
+// canon:rh116q — Outside the team, a group of fewer than ten people is given as "fewer than ten"
+export type SentenceSmallCount = "sentence_small_count";
 /** Takes what a packet states and assembles it, or its next version. It is made of what the member may see alone. It
  *  may be made at any risk, before any determination, and says how each matter stands as it is. Rung: reasoned. */
 // canon:g65vv8 — Counsel may be briefed at any tier and stage without a determination, and named counsel is required at tier 3
@@ -562,6 +576,7 @@ export const assemblePacket: Op<
   | TemplateRetired
   | TemplateNotOffered
   | WordsAccuse
+  | SentenceSmallCount
   | TooMany,
   "authored"
 > = assemblePacketImpl;
@@ -618,6 +633,7 @@ export const exportPacket: Op<
   | PacketUnknown
   | PacketWithheld
   | WordsAccuse
+  | SentenceSmallCount
   | StakeUnread
   | CreditNotYours,
   "look"

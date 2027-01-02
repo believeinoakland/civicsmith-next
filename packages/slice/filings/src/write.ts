@@ -23,6 +23,7 @@ import {
   givesIn,
   type MarkHeld,
   markKey,
+  nobodySlot,
   type ReasonHeld,
   reasonSlot,
   stampKept,
@@ -214,6 +215,12 @@ export function keepApproval(
     readonly stamp: InBandStamp;
     readonly fingerprint: Sha256Hex;
     readonly basis: string;
+    readonly named: string;
+    readonly nobody: readonly {
+      readonly document: Id<string>;
+      readonly columns: readonly string[];
+      readonly why: string;
+    }[];
     readonly stays: readonly (StayAsked & { readonly why: Reason | null })[];
   },
 ): C.FilingsActId {
@@ -227,6 +234,8 @@ export function keepApproval(
       ...{ said_act: at.act, said_slot: at.slot },
     });
   }
+  for (const [place, { why }] of of.nobody.entries()) act.gives(nobodySlot(place), why);
+  const nobody = JSON.stringify(of.nobody.map(({ document, columns }) => ({ document, columns })));
   const { matterStake, ...stamp } = of.stamp;
   act.gives("file", of.file);
   if (matterStake !== null) act.gives("stake", matterStake.says);
@@ -234,7 +243,7 @@ export function keepApproval(
   const print = JSON.stringify(printOf(jsonOf<C.OutgoingFile>(of.file).words));
   runIn(
     tx,
-    sql`INSERT INTO ${APPROVAL} (act, outgoing, version, fingerprint, print, stamp, stake_since, basis) VALUES (${act.act}, ${of.text}, ${of.version}, ${of.fingerprint}, ${print}, ${stampKept(stamp)}, ${since}, ${of.basis})`,
+    sql`INSERT INTO ${APPROVAL} (act, outgoing, version, fingerprint, print, stamp, stake_since, basis, named, nobody) VALUES (${act.act}, ${of.text}, ${of.version}, ${of.fingerprint}, ${print}, ${stampKept(stamp)}, ${since}, ${of.basis}, ${of.named}, ${nobody})`,
   );
   derive(state, tx, of.text);
   return act.act;

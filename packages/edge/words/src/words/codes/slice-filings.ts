@@ -19,6 +19,7 @@ type Told =
   | "signatories"
   | "signed_account"
   | "stays"
+  | "lists_nobody"
   | "needs_review";
 
 /** The codes a person meets in this package's answers, and may choose among in what they ask. */
@@ -44,6 +45,7 @@ type Met = Codes<
   | At<Filings.Approval, "gone">
   | Extract<At<Filings.Approval, "stamp.author.level">, "cover">
   | At<AnswerOf<typeof Filings.compareCopy>, "same">
+  | At<Filings.DetailTold, "is">
 >;
 
 /** What nobody meets, each with why (`UnmetWhy`). */
@@ -107,6 +109,10 @@ export const filings = vocabulary<Met, typeof UNMET>()({
   civicsmith_states: "Stated by Civicsmith, from the evidence",
   statement_moved: "Civicsmith's statement in this file doesn't stand as it was approved, so the file isn't given out.",
 
+  phone: "Reads as a phone number",
+  street_address: "Reads as a street address",
+  email: "Reads as an email address",
+
   words: "Words",
   reason: "Reason",
   why: "Why it reads so",
@@ -117,6 +123,7 @@ export const filings = vocabulary<Met, typeof UNMET>()({
   signatories: "Signatures of partners",
   signed_account: "Your account of how they signed",
   stays: "Why it stays as it is",
+  lists_nobody: "Why it lists nobody",
 });
 
 /** How one of Civicsmith's statements in a text stands, and why none can be given. */

@@ -214,10 +214,11 @@ export const PARSE = {
   texts: parser<ArgsOf<typeof C.texts>>({
     ...{ action: orNull(text), project: orNull(text), unsent: flag, after: orNull(text), limit: number },
   }),
-  beforeApproving: parser<ArgsOf<typeof C.beforeApproving>>({ text }),
   approveText: parser<ArgsOf<typeof C.approveText>>({
     ...{ text, seen: text, credit },
     stays: listOf(fields({ sentence: text, why: reason })),
+    details: listOf(fields({ words: text, document: orNull(text), stays: flag })),
+    listsNobody: listOf(fields({ document: text, why: reason })),
   }),
   lettersQuoting: parser<ArgsOf<typeof C.lettersQuoting>>({ document: text }),
   takeBackApproval: parser<ArgsOf<typeof C.takeBackApproval>>({ text, version: number, reason }),
@@ -294,11 +295,6 @@ export const texts: typeof C.texts = look("outgoing_texts", PARSE.texts, {
     after: shapes.orNull(said("The position the page before answered as `next`, or null for the first page.")),
     limit: shapes.whole("How many to answer at most.", { least: 1, most: FILINGS_PAGE_MAX }),
   }),
-});
-export const beforeApproving: typeof C.beforeApproving = look("before_approving", PARSE.beforeApproving, {
-  purpose:
-    "Shows everything that would refuse a member's approval of a text now, with the sentences and blanks at fault.",
-  args: shapes.record("Which text.", { text: TEXT_NAMED }),
 });
 export const approveText: typeof C.approveText = act("approve_text", PARSE.approveText, "reversible");
 export const takeBackApproval: typeof C.takeBackApproval = act(

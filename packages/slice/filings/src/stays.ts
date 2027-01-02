@@ -1,4 +1,4 @@
-// What a member says, as they approve a text, of each sentence of fact with a figure, a day, a name or a quotation that is
+// What a member says, as they approve a text, of each sentence of fact, or that only asks for something, with a figure, a day, a name or a quotation that is
 // in nothing it cites: why it stays as it is. It stops nothing but an approval that says nothing of it, and the same member
 // isn't asked again of a sentence that nothing changed in. Nobody is asked of what Civicsmith itself put there from the
 // record, nor of the name that a letter closes with; but of what a member typed into the action, whoever set it there.
@@ -86,11 +86,11 @@ export function staysAsked(
   read: readonly SentenceRead[],
   lacking: ReadonlyMap<string, string>,
 ): readonly StayAsked[] {
-  return read.flatMap(({ words, mark }): readonly StayAsked[] => {
+  return read.flatMap(({ words, mark, as }): readonly StayAsked[] => {
     const missing = lacking.get(words);
     if (missing === undefined) return [];
     const of = {
-      ...{ words, sentence: sentenceKey(words), missing, as: mark?.as ?? ("fact" as const) },
+      ...{ words, sentence: sentenceKey(words), missing, as },
       cites: canonicalJson(asJson((mark?.cites ?? []).map(({ on }) => on))),
     };
     const earlier = state

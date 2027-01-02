@@ -8,15 +8,14 @@ import { bring, limit } from "@civicsmith/world/intake-capture";
 import { paragraph } from "@civicsmith/world/slice-content";
 import { stateInCase } from "@civicsmith/world/stated-cases";
 import { oneOfEach } from "@civicsmith/world-actions/cases";
-import { beforeApproving } from "../../contract.ts";
 import { carrying, statementsOpened } from "./cited.ts";
-import { prepare, readAs } from "./saying.ts";
+import { approving, prepare, readAs } from "./saying.ts";
 import { opened, world } from "./world.ts";
 
 const LETTER = "We write about the lease. {{statement}} Please answer us in writing.";
 /** What bo is told of a letter: why its approval would be refused, and how it reads. */
 async function toldBo(w: World, text: string) {
-  const { refusedFor, otherwise } = await w.done("bo", beforeApproving, { text });
+  const { refusedFor, otherwise } = await approving(w, text, "bo");
   const read = await readAs(w, text, "bo");
   return {
     codes: refusedFor.map(({ code }) => code),

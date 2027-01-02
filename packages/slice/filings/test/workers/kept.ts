@@ -81,6 +81,8 @@ export function approved(
       fingerprint: fingerprintOf(words),
       basis: "{}",
       stays: [],
+      named: "{}",
+      nobody: [],
     };
     return keepApproval(state, tx, ctx, of);
   });

@@ -26,10 +26,11 @@ import { type PressureAt, pressureSeen } from "@civicsmith/slice-litigation-hold
 import type { InBandStamp } from "@civicsmith/slice-public-read";
 import { timeline } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
-import { accusing, saidByAction, saidByBlanks } from "./accusing.ts";
+import { accusing, type Said, saidByAction, saidByBlanks } from "./accusing.ts";
 import { type Eyes, Eyes as EyesOf, type Pin, pinsOf, type Why } from "./eyes.ts";
-import { actsIn, determinationsIn, PACKET_MAX } from "./judge.ts";
+import { actsIn, determinationsIn, PACKET_MAX, saidByBriefing } from "./judge.ts";
 import { deadlinesOf, organizationsOf } from "./profile.ts";
+import { aboutIn, smallIn } from "./small.ts";
 import { inSession, orderAfter, type PacketRow, positionAt, SLOTS, type State, type VersionRow } from "./state.ts";
 import { laidFor, statesOf } from "./stated.ts";
 import { PACKET, VERSION } from "./tables.ts";
@@ -399,6 +400,16 @@ function outsideOf(shown: C.PacketShown, holds: Holds): object {
     },
   };
 }
+/** What a version says in a member's words, by the field each stands in: why it was made, its theories and their remedies,
+ *  and its briefing. */
+const saidIn = ({ why }: C.PacketShown, { theories, brief }: Holds): readonly Said[] => [
+  ["reason", why.words],
+  ...theories.flatMap(({ says, remedy }): readonly Said[] => [
+    ["says", says.words],
+    ["remedy", remedy?.words],
+  ]),
+  ...(brief === null ? [] : "blanks" in brief ? saidByBriefing(brief) : ([["brief", brief.words]] as const)),
+];
 /** What a version must disclose as it stands now, by what the call sees of its pins. */
 function owedBy(eyes: Eyes, known: Known, version: number) {
   const made = eyes.made(known.versions);
@@ -470,6 +481,10 @@ export async function exportRun(
   if (shown === null) return refuseAt("packet_unknown", asked.packet);
   const { holds } = shown;
   if (holds === null || holds.withheld) return refuseAt("packet_withheld", asked.packet);
+  // Asked of a file anew, since its maker may not have seen a count that whoever takes it out sees.
+  const names = pinsOf(state, known.packet.packet, asked.version).map(({ named }) => named);
+  const small = await smallIn(eyes, shown.action, aboutIn(names), saidIn(shown, holds));
+  if (small !== null) return small;
   // What was waited for may have let the caller's place change, or what they may see, or what is written. All is asked
   // again at once, once the briefing was read a last time.
   const late = await new EyesOf(state, ctx).briefing(known.packet, one);
