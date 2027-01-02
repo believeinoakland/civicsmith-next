@@ -9,7 +9,8 @@ import { daysIn } from "./days.ts";
 import { compared, numbersOfMatters, standsAlone } from "./matter-numbers.ts";
 import { sentencesIn } from "./sentences.ts";
 
-const ABOUT_MONEY =
+/** Whether a question asks for an amount. */
+export const ABOUT_MONEY =
   /\$|\b(?:how much(?! (?:time|later|earlier|longer|sooner)\b)|costs?|pric(?:es?|ed)|pa(?:y|ys|id|yments?)|amounts?|worth|sums?|totals?|fees?|budget(?:s|ed)?)\b/i;
 /** Wider than what has days counted: whoever asks "when" is helped by another day too. */
 const ABOUT_TIME =

@@ -607,7 +607,8 @@ export type AnswerFromRecord = Part & {
    *  both may be right. Each such pair stands once. */
   readonly twoAmounts: readonly (readonly [readonly number[], readonly number[]])[];
   /** Where sentences that answer one part stand under two or three numbers of contracts or cases, and no question names one: for each
-   *  number those that have it, or else whose papers' titles do. Empty otherwise. One that has none of them, or several, is in none. */
+   *  number those of the sentences that answer which have it, or else whose papers' titles do. Empty otherwise, also where anything ties
+   *  two of the numbers together, since one contract may have both. One that has none of them, or several, is in none. */
   readonly heads: readonly { readonly number: string; readonly lines: readonly number[] }[];
   /** Sentences of the answer `before` that a whole second reply doesn't name again and that differ from none that it names, and so are no
    *  part of the answer: the AI named them before it had seen the other pages. They are in none of the lists above. */
@@ -643,7 +644,8 @@ export type FormerQuestion = {
  *  a new one that differs; each one's paper is among `papers`, with no page where it has no new one. Where the second reply is whole
  *  and names a line, its lines are the answer, and each of before that it leaves out is in `namedAtFirst`, but for one that differed
  *  from a line that it names: that one still answers beside it, and the two differ, unless the reply puts it in `with`, as what another
- *  line changed; where it is whole and says
+ *  line changed; one that was said to be replaced stands on beneath what replaced it, where the reply names all of that again and says
+ *  nothing of the old one; where it is whole and says
  *  that nothing answers, the first answer stands as it was; and else what either named stands, and how far it goes isn't settled.
  *
  *  `former`: the question before this one, where there is one. An AI is told its words and, by their numbers, those lines of this very

@@ -22,7 +22,7 @@ function run(question: string, papers: readonly RecordPaper[], ...replies: reado
 }
 const textsOf = ({ sentences }: AnswerFromRecord) => sentences.map(({ text }) => text);
 const NOTHING_ELSE = {
-  ...{ with: [], differBy: [], namedAtFirst: [], notAnswered: [], isOpenUntold: false },
+  ...{ with: [], differBy: [], twoAmounts: [], heads: [], namedAtFirst: [], notAnswered: [], isOpenUntold: false },
   ...{ counted: null, mayBeMore: false, faults: [], open: null },
 };
 
@@ -143,6 +143,10 @@ test("the eight cases, each answered in one message by sentences that the progra
       reply("all", ["P1.1", "P2.1"]),
       {
         ...{ answers: "all", differ: [] },
+        heads: [
+          { number: "J-20", lines: [0] },
+          { number: "J-31", lines: [1] },
+        ],
         texts: [
           "This contract with Vale Janitorial ends on 30 June 2052.",
           "This contract with Vale Janitorial ends on 31 December 2052.",
@@ -293,7 +297,7 @@ test("days are counted between two days of one matter alone, where the question 
   const question = "Was the final inspection done in time?";
   const agreement = paper("a", "Agreement C-7731", due);
   assert.deepEqual(counted(question, agreement, paper("b", "Completion record", done)), {
-    ...{ from: "2051-06-30", to: "2051-10-09", days: 101 },
+    ...{ from: "2051-06-30", to: "2051-10-09", days: 101, at: [[0], [1]] },
   });
   assert.equal(counted("Who did the final inspection?", agreement, paper("b", "Completion record", done)), null);
   assert.equal(counted(question, agreement, paper("b", "Record of contract C-8000", done)), null);
