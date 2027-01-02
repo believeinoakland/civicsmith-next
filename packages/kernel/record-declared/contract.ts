@@ -767,7 +767,9 @@ export type RestrictionMisplaced = "restriction_misplaced";
 export type RestrictionMalformed = "restriction_malformed";
 /** A creation restricts its bundle to an id its caller's sight does not hold as a project it sees: a project it does
  *  not see (a skeleton included) or an id that is no project, which a narrower sight does not tell apart; or, where
- *  the type's limits are a confidence, to a project it only reads (`Sight.readsOnly`). Its creator could not read it. Or it names, as what it was captured from, an id that is no team-wide bundle its caller sees. */
+ *  the type's limits are a confidence, to a project it only reads (`Sight.readsOnly`) and to which nothing that the
+ *  bundle was captured from is limited. Its creator could not read it. Or it names, as what it was captured from, an id
+ *  that is no team-wide bundle its caller sees. */
 // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
 export type RestrictionUnseen = "restriction_unseen";
 /** A creation by a caller who sees every project restricts its bundle to an id the project reader names as no
