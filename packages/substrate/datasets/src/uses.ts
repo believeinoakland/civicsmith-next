@@ -4,7 +4,14 @@ import { isCalendarDate } from "@civicsmith/found-civil-time";
 import type { Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import type { EntityId } from "@civicsmith/substrate-entities";
-import { type HeldUse, heldUses, type ObligationId, obligationOf, standsOn } from "@civicsmith/substrate-obligations";
+import {
+  type HeldUse,
+  heldUses,
+  type ObligationId,
+  obligationOf,
+  type SeenWith,
+  standsOn,
+} from "@civicsmith/substrate-obligations";
 import type { ActHeld } from "@civicsmith/substrate-office-acts";
 import { officesReadAlike } from "@civicsmith/substrate-organisations";
 import {
@@ -47,18 +54,28 @@ const USE_KINDS: readonly EventKind[] = ["discretion", "waiver", "assessment"];
 type UsesAsked = Pick<Extract<FrozenOf, { readonly of: "uses" }>, "powers" | "office" | "from" | "to" | "classBy">;
 
 /** How the powers an act used stood on its day: one that was in force is enough, and else one of which that can't be
- *  told. What each answer turned on is held with it. */
+ *  told. What each answer turned on is held with it. Of several in force any one tells it, each only to whoever sees the days
+ *  of all that it passed over, since what some alone must see can't be said of one among several. */
 // canon:mc3h9x — The evidence decides whether a norm was followed; Civicsmith states what it shows, and neither a member nor an AI decides it
 export function coveredBy(
-  stood: readonly { readonly holds: "yes" | "no" | "not_told"; readonly on: readonly string[] }[],
+  stood: readonly {
+    readonly holds: "yes" | "no" | "not_told";
+    readonly on: readonly string[];
+    readonly beside: readonly SeenWith[];
+  }[],
   stated: Stated,
 ): "yes" | "no" | "not_told" {
   const yes = stood.filter(({ holds }) => holds === "yes");
-  if (yes.length > 0) {
-    stated.byAny(yes.map(({ on }) => on));
+  if (yes.length > 1) {
+    stated.byAny(yes.map(({ on, beside }) => [...on, ...beside.flatMap(({ needs }) => needs)]));
     return "yes";
   }
-  for (const { on } of stood) stated.byAll(on);
+  for (const { on, beside } of yes.length > 0 ? yes : stood) {
+    if (yes.length > 0) stated.byAny([on]);
+    else stated.byAll(on);
+    for (const one of beside) stated.seenWith(one);
+  }
+  if (yes.length > 0) return "yes";
   return stood.some(({ holds }) => holds === "not_told") ? "not_told" : "no";
 }
 
@@ -158,8 +175,8 @@ export function composeUses(
     const { earliest, latest } = daysOf(event);
     const days = { earliest, latest };
     const stood = used.map((obligation) => {
-      const { on, sourceInForce } = standsOn(state.obligations, ctx, { obligation, days, occurrence: null });
-      return { holds: sourceInForce === null ? ("not_told" as const) : forceOf(sourceInForce), on };
+      const { on, beside, sourceInForce } = standsOn(state.obligations, ctx, { obligation, days, occurrence: null });
+      return { holds: sourceInForce === null ? ("not_told" as const) : forceOf(sourceInForce), on, beside };
     });
     const provisions = used.flatMap((power) => {
       const fields = fieldsOf(power);

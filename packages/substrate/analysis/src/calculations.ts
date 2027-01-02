@@ -68,7 +68,15 @@ import { couldSee, goneNow, keepBehind, keepGone, wentBy } from "./behind.ts";
 import { choiceSheet } from "./choice-sheet.ts";
 import { chosenHeld, NOTHING_CHOSEN, termsHeld } from "./chosen.ts";
 import { asFilesStand } from "./citations.ts";
-import { type Asked, askedOf, type ComputeRefusal, compute, passagesOf, targetRemoved } from "./compute.ts";
+import {
+  type Asked,
+  askedOf,
+  type ComputeRefusal,
+  compute,
+  passagesOf,
+  targetInText,
+  targetRemoved,
+} from "./compute.ts";
 import { figuresRefused } from "./contacts.ts";
 import {
   CALCULATION_ID,
@@ -145,6 +153,7 @@ export function calculationOf(state: AnalysisState, ctx: CallContext, row: Row):
     results: { ...heldOf<Results>(state, heldAs.results(id)), figures: figuresHeld(state, id) },
     computedAt: text(row.computed_at) as Instant,
     target,
+    ...targetInText(state, ctx, threshold),
     ...targetRemoved(state, ctx, { target, threshold, period }),
     ...figuresRemoved(state, ctx, inputs),
     grade: gradeSeen(state, ctx, row),
@@ -322,6 +331,7 @@ export async function trialRun(state: AnalysisState, ctx: CallContext, given: un
   const trial: Trial = {
     results: { ...computed.results, figures: computed.results.figures ?? null },
     target: computed.target,
+    ...targetInText(state, ctx, asked.threshold),
     ...targetRemoved(state, ctx, { ...asked, target: computed.target }),
     ...figuresRemoved(state, ctx, asked.inputs),
     grade: computed.grade,
@@ -943,8 +953,13 @@ export function occurrenceEvidence(state: AnalysisState): OccurrenceEvidence {
       if (row === null || ask.occurrence === null) continue;
       const isWithheld = whole === null;
       const judged = meetsRule(row, ask.rule);
-      // By a figure that its source doesn't have, nobody is told to have met the duty, nor to be overdue beside it.
-      const meets = judged !== null && countsUnfound(state, ctx, text(row.id)) ? null : judged;
+      // By a figure that its source doesn't have, or a limit that the rule's own words don't, nobody is told to have met the
+      // duty, nor to be overdue beside it.
+      // canon:s9p9w3 — Words or a day that a member enters from a passage are held against its text, and told as the document's own only where they were found there
+      const isUnfound = () =>
+        targetInText(state, ctx, json<Threshold | null>(row.threshold)).targetInText === false ||
+        countsUnfound(state, ctx, text(row.id));
+      const meets = judged !== null && isUnfound() ? null : judged;
       // One by which the rule wasn't met leaves the duty as without it, and a doubt about the rule takes nothing from that.
       const stale = staleBy(state, ctx, text(row.id), isWithheld);
       // That its figures read otherwise since an event was withdrawn is such a doubt: nobody is late for that.

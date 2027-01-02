@@ -1398,7 +1398,8 @@ export const datasetsOutside: (datasets: Datasets, hidden: HiddenReader, stands:
 
 /** One way by which something counted is seen: the project it was made in, `null` for none, every id it takes to see,
  *  and, of each further thing told, the statements any one of which tells it, each the ids that one takes; and when it was
- *  declared, frozen or drawn, by which an id of an event among these is read as it was then. */
+ *  declared, frozen or drawn, by which an id of an event among these is read as it was then. What is told to whoever doesn't
+ *  see something is no statement here, nor what a key of `standsOn` tells; of each thing the others alone. */
 export type SeenThrough = {
   readonly project: Id<string> | null;
   readonly ids: readonly Id<string>[];

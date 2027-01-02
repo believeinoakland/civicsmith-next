@@ -12,6 +12,7 @@ import {
   obligationOf,
   occurrenceAt,
   occurrencesFor,
+  type SeenWith,
   standsOn,
 } from "@civicsmith/substrate-obligations";
 import type { ActHeld } from "@civicsmith/substrate-office-acts";
@@ -44,7 +45,7 @@ import { accept, refuse } from "./outcome.ts";
 import { about, over } from "./refusals.ts";
 import { idText } from "./shapes.ts";
 import { type DatasetsState, isMember } from "./state.ts";
-import { idsOf, restedOn, restsSeen, Stated } from "./stated.ts";
+import { idsOf, idsOfRests, restedOn, restsSeen, Stated } from "./stated.ts";
 
 export type OccurrencesAsked = {
   readonly obligation: string;
@@ -99,7 +100,7 @@ export async function composeOccurrences(
     if (!composed.ok) return composed;
     if (composed.value === null || filesGone() !== before) continue;
     const told = { ...composed.value, events: [] };
-    if (restsSeen(state, ctx, told, state.nowOf(composed.value.rests.flat(2)))) return accept(composed.value);
+    if (restsSeen(state, ctx, told, state.nowOf(idsOfRests(composed.value.rests)))) return accept(composed.value);
   }
   return refuse("occurrences_unread");
 }
@@ -109,6 +110,7 @@ export async function composeOccurrences(
 type Stood = {
   readonly as: Occurrence | "not_owed" | "outside";
   readonly on: readonly string[];
+  readonly beside: readonly SeenWith[];
 };
 
 type Derived = {
@@ -157,8 +159,8 @@ async function derived(
     if (event === undefined) return;
     const occurrence = typeof as === "string" ? null : as;
     const ask = { obligation: first.value.duty.id, days: daysOf(event), occurrence };
-    const { on } = standsOn(state.obligations, ctx, occurrence === null ? { ...ask, event: event.id } : ask);
-    stood.set(id, { as, on });
+    const { on, beside } = standsOn(state.obligations, ctx, occurrence === null ? { ...ask, event: event.id } : ask);
+    stood.set(id, { as, on, beside });
   };
   for (const { trigger } of read.value.outside) stands(trigger.ref, "outside");
   for (const one of read.value.occurrences) stands(one.trigger.ref, one);
@@ -169,7 +171,7 @@ async function derived(
     const when = dateGiven(event) as DateTime | null;
     // The duty asked nothing of one from after it was withdrawn.
     if (withdrawn !== null && when !== null && compare(when, withdrawn.at) === "after") continue;
-    const { on, sourceInForce } = standsOn(state.obligations, ctx, {
+    const { on, beside, sourceInForce } = standsOn(state.obligations, ctx, {
       obligation: duty,
       days: daysOf(event),
       occurrence: null,
@@ -177,7 +179,7 @@ async function derived(
     });
     // One of the days asked would have been answered as outside, if it were.
     if (sourceInForce !== null && forceOf(sourceInForce) === "no" && mayLieIn(event, from, to)) {
-      stood.set(id, { as: "not_owed", on });
+      stood.set(id, { as: "not_owed", on, beside });
       continue;
     }
     // Any other lies at an end of the days, which its own zone puts outside them. Each is looked for among all that set
@@ -233,12 +235,16 @@ function composedNow(
     stated.naming(event, named);
     if (!lies && isDated(event)) {
       stated.byAll(how?.on ?? []);
+      for (const one of how?.beside ?? []) stated.seenWith(one);
       acts.push({ event, occurrence: typeof how?.as === "object" ? how.as : null });
       continue;
     }
     // canon:gswtca — An obligation may state limits for an amount, and then only an event within them sets it running
     stated.beside(event);
-    if (lies) stated.byAll(how.on);
+    if (lies) {
+      stated.byAll(how.on);
+      for (const one of how.beside) stated.seenWith(one);
+    }
     count[lies ? "outside" : event.status === "canceled" ? "canceled" : "undated"] += 1;
   }
   const askings: readonly ActHeld[] = acts.map(({ event, occurrence }) => ({

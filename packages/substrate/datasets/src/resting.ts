@@ -21,7 +21,7 @@ import { heldList, listOf } from "./lists.ts";
 import { standsBy } from "./said.ts";
 import { json, text } from "./shapes.ts";
 import { DatasetsState } from "./state.ts";
-import { type Rests, restStands } from "./stated.ts";
+import { isKey, type Rests, restStands, statedByIds, UNSEEN } from "./stated.ts";
 import { DATA_TABLE, DRAW, FROZEN_SET, INGEST, VISIT } from "./tables.ts";
 
 /** How one thing stands, `null` where that can't be told. */
@@ -82,10 +82,17 @@ class Outside {
 
   /** How what was read of an id at an instant stands: as `goneOutside` says once it stands no more. By a document that had
    *  gone before (`gone`) nothing goes as another is expunged; where one is to be limited, it is as limited still as it was.
-   *  It is asked of either way, since `substrate/analysis` learns by what is asked which documents a table is seen by. */
+   *  It is asked of either way, since `substrate/analysis` learns by what is asked which documents a table is seen by: so
+   *  what is not to be seen is asked of only where something is to be limited. Whoever lacks it is told still, and so is
+   *  whoever is left outside once it is limited. What a key tells rests on no document. */
   readonly #read =
     (at: Instant, gone: readonly string[] = []) =>
     (id: string): Told => {
+      if (isKey(id)) return "apart";
+      if (id.startsWith(UNSEEN)) {
+        const on = this.#within.length === 0 ? "apart" : this.id(id.slice(UNSEEN.length));
+        return on === null ? null : on === "hidden" || on === "goes" ? "apart" : "hidden";
+      }
       if (gone.includes(id) && expungedAt(this.#state.record, id as Id<string>) !== null) {
         const stands = this.id(id);
         return this.#within.length === 0 ? "apart" : stands;
@@ -238,7 +245,7 @@ export function countedThrough(datasets: Datasets, key: string): readonly (reado
   const way = ({ focus, made_at }: Row, ids: readonly unknown[], stated: Rests = []): SeenThrough => ({
     project: focus === null ? null : (text(focus) as Id<string>),
     ids: ids as readonly Id<string>[],
-    stated: stated as SeenThrough["stated"],
+    stated: statedByIds(stated) as SeenThrough["stated"],
     at: text(made_at) as Instant,
   });
   const whole = (of: string): readonly SeenThrough[] => [

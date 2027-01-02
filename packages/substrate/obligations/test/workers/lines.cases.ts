@@ -119,7 +119,8 @@ export const Cases = casesObject({
   ) => {
     const { w, clerk, desk, duty } = await town(s);
     const { id: left, attestations } = await event(w, "departure", "2026-12-31");
-    await partOf(w, desk, clerk, captured(w), { event: left, edge: "end" });
+    const chart = captured(w);
+    await partOf(w, desk, clerk, chart, { event: left, edge: "end" });
     // A letter of Ann's project says that the desk had left on 1 August, and is what the record goes by.
     const attestation = { datedFact: await heldFact(w, "2026-08-01", true), passage: null };
     const now = (await wrote(w, attest, { event: left, attestation })).attestations;
@@ -135,9 +136,10 @@ export const Cases = casesObject({
     const [occurrence] = (await looked(w, occurrencesOf, at)).occurrences;
     assert.ok(occurrence);
     const days = { earliest: THURSDAY, latest: THURSDAY };
-    const { on } = standsOn(w.obligations, w.ctx.ann, { obligation: duty, days, occurrence });
+    const { on, beside } = standsOn(w.obligations, w.ctx.ann, { obligation: duty, days, occurrence });
     const paper = datedFactOf(w.time, w.ctx.ann, attestation.datedFact)?.passage.document;
-    assert.ok(paper !== undefined && on.some((one) => one === paper));
+    const its = beside.filter(({ needs }) => needs.some((one) => one === paper)).map(({ seeing }) => seeing);
+    assert.deepEqual([on.some((one) => one === paper), its], [false, [[chart]]]);
   },
 
   // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged

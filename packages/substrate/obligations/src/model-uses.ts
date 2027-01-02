@@ -113,7 +113,7 @@ export const modelUses = (lists: Lists): Readonly<Record<string, ModelUse>> => (
   },
   obligations_arising_in: {
     purpose:
-      "Read the obligations arising in some documents or proceedings, and whether all are met. `triggerRemoved` names a document from which something of the event that a day is counted from was removed, and when, and `matchRemoved` one from which something of what met a duty was: say so. `kept_untold` marks a prohibition, which says what must not be done: nothing here shows whether it was kept. So say neither that it was, nor that it was not.",
+      "Read the obligations arising in some documents or proceedings, each with its occurrences. `triggerRemoved` names a document from which something of the event that a day is counted from was removed, and when, and `matchRemoved` one from which something of what met a duty was: say so. `kept_untold` marks a prohibition, which says what must not be done: nothing here shows whether it was kept. So say neither that it was, nor that it was not.",
     args: record("The matters and the instant.", {
       matters: list(
         "The matters.",

@@ -89,17 +89,19 @@ async function stands(w: World, obligation: ObligationId, ctx: CallContext) {
   return { state: occurrence.state, ended: occurrence.derivation.sourceEnded ?? null, names };
 }
 
-/** Asserts that the letter is among what must be seen to be told that the source was in force, and that whoever can't see it
- *  is told a doubt, by what they read and by what was recorded. */
-async function onLetter(w: World, id: ObligationId, letter: string): Promise<void> {
+/** Asserts that the letter is among what whoever sees what it dates (`seeing`) must see to be told that the source was in
+ *  force, and nobody else, and that whoever sees that and not the letter is told a doubt, by what they read and by what was
+ *  recorded. */
+async function onLetter(w: World, id: ObligationId, letter: string, seeing: readonly string[]): Promise<void> {
   const asked = { obligation: id, days, occurrence: null };
   const answered = (ctx: CallContext) => {
-    const { on, sourceInForce } = standsOn(w.obligations, ctx, asked);
+    const { on, beside, sourceInForce } = standsOn(w.obligations, ctx, asked);
     const answer = sourceInForce !== null && "answer" in sourceInForce && sourceInForce.answer.answer;
-    return [answer, on.some((one) => one === letter)];
+    const its = beside.filter(({ needs }) => needs.some((one) => one === letter)).map((one) => one.seeing);
+    return [answer, on.some((one) => one === letter), its];
   };
-  assert.deepEqual(answered(w.ctx.ann), ["in_force", true]);
-  assert.deepEqual(answered(w.ctx.bo), ["undetermined", false]);
+  assert.deepEqual(answered(w.ctx.ann), ["in_force", false, [[...seeing].sort()]]);
+  assert.deepEqual(answered(w.ctx.bo), ["undetermined", false, []]);
   assert.deepEqual(await told(w, id, w.ctx.ann), [["overdue", "in_force"]]);
   assert.deepEqual(await told(w, id, w.ctx.bo), [["overdue", "undetermined"]]);
 }
@@ -114,8 +116,8 @@ export const Cases = casesObject({
       const law = await inForceNorm(w, { citation: "P.E.B.L. § 231" });
       const end = { stated: true, date: day("2040-12-31"), cites: page(captured(w)) };
       const period = { start: { stated: true, event: vote }, end };
-      await norm(w, { citation: "P.E.B.L. § 231", period });
-      await onLetter(w, await dutyUnder(w, law), letter);
+      const second = await norm(w, { citation: "P.E.B.L. § 231", period });
+      await onLetter(w, await dutyUnder(w, law), letter, [second.id]);
     },
 
   // canon:p80hn5 — A fact from a public document follows that document's visibility
@@ -128,7 +130,7 @@ export const Cases = casesObject({
       await portion(w, law, "2");
       const act = await inForceNorm(w, { citation: "By-law 22" });
       await done(w, "amends", act, law, PART, { event: vote });
-      await onLetter(w, await dutyUnder(w, law), letter);
+      await onLetter(w, await dutyUnder(w, law), letter, [act.id, textOf(act).document]);
     },
 
   // canon:p80hn5 — A fact from a public document follows that document's visibility
@@ -190,9 +192,9 @@ export const Cases = casesObject({
       limitedSince(w, [paper, began]);
       for (const [obligation, letter] of [[duties[0], paper] as const, [duties[1], began] as const]) {
         const told = (ctx: CallContext) => {
-          const { on, sourceInForce } = standsOn(w.obligations, ctx, { obligation, days, occurrence: null });
+          const { on, beside, sourceInForce } = standsOn(w.obligations, ctx, { obligation, days, occurrence: null });
           const answer = sourceInForce !== null && "answer" in sourceInForce && sourceInForce.answer.answer;
-          return [answer, on.some((one) => one === letter)];
+          return [answer, [on, ...beside.map(({ needs }) => needs)].some((ids) => ids.some((one) => one === letter))];
         };
         assert.deepEqual(
           [told(w.ctx.ann), told(w.ctx.bo)],
