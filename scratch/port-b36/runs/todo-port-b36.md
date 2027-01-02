@@ -26,3 +26,5 @@
 - 15:16 ARCH: begin nothing new, hand over at about half, BOB STARTS #37 (give him the prompt). T credentials paper: serves(run, of) in place of issue's argument, sent to Arch, unread blind.
 - 15:16 ARCH: yes to serves (b36-t/arch-answers.md, three things for the blind reader).
 - 15:17 PIECES 2 + 3A READ, SOUND: claude/sm-b36-flow 838b0d1ebb (b35-flow2/read-1.md; two mends read by me). FOR ARCH, both older: a sentence whose guard ("this is a draft") is hidden or expunged stays without it (middling: decide whether it goes too); nothing tells an AI where a replaced sentence ends (light: new words).
+- 15:17 ARCH yes: a sentence goes with its guard (#37 builds it, slice/answer-check; b35-flow2/arch-answers.md).
+- 15:20 T's PAPER drawn whole (b36-t/paper.md; for-arch.md 6 points sent; BLIND READER due). RAISED for Bob: q9p4atv8k on 72kdx3 (words that rest on a confidential paper; T doesn't merge before his answer). Types' builder told of AccountToPay.of.
