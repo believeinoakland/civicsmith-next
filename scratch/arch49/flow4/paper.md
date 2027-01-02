@@ -28,7 +28,7 @@
 10. **Another amount clashes only where the part asks for money, another day only where it asks for a time** (`ABOUT_MONEY`, `ABOUT_TIME` in `also-beside.ts`). Else every line with a date would clash. *Tradeoff:* a question without those words has such a line in the fold.
 11. **A part that only the first AI told apart stays as it left it,** its lines too.
 12. **The member isn't told whose limit it was,** only that too little was left on the account.
-13. **Small question: only groups of exactly two lines,** three pairs at most, 12,000 characters. Larger groups stay as they are.
+13. **Small question: only groups of exactly two lines,** three pairs at most, 12,000 characters.
 ## 3. Types
 **`slice/ai-use`** (66,309 bytes, +450):
 ```ts
@@ -180,7 +180,7 @@ Pure. F is the first answer, S the stronger one, which is sound. Every sentence 
 | `estimate-most` | If a stronger AI has to read it too, up to {most} in all. | the quote, `most` known |
 | `estimate-most-unknown` | A stronger AI may have to read it too. What that takes isn't known yet. | a pair stands for the AI that would serve, `most` is `null` |
 
-None says "checked". `saidWithNext` (what goes along with the next question) keeps the labels of `onlyFirst` before their lines. The new codes go through `codeWord`; look at `edge/words/test/unmet-types.ts`.
+None says "checked". `saidWithNext` (what goes along with the next question) keeps the labels of `onlyFirst` before their lines. New codes: see `edge/words/test/unmet-types.ts`.
 
 **Estimate:** in `offered` (`quote.ts`) a second `estimate` over the first's steps and one more, `{asked: {...first, only}, times: 2}`. `high` is then that of `most`, so that `shown_changed` holds for the whole.
 ## 9. Tests
@@ -207,6 +207,6 @@ About 1,600 in all (the page: 1,500). 4a has no use without 4b, so they land tog
 ## 12. Weakest points, and what was guessed
 1. **A confident wrong "whole" closes a part that was rightly open** and puts the first AI's line into a fold. If that line clashes in words alone, only the fold's count tells. This can make an answer worse, against Bob's aim. The trial must count it.
 2. Five minutes may be too short for 32,000 tokens of thinking*. Then the dearest call is paid and lost.
-3. Two parts that overlap in the question by a word and mean two things are matched, and then a line of the one may go into the fold of the other.
-4. `comes` has a second meaning at this stage, which every new caller has to know.
+3. Parts that overlap by a word and mean two things are matched, and a line of one may go into the fold.
+4. `comes` has a second meaning at this stage.
 *Guessed:* what is starred; that `reckoned` takes sentences, titles, `parts`, `with` and `differ`, as its reading says; that piece 1 puts the settled pairs into `ask`; that `forWork` refuses what `mayPay` would for the account that served a step before.
