@@ -200,12 +200,12 @@ export function recommendationsOpen(
   const state = ContradictionState.holding(acting);
   const eyes = new Eyes(state, ctx);
   const from =
-    args.after === null
-      ? null
-      : state.row(sql`SELECT n, candidate FROM ${RECOMMENDATION} WHERE proposal = ${args.after}`);
+    args.after === null ? null : state.row(sql`SELECT * FROM ${RECOMMENDATION} WHERE proposal = ${args.after}`);
   const on = from === null ? null : candidateHeld(state, String(from.candidate));
-  // One on a pair that is for members alone is no more to the call than an id that names nothing.
-  const after = on !== null && isMembersOnly(eyes, on.a, on.b) ? null : from;
+  // One on a pair that is for members alone, or that isn't the call's to see, is no more to it than an id that names
+  // nothing.
+  const isHidden = from !== null && !seesRecommendation(eyes, from);
+  const after = isHidden || (on !== null && isMembersOnly(eyes, on.a, on.b)) ? null : from;
   const most = limitOf(args.limit, 200);
   const found: OpenProposal<{ candidate: C.CandidateId; respects: C.RecommendationShown["respects"] }>[] = [];
   const rows = state.rows(

@@ -2,7 +2,7 @@
 // something of that is expunged. What runs read is a stand-in's to say here.
 import assert from "node:assert/strict";
 import type { ExpungeGround } from "@civicsmith/kernel-store";
-import { registerRunReads, wordsForgetters } from "@civicsmith/kernel-work";
+import { wordsForgetters } from "@civicsmith/kernel-work";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   expungedUnderHold,
@@ -12,7 +12,7 @@ import {
   redactionsOf,
   WITHHOLDING_PACKAGE,
 } from "../../contract.ts";
-import { actor, value, type Who, type World, world } from "./world.ts";
+import { actor, type Who, type World, world } from "./world.ts";
 
 const on = (page: number, reason: string): Removal => ({ place: { at: "page", page }, class: "other", reason });
 const flags = (w: World, who: Who, document: string, ...removals: readonly Removal[]) =>
@@ -29,14 +29,11 @@ export const Cases = casesObject({
   "why the assistant flagged a place is told to whoever may see all that its run had read, and the place to everyone":
     async (state, env) => {
       const w = await world(state, env);
-      value(
-        registerRunReads(w.work, {
-          seen:
-            ({ caller }) =>
-            () =>
-              caller !== "dee",
-        }),
-      );
+      // Something that the run had read is there for nobody any more, which dee could see.
+      w.reads.seen =
+        ({ caller }) =>
+        () =>
+          caller === "dee" ? "gone" : true;
       const document = await w.bring("ann", "The plan.");
       await flags(w, "assistant", document, on(0, "It may be private."), on(1, ""));
       await flags(w, "bo", document, on(2, "It names her."));
@@ -56,7 +53,6 @@ export const Cases = casesObject({
     env,
   ) => {
     const w = await world(state, env);
-    value(registerRunReads(w.work, { seen: () => () => true }));
     const given = wordsForgetters(w.work).find(({ owner }) => owner === WITHHOLDING_PACKAGE.name);
     const document = await w.bring("ann", "The plan.");
     await flags(w, "assistant", document, on(0, "It may be private."));

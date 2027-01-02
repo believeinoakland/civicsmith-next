@@ -17,8 +17,8 @@
 // may not see, and of the other side nothing (`unseenConflicts`, the marks `unseen` and `found_wrong_unseen`, and
 // `conflictsToDisclose` for whoever publishes). A member's private matter is a hidden project like any other.
 //
-// A machine's own words, why it judged a pair so or recommended a respect, are told only to a call that may see all that
-// its run had read (rule: on what a machine's words rest, `kernel/work`). To any other a text of nothing stands there, as
+// A machine's own words, why it judged a pair so or recommended a respect, are told only to a call that may see all its
+// run had read (rule: `kernel/work`), and so is a recommendation no member took up. To any other stands no text, as
 // where the machine gave none; and `null` for why a recommendation was set aside, but to whoever wrote that. Once
 // something the run had read is expunged, those words and that reason go for good; all else stays.
 //

@@ -56,6 +56,9 @@
       "path": "../../../../kernel/store"
     },
     {
+      "path": "../../../../kernel/work"
+    },
+    {
       "path": "../../../../slice/looks"
     },
     {

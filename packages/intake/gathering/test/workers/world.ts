@@ -81,6 +81,7 @@ import {
   type Transaction,
   transact,
 } from "@civicsmith/kernel-store";
+import { bindWorkPackage, createWork, type RunReads, registerRunReads } from "@civicsmith/kernel-work";
 import { LOOKS_PACKAGE, type Look, registerAuthority, startLooks, subjectsLooked } from "@civicsmith/slice-looks";
 import type { CasesEnv } from "@civicsmith/workers-test/cases";
 import {
@@ -370,10 +371,15 @@ export async function world(state: DurableObjectState, env: CasesEnv, largeArchi
   // ---- the package ----
 
   const given = holds(GATHERING_PACKAGE);
+  const work = createWork(randomness);
+  /** How what runs had read stands to a call: everything seen, until a case says otherwise. */
+  const reads: { seen: RunReads["seen"] } = { seen: () => () => true };
+  value(registerRunReads(work, { seen: (of) => reads.seen(of) }));
   const catalog = createItemCatalog();
   const gathering = value(
     startGathering({
       ...given,
+      work: value(bindWorkPackage(work, GATHERING_PACKAGE.name, [])),
       items: value(bindItemPackage(catalog, GATHERING_PACKAGE.name, GATHERING_ITEMS)),
       provenance,
       fetching,
@@ -429,6 +435,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, largeArchi
   };
   return {
     gathering,
+    reads,
     capturing,
     provenance,
     pages,

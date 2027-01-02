@@ -284,13 +284,20 @@ export const takes = ({ said }: Act, proposal: string): boolean =>
 export const isOfAside = ({ did, said }: Pick<Act, "did" | "said">): boolean =>
   did === "recommendation_set_aside" || said.ofAside === true;
 
-/** Whether a recommendation is the call's to see: one of a run over a hidden project is, until a member takes a respect
- *  from it, that project's alone. */
+/** Whether a recommendation is the call's to see. Until a member takes a respect from it, one of a run over a hidden
+ *  project is that project's alone, and a machine's is there only for whoever may see all that its run had read, and for
+ *  whoever set it aside. */
 // canon:3b8zze — A question the assistant surfaced in a run over a hidden project is seen only there until a member's act opens it to the team
 export function seesRecommendation(eyes: Eyes, held: Row): boolean {
   const proposal = String(held.proposal);
-  if (!bit(held.hides) || seesRunOf(eyes, proposal)) return true;
-  return actsOn(eyes.state, String(held.candidate)).some((act) => isThroughSeen(eyes, act) && takes(act, proposal));
+  const isOpenTo = !bit(held.hides) || seesRunOf(eyes, proposal);
+  const made = { by: String(held.by_actor), machine: bit(held.machine), at: String(held.at) as Instant };
+  if (isOpenTo && eyes.isTold(made)) return true;
+  const isOwnAside = ({ did, recommendation, by }: Act): boolean =>
+    did === "recommendation_set_aside" && recommendation === proposal && by === eyes.ctx.caller;
+  return actsOn(eyes.state, String(held.candidate)).some(
+    (act) => isThroughSeen(eyes, act) && (takes(act, proposal) || (isOpenTo && isOwnAside(act))),
+  );
 }
 
 /** What was done on a candidate, the newest first. An act through a question the call may not see, or on a
