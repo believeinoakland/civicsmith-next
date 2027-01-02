@@ -113,27 +113,38 @@ export const namedAlone = (all: readonly AnswerSentence[], notes: Notes["notes"]
  *  the next line in its paper may change has that line behind it, wherever else it stands. Those named at first alone come last, behind
  *  the line that stands above them for a member too, or the last one would pass for what holds; and there what comes next is told as
  *  that, since it is no such line itself. One that another replaces stands right behind the line that says so, and those under each
- *  number of a contract behind theirs, or the next answer would rest on what holds no more, or on another contract. */
+ *  number of a contract behind theirs, or the next answer would rest on what holds no more, or on another contract. Unlike for a member
+ *  it stands behind all that is to be read with the one above it: a condition behind it would be read as one on it. */
 export const saidWithNext = (
   all: readonly AnswerSentence[],
   { notes, first: atFirst = [], ...stands }: Stands & Pick<Notes, "notes">,
 ): readonly string[] => {
   const first = all.length - atFirst.length;
   const behind = say(codeWord("answer-check.answer-searched.notes.why", "with_next"));
-  const { groups } = answersIn(all.length, { ...stands, first: atFirst });
+  const { groups, answers: answering } = answersIn(all.length, { ...stands, first: atFirst });
+  const beneath = beneathIn(answering, stands);
+  const inTurn = [
+    ...new Set([
+      ...answering.flatMap((at) => {
+        const { old = [], own = [] } = beneath.get(at) ?? {};
+        return [at, ...own, ...old.map((one) => one.at)];
+      }),
+      ...all.keys(),
+    ]),
+  ];
   const headAt = (at: number): readonly string[] =>
     (stands.heads ?? []).length === 0
       ? []
       : groups.filter(({ answers }) => answers[0] === at).map(({ number }) => say(headOf(number)));
   const isReplaced = (at: number): boolean => (stands.replaced ?? []).some((one) => one.at === at);
-  return all.flatMap(({ words: own }, at) => [
+  return inTurn.flatMap((at, n) => [
     ...headAt(at),
     ...(atFirst.length > 0 && at === first ? [`${say("screen.assistant.named-at-first")}:`] : []),
     // Which one it is an AI sees by no number here.
     ...(isReplaced(at) ? [say("screen.assistant.other-replaces-this")] : []),
-    own,
+    all[at]?.words ?? "",
     ...notes.flatMap((note) => {
-      if (note.why !== "next_shown" || note.at !== at || note.next === at + 1) return [];
+      if (note.why !== "next_shown" || note.at !== at || note.next === inTurn[n + 1]) return [];
       return [...(at < first ? [] : [behind]), all[note.next]?.words ?? ""];
     }),
   ]);

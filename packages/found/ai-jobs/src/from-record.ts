@@ -395,11 +395,16 @@ export function answerFromRecord(
     // One that answers or differs itself isn't told as replaced.
     const isReplaced = (one: string): boolean =>
       !stays.has(one) && !answering.includes(one) && !both.differ.some((group) => group.includes(one));
+    const old = new Set(both.with.flatMap(({ replaced }) => replaced));
+    const readWith = (line: string): readonly string[] =>
+      both.with.flatMap(({ lines: some, needs }) =>
+        some.includes(line) ? needs.filter((need) => !old.has(need)) : [],
+      );
     const parts = both.parts.map((one) => ({ ...one, lines: placesOf(one.lines) }));
     const stands = both.with
       .flatMap((one) => {
         const needs = one.needs.filter((need) => !one.lines.includes(need));
-        return mayReplace({ ...one, needs, replaced: one.replaced.filter(isReplaced) }, papersOf);
+        return mayReplace({ ...one, needs, replaced: one.replaced.filter(isReplaced) }, papersOf, readWith);
       })
       .map((one) => ({
         ...{ lines: placesOf(one.lines), needs: placesOf(one.needs), replaced: placesOf(one.replaced) },
