@@ -720,9 +720,25 @@ export function evidenceFor(
   return { evidence: inTurn.map(([, one]) => one), removed, read, unread };
 }
 
+/** A calculation as an occurrence answers it. An event that it goes by of which all that the call saw was withdrawn is left
+ *  out once another was joined into it: its id is that other's to the call since (`isLost`), which wasn't withdrawn. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+function evidenceTold(
+  state: ObligationsState,
+  ctx: CallContext,
+  { stalings: _, withheld: __, withdrawn = [], ...one }: Measured,
+): Occurrence["evidence"][number] {
+  const told = withdrawn.filter((event) => !eventOf(state.time, ctx, event).ok);
+  return told.length === 0 ? one : { ...one, withdrawn: told };
+}
+
 /** Whether a calculation would say that the duty's own rule was met, but for an event of which what the call saw was
  *  withdrawn. */
-export const isByWithdrawn = ({ withdrawn = [] }: MeasuredEvidence): boolean => withdrawn.length > 0;
+const isByWithdrawn = ({ withdrawn = [] }: MeasuredEvidence): boolean => withdrawn.length > 0;
+
+/** Whether a calculation may say of a duty that it was met, or that this can't be told. */
+export const mayDecide = ({ current, when, meets }: MeasuredEvidence): boolean =>
+  current && when !== null && meets !== false;
 
 /** The measured evidence that counts, where no match governs: of what is current and dated, the first by which the duty's
  *  own rule is met; else the first that would say so but for an event that was withdrawn, since a figure that was never
@@ -731,7 +747,7 @@ export const isByWithdrawn = ({ withdrawn = [] }: MeasuredEvidence): boolean => 
 // canon:kqg8pf — A measured occurrence may cite a calculation as its evidence
 // canon:8ghvb1 — Undetermined is a first-class answer
 export function countedOf<E extends MeasuredEvidence>(evidence: readonly E[]): E | undefined {
-  const told = evidence.filter((one) => one.current && one.when !== null && one.meets !== false);
+  const told = evidence.filter(mayDecide);
   return told.find((one) => one.meets === true) ?? told.find(isByWithdrawn) ?? told[0];
 }
 
@@ -1028,7 +1044,7 @@ export function deriveOccurrence(
       match: match === null ? null : asStands(state, ctx, match),
       ...(takenBack === null || back === null ? {} : { matchTakenBack: { ...takenBack, match: back } }),
       // canon:m3nb22 — A count is a disclosure
-      evidence: evidence.flatMap(({ stalings: _, withheld, ...one }) => (withheld === true ? [] : [one])),
+      evidence: evidence.flatMap((one) => (one.withheld === true ? [] : [evidenceTold(state, ctx, one)])),
       derivation,
     },
     none,

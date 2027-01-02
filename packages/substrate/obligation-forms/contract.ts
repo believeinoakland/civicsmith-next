@@ -93,7 +93,9 @@ export type OccurrenceTrigger = {
  *  One by which the duty's rule wasn't met leaves the duty as without it, whatever makes it stale. These, the stalings, are
  *  for the package that asks, and are shown to nobody: such an id may name what the call can't see. `withdrawn`, absent
  *  where there are none: the events of which what the call saw was withdrawn (`eventWithdrawn` of `substrate/time`), and by
- *  which it says no more that the rule was met, each by the id that the call knew; of a withdrawn portion it has none. Only an
+ *  which it says no more that the rule was met, each by the id that the call knew; of a withdrawn portion it has none. An
+ *  occurrence leaves out each that another was joined into since, as the call reads that other by its id, and would be told that
+ *  one was withdrawn. Only an
  *  accepted calculation the call may see whole is answered; one with any input out of view is answered as absent. But one
  *  that is so only since it counts a table with such an event as a row, which another was joined into since, is told to the
  *  package that asks (`withheld`), so that no duty is overdue for that, and is shown to nobody: no occurrence has it. */

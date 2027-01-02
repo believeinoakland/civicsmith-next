@@ -1,9 +1,10 @@
 // A duty was met by an event, or paid at one, that Bo withdrew as recorded by mistake, and that somebody else reads by a
 // paper that he can't see. Another event, which he reads, is joined into it: the duty reads to him as it did before.
 import assert from "node:assert/strict";
+import type { Id } from "@civicsmith/kernel-grammar";
 import { attest, bringEventBack, mergeEvents, withdrawEvent } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { matchOccurrence, type Occurrence, occurrencesOf } from "../../contract.ts";
+import { type MeasuredEvidence, matchOccurrence, type Occurrence, occurrencesOf, standsOn } from "../../contract.ts";
 import {
   act,
   at,
@@ -21,6 +22,7 @@ import {
   type World,
   world,
   wrote,
+  ZONE,
 } from "./support.ts";
 
 /** A month after the duties here are due, on 20 February 2026. */
@@ -29,8 +31,8 @@ const due = { basis: "window", date: day("2026-02-20") };
 const reason = "I read the wrong line.";
 
 /** The one occurrence of a duty, as Bo or another reads it. */
-async function read(w: World, obligation: string, ctx = w.ctx.bo): Promise<Occurrence> {
-  const asked = { obligation, asOf: AFTER, from: "2025-06-01", to: "2027-06-01" };
+async function read(w: World, obligation: string, ctx = w.ctx.bo, asOf = AFTER): Promise<Occurrence> {
+  const asked = { obligation, asOf, from: "2025-06-01", to: "2027-06-01" };
   const [one = assert.fail("it has no occurrence")] = (await looked(w, occurrencesOf, asked, ctx)).occurrences;
   return one;
 }
@@ -101,5 +103,67 @@ export const Cases = casesObject({
       assert.deepEqual(stands(await read(w, obligation)), ["undetermined", "event_withdrawn"]);
       await joined();
       assert.deepEqual(stands(await read(w, obligation)), ["undetermined", "event_withdrawn"]);
+    },
+
+  // canon:kqg8pf — A measured occurrence may cite a calculation as its evidence
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  "a duty whose calculation goes by an event that was withdrawn for somebody names that event to them no more once another is joined into it, and is told to who sees it alone, due or not":
+    async (s) => {
+      const w = await world(s);
+      const { bo } = w.ctx;
+      at(w, "2026-02-17T12:00:00Z");
+      const clerk = await entity(w);
+      const obligation = await declared(w, fields(clerk, await norm(w), { due }));
+      const events = await two(w, "filing", [clerk]);
+      const joined = await withdrawnThenJoined(w, events);
+      const measured: MeasuredEvidence = {
+        calculation: "CALC-2026-0001" as Id<string>,
+        when: { value: "2026-02-16", precision: "day", zone: ZONE },
+        grade: { scale: "capture", letter: "B" },
+        current: true,
+        meets: null,
+        withdrawn: [events.one],
+      };
+      const { key } = await read(w, obligation);
+      w.fakes.evidence = new Map([[key, [measured]]]);
+      const says = (one: Occurrence) => [
+        ...stands(one),
+        one.evidence.map(({ calculation, withdrawn }) => [calculation, withdrawn]),
+      ];
+      const on = (occurrence: Occurrence) => {
+        const days = { earliest: "2026-02-16", latest: "2026-02-16" };
+        const ids: readonly string[] = standsOn(w.obligations, bo, { obligation, days, occurrence }).on;
+        return [measured.calculation, events.one].map((id) => ids.includes(id));
+      };
+      const before = await read(w, obligation);
+      const told = [[measured.calculation, [events.one]]];
+      assert.deepEqual(
+        [says(before), on(before)],
+        [
+          ["undetermined", "event_withdrawn", told],
+          [true, true],
+        ],
+      );
+
+      await joined();
+      const after = await read(w, obligation);
+      const untold = [[measured.calculation, undefined]];
+      assert.deepEqual(
+        [says(after), on(after)],
+        [
+          ["undetermined", "event_withdrawn", untold],
+          [true, true],
+        ],
+      );
+
+      w.fakes.evidence = new Map([[key, [{ ...measured, withheld: true }]]]);
+      const early = await read(w, obligation, bo, "2026-02-19T14:00:00Z");
+      assert.deepEqual(
+        [says(early), on(early)],
+        [
+          ["pending", null, []],
+          [false, true],
+        ],
+      );
     },
 });
