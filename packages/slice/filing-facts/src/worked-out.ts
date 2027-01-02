@@ -104,13 +104,20 @@ function countsUntoldLimit(eyes: Eyes, held: CalculationForCase): boolean {
       if (!("calculation" in ref) || under.has(ref.calculation)) continue;
       under.add(ref.calculation);
       const beneath = calculationForCase(analysis, eyes.ctx, ref.calculation);
-      if (beneath.ok) all.push(beneath.value);
+      // Of one made before what it read was kept it can't be told by what it was worked out.
+      if (!beneath.ok) return true;
+      all.push(beneath.value);
     }
   }
   return false;
 }
-/** Whether the day on which an occurrence was met is known only by a calculation held to such a limit, and by no event said to
- *  have met it that day. */
+/** Whether what a calculation comes to is worked out by such a limit, or the call can't read by what. */
+export function isByUntoldLimit(eyes: Eyes, id: string): boolean {
+  const held = calculationForCase(eyes.state.given.analysis, eyes.ctx, id);
+  return !held.ok || countsUntoldLimit(eyes, held.value);
+}
+/** Whether the day on which an occurrence was met is known only by a calculation held to such a limit, or worked out by one,
+ *  and by no event said to have met it that day. */
 function isMetByUntoldLimit(eyes: Eyes, { met, match, evidence }: Pick<Occurrence, "met" | "match" | "evidence">) {
   if (met === null) return false;
   const event = match?.event ? eventOf(eyes.state.given.time, eyes.ctx, match.event) : null;
@@ -120,7 +127,7 @@ function isMetByUntoldLimit(eyes: Eyes, { met, match, evidence }: Pick<Occurrenc
     by.length > 0 &&
     by.every(({ calculation }) => {
       const held = calculationForCase(eyes.state.given.analysis, eyes.ctx, calculation);
-      return held.ok && isLimitUntold(eyes, held.value.calculation);
+      return !held.ok || isLimitUntold(eyes, held.value.calculation) || countsUntoldLimit(eyes, held.value);
     })
   );
 }
@@ -165,8 +172,8 @@ export async function measuredBy(
  *  fell due and when it was met. One whose event lies outside the duty's limits, by the amounts that the call sees, is none
  *  to it, and nothing is said to be withheld, which would tell of an amount that it may not see. A day that the passage
  *  cited for it was found not to give is none by which it was due (`isDueUnfound`), or that set it running, however it
- *  stands, and no sentence rests on it. Nor is the day it was met, where only a calculation held to a limit that a member
- *  alone read says that it was (`isMetByUntoldLimit`). One set running by an event that was withdrawn for the call is none to it, and
+ *  stands, and no sentence rests on it. Nor does one rest on the day it was met, where only a calculation held to a limit
+ *  that a member alone read says that it was (`isMetByUntoldLimit`). One set running by an event that was withdrawn for the call is none to it, and
  *  nothing of it is withheld, whether or not a paper that it may not see still holds that event. */
 // canon:33kt9c — Every filing and communication gets the sentence-by-sentence check a case's account gets
 // canon:8ghvb1 — Undetermined is a first-class answer

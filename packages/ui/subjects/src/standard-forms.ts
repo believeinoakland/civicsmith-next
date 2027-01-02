@@ -23,7 +23,7 @@ import { OPS } from "./ops.ts";
 import { atTimes, DATE, menu, menuAtOnce, note, standardAt, zoneIn } from "./parts.ts";
 import { isKind, KINDS, LAWS, type StandardView, sent } from "./standard-page.ts";
 import { doneBy, doneTo, eventIn, lawIn, PART, partOf, sourceIn, UNTOLD, WHOLE, whomIn } from "./standard-parts.ts";
-import { enteringTarget, setsTarget } from "./standard-target.ts";
+import { enteringTarget, setsTarget, targetBefore } from "./standard-target.ts";
 
 export const dayField = (name: string, label: Phrase, help?: Phrase): View =>
   field({ name, label, ...(help !== undefined && { help }), takes: "day" });
@@ -397,9 +397,9 @@ function declared(
   const [proposedText] = proposed?.text ?? [];
   const isDecision = kind === "court" || kind === "agency";
   const replaced = memory.law.supersedes.chosen;
-  // By the entry replaced: what was said of one is never taken for another.
   const text = proposedText ?? memory.source.declare.chosen?.passage ?? null;
   const target = held === "text" && setsTarget(kind) ? enteringTarget(view, text?.document ?? null, replaced) : null;
+  // By the entry replaced: what was said of one is never taken for another.
   const which = replaced?.keepsText === true ? at(`which-${replaced.id}`) : null;
   const line = (name: string, label: Phrase, help?: Phrase): View =>
     field({ name: at(name), label, takes: "line", ...(help !== undefined && { help }) });
@@ -496,6 +496,8 @@ function declared(
             { value: "later", words: said("screen.standard.which-later") },
           ]),
       replaced === null ? null : note("screen.standard.replaces-says"),
+      replaced?.holdsMore === true ? note("screen.standard.replaces-more") : null,
+      replaced?.target === undefined ? null : targetBefore(replaced.target, target !== null),
       target?.fields ?? null,
     ),
     taken: (given) => {

@@ -114,21 +114,27 @@ export const isHeldAgainst = (one: Pick<Occurrence, "reason" | "evidence">): boo
   isKeptUntold(one) && one.evidence.some((each) => isCounting(each) && each.meets !== null);
 /** What a time says of what met it. */
 type Met = Pick<Time, "match" | "matchTakenBack" | "matched" | "met" | "evidence" | "state" | "reason">;
+/** The calculation that met it. Only one by which the duty's own rule is met says what met it. Beside a match it is what met
+ *  it where the duty was met on its day, and that isn't the day of the event matched. */
+export function measuredBy({ match, matched, met, evidence }: Omit<Met, "matchTakenBack" | "state" | "reason">) {
+  const isOnItsDay = match !== null && matched?.is === "read" && matched.value.when?.value === met?.value;
+  return met === null || isOnItsDay
+    ? undefined
+    : evidence.find(
+        (one) => isCounting(one) && one.meets === true && (match === null || one.when?.value === met.value),
+      );
+}
 /** What a member said to have met it, who said so, when and why, called what met it only where it did, since it may be
  *  still to come; else what had been said and was taken back, by whom and why; and the calculation it was measured by. Nothing
  *  met a prohibition: each calculation worked out for it is told, and none as what met it. */
 // canon:nee22w — Matching an event to an occurrence is a member's act, recorded with who, when and why, and correctable by a later act that keeps the earlier one
 // canon:kqg8pf — A measured occurrence may cite a calculation as its evidence
-export function metBy({ match, matchTakenBack: back, matched, met, evidence, state: is, reason }: Met): View | null {
+export function metBy(one: Met): View | null {
+  const { match, matchTakenBack: back, matched, met, evidence, state: is, reason } = one;
   const counting = evidence.filter(isCounting);
   const isUntold = isKeptUntold({ reason });
-  // Only one by which the duty's own rule is met says what met it; a figure that isn't judged by that is told as such.
-  // Beside a match it is what met it where the duty was met on its day, and that isn't the day of the event matched.
-  const isOnItsDay = match !== null && matched?.is === "read" && matched.value.when?.value === met?.value;
-  const measured =
-    met === null || isOnItsDay
-      ? undefined
-      : counting.find(({ meets, when }) => meets === true && (match === null || when?.value === met.value));
+  // A figure that isn't judged by the duty's own rule is told as such.
+  const measured = measuredBy(one);
   // Where nothing met it by now, one that says that the rule is met tells of days that aren't over.
   const isWaiting = is === "pending" || is === "overdue" || UNSETTLED.includes(reason);
   const unjudged = isUntold

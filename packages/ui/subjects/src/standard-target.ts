@@ -6,6 +6,7 @@ import type { NormRead } from "@civicsmith/substrate-norm-binding";
 import type { LimitRead, Target } from "@civicsmith/substrate-norms";
 import {
   act,
+  called,
   field,
   type Given,
   layout,
@@ -118,9 +119,18 @@ const COMPARATORS = {
   within: "screen.standard.target-is-within",
 } as const satisfies Readonly<Record<Target["threshold"]["comparator"], WordKey>>;
 
+/** The target of the entry replaced, to be read beside what is entered; and where the new one can't have any, that too. */
+// canon:mfmh17 — Declaring a norm, and entering one cited or not found
+export const targetBefore = (before: Target, isTaken: boolean): View =>
+  layout(
+    "note",
+    together(said("screen.standard.target-before"), gapless, inShort(before)),
+    isTaken ? null : together(called(" "), said("screen.standard.target-by-text")),
+  );
+
 /** The fields of a rule's target, and what they come to: `null` for a rule that sets none. `document` is the one chosen as the
  *  rule's text, in which alone its passages are looked for. Nothing is filled in from the entry replaced, whose target stands
- *  beside them to be read; and where it has one, the member says whether this has. */
+ *  beside them to be read (`targetBefore`); and where it has one, the member says whether this has. */
 // canon:mfmh17 — Declaring a norm, and entering one cited or not found
 // canon:jszacq — Nothing is preselected, and no reason or justification is ever prefilled
 export function enteringTarget(
@@ -136,14 +146,11 @@ export function enteringTarget(
   const at = (name: string): string => `target-${name}-${memory.made.declare}`;
   const line = (name: string, label: Phrase, help?: Phrase): View =>
     field({ name: at(name), label, takes: "line", ...(help !== undefined && { help }) });
-  const before = replaced?.target ?? null;
+  const before = replaced?.target;
   const within = { documents: document === null ? [] : [document] };
   const isWithin = limitIs === "within";
   return {
     fields: together(
-      before === null
-        ? null
-        : layout("note", together(said("screen.standard.target-before"), gapless, inShort(before))),
       menuAtOnce(
         at("aims"),
         "screen.standard.target-asked",
@@ -194,7 +201,7 @@ export function enteringTarget(
             ),
     ),
     taken: ({ typed }) => {
-      if (aims === "" && before !== null) return { missing: "screen.standard.target-needed" };
+      if (aims === "" && before !== undefined) return { missing: "screen.standard.target-needed" };
       if (aims !== "yes") return { target: null };
       const text = (name: string): string => typed(at(name)).trim();
       const number = (name: string): string | null => numberGiven(text(name), "decimal_point");

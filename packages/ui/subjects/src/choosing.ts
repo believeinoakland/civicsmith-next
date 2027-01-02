@@ -277,8 +277,22 @@ export const chooseSource = (given: {
 
 // ---- a law, a standard, a policy or a decision ----
 
-/** A rule chosen; `keepsText` is whether it holds a text kept inside the team, and `target` what it sets, where it does. */
-export type Law = Pick<Norm, "id" | "citation" | "kind"> & { readonly keepsText: boolean; readonly target?: Target };
+/** A rule chosen; `keepsText` is whether it holds a text kept inside the team, `target` what it sets, where it does, and
+ *  `holdsMore` whether it says something that the form of a rule has no field for (`MORE`). */
+export type Law = Pick<Norm, "id" | "citation" | "kind"> & {
+  readonly keepsText: boolean;
+  readonly target?: Target;
+  readonly holdsMore?: true;
+};
+/** What of a rule's detail no form takes: of a policy, what gives it force and who owns it; of a standard, when its edition
+ *  was dated; and of a decision, where it is reported and what it approves. */
+const MORE: readonly string[] = ["forceSource", "owner", "editionDate", "reporters", "approves"];
+const holdsMore = ({ detail }: Norm): boolean =>
+  typeof detail === "object" &&
+  detail !== null &&
+  Object.entries(detail).some(
+    ([name, is]) => MORE.includes(name) && is !== null && !(Array.isArray(is) && is.length === 0),
+  );
 const targetOf = ({ detail }: Norm): Target | null =>
   typeof detail === "object" && detail !== null && "target" in detail ? (detail.target as Target | null) : null;
 export const lookForLaw = (words: string): Ask<Page<Norm>> =>
@@ -317,6 +331,7 @@ export const chooseLaw = (given: {
           is: {
             ...{ id: is.id, citation: is.citation, kind: is.kind, keepsText: keepsText(is) },
             ...(targetOf(is) !== null && { target: targetOf(is) as Target }),
+            ...(holdsMore(is) && { holdsMore: true as const }),
           },
           words: called(is.citation),
         })),

@@ -58,13 +58,14 @@ export const Cases = casesObject({
         } as never);
         return id;
       };
-      /** A count of the table's one row, held to the limit; and the same over the limit. */
+      /** A share of the table's one row held to the limit, of all its rows; and the same over the limit. A share, what it
+       *  is of and what counts are asked of all that is held to a norm (`population_missing`). */
       const worked = async (norm: string) => {
         const made: Id<"CALC">[] = [];
         for (const isOver of [false, true]) {
           const { id } = await w.done("ann", createCalculation, {
-            question: "How many offices answered?",
-            terms: { counts: "offices", population: null, definition: null, measuresOn: null },
+            question: "What share of the offices answered?",
+            terms: { counts: "offices", population: "all offices", definition: "answered", measuresOn: null },
             period: { value: "2025", precision: "edtf", zone: "America/Halifax" },
             ...{ kind: "target", threshold: { norm, path: null }, methodNote: null, evidenceOf: [], focus: null },
             inputs: [{ name: "part", ref: { table } }],
@@ -73,9 +74,10 @@ export const Cases = casesObject({
               inputs: [{ name: "part", kind: "table" }, ...(isOver ? [{ name: "threshold", kind: "figure" }] : [])],
               steps: [
                 { as: "n", op: "count", from: "part" },
-                ...(isOver ? [{ as: "over", op: "ratio", numerator: "n", denominator: "threshold" }] : []),
+                ...(isOver ? [] : [{ as: "all", op: "count", from: "part" }]),
+                { as: "share", op: "ratio", numerator: "n", denominator: isOver ? "threshold" : "all" },
               ],
-              output: isOver ? "over" : "n",
+              output: "share",
             },
           } as never);
           made.push(id);

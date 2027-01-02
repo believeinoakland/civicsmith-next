@@ -133,8 +133,11 @@ export const FIGURE_SCREEN_WORDS = {
   "screen.standard.limit-untold": {
     en: "because it can't be told from the words cited whether they give this limit",
   },
+  "screen.standard.replaces-more": {
+    en: "The entry it replaces also says something that this form doesn't ask for: who owns the rule, what gives it force, when its edition is dated, where it is reported or what it approves. The new entry won't have that.",
+  },
   "screen.standard.replaces-says": {
-    en: "Who adopted the entry it replaces, its provisions, duties and calculations aren't carried over. Record them anew under this one.",
+    en: "Who adopted the entry it replaces, its provisions, duties and calculations aren't carried over. Record anew those that hold for this one too.",
   },
   "screen.standard.target": {
     en: "Target:",
@@ -150,6 +153,9 @@ export const FIGURE_SCREEN_WORDS = {
   },
   "screen.standard.target-before": {
     en: "The entry it replaces sets a target:",
+  },
+  "screen.standard.target-by-text": {
+    en: "Only an entry whose text is held takes a target.",
   },
   "screen.standard.target-defined": {
     en: "Does the rule say how it is measured?",

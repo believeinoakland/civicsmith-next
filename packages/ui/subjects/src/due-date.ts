@@ -72,6 +72,7 @@ import {
   isKeptUntold,
   isToCome,
   type MeetingMemory,
+  measuredBy,
   metBy,
   NO_MEETING,
   sayingWhatMet,
@@ -469,11 +470,12 @@ function undoneSaid(behind: Shown["undone"], ofDay: InForceTold | null): ViewPar
   ];
 }
 
-/** That how a duty stands goes by a calculation held to a limit that only a member read, and who. */
+/** That how a duty stands goes by a calculation held to a limit that only a member read, and who: where that is what met it,
+ *  late too, and where it is overdue and one says that the rule wasn't met, without which reading nobody would call it so. */
 // canon:s9p9w3 — Words or a day that a member enters from a passage are held against its text, and told as the document's own only where they were found there
-function limitSaid({ state: is, evidence }: Shown, rule: Reading<DutyAsked> | undefined): ViewPart {
-  const isBy = (met: boolean) => evidence.some(({ current, when, meets }) => current && when !== null && meets === met);
-  if (!(is === "met" && isBy(true)) && !(is === "overdue" && isBy(false))) return null;
+function limitSaid(one: Shown, rule: Reading<DutyAsked> | undefined): ViewPart {
+  const isMissed = one.evidence.some(({ current, when, meets }) => current && when !== null && meets === false);
+  if (measuredBy(one) === undefined && !(one.state === "overdue" && isMissed)) return null;
   const read = rule?.is === "read" && "norm" in rule.value ? limitReadIn(rule.value.norm) : undefined;
   return read === undefined ? null : note({ key: "screen.due-date.limit-read", values: { member: read.by } });
 }
@@ -503,7 +505,7 @@ function occurrence(view: DueView, one: Shown, duty: Named<Obligation>, removed:
     endedSaid(derivation.sourceEnded),
     one.state === "overdue" && given.withdrawn === null ? noticed() : null,
     metBy(one),
-    given.withdrawn === null ? limitSaid(one, besideOf(view, NORM)) : null,
+    limitSaid(one, besideOf(view, NORM)),
     takingMatchBack(view, given, one, windows),
     sayingWhatMet(
       {

@@ -40,9 +40,9 @@ import type { ActsRead } from "./standard-acts.ts";
 import { type EventsRead, eventSaid } from "./timeline-page.ts";
 import type { Withdrawn } from "./timeline-withdrawn.ts";
 
-/** The places of the page where a passage, somebody, or another rule is chosen: one for each form. */
 /** The passages of a target, entered with its rule. */
 export type TargetKey = "metric" | "limit" | "definition";
+/** The places of the page where a passage, somebody, or another rule is chosen: one for each form. */
 export type SourceKey =
   ("through" | "adopt" | "impose" | "relate" | "declare" | "rely" | "outside" | "portion") | TargetKey;
 export type WhomKey = "adopt" | "impose" | "benchmark" | "issuer" | "proceeding" | "rely" | "outside" | "override";
