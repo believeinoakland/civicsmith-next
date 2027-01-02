@@ -628,7 +628,9 @@ class Answering {
       const isUntold =
         gone === "cure_withdrawn"
           ? !mayTellCure(state, ctx, project, one)
-          : gone === "event_withdrawn" && (seen.act.event === null || !mayTellActWithdrawn(state, ctx, determination));
+          : gone === "event_withdrawn" &&
+            ((seen.act.event === null && seen.act.withdrawn !== true) ||
+              !mayTellActWithdrawn(state, ctx, determination));
       // Whoever couldn't see what was withdrawn, sees no such cure, or isn't told that the determination is of that act, as
       // of one made since, learns only that something is out of their sight.
       if (isUntold) {

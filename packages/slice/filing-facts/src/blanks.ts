@@ -269,7 +269,8 @@ class Filling {
       if (act.event === null || became === "gone") return "not_recorded";
       // The call may not be told which event that is, though it knows the event, as of a determination made since that one
       // was withdrawn for it: then this is withheld, as from who never saw the event.
-      if (determinationRead(this.state, this.eyes.ctx, held.determination)?.act.event === null) {
+      const told = determinationRead(this.state, this.eyes.ctx, held.determination)?.act;
+      if (told?.event === null && told.withdrawn !== true) {
         this.eyes.withheld = true;
         return "withheld";
       }

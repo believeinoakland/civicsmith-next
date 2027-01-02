@@ -49,11 +49,9 @@ export const Cases = casesObject({
   },
 
   // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
-  "where its own id was kept, the rule is in no case either": async (state, env) => {
+  "and so where its own id was kept": async (state, env) => {
     const { act, open, told, gone, join } = await withdrawnAct(world(state, env));
     await join(act, open);
-    assert.deepEqual(await told("ann"), gone);
-    const [reads] = await told("bo");
-    assert.deepEqual(reads, []);
+    assert.deepEqual([await told("ann"), await told("bo")], [gone, gone]);
   },
 });
