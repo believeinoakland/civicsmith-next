@@ -30,8 +30,9 @@ function restedOn(state: CalendarState, ctx: CallContext, { item, when, governin
 }
 
 /** Tells each such row its documents. A day whose attestation nobody sees any more rested on a document that is gone,
- *  and which isn't known: it goes once no hold stands in the team. One given by nothing that is known stays as it is.
- *  Run again, it finds only what a hold keeps and what isn't known. */
+ *  and which isn't known: it goes at once, and while any hold stands in the team a locked copy of it stays. Where the
+ *  holds can't be read it waits. One given by nothing that is known stays as it is. Run again, it finds only what waits
+ *  and what isn't known. */
 // canon:2fvj3r — Expunging
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 export async function settleUntold(state: CalendarState, ctx: CallContext): Promise<void> {
